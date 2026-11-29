@@ -229,7 +229,8 @@
     <!-- ===================== 控件样式类 ===================== -->
     <!-- 命名约定：以 _base 结尾的类为基类，派生类通过 class 属性继承；颜色只写颜色名，不写具体色值 -->
     <!-- ===================== 一、按钮与窗口标题栏 ===================== -->
-    <!-- 按钮基类、窗口按钮（btn_window_*）、标题栏图标与标题、通用按钮 -->
+    <!-- 本组内容：按钮基类、窗口按钮、标题栏图标与标题、通用按钮、专用按钮
+         继承链：btn_common_base → btn_window_base → btn_window_*（含 btn_page_fullscreen） -->
     <!-- 按钮基类 -->
     <Class name="btn_common_base" fade_hovered="true"/>
 
@@ -327,15 +328,24 @@
     <Class name="title_bar_title" control_name="title_bar_title" font="system_regular_14" margin="8,0,0,0"
            valign="center" mouse_enabled="false" wndinactive_text_color="text_default_inactive"/>
 
+    <!-- 全局纯色按钮，颜色跟随主题变化 -->
+    <Class name="btn_global" text_align="hcenter,vcenter"
+                             normal_text_color="text_btn_normal" disabled_text_color="text_btn_disabled"
+                             normal_color="bg_btn_normal" hovered_color="bg_btn_hovered"
+                             pressed_color="bg_btn_pressed" disabled_color="bg_btn_disabled"
+                             border_size="${SIZE_BTN_BORDER}"
+                             normal_border_color="border_btn_normal" hovered_border_color="border_btn_hovered"
+                             pressed_border_color="border_btn_pressed" disabled_border_color="border_btn_disabled"/>
+
+    <!-- 专用按钮：仅特定界面使用，不属于通用按钮基类，统一放在本组末尾 -->
     <!-- 退出全屏按钮 -->
     <Class name="btn_exit_fullscreen" width="${SIZE_BTN_EXIT_FULLSCREEN_WIDTH}" height="${SIZE_BTN_EXIT_FULLSCREEN_HEIGHT}"
-           border_round="3,3" valign="top" halign="center"
+                                      border_round="3,3" valign="top" halign="center"
                                       bkcolor="bg_btn_exit_fullscreen" normal_text_color="text_btn_exit_fullscreen"
                                       font="system_bold_14" text_align="vcenter,hcenter"
                                       text_id="STRID_PUBLIC_EXIT_FULLSCREEN" tooltip_text_id="STRID_PUBLIC_EXIT_FULLSCREEN_TOOLTIP"
                                       float="true" keyboard_enabled="false" no_focus="true"
                                       alpha="0" fade_alpha="128" fade_in_out_y_from_top="true"/>
-
     <!-- 删除按钮 -->
     <Class name="btn_recycle" width="auto" height="auto"
                               normal_image="file='${PATH_BUTTON}/btn_recycle_normal.svg' svg_replace_colors='#969696|border_svg_image_light'
@@ -347,17 +357,9 @@
                               disabled_image="file='${PATH_BUTTON}/btn_recycle_normal.svg' svg_replace_colors='#969696|border_svg_image'
                                               fade='80'"/>
 
-    <!-- 全局纯色按钮，颜色跟随主题变化 -->
-    <Class name="btn_global" text_align="hcenter,vcenter"
-                             normal_text_color="text_btn_normal" disabled_text_color="text_btn_disabled"
-                             normal_color="bg_btn_normal" hovered_color="bg_btn_hovered"
-                             pressed_color="bg_btn_pressed" disabled_color="bg_btn_disabled"
-                             border_size="${SIZE_BTN_BORDER}"
-                             normal_border_color="border_btn_normal" hovered_border_color="border_btn_hovered"
-                             pressed_border_color="border_btn_pressed" disabled_border_color="border_btn_disabled"/>
-
     <!-- ===================== 二、工具条与状态类控件 ===================== -->
-    <!-- 工具条工具项、通用按钮配色变体、单选/复选/开关、徽标与遮罩 -->
+    <!-- 本组内容：工具条工具项、按钮配色变体、单选/复选/开关、徽标与遮罩
+         继承链：btn_global → toolbar_button / toolbar_check -->
     <!-- 工具条动态工具项的推荐样式（ToolBar::AddToolButton / AddToolCheckBox / AddToolSeparator） -->
     <Class name="toolbar_button" class="btn_global" width="64" height="28" border_round="3,3"/>
     <Class name="toolbar_check" class="btn_global" width="64" height="28" border_round="3,3"
@@ -486,7 +488,9 @@
     <Class name="mask" float="true" width="stretch" height="stretch" mask_color="bg_overlay"/>
 
     <!-- ===================== 三、复选框与下拉框 ===================== -->
-    <!-- 复选框、下拉框（含可勾选下拉框与过滤下拉框） -->
+    <!-- 本组内容：复选框、下拉框（含可勾选下拉框与过滤下拉框）
+         继承链：combo_basic → combo_base → combo → filter_combo；check_combo 直接继承 combo_basic；
+                 check_combo_item → combo_list_item；combo_button 独立，无基类 -->
     <!-- CheckBox控件 -->
     <Class name="checkbox_fill" height="20" text_padding="20,0,0,0" text_align="vcenter" valign="center"
                              normal_image="file='${PATH_CHECKBOX}/checkbox-fill-unchecked.svg' width='16' height='16' valign='center'"
@@ -780,18 +784,21 @@
                                         hover_bg_color="bg_list_item_hovered" selected_bg_color="bg_list_item_selected"
                                         divider_color="border_split_level1" chevron_color="color_gray"
                                         scrollbar_color="color_gray"/>
-    <!-- ===================== 六、浮层窗口、菜单与分组框 ===================== -->
-    <!-- 弹出窗口公共样式、菜单体系、分割线与分组框 -->
-    <!-- 浮层窗口的公共属性（菜单、提示、下拉框、Toast、浮层卡片等弹出窗口复用）：
-         统一使用系统标题栏外的自绘圆角阴影与CPU绘制后端，避免受全局渲染后端配置影响 -->
+    <!-- ===================== 六、窗口级样式、菜单与分组框 ===================== -->
+    <!-- 本组内容：窗口级样式、菜单体系、分割线与分组框 -->
 
+    <!-- 6.1 窗口级样式：仅用于 Window 节点的 class 属性，不能用在控件上
+         统一关闭系统标题栏、使用自绘圆角阴影与 CPU 绘制后端，避免受全局渲染后端配置影响 -->
+    <!-- popup_window：普通弹出窗口（菜单、提示、下拉列表、Toast、浮层卡片、MessageBox 等） -->
     <Class name="popup_window" use_system_caption="false" render_backend_type="CPU"
                               shadow_type="small_round" layered_window="true" size_box="0,0,0,0"
                               shadow_border_size="2" shadow_border_color="border_window" shadow_snap="false"/>
-    <!-- 菜单窗口的公共属性：菜单使用 menu_round 圆角阴影与统一边框 -->
+    <!-- menu_window：菜单窗口（菜单、子菜单、上下文菜单等），使用 menu_round 圆角阴影 -->
     <Class name="menu_window" use_system_caption="false" render_backend_type="CPU"
                               shadow_type="menu_round" layered_window="true" size_box="0,0,0,0"
                               shadow_border_size="2" shadow_border_color="border_window" shadow_snap="false"/>
+
+    <!-- 6.2 控件级样式：菜单、分割线与分组框 -->
     <!-- 菜单 -->
     <Class name="menu" width="auto" height="auto" bkcolor="bg_menu"/>
     <Class name="menu_element" height="32" padding="20,0,20,0" margin="1,1,1,1"

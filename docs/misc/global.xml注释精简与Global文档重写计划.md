@@ -106,10 +106,10 @@
 | P2 | 类名写死颜色/尺寸 | `btn_global_*_80x30`、`progress_horizontal_blue`、`slider_*_blue` | 图片按钮改为语义角色：`btn_global_primary_image` / `secondary_image` / `danger_image` / `neutral_image`；图片皮肤进度条与滑块改为 `progress_*_image`、`slider_*_image`（旧名保留 Alias） | **已完成**（2026-11-29） |
 | P2 | 拼写风格不一致 | `richedit_base` 与 `rich_edit_*` | 统一为 `rich_edit_*`：`richedit_base` → `rich_edit_base`（旧名保留 Alias） | **已完成**（2026-11-29） |
 | P2 | 无意义数字后缀 | `option_1/2`、`checkbox_1/2`、`rich_edit_spin2` | `option_default` / `option_small`、`checkbox_fill` / `checkbox_outline`、`rich_edit_spin_border`（含 `*_btn_up_border` / `*_btn_down_border`），旧名保留 Alias | **已完成**（2026-11-29） |
-| P3 | 继承树不可见 | 按钮、下拉框分组 | 在分组摘要中写明继承链 | 待评估 |
+| P3 | 继承树不可见 | 按钮、下拉框分组 | 在分组摘要中写明继承链 | **已完成**（2026-11-29） |
 | P3 | 同类变体重复定义 | `progress_*`、`slider_*` | 让变体类继承默认类，只覆盖差异属性 | **已完成**（2026-11-29） |
-| P3 | 一次性样式混入通用区 | `btn_exit_fullscreen`、`btn_recycle` | 集中到分组末尾或单独小节 | 待评估 |
-| P3 | 窗口级 Class 与控件级混排 | `popup_window`、`menu_window` | 单列“窗口级样式”并标注作用对象 | 待评估 |
+| P3 | 一次性样式混入通用区 | `btn_exit_fullscreen`、`btn_recycle` | 集中到分组末尾或单独小节 | **已完成**（2026-11-29） |
+| P3 | 窗口级 Class 与控件级混排 | `popup_window`、`menu_window` | 单列“窗口级样式”并标注作用对象 | **已完成**（2026-11-29） |
 | P4 | 双空格/行尾空白 | 多处 | 清理（唯一保留的格式类修改） | **已完成**（2026-11-29） |
 
 ## 6. 建议执行顺序
@@ -226,4 +226,28 @@ P4：清理 `global.xml` 中的格式噪声（唯一保留的格式类改动）�
 - 主题 XML lint：137 个文件，0 错误、6 个既有自定义控件警告；
 - `controls.exe`、`ColorTheme.exe` 启动冒烟通过（后者界面直接使用图片皮肤进度条/滑块，用于验证继承类解析）；
 - `git diff -w` 确认除 P3 重构外，其余差异仅为空白。
+
+### 2026-11-29：P3 分组结构与继承链注释
+
+继承链写入分组摘要：
+
+| 分组 | 摘要中写明的继承链 |
+| --- | --- |
+| 一、按钮与窗口标题栏 | `btn_common_base → btn_window_base → btn_window_*`（含 `btn_page_fullscreen`） |
+| 二、工具条与状态类控件 | `btn_global → toolbar_button / toolbar_check` |
+| 三、复选框与下拉框 | `combo_basic → combo_base → combo → filter_combo`；`check_combo` 直接继承 `combo_basic`；`check_combo_item → combo_list_item`；`combo_button` 独立 |
+
+布局调整：
+
+- `btn_exit_fullscreen`、`btn_recycle` 从“标题栏”与“通用按钮”之间移到按钮分组末尾，统一标注为“专用按钮”，避免一次性样式混入通用区；
+- 第六节标题改为“窗口级样式、菜单与分组框”，并拆分为：
+  - `6.1 窗口级样式`：`popup_window`（普通弹出窗口）、`menu_window`（菜单窗口），注明“仅用于 Window 节点的 class 属性，不能用在控件上”；
+  - `6.2 控件级样式`：菜单、分割线与分组框。
+- 仅调整注释与类的排列顺序，类名、属性值与全部引用均未变化。
+
+验证结果：
+
+- 主题 XML lint：137 个文件，0 错误、6 个既有自定义控件警告；
+- Debug x64 增量编译无错误（`ninja: no work to do`）；
+- `controls.exe`、`ColorTheme.exe`、`chat.exe` 启动冒烟通过。
 
