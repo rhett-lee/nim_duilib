@@ -14,20 +14,20 @@ namespace
 {
     /** 推导默认阴影类型（不依赖窗口状态）
     *   规则：
-    *   1. 窗口已经使用分层窗口（或SDL透明窗口）时，使用自绘默认阴影，避免系统阴影与分层窗口混用；
-    *   2. 系统支持系统阴影时，使用系统阴影；
+    *   1. 系统支持系统阴影时，使用系统阴影；
+    *   2. 窗口已经使用分层窗口（或SDL透明窗口）时，使用自绘默认阴影，避免系统阴影与分层窗口混用；
     *   3. 否则使用自绘默认阴影（圆角）。
     */
     ShadowType GetDefaultShadowTypeForResolve(const ShadowResolveParam& param)
     {
-        if (param.m_bLayeredWindow && (param.m_bLayeredRequiredForSelfDrawnShadow || param.m_bSdlTransparent)) {
-            //分层窗口，默认为自绘阴影，圆角
-            return ShadowType::kShadowBigRound;
-        }
         if (param.m_bSystemShadowSupported) {
             //该窗口支持系统阴影
             return ShadowType::kShadowSystemDefault;
         }
+        if (param.m_bLayeredWindow && (param.m_bLayeredRequiredForSelfDrawnShadow || param.m_bSdlTransparent)) {
+            //分层窗口，默认为自绘阴影，圆角
+            return ShadowType::kShadowBigRound;
+        }        
         //系统不支持系统阴影：使用自绘默认阴影（圆角）
         return ShadowType::kShadowBigRound;
     }
