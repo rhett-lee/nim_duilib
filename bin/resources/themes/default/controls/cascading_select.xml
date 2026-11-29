@@ -5,7 +5,7 @@
         <!-- 标题栏 -->
         <HBox class="window_title_bar">
             <Control class="title_bar_logo"/>
-            <Label class="title_bar_title" name="label_title" text_id="STRID_CASCADING_SELECT_WINDOW_TITLE"/>
+            <Label class="title_bar_title" text_id="STRID_CASCADING_SELECT_WINDOW_TITLE"/>
             <Control/>
             <Button class="btn_wnd_close_11" margin="0"/>
         </HBox>

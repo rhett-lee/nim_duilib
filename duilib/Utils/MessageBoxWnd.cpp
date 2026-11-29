@@ -77,7 +77,7 @@ void MessageBoxWnd::OnInitWindow()
 {
     BaseClass::OnInitWindow();
 
-    m_pTitleLabel = dynamic_cast<ui::Label*>(FindControl(_T("msg_title")));
+    m_pTitleLabel = dynamic_cast<ui::Label*>(FindControl(_T("title_bar_title")));
     if (m_pTitleLabel != nullptr) {
         if (m_bTextId) {
             m_pTitleLabel->SetTextId(m_title);

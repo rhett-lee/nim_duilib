@@ -15,9 +15,9 @@
 | :--- | :--- | :--- | :--- |
 | 标题栏高度 | `Window` 的 `caption` | `0,0,0,36`（字面量） | 同时决定可拖动区域与标题栏视觉高度，两者必须一致；改为其它值时需同步 `SIZE_TITLEBAR_HEIGHT` |
 | 系统菜单区域 | `Window` 的 `sys_menu_rect` | `0,0,36,36`（字面量） | 需与标题栏高度一致；不设置则不启用该功能 |
-| 标题栏容器 | `HBox name="window_title_bar"` | 宽 `stretch`、高 `${SIZE_TITLEBAR_HEIGHT}` | 背景色使用 `bkcolor="bg_titlebar"` |
+| 标题栏容器 | `HBox class="window_title_bar"` | 公共类，见 `global.xml` | 类中已包含控件名 `window_title_bar`、宽 `stretch`、高 `${SIZE_TITLEBAR_HEIGHT}`、背景色 `bg_titlebar` 与非激活背景色 |
 | 左上角图标 | `Control class="title_bar_logo"` | 公共类，见 `global.xml` | 类中已包含 `${SIZE_TITLE_LOGO}`（18）、`margin="8,0,0,0"`、`valign="center"` 与 Logo 图片 |
-| 标题文字 | `Label class="title_bar_title"` | 公共类，见 `global.xml` | 类中已包含 `font="system_regular_14"`、`margin="8,0,0,0"`、`valign="center"`；拉伸标题需覆盖 `margin="8,0,8,0"` |
+| 标题文字 | `Label class="title_bar_title"` | 公共类，见 `global.xml` | 类中已包含控件名 `title_bar_title`、`font="system_regular_14"`、`margin="8,0,0,0"`、`valign="center"`；拉伸标题需覆盖 `margin="8,0,8,0"` |
 | 普通窗口按钮 | `Button` 引用窗口按钮类 | 尺寸由 `global.xml` 的类定义 | `btn_wnd_base` 统一为 `${SIZE_WND_BTN_WIDTH}`×`${SIZE_WND_BTN_HEIGHT}`（40×32）；窗口 XML 只需 `margin="0,2,0,2"` |
 | 最大化/还原 | `Box` + 两个 `Button` | 外层 `Box` 定尺寸，按钮类内为 `stretch` | `Box` 为 `${SIZE_WND_BTN_WIDTH}`×`${SIZE_WND_BTN_HEIGHT}`、`margin="0,2,0,2"`；按钮的拉伸与 `margin="0"` 已由类提供 |
 | 关闭按钮 | `Button` 引用窗口按钮类 | `btn_wnd_close_11` 中为 `height="stretch"` | 宽度由基类提供，关闭按钮高度撑满；窗口 XML 只需 `margin="0"` |
@@ -34,27 +34,27 @@
         snap_layout_menu="true" sys_menu="true" sys_menu_rect="0,0,36,36"
         shadow_type="default" size_box="4,4,4,4" icon="public/caption/logo.ico">
     <VBox bkcolor="bg_window_main">
-        <!-- 标题栏 -->
-        <HBox name="window_title_bar" width="stretch" height="${SIZE_TITLEBAR_HEIGHT}" bkcolor="bg_titlebar">
-            <!-- 左侧：图标 + 标题（使用 global.xml 中的公共 Class） -->
+        <!-- 标题栏（控件名、宽高、背景色与非激活背景色均由公共 Class 提供） -->
+        <HBox class="window_title_bar">
+            <!-- 左侧：图标 + 标题（使用 global.xml 中的公共 Class，控件名由类提供） -->
             <HBox margin="0,0,30,0" valign="center" width="auto" height="auto" mouse_enabled="false">
                 <Control class="title_bar_logo"/>
-                <Label class="title_bar_title" name="label_title" text_id="STRID_XXX_WINDOW_TITLE"/>
+                <Label class="title_bar_title" text_id="STRID_XXX_WINDOW_TITLE"/>
             </HBox>
             <!-- 中间空白，占满剩余宽度 -->
             <Control mouse_enabled="false"/>
-            <!-- 右侧：窗口按钮（按需增减，不要改变已有按钮种类） -->
+            <!-- 右侧：窗口按钮（按需增减，不要改变已有按钮种类；控件名由类提供） -->
             <HBox margin="0,0,0,0" valign="center" width="auto" height="${SIZE_TITLEBAR_HEIGHT}">
-                <Button class="btn_switch_theme" name="btn_window_theme" margin="0,2,0,2"/>
-                <Button class="btn_switch_lang" name="btn_window_language" margin="0,2,0,2"/>
-                <Button class="btn_wnd_min_11" name="btn_window_min" margin="0,2,0,2"/>
+                <Button class="btn_switch_theme" margin="0,2,0,2"/>
+                <Button class="btn_switch_lang" margin="0,2,0,2"/>
+                <Button class="btn_wnd_min_11" margin="0,2,0,2"/>
                 <!-- 最大化/还原：两个按钮叠放在同一位置，由框架切换显示 -->
                 <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
-                    <Button class="btn_wnd_max_11" name="btn_window_max" margin="0"/>
-                    <Button class="btn_wnd_restore_11" name="btn_window_restore" visible="false" margin="0"/>
+                    <Button class="btn_wnd_max_11" margin="0"/>
+                    <Button class="btn_wnd_restore_11" visible="false" margin="0"/>
                 </Box>
                 <!-- 关闭按钮：满高、贴右、无空隙 -->
-                <Button class="btn_wnd_close_11" name="btn_window_close" margin="0"/>
+                <Button class="btn_wnd_close_11" margin="0"/>
             </HBox>
         </HBox>
 
@@ -67,10 +67,10 @@
 
 ## 3. 窗口按钮类与控件名
 
-按钮外观由主题中的类定义（见 [global.xml](../bin/resources/themes/default/global.xml)），
-控件名用于框架自动绑定窗口操作，二者需配合使用。
+按钮外观与控件名均由主题中的类定义（见 [global.xml](../bin/resources/themes/default/global.xml)），
+窗口 XML 只需写 `class` 和布局属性，不需要再写 `name`。
 
-| 按钮类 | 建议控件名 | 用途 | 尺寸 |
+| 按钮类 | 类内控件名（`control_name`） | 用途 | 尺寸 |
 | :--- | :--- | :--- | :--- |
 | `btn_wnd_min_11` | `btn_window_min` | 最小化 | 40×32 |
 | `btn_wnd_max_11` | `btn_window_max` | 最大化 | 放在 40×32 的 `Box` 内，内部拉伸 |
@@ -79,11 +79,13 @@
 | `btn_wnd_close_11` | `btn_window_close` | 关闭 | 40×`stretch` |
 | `btn_switch_theme` | `btn_window_theme` | 切换主题（框架自动绑定菜单） | 40×32 |
 | `btn_switch_lang` | `btn_window_language` | 切换语言（框架自动绑定菜单） | 40×32 |
-| `btn_wnd_settings_11` | 自定义（如 `settings`） | 设置入口 | 40×32 |
-| `btn_view_fullscreen_11` | 自定义 | 页面全屏（非窗口全屏） | 40×32 |
+| `btn_wnd_settings_11` | `settings` | 设置入口 | 40×32 |
+| `btn_view_fullscreen_11` | `btn_view_fullscreen` | 页面全屏（非窗口全屏） | 40×32 |
 
 说明：
 
+- `<Class>` 的 `name` 表示类名，控件名用 `control_name` 指定；解析 Class 时会转换为控件的
+  `name` 属性。实例上若再写 `name`，会覆盖类中的默认值。
 - `btn_window_min`、`btn_window_max`、`btn_window_restore`、`btn_window_close`、
   `btn_window_fullscreen`、`btn_window_theme`、`btn_window_language`
   这些控件名会被 `WindowImplBase` 自动识别并绑定默认行为（见
@@ -115,7 +117,7 @@
 4. **最大化/还原按钮使用叠放容器**
    外层 `Box` 使用 `${SIZE_WND_BTN_WIDTH}`×`${SIZE_WND_BTN_HEIGHT}` 与
    `margin="0,2,0,2"`；两个按钮的 `width="stretch" height="stretch" margin="0"`
-   已由对应类提供，窗口 XML 中只写 `class`、`name` 与 `visible` 等属性，
+   已由对应类提供，窗口 XML 中只写 `class` 与 `visible` 等属性，
    由框架根据窗口状态切换 `visible`，避免两个按钮同时出现。
 
 5. **标题文字统一使用公共类**
@@ -129,8 +131,9 @@
    `text_padding` 控制文字缩进。
 
 7. **标题栏包含标签页等复杂内容时**
-   参考 `cef_browser.xml` / `webview2_browser.xml`：外层横条可命名为 `title_bar`，
-   右侧窗口按钮放入内层 `HBox name="window_title_bar" width="auto" height="${SIZE_TITLEBAR_HEIGHT}"`，
+   参考 `cef_browser.xml` / `webview2_browser.xml`：外层横条同样使用
+   `class="window_title_bar"`（控件名由类提供），右侧窗口按钮放入内层
+   `HBox width="auto" height="${SIZE_TITLEBAR_HEIGHT}"`（内层不需要 `name`），
    两层高度均使用 `${SIZE_TITLEBAR_HEIGHT}`。
 
 8. **浮动式标题栏**
@@ -157,9 +160,9 @@
 ## 6. 自检清单
 
 - [ ] `caption="0,0,0,36"`，`sys_menu_rect="0,0,36,36"`（若启用系统菜单），且与 `SIZE_TITLEBAR_HEIGHT` 一致
-- [ ] 标题栏容器 `height="${SIZE_TITLEBAR_HEIGHT}"`，右侧按钮组同高
+- [ ] 标题栏容器使用 `class="window_title_bar"`，右侧按钮组同高 `${SIZE_TITLEBAR_HEIGHT}`
 - [ ] Logo 使用 `class="title_bar_logo"`（自定义图片时覆盖 `bkimage`）
-- [ ] 标题使用 `class="title_bar_title"`，拉伸标题覆盖 `margin="8,0,8,0"`
+- [ ] 标题使用 `class="title_bar_title"`，拉伸标题覆盖 `margin="8,0,8,0"`，不再单独写 `name`
 - [ ] 普通按钮直接引用窗口按钮类，尺寸由类提供，XML 只写 `margin="0,2,0,2"`
 - [ ] 最大化/还原按钮放在 `${SIZE_WND_BTN_WIDTH}`×`${SIZE_WND_BTN_HEIGHT}` 的 `Box` 内，按钮类已内置拉伸
 - [ ] 关闭按钮引用 `btn_wnd_close_11`（高度 `stretch` 已在类中），XML 只写 `margin="0"`

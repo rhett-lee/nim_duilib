@@ -5,7 +5,7 @@
         <!-- 标题栏 -->
         <HBox class="window_title_bar">
             <Control class="title_bar_logo"/>
-            <Label class="title_bar_title" name="label_title" text_id="STRID_BCB_WINDOW_TITLE"/>
+            <Label class="title_bar_title" text_id="STRID_BCB_WINDOW_TITLE"/>
             <Control/>
             <Button class="btn_switch_theme" margin="0,2,0,2"/>
             <Button class="btn_switch_lang" margin="0,2,0,2"/>

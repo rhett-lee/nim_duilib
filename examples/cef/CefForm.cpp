@@ -41,7 +41,7 @@ void CefForm::OnInitWindow()
     m_pCefControlDev = dynamic_cast<ui::CefControl*>(FindControl(_T("cef_control_dev")));
     m_pDevToolBtn = dynamic_cast<ui::Button*>(FindControl(_T("btn_dev_tool")));
     m_pUrlBar = dynamic_cast<ui::UrlBar*>(FindControl(_T("url_bar")));
-    m_pTitleLabel = dynamic_cast<ui::Label*>(FindControl(_T("page_title")));
+    m_pTitleLabel = dynamic_cast<ui::Label*>(FindControl(_T("title_bar_title")));
     m_pBtnBack = dynamic_cast<ui::Button*>(FindControl(_T("btn_back")));
     m_pBtnForward = dynamic_cast<ui::Button*>(FindControl(_T("btn_forward")));
     m_pBtnRefresh = dynamic_cast<ui::Button*>(FindControl(_T("btn_refresh")));
@@ -99,7 +99,7 @@ void CefForm::OnInitWindow()
     }
 
     //页面全屏
-    ui::Button* pFullscreenBtn = dynamic_cast<ui::Button*>(FindControl(_T("cef_full_screen_btn")));
+    ui::Button* pFullscreenBtn = dynamic_cast<ui::Button*>(FindControl(_T("btn_view_fullscreen")));
     if (pFullscreenBtn != nullptr) {
         pFullscreenBtn->AttachClick([this](const ui::EventArgs&) {
             if (m_pCefControl != nullptr) {

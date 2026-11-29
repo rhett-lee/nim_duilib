@@ -16,9 +16,9 @@ For the meaning of title-bar-related window attributes (`caption`, `sys_menu`,
 | :--- | :--- | :--- | :--- |
 | Title bar height | `caption` of `Window` | `0,0,0,${SIZE_TITLEBAR_HEIGHT}` | Defines both the draggable area and the visual height; they must match |
 | System menu area | `sys_menu_rect` of `Window` | `0,0,${SIZE_TITLEBAR_HEIGHT},${SIZE_TITLEBAR_HEIGHT}` | Must match the title bar height; the feature is disabled if not set |
-| Title bar container | `HBox name="window_title_bar"` | `width="stretch"`, `height="${SIZE_TITLEBAR_HEIGHT}"` | Use `bkcolor="bg_titlebar"` for the background |
+| Title bar container | `HBox class="window_title_bar"` | Shared class in `global.xml` | Already contains the control name `window_title_bar`, `width="stretch"`, `height="${SIZE_TITLEBAR_HEIGHT}"`, `bkcolor="bg_titlebar"`, and the inactive background color |
 | Top-left icon | `Control class="title_bar_logo"` | Shared class in `global.xml` | Already contains `${SIZE_TITLE_LOGO}` (18), `margin="8,0,0,0"`, `valign="center"`, and the logo image |
-| Title text | `Label class="title_bar_title"` | Shared class in `global.xml` | Already contains `font="system_regular_14"`, `margin="8,0,0,0"`, `valign="center"`; stretched titles override `margin="8,0,8,0"` |
+| Title text | `Label class="title_bar_title"` | Shared class in `global.xml` | Already contains the control name `title_bar_title`, `font="system_regular_14"`, `margin="8,0,0,0"`, `valign="center"`; stretched titles override `margin="8,0,8,0"` |
 | Normal window buttons | `Button` referencing a window button class | Size defined by the class in `global.xml` | `btn_wnd_base` provides `${SIZE_WND_BTN_WIDTH}`×`${SIZE_WND_BTN_HEIGHT}` (40×32); the window XML only writes `margin="0,2,0,2"` |
 | Maximize/Restore | `Box` + two `Button`s | The outer `Box` sets the size; the classes provide `stretch` | `Box` is `${SIZE_WND_BTN_WIDTH}`×`${SIZE_WND_BTN_HEIGHT}` with `margin="0,2,0,2"`; stretching and `margin="0"` come from the classes |
 | Close button | `Button` referencing a window button class | `btn_wnd_close_11` sets `height="stretch"` | Width comes from the base class and the height fills the bar; the window XML only writes `margin="0"` |
@@ -36,27 +36,27 @@ windows at once.
         snap_layout_menu="true" sys_menu="true" sys_menu_rect="0,0,36,36"
         shadow_type="default" size_box="4,4,4,4" icon="public/caption/logo.ico">
     <VBox bkcolor="bg_window_main">
-        <!-- Title bar -->
-        <HBox name="window_title_bar" width="stretch" height="${SIZE_TITLEBAR_HEIGHT}" bkcolor="bg_titlebar">
-            <!-- Left: icon + title (using the shared classes in global.xml) -->
+        <!-- Title bar (name, width/height, background and inactive background come from the shared class) -->
+        <HBox class="window_title_bar">
+            <!-- Left: icon + title (shared classes; control names come from the classes) -->
             <HBox margin="0,0,30,0" valign="center" width="auto" height="auto" mouse_enabled="false">
                 <Control class="title_bar_logo"/>
-                <Label class="title_bar_title" name="label_title" text_id="STRID_XXX_WINDOW_TITLE"/>
+                <Label class="title_bar_title" text_id="STRID_XXX_WINDOW_TITLE"/>
             </HBox>
             <!-- Middle spacer: takes the remaining width -->
             <Control mouse_enabled="false"/>
             <!-- Right: window buttons (add/remove as needed; do not change existing button types) -->
             <HBox margin="0,0,0,0" valign="center" width="auto" height="${SIZE_TITLEBAR_HEIGHT}">
-                <Button class="btn_switch_theme" name="btn_window_theme" margin="0,2,0,2"/>
-                <Button class="btn_switch_lang" name="btn_window_language" margin="0,2,0,2"/>
-                <Button class="btn_wnd_min_11" name="btn_window_min" margin="0,2,0,2"/>
+                <Button class="btn_switch_theme" margin="0,2,0,2"/>
+                <Button class="btn_switch_lang" margin="0,2,0,2"/>
+                <Button class="btn_wnd_min_11" margin="0,2,0,2"/>
                 <!-- Maximize/Restore: stacked in the same cell; the framework toggles visibility -->
                 <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
-                    <Button class="btn_wnd_max_11" name="btn_window_max" margin="0"/>
-                    <Button class="btn_wnd_restore_11" name="btn_window_restore" visible="false" margin="0"/>
+                    <Button class="btn_wnd_max_11" margin="0"/>
+                    <Button class="btn_wnd_restore_11" visible="false" margin="0"/>
                 </Box>
                 <!-- Close button: full height, flush right, no gaps -->
-                <Button class="btn_wnd_close_11" name="btn_window_close" margin="0"/>
+                <Button class="btn_wnd_close_11" margin="0"/>
             </HBox>
         </HBox>
 
@@ -69,11 +69,11 @@ windows at once.
 
 ## 3. Window Button Classes and Control Names
 
-Button appearance is defined by classes in the theme (see
-[global.xml](../bin/resources/themes/default/global.xml)). Control names are used by the
-framework to bind window actions automatically; both must be used together.
+Both button appearance and control names are defined by classes in the theme (see
+[global.xml](../bin/resources/themes/default/global.xml)). Window XML only writes `class`
+and layout attributes; it no longer writes `name`.
 
-| Button class | Recommended control name | Purpose | Size |
+| Button class | Control name in the class (`control_name`) | Purpose | Size |
 | :--- | :--- | :--- | :--- |
 | `btn_wnd_min_11` | `btn_window_min` | Minimize | 40×32 |
 | `btn_wnd_max_11` | `btn_window_max` | Maximize | Inside a 40×32 `Box`, stretched |
@@ -82,11 +82,14 @@ framework to bind window actions automatically; both must be used together.
 | `btn_wnd_close_11` | `btn_window_close` | Close | 40×`stretch` |
 | `btn_switch_theme` | `btn_window_theme` | Switch theme (framework binds the menu) | 40×32 |
 | `btn_switch_lang` | `btn_window_language` | Switch language (framework binds the menu) | 40×32 |
-| `btn_wnd_settings_11` | Custom (e.g. `settings`) | Settings entry | 40×32 |
-| `btn_view_fullscreen_11` | Custom | Page full screen (not window full screen) | 40×32 |
+| `btn_wnd_settings_11` | `settings` | Settings entry | 40×32 |
+| `btn_view_fullscreen_11` | `btn_view_fullscreen` | Page full screen (not window full screen) | 40×32 |
 
 Notes:
 
+- On `<Class>`, `name` is the class name; the control name is specified with `control_name`
+  and converted to the control's `name` attribute when the class is parsed. An instance can
+  still override it by writing `name`.
 - The control names `btn_window_min`, `btn_window_max`, `btn_window_restore`,
   `btn_window_close`, `btn_window_fullscreen`, `btn_window_theme`, and
   `btn_window_language` are recognized and bound by `WindowImplBase`
@@ -124,7 +127,7 @@ Notes:
 4. **Maximize/Restore use a stacked container**
    The outer `Box` uses `${SIZE_WND_BTN_WIDTH}`×`${SIZE_WND_BTN_HEIGHT}` and
    `margin="0,2,0,2"`; the inner buttons' `width="stretch" height="stretch" margin="0"`
-   come from their classes, so the window XML only writes `class`, `name`, `visible`, and
+   come from their classes, so the window XML only writes `class`, `visible`, and
    similar attributes. The framework toggles their `visible` state by window state, so both
    are never shown at the same time.
 
@@ -140,10 +143,10 @@ Notes:
    `text_padding` to indent the text instead.
 
 7. **Title bars with tabs or other complex content**
-   See `cef_browser.xml` / `webview2_browser.xml`: the outer bar may be named `title_bar`,
-   and the window buttons go into an inner
-   `HBox name="window_title_bar" width="auto" height="${SIZE_TITLEBAR_HEIGHT}"`. Both use
-   `${SIZE_TITLEBAR_HEIGHT}`.
+   See `cef_browser.xml` / `webview2_browser.xml`: the outer bar also uses
+   `class="window_title_bar"` (the control name comes from the class), and the window buttons
+   go into an inner `HBox width="auto" height="${SIZE_TITLEBAR_HEIGHT}"` (no `name` needed).
+   Both use `${SIZE_TITLEBAR_HEIGHT}`.
 
 8. **Floating title bars**
    Some windows (e.g. `chat/login.xml`) have no title bar background and only float buttons
@@ -170,9 +173,9 @@ Notes:
 ## 6. Checklist
 
 - [ ] `caption="0,0,0,36"`, `sys_menu_rect="0,0,36,36"` (if the system menu is enabled), matching `SIZE_TITLEBAR_HEIGHT`
-- [ ] Title bar container `height="${SIZE_TITLEBAR_HEIGHT}"`, right-side button group the same height
+- [ ] Title bar container uses `class="window_title_bar"`; the right-side button group has the same height `${SIZE_TITLEBAR_HEIGHT}`
 - [ ] Logo uses `class="title_bar_logo"` (override `bkimage` for custom images)
-- [ ] Title uses `class="title_bar_title"`; stretched titles override `margin="8,0,8,0"`
+- [ ] Title uses `class="title_bar_title"`; stretched titles override `margin="8,0,8,0"` and no `name` is written
 - [ ] Normal buttons reference the window button classes; sizes come from the classes, so write only `margin="0,2,0,2"`
 - [ ] Maximize/Restore are inside a `${SIZE_WND_BTN_WIDTH}`×`${SIZE_WND_BTN_HEIGHT}` `Box`; the classes provide the stretching
 - [ ] Close button references `btn_wnd_close_11` (height `stretch` is in the class); write only `margin="0"`

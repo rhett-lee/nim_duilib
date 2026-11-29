@@ -197,7 +197,7 @@ void BrowserForm::OnInitWindow()
     }
 
     //替换标题栏的布局
-    HBox* pTitleBar = dynamic_cast<HBox*>(FindControl(_T("title_bar")));
+    HBox* pTitleBar = dynamic_cast<HBox*>(FindControl(_T("window_title_bar")));
     if (pTitleBar != nullptr) {
         TitleBarHLayout* pNewLayout = new TitleBarHLayout;
         Layout* pOldLayout = pTitleBar->ResetLayout(pNewLayout);

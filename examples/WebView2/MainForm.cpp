@@ -34,7 +34,7 @@ void MainForm::OnInitWindow()
     GetRoot()->AttachBubbledEvent(ui::kEventClick, UiBind(&MainForm::OnClicked, this, std::placeholders::_1), 0);
     m_pWebView2Control = dynamic_cast<ui::WebView2Control*>(FindControl(_T("webview2_control")));
     m_pUrlBar = dynamic_cast<ui::UrlBar*>(FindControl(_T("url_bar")));
-    m_pTitleLabel = dynamic_cast<ui::Label*>(FindControl(_T("page_title")));
+    m_pTitleLabel = dynamic_cast<ui::Label*>(FindControl(_T("title_bar_title")));
     m_pBtnBack = dynamic_cast<ui::Button*>(FindControl(_T("btn_back")));
     m_pBtnForward = dynamic_cast<ui::Button*>(FindControl(_T("btn_forward")));
     m_pBtnRefresh = dynamic_cast<ui::Button*>(FindControl(_T("btn_refresh")));
@@ -104,7 +104,7 @@ void MainForm::OnInitWindow()
     }
 
     //页面全屏
-    ui::Button* pFullscreenBtn = dynamic_cast<ui::Button*>(FindControl(_T("webview2_full_screen_btn")));
+    ui::Button* pFullscreenBtn = dynamic_cast<ui::Button*>(FindControl(_T("btn_view_fullscreen")));
     if (pFullscreenBtn != nullptr) {
         pFullscreenBtn->AttachClick([this](const ui::EventArgs&) {
             if (m_pWebView2Control != nullptr) {

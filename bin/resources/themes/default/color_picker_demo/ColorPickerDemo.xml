@@ -3,7 +3,7 @@
     <VBox bkcolor="bg_window_main" visible="true">
         <!-- 标题栏区域 -->
         <HBox class="window_title_bar">
-            <Label class="title_bar_title" name="title" text_id="STRID_COLORPICKER_DEMO_TITLE" width="100%" height="100%" text_padding="10,0,0,0" text_align="vcenter" margin="0"/>
+            <Label class="title_bar_title" text_id="STRID_COLORPICKER_DEMO_TITLE" width="100%" height="100%" text_padding="10,0,0,0" text_align="vcenter" margin="0"/>
             <Button class="btn_switch_theme" margin="0,2,0,2"/>
             <Button class="btn_switch_lang" margin="0,2,0,2"/>
             <Button class="btn_wnd_min_11" margin="0,2,0,2"/>
