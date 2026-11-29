@@ -220,6 +220,11 @@ public:
     */
     bool IsWindowFocused() const;
 
+    /** 窗口是否处于激活状态（前台活动窗口）
+    * @note 窗口尚未创建或尚未收到激活消息时返回true，避免创建/显示瞬间外观跳变
+    */
+    bool IsWindowActive() const { return m_bWindowActive; }
+
     /** 检查并确保当前窗口为焦点窗口
     */
     void CheckSetWindowFocus();
@@ -923,6 +928,11 @@ protected:
     */
     virtual void OnWindowAlphaChanged() = 0;
 
+    /** 窗口激活状态发生变化（仅当状态真正变化时调用，供子类重写）
+    * @param [in] bActive true表示窗口被激活，false表示窗口失去激活
+    */
+    virtual void OnWindowActiveChanged(bool /*bActive*/) {}
+
     /** 进入全屏状态
     */
     virtual void OnWindowEnterFullscreen() = 0;
@@ -1484,6 +1494,9 @@ private:
     virtual LRESULT OnNativeSetFocusMsg(INativeWindow* pLostFocusWindow, const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual LRESULT OnNativeKillFocusMsg(INativeWindow* pSetFocusWindow, const NativeMsg& nativeMsg, bool& bHandled) override final;
 
+    /// 重写父类方法，请参考父类声明（窗口激活消息）
+    virtual LRESULT OnNativeActivateMsg(bool bActive, const NativeMsg& nativeMsg, bool& bHandled) override final;
+
     /// 重写父类方法，请参考父类声明（输入法消息）
     virtual LRESULT OnNativeImeStartCompositionMsg(const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual LRESULT OnNativeImeSetContextMsg(const NativeMsg& nativeMsg, bool& bHandled) override final;
@@ -1581,6 +1594,9 @@ private:
 
     //界面是否完成首次显示
     bool m_bWindowFirstShown;
+
+    //窗口是否处于激活状态（前台活动窗口），默认true
+    bool m_bWindowActive;
 
     //窗口RGN是否已经更新(窗口第一次创建后，必须有一次设置，否则可能显示异常)
     bool m_bWindowRgnUpdated;

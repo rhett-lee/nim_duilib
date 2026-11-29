@@ -302,6 +302,11 @@ public:
     */
     bool IsWindowFocused() const;
 
+    /** 当前窗口是否为激活状态（前台活动窗口）
+    * @note SDL没有独立的"窗口激活"事件，使用键盘焦点事件作为等效信号
+    */
+    bool IsWindowActive() const;
+
     /** 检查并确保当前窗口为焦点窗口
     */
     void CheckSetWindowFocus();

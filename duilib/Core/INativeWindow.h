@@ -232,6 +232,20 @@ public:
     */
     virtual LRESULT OnNativeKillFocusMsg(INativeWindow* pSetFocusWindow, const NativeMsg& nativeMsg, bool& bHandled) = 0;
 
+    /** 窗口是否为激活状态（前台活动窗口）
+    * @return 返回true表示窗口处于激活状态
+    * @note 该接口仅作为诊断/兜底用途，UI层的状态判定以WindowBase中缓存的激活状态为准
+    */
+    virtual bool IsWindowActive() const = 0;
+
+    /** 窗口激活状态发生变化(WM_ACTIVATE / SDL焦点事件)
+    * @param [in] bActive true表示窗口被激活，false表示窗口失去激活
+    * @param [in] nativeMsg 从系统接收到的原始消息内容
+    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
+    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    */
+    virtual LRESULT OnNativeActivateMsg(bool bActive, const NativeMsg& nativeMsg, bool& bHandled) = 0;
+
     /** 通知应用程序输入焦点变化(WM_IME_SETCONTEXT)
     * @param [in] nativeMsg 从系统接收到的原始消息内容
     * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理

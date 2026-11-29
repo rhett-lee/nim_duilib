@@ -100,6 +100,11 @@ public:
      */
     DString GetBkColor2Direction() const;
 
+    /** 窗口是否处于激活状态（前台活动窗口）
+    * @return 返回true表示窗口处于激活状态；未关联窗口时返回true
+    */
+    bool IsWindowActive() const;
+
     /** 获取前景颜色(前景色一般设置半透明的颜色)
      * @return 返回前景颜色的字符串，该值在 global.xml 中定义
      */

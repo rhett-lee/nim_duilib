@@ -609,6 +609,8 @@ namespace ui
         kWindowDropLeaveMsg,        //窗口拖放操作：离开, 无参数
         kWindowLanguageChangedMsg,  //窗口的语言切换事件（支持多国语言版）, 无参数
         kWindowThemeChangedMsg,     //窗口的主题切换事件（支持深色、浅色等主题）, 无参数
+        kWindowActivatedMsg,        //窗口被激活（从非激活状态变为激活状态），无参数
+        kWindowDeactivatedMsg,      //窗口失去激活（从激活状态变为非激活状态），无参数
         kWindowMsgEnd               //窗口消息的结束
     };
 

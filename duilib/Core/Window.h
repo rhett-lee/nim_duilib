@@ -661,6 +661,10 @@ protected:
     */
     virtual void OnWindowAlphaChanged() override;
 
+    /** 窗口激活状态发生变化
+    */
+    virtual void OnWindowActiveChanged(bool bActive) override;
+
     /** 进入全屏状态
     */
     virtual void OnWindowEnterFullscreen() override;

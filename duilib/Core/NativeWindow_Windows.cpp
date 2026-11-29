@@ -1233,6 +1233,12 @@ bool NativeWindow_Windows::IsWindowFocused() const
     return ::IsWindow(m_hWnd) && (m_hWnd == ::GetFocus());
 }
 
+bool NativeWindow_Windows::IsWindowActive() const
+{
+    //GetActiveWindow()只查询当前线程的活动窗口，符合单UI线程的场景
+    return ::IsWindow(m_hWnd) && (::GetActiveWindow() == m_hWnd);
+}
+
 bool NativeWindow_Windows::SetOwnerWindowFocus()
 {
     HWND hwndParent = GetWindowOwner();
@@ -2315,6 +2321,7 @@ LRESULT NativeWindow_Windows::ProcessInternalMessage(UINT uMsg, WPARAM wParam, L
     bool bInternalMsg = true;
     switch (uMsg)
     {
+    case WM_ACTIVATE:           lResult = OnActivateMsg(uMsg, wParam, lParam, bHandled); break;
     case WM_NCACTIVATE:         lResult = OnNcActivateMsg(uMsg, wParam, lParam, bHandled); break;
     case WM_NCCALCSIZE:         lResult = OnNcCalcSizeMsg(uMsg, wParam, lParam, bHandled); break;
     case WM_NCHITTEST:          lResult = OnNcHitTestMsg(uMsg, wParam, lParam, bHandled); break;
@@ -2416,6 +2423,18 @@ INativeWindow* NativeWindow_Windows::WindowBaseFromPoint(const UiPoint& pt, bool
         pNativeWindow = pWindow->m_pOwner;
     }
     return pNativeWindow;
+}
+
+LRESULT NativeWindow_Windows::OnActivateMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled)
+{
+    ASSERT_UNUSED_VARIABLE(uMsg == WM_ACTIVATE);
+    const bool bActive = (LOWORD(wParam) != WA_INACTIVE);
+    //继续默认处理（保持系统原有的激活行为）
+    bHandled = false;
+    if (m_pOwner != nullptr) {
+        return m_pOwner->OnNativeActivateMsg(bActive, NativeMsg(uMsg, wParam, lParam), bHandled);
+    }
+    return 0;
 }
 
 LRESULT NativeWindow_Windows::OnNcActivateMsg(UINT uMsg, WPARAM wParam, LPARAM /*lParam*/, bool& bHandled)

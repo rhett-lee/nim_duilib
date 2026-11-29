@@ -1356,6 +1356,12 @@ void Window::OnWindowAlphaChanged()
     InvalidateAll();
 }
 
+void Window::OnWindowActiveChanged(bool /*bActive*/)
+{
+    //窗口激活状态变化：整窗重绘一次（激活切换是低频事件）
+    InvalidateAll();
+}
+
 void Window::OnWindowEnterFullscreen()
 {
 }

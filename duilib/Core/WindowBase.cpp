@@ -11,6 +11,7 @@ WindowBase::WindowBase():
     m_pParentWindow(nullptr), 
     m_pNativeWindow(nullptr),
     m_bWindowFirstShown(false),
+    m_bWindowActive(true),
     m_bWindowRgnUpdated(false),
     m_bWindowRgnSetFlag(false),
     m_windowSizeState(WindowSizeState::kUnknown),
@@ -1399,6 +1400,30 @@ LRESULT WindowBase::OnNativeKillFocusMsg(INativeWindow* pSetFocusWindow, const N
         SendWindowEvent(kWindowKillFocusMsg, (WPARAM)pSetFocusWindowBase);
     }
     return lResult;
+}
+
+LRESULT WindowBase::OnNativeActivateMsg(bool bActive, const NativeMsg& /*nativeMsg*/, bool& bHandled)
+{
+    //继续默认处理（保持系统原有的激活行为）
+    bHandled = false;
+    if (IsClosingWnd()) {
+        //窗口销毁过程中，不再更新状态和重绘
+        return 0;
+    }
+    if (m_bWindowActive == bActive) {
+        //状态未变化，避免重复重绘
+        return 0;
+    }
+    m_bWindowActive = bActive;
+
+    std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
+    //通知子类（Window中实现整窗重绘）
+    OnWindowActiveChanged(bActive);
+    if (!windowFlag.expired()) {
+        //发送窗口级事件，供应用层处理（例如暂停动画、通知CEF等）
+        SendWindowEvent(bActive ? kWindowActivatedMsg : kWindowDeactivatedMsg);
+    }
+    return 0;
 }
 
 LRESULT WindowBase::OnNativeImeSetContextMsg(const NativeMsg& nativeMsg, bool& bHandled)

@@ -1148,6 +1148,12 @@ void Control::SetBkColor(const DString& strColor)
     Invalidate();
 }
 
+bool Control::IsWindowActive() const
+{
+    Window* pWindow = GetWindow();
+    return (pWindow != nullptr) ? pWindow->IsWindowActive() : true;
+}
+
 void Control::SetBkColor(const UiColor& color)
 {
     if (color.IsEmpty()) {

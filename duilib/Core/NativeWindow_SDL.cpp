@@ -850,6 +850,14 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
     case SDL_EVENT_WINDOW_FOCUS_GAINED:
         {
             if (!IsWindowNoActivate()) {
+                //上报窗口激活状态（与键盘焦点逻辑并行，互不替代）
+                bool bActivateHandled = false;
+                pOwner->OnNativeActivateMsg(true, NativeMsg(SDL_EVENT_WINDOW_FOCUS_GAINED, 0, 0), bActivateHandled);
+                if (ownerFlag.expired()) {
+                    return true;
+                }
+            }
+            if (!IsWindowNoActivate()) {
                 //应用从其它程序切回时，系统可能把键盘焦点给到父窗口；
                 //若本窗口有可见的模态子窗口（显示模态子窗口时，父窗口会被系统禁用），
                 //把焦点转给模态子窗口，否则禁用的父窗口成为前台窗口，整个界面无法操作
@@ -893,6 +901,14 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
                 break;
             }
             m_nIgnoreFocusLostUntil = 0;
+            if (!IsWindowNoActivate()) {
+                //上报窗口失去激活（与键盘焦点逻辑并行，互不替代）
+                bool bActivateHandled = false;
+                pOwner->OnNativeActivateMsg(false, NativeMsg(SDL_EVENT_WINDOW_FOCUS_LOST, 0, 0), bActivateHandled);
+                if (ownerFlag.expired()) {
+                    return true;
+                }
+            }
             //失去焦点时结束输入法组合态，否则焦点切换后会一直停留在「组合中」，
             //导致下次输入时不再触发 kEventImeStartComposition。
             //注意必须派发 EndComposition 通知焦点控件：否则控件侧的组合态标志
@@ -3017,6 +3033,15 @@ bool NativeWindow_SDL::IsWindowFocused() const
         return false;
     }
     return (SDL_GetKeyboardFocus() == m_sdlWindow) ? true : false;
+}
+
+bool NativeWindow_SDL::IsWindowActive() const
+{
+    if (!IsWindow()) {
+        return false;
+    }
+    //SDL没有独立的"窗口激活"查询接口，使用键盘输入焦点作为等效信号
+    return (SDL_GetWindowFlags(m_sdlWindow) & SDL_WINDOW_INPUT_FOCUS) != 0;
 }
 
 void NativeWindow_SDL::CheckSetWindowFocus()

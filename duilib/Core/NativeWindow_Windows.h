@@ -216,6 +216,11 @@ public:
     */
     bool IsWindowFocused() const;
 
+    /** 当前窗口是否为激活状态（前台活动窗口）
+    * @note 该接口仅查询当前线程的活动窗口，供诊断/兜底使用
+    */
+    bool IsWindowActive() const;
+
     /** 检查并确保当前窗口为焦点窗口
     */
     void CheckSetWindowFocus();
@@ -608,6 +613,7 @@ private:
     LRESULT ProcessInternalMessage(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled);
 
     //部分NC消息处理函数，以实现基本功能
+    LRESULT OnActivateMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled);
     LRESULT OnNcActivateMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled);
     LRESULT OnNcCalcSizeMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled);
     LRESULT OnNcHitTestMsg(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled);
