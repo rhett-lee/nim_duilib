@@ -2,11 +2,11 @@
 <Window size="980,720" text="Marquee Test" use_system_caption="false" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}" shadow_type="default">
     <VBox bkcolor="bg_window_main">
         <!-- 标题栏 -->
-        <HBox class="window_title_bar" name="window_title_bar">
+        <HBox class="window_title_bar">
             <Control class="title_bar_logo"/>
             <Label class="title_bar_title" name="label_title" text_id="STRID_MARQUEE_WINDOW_TITLE"/>
             <Control/>
-            <Button class="btn_wnd_close_11" name="btn_window_close" margin="0"/>
+            <Button class="btn_wnd_close_11" margin="0"/>
         </HBox>
 
         <!-- 控制区 -->

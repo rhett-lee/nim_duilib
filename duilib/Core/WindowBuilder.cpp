@@ -840,6 +840,11 @@ void WindowBuilder::ParseWindowShareAttributes(Window* pWindow, const pugi::xml_
                 if (strName == _T("name")) {
                     strClassName = strValue;
                 }
+                else if (strName == _T("control_name")) {
+                    //Class 的 name 表示类名，控件的 name 用 control_name 指定，这里转换为 name 属性
+                    GlobalManager::Instance().ExpandVarStrings(strValue);
+                    strAttribute.append(StringUtil::Printf(_T(" name=\"%s\""), strValue.c_str()));
+                }
                 else {
                     GlobalManager::Instance().ExpandVarStrings(strValue);
                     strAttribute.append(StringUtil::Printf(_T(" %s=\"%s\""), strName.c_str(), strValue.c_str()));
@@ -1000,6 +1005,11 @@ void WindowBuilder::ParseGlobalAttributes(const pugi::xml_node& root)
                 strValue = attr.value();
                 if (strName == _T("name")) {
                     strClassName = strValue;
+                }
+                else if (strName == _T("control_name")) {
+                    //Class 的 name 表示类名，控件的 name 用 control_name 指定，这里转换为 name 属性
+                    GlobalManager::Instance().ExpandVarStrings(strValue);
+                    strAttribute.append(StringUtil::Printf(_T(" name=\"%s\""), strValue.c_str()));
                 }
                 else {
                     GlobalManager::Instance().ExpandVarStrings(strValue);

@@ -5,11 +5,11 @@
         icon="public/caption/logo.ico">
     <VBox width="420" height="auto" bkcolor="bg_window_main" max_height="600">
         <!-- 标题栏：只保留关闭按钮，无最小化/最大化 -->
-        <HBox class="window_title_bar" name="window_title_bar">
+        <HBox class="window_title_bar">
             <Control class="title_bar_logo" tab_stop="false"/>
             <Label class="title_bar_title" name="msg_title" tab_stop="false"/>
             <Control tab_stop="false"/>
-            <Button class="btn_wnd_close_11" name="btn_window_close" margin="0"/>
+            <Button class="btn_wnd_close_11" margin="0"/>
         </HBox>
 
         <!-- 消息区：图标 + 多行文本（文本自动换行，高度自适应） -->

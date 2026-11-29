@@ -127,11 +127,11 @@ DString Dialog::BuildWindowXml()
     //根容器：标题栏 + 内容区 + 按钮区
     xml += _T("<VBox width=\"stretch\" height=\"stretch\" bkcolor=\"bg_window_main\">");
     if (m_bTitleBarVisible) {
-        xml += _T("<HBox class=\"window_title_bar\" name=\"window_title_bar\">");
+        xml += _T("<HBox class=\"window_title_bar\">");
         xml += _T("<Control width=\"18\" height=\"18\" bkimage=\"public/caption/logo.svg\" valign=\"center\" margin=\"8\" tab_stop=\"false\"/>");
         xml += _T("<Label name=\"dialog_title\" valign=\"center\" margin=\"8,0,0,0\" mouse_enabled=\"false\" tab_stop=\"false\"/>");
         xml += _T("<Control tab_stop=\"false\"/>");
-        xml += _T("<Button class=\"btn_wnd_close_11\" name=\"btn_window_close\" tab_stop=\"false\"/>");
+        xml += _T("<Button class=\"btn_wnd_close_11\" tab_stop=\"false\"/>");
         xml += _T("</HBox>");
     }
 

@@ -2,16 +2,16 @@
 <Window size="980,740" min_size="760,540" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}" shadow_type="default" size_box="2,2,2,2"
         icon="public/caption/logo.ico">
     <VBox bkcolor="bg_window_main">
-        <HBox class="window_title_bar" name="window_title_bar">
+        <HBox class="window_title_bar">
             <HBox margin="0,0,30,0" valign="center" width="auto" height="auto" mouse_enabled="false">
                 <Control class="title_bar_logo"/>
                 <Label class="title_bar_title" text_id="STRID_LISTVIEW_WINDOW_TITLE"/>
             </HBox>
             <Control mouse_enabled="false"/>
             <HBox margin="0,0,0,0" valign="center" width="auto" height="${SIZE_TITLEBAR_HEIGHT}">
-                <Button class="btn_switch_theme" name="btn_window_theme" margin="0,2,0,2"/>
-                <Button class="btn_switch_lang" name="btn_window_language" margin="0,2,0,2"/>
-                <Button class="btn_wnd_close_11" name="btn_window_close" margin="0"/>
+                <Button class="btn_switch_theme" margin="0,2,0,2"/>
+                <Button class="btn_switch_lang" margin="0,2,0,2"/>
+                <Button class="btn_wnd_close_11" margin="0"/>
             </HBox>
         </HBox>
 

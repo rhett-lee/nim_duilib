@@ -207,7 +207,7 @@
     <!-- 窗口按钮：宽度与高度在基类中统一定义，窗口 XML 只需引用 Class，不再单独书写宽高 -->
     <Class name="btn_wnd_base" class="btn_global_base" width="${SIZE_WND_BTN_WIDTH}" height="${SIZE_WND_BTN_HEIGHT}"
            hovered_color="bg_btn_window_hovered" pressed_color="bg_btn_window_pressed"/>
-    <Class name="btn_wnd_min_11" class="btn_wnd_base" tooltip_text_id="STRID_PUBLIC_TIP_WND_BTN_MIN"
+    <Class name="btn_wnd_min_11" class="btn_wnd_base" control_name="btn_window_min" tooltip_text_id="STRID_PUBLIC_TIP_WND_BTN_MIN"
                                  normal_image="file='${PATH_BUTTON}/window-minimize.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
                                                valign='center' halign='center' svg_replace_colors='${SVG_COLOR_BORDER}'"
                                  wndinactive_normal_image="file='${PATH_BUTTON}/window-minimize.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
@@ -215,7 +215,7 @@
                                  disabled_image="file='${PATH_BUTTON}/window-minimize.svg' width='${SIZE_WND_ICON}'
                                                  height='${SIZE_WND_ICON}' valign='center' halign='center'
                                                  svg_replace_colors='${SVG_COLOR_BORDER}' fade='128'"/>
-    <Class name="btn_wnd_close_11" class="btn_wnd_base" tooltip_text_id="STRID_PUBLIC_TIP_WND_BTN_CLOSE"
+    <Class name="btn_wnd_close_11" class="btn_wnd_base" control_name="btn_window_close" tooltip_text_id="STRID_PUBLIC_TIP_WND_BTN_CLOSE"
                                  height="stretch"
                                  hovered_color="bg_btn_window_close_hovered" pressed_color="bg_btn_window_close_pressed"
                                  normal_image="file='${PATH_BUTTON}/window-close.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
@@ -226,7 +226,7 @@
                                                            valign='center' halign='center' svg_replace_colors='${SVG_COLOR_INACTIVE}'"
                                  disabled_image="file='${PATH_BUTTON}/window-close.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
                                                  valign='center' halign='center' svg_replace_colors='${SVG_COLOR_BORDER}' fade='128'"/>
-    <Class name="btn_wnd_max_11" class="btn_wnd_base" tooltip_text_id="STRID_PUBLIC_TIP_WND_BTN_MAX"
+    <Class name="btn_wnd_max_11" class="btn_wnd_base" control_name="btn_window_max" tooltip_text_id="STRID_PUBLIC_TIP_WND_BTN_MAX"
                                  width="stretch" height="stretch"
                                  normal_image="file='${PATH_BUTTON}/window-maximize.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
                                                valign='center' halign='center' svg_replace_colors='${SVG_COLOR_BORDER}'"
@@ -235,7 +235,7 @@
                                  disabled_image="file='${PATH_BUTTON}/window-maximize.svg' width='${SIZE_WND_ICON}'
                                                  height='${SIZE_WND_ICON}' valign='center' halign='center'
                                                  svg_replace_colors='${SVG_COLOR_BORDER}' fade='128'"/>
-    <Class name="btn_wnd_restore_11" class="btn_wnd_base" tooltip_text_id="STRID_PUBLIC_TIP_WND_BTN_RESTORE"
+    <Class name="btn_wnd_restore_11" class="btn_wnd_base" control_name="btn_window_restore" tooltip_text_id="STRID_PUBLIC_TIP_WND_BTN_RESTORE"
                                      width="stretch" height="stretch"
                                      normal_image="file='${PATH_BUTTON}/window-restore.svg' width='${SIZE_WND_ICON}'
                                                    height='${SIZE_WND_ICON}' valign='center' halign='center'
@@ -246,7 +246,7 @@
                                      disabled_image="file='${PATH_BUTTON}/window-restore.svg' width='${SIZE_WND_ICON}'
                                                      height='${SIZE_WND_ICON}' valign='center' halign='center'
                                                      svg_replace_colors='${SVG_COLOR_BORDER}' fade='128'"/>
-    <Class name="btn_wnd_fullscreen_11" class="btn_wnd_base" tooltip_text_id="STRID_PUBLIC_TIP_WND_BTN_FULLSCREEN"
+    <Class name="btn_wnd_fullscreen_11" class="btn_wnd_base" control_name="btn_window_fullscreen" tooltip_text_id="STRID_PUBLIC_TIP_WND_BTN_FULLSCREEN"
                                         normal_image="file='${PATH_BUTTON}/window-fullscreen.svg' width='${SIZE_WND_ICON}'
                                                       height='${SIZE_WND_ICON}' valign='center' halign='center' margin='0,4,0,0'
                                                       svg_replace_colors='${SVG_COLOR_BORDER}'"
@@ -263,7 +263,7 @@
                                                                    margin='0,2,0,0' svg_replace_colors='${SVG_COLOR_INACTIVE}'"
                                          disabled_image="file='${PATH_BUTTON}/view-fullscreen.svg' valign='center' halign='center'
                                                          margin='0,2,0,0' svg_replace_colors='${SVG_COLOR_BORDER}' fade='128'"/>
-    <Class name="btn_wnd_settings_11" class="btn_wnd_base" tooltip_text_id="STRID_PUBLIC_TIP_BTN_SETTINGS"
+    <Class name="btn_wnd_settings_11" class="btn_wnd_base" control_name="settings" tooltip_text_id="STRID_PUBLIC_TIP_BTN_SETTINGS"
                                              normal_image="file='${PATH_BUTTON}/btn_setting.svg' width='18' height='18' valign='center'
                                                            halign='center' margin='0,2,0,0' svg_replace_colors='${SVG_COLOR_BORDER}'"
                                              wndinactive_normal_image="file='${PATH_BUTTON}/btn_setting.svg' width='18' height='18' valign='center'
@@ -271,14 +271,14 @@
                                              disabled_image="file='${PATH_BUTTON}/btn_setting.svg' width='18' height='18' valign='center'
                                                              halign='center' margin='0,2,0,0' svg_replace_colors='${SVG_COLOR_BORDER}'
                                                              fade='128'"/>
-    <Class name="btn_switch_theme" class="btn_wnd_base" tooltip_text_id="STRID_PUBLIC_TIP_BTN_THEME"
+    <Class name="btn_switch_theme" class="btn_wnd_base" control_name="btn_window_theme" tooltip_text_id="STRID_PUBLIC_TIP_BTN_THEME"
                                    normal_image="file='${PATH_BUTTON}/switch_theme.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
                                                  valign='center' halign='center' svg_replace_colors='${SVG_COLOR_BORDER}'"
                                    wndinactive_normal_image="file='${PATH_BUTTON}/switch_theme.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
                                                              valign='center' halign='center' svg_replace_colors='${SVG_COLOR_INACTIVE}'"
                                    disabled_image="file='${PATH_BUTTON}/switch_theme.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
                                                    valign='center' halign='center' svg_replace_colors='${SVG_COLOR_BORDER}' fade='128'"/>
-    <Class name="btn_switch_lang" class="btn_wnd_base" tooltip_text_id="STRID_PUBLIC_TIP_BTN_LANGUAGE"
+    <Class name="btn_switch_lang" class="btn_wnd_base" control_name="btn_window_language" tooltip_text_id="STRID_PUBLIC_TIP_BTN_LANGUAGE"
                                   normal_image="file='${PATH_BUTTON}/switch_lang.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
                                                 valign='center' halign='center' svg_replace_colors='${SVG_COLOR_BORDER}'"
                                   wndinactive_normal_image="file='${PATH_BUTTON}/switch_lang.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
@@ -290,8 +290,8 @@
     <Class name="title_bar_logo" width="${SIZE_TITLE_LOGO}" height="${SIZE_TITLE_LOGO}" bkimage="public/caption/logo.svg" margin="8,0,0,0"
            valign="center" mouse_enabled="false"/>
 
-    <!-- 窗口标题栏容器：统一宽度、高度、背景色与非激活背景色，各窗口直接引用该样式 -->
-    <Class name="window_title_bar" width="stretch" height="${SIZE_TITLEBAR_HEIGHT}"
+    <!-- 窗口标题栏容器：统一控件名、宽度、高度、背景色与非激活背景色，各窗口直接引用该样式 -->
+    <Class name="window_title_bar" control_name="window_title_bar" width="stretch" height="${SIZE_TITLEBAR_HEIGHT}"
            bkcolor="bg_titlebar" wndinactive_bkcolor="bg_titlebar_inactive"/>
 
     <!-- 标题栏标题文本：统一字体、左边距与垂直居中方式，示例窗口直接引用该样式 -->

@@ -3,11 +3,11 @@
         shadow_type="default" size_box="4,4,4,4" min_size="820,620">
     <VBox bkcolor="bg_window_main">
         <!-- 标题栏 -->
-        <HBox class="window_title_bar" name="window_title_bar">
+        <HBox class="window_title_bar">
             <Control class="title_bar_logo"/>
             <Label class="title_bar_title" name="label_title" text_id="STRID_POPCONFIRM_WINDOW_TITLE"/>
             <Control/>
-            <Button class="btn_wnd_close_11" name="btn_window_close" margin="0"/>
+            <Button class="btn_wnd_close_11" margin="0"/>
         </HBox>
 
         <!-- 提示区 -->
