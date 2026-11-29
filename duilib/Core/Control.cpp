@@ -4410,8 +4410,11 @@ void Control::PaintBorder(IRender* pRender)
         borderColor = GetFocusedBorderColor();
     }
     if (borderColor.empty() && !IsWindowActive()) {
-        //窗口非激活：优先使用非激活状态的边框颜色
-        borderColor = GetInactiveBorderColor(GetState());
+        //窗口非激活：优先使用非激活状态的边框颜色；颜色值无效时回退到激活状态
+        DString inactiveBorderColor = GetInactiveBorderColor(GetState());
+        if (!inactiveBorderColor.empty() && !GetUiColor(inactiveBorderColor).IsEmpty()) {
+            borderColor = inactiveBorderColor;
+        }
     }
     if (borderColor.empty()) {
         //窗口激活，或者未配置非激活边框色：使用激活状态的边框颜色
@@ -4924,6 +4927,11 @@ void Control::PauseImageAnimation()
     if (pImageMap != nullptr) {
         pImageMap->PauseImageAnimation();
     }
+    //非激活状态的动画图片同样需要暂停
+    TInactiveState* pInactiveState = GetInactiveState();
+    if ((pInactiveState != nullptr) && (pInactiveState->m_pStateImages != nullptr)) {
+        pInactiveState->m_pStateImages->PauseImageAnimation();
+    }
 }
 
 Image* Control::FindImageByName(const DString& imageName) const
@@ -4940,8 +4948,16 @@ Image* Control::FindImageByName(const DString& imageName) const
     else {
         StateImageMap* pImageMap = GetStateImageMap();
         if (pImageMap != nullptr) {
-            //状态图片
+            //状态图片（激活状态）
             pImage = pImageMap->FindImageByName(imageName);
+        }
+        if (pImage == nullptr) {
+            //状态图片（非激活状态）：与 PauseImageAnimation 保持一致，
+            //保证 StartImageAnimation/StopImageAnimation 等动画接口也能作用于 wndinactive_* 图片
+            TInactiveState* pInactiveState = GetInactiveState();
+            if ((pInactiveState != nullptr) && (pInactiveState->m_pStateImages != nullptr)) {
+                pImage = pInactiveState->m_pStateImages->FindImageByName(imageName);
+            }
         }
     }
     return pImage;
@@ -5569,6 +5585,11 @@ void Control::ClearImageCache()
     StateImageMap* pImageMap = GetStateImageMap();
     if (pImageMap != nullptr) {
         pImageMap->ClearImageCache();
+    }
+    //非激活状态的图片同样需要清理缓存：切换颜色主题后，SVG的换色结果会变化
+    TInactiveState* pInactiveState = GetInactiveState();
+    if ((pInactiveState != nullptr) && (pInactiveState->m_pStateImages != nullptr)) {
+        pInactiveState->m_pStateImages->ClearImageCache();
     }
     if (m_pBkImage != nullptr) {
         m_pBkImage->ClearImageCache();

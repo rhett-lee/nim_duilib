@@ -16,7 +16,7 @@ After `GlobalManager::Startup`, the framework loads [global.xml](../bin/resource
 4. `Theme` only carries theme metadata (name/type/style/version) and is skipped during registration;
 5. After registration, `class`, color names, font IDs, and `${variable}` in window XML can be resolved.
 
-> **Order matters**: a `Var` must be defined before the `Class`/color/font that references it, and a `Class` inheritance (`class="base"`) requires the base class to be registered already. With `Include`, the same "later loaded overrides earlier loaded" rule applies across files.
+> **Order matters**: for settings expanded at parse time (colors, font files, etc.), the `Var` must be defined first; `Class` inheritance (`class="base"`) requires the base class to be registered already. With `Include`, the same "later loaded overrides earlier loaded" rule applies across files.
 
 ### 1.2 Child tags of the root node
 
@@ -78,7 +78,7 @@ Configures the default font list per platform. Names are matched in order and th
 | macos | | string | `PingFang SC` | Font list for macOS |
 | linux | | string | `Noto Sans CJK SC` | Font list for Linux |
 | freebsd | | string | `Noto Sans CJK SC` | Font list for FreeBSD |
-| value | | string | `Microsoft YaHei,SimSun` | Generic list for other platforms or legacy XML; platform-specific attributes take precedence |
+| value | | string | `Microsoft YaHei,SimSun` | Read as a generic attribute only in builds without a platform macro; Windows/macOS/Linux/FreeBSD builds read only the matching platform attribute |
 
 ### 2.2 FallbackFontFamilyNames
 
@@ -186,11 +186,13 @@ Notes:
 | :--- | :--- | :--- | :--- | :--- |
 | name | | string | `text_default` | Color name referenced by control attributes |
 | value | | string | `#FFE5E7EB` | Color value; formats in §4.2 |
-| type | | string | `text` | Functional type: `common`, `text`, `window`, `button`, `menu_bar`, `list_ctrl`, etc. |
-| category | | string | `text_color` | Category: `basic_color`, `text_color`, `border_color`, `bg_color`, etc. |
-| fixed | false | bool | `false` | Whether the color changes with the accent color; `true` means it is replaced when an accent theme is active |
-| comment_cn | | string | `Primary text` | Chinese comment |
-| comment_en | | string | `Primary text` | English comment |
+| type | | string | `text` | Functional type: `common`, `text`, `window`, `button`, `menu_bar`, `list_ctrl`, etc. (used by theme generation tools; ignored at runtime) |
+| category | | string | `text_color` | Category: `basic_color`, `text_color`, `border_color`, `bg_color`, etc. (used by theme generation tools; ignored at runtime) |
+| fixed | false | bool | `true` | When `true`, the value is fixed and the theme generator will not regenerate it (ignored at runtime) |
+| comment_cn | | string | `Primary text` | Chinese comment (for tools and docs) |
+| comment_en | | string | `Primary text` | English comment (for tools and docs) |
+
+> Runtime parsing reads only `name` and `value`; `type`, `category`, `fixed`, `comment_cn`, and `comment_en` are used by `ThemeGenerator` and `docs/Tools`.
 
 ### 4.2 Valid color values
 
@@ -237,8 +239,8 @@ If the app supports theme switching, reference `ThemeColor` names instead of raw
 
 ### 5.2 Expansion rules
 
-- Expansion happens **while parsing**: `Class` attributes, color values, font file names, `DefaultFontFamilyNames`, etc. are expanded before registration;
-- A variable must be defined before use; `Var` order and `Include` order determine which variables are available;
+- Expansion happens **while parsing**: `ThemeColor`, `FontFile`, `DefaultFontFamilyNames`, `FallbackFontFamilyNames`, etc. are expanded before registration;
+- Those settings must follow the `Var` they reference; `Class` attributes are expanded twice (at parse time and at apply time), so ordering is more forgiving, but defining variables first is still recommended;
 - Nested references (a value referencing another variable) are supported, up to 100 expansions; self or circular references (e.g. `A=${A}`) stop after the limit and remain unchanged instead of looping forever;
 - Values are not expanded at definition time, only at use time;
 - Variables apply only within `Global` resources and are not injected into control attributes; an unmatched `${}` is left as-is.

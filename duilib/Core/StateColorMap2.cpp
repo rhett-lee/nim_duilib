@@ -76,8 +76,8 @@ bool StateColorMap2::HasPaintStateColor(ControlStateType stateType) const
     if ((m_pControl != nullptr) && !m_pControl->IsWindowActive()) {
         //窗口非激活时，优先使用非激活状态的颜色；颜色值无效时回退到激活状态
         DString strInactiveColor = m_pControl->GetInactiveStateColor(stateType);
-        if (!strInactiveColor.empty()) {
-            return !m_pControl->GetUiColor(strInactiveColor).IsEmpty();
+        if (!strInactiveColor.empty() && !m_pControl->GetUiColor(strInactiveColor).IsEmpty()) {
+            return true;
         }
     }
     return HasStateColor(stateType);

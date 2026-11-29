@@ -16,7 +16,7 @@
 4. `Theme` 只提供主题元信息（名称/类型/风格/版本），资源注册阶段跳过；
 5. 注册完成后，窗口 XML 中的 `class`、颜色名、字体 ID、`${变量}` 才能被正确解析。
 
-> **顺序很重要**：`Var` 必须在引用它的 `Class`/颜色/字体之前定义；`Class` 的继承（`class="基类"`）要求基类已经注册。受 `Include` 影响，跨文件复用时也遵循“后加载覆盖先加载”。
+> **顺序很重要**：颜色、字体文件等解析期展开的配置，其 `Var` 必须先定义；`Class` 的继承（`class="基类"`）要求基类已经注册。受 `Include` 影响，跨文件复用时也遵循“后加载覆盖先加载”。
 
 ### 1.2 根节点可用的子标签
 
@@ -78,7 +78,7 @@
 | macos | | string | `PingFang SC` | macOS 平台使用的字体列表 |
 | linux | | string | `Noto Sans CJK SC` | Linux 平台使用的字体列表 |
 | freebsd | | string | `Noto Sans CJK SC` | FreeBSD 平台使用的字体列表 |
-| value | | string | `微软雅黑,宋体` | 其他平台或旧版 XML 的通用写法；平台专属属性优先 |
+| value | | string | `微软雅黑,宋体` | 未定义平台宏的构建中作为通用属性读取；Windows/macOS/Linux/FreeBSD 构建只读取对应平台的属性 |
 
 ### 2.2 FallbackFontFamilyNames
 
@@ -186,11 +186,13 @@
 | :--- | :--- | :--- | :--- | :--- |
 | name | | string | `text_default` | 颜色名，控件属性通过该名称引用颜色 |
 | value | | string | `#FFE5E7EB` | 颜色值，格式见 §4.2 |
-| type | | string | `text` | 按功能划分的类型：`common`、`text`、`window`、`button`、`menu_bar`、`list_ctrl` 等 |
-| category | | string | `text_color` | 按类别划分：`basic_color`、`text_color`、`border_color`、`bg_color` 等 |
-| fixed | false | bool | `false` | 是否随强调色变化；`true` 表示使用强调色主题时替换为强调色 |
-| comment_cn | | string | `主要文本/浅灰白` | 中文注释 |
-| comment_en | | string | `Primary text/light gray white` | 英文注释 |
+| type | | string | `text` | 按功能划分的类型：`common`、`text`、`window`、`button`、`menu_bar`、`list_ctrl` 等（供主题生成工具分类，运行时忽略） |
+| category | | string | `text_color` | 按类别划分：`basic_color`、`text_color`、`border_color`、`bg_color` 等（供主题生成工具分类，运行时忽略） |
+| fixed | false | bool | `true` | 为 `true` 时颜色值固定，主题生成器不会重新生成该颜色（运行时忽略） |
+| comment_cn | | string | `主要文本/浅灰白` | 中文注释（供工具与文档使用） |
+| comment_en | | string | `Primary text/light gray white` | 英文注释（供工具与文档使用） |
+
+> 运行时解析只读取 `name` 与 `value`；`type`、`category`、`fixed`、`comment_cn`、`comment_en` 由 `ThemeGenerator` 与 `docs/Tools` 使用。
 
 ### 4.2 合法颜色值
 
@@ -237,10 +239,10 @@
 
 ### 5.2 展开规则
 
-- 展开发生在**解析配置时**：`Class` 属性、颜色值、字体文件名、`DefaultFontFamilyNames` 等都会先展开再注册；
-- 变量必须先定义后使用；`Var` 的定义顺序与 `Include` 的加载顺序共同决定可用变量；
+- 展开发生在**解析配置时**：`ThemeColor`、`FontFile`、`DefaultFontFamilyNames`、`FallbackFontFamilyNames` 等会先展开再注册；
+- 上述配置必须在引用它的 `Var` 之后；`Class` 的属性在解析和应用时各展开一次，顺序要求较宽松，但仍建议先定义变量；
 - 支持多层引用（`A` 的值里引用 `B`），最多展开 100 次；自引用或循环引用（如 `A=${A}`）超过上限后保留原样，不会死循环；
-- 变量值本身在定义时不展开，只在使用时展开，因此可以引用后面才初始化的内容（但注册时机仍需早于使用点）；
+- 变量值本身在定义时不展开，只在使用时展开；
 - 变量只在 `Global` 资源范围内生效，不会注入控件属性；`${}` 未匹配到变量时保持原样。
 
 ## 6. 图片（普通图片、动画图片、SVG）
