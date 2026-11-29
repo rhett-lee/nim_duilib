@@ -639,7 +639,16 @@ public:
     bool NeedCenterWindowAfterCreated() const;
 
 public:
-    /** 是否支持系统级别的窗口阴影
+    /** 系统是否支持系统级别的窗口阴影（仅判断系统能力：DWM合成是否已开启）
+    * @note 该函数不判断具体窗口是否能够显示系统阴影，窗口级判断请使用 IsSystemShadowSupported()
+    */
+    static bool IsSystemShadowSupportedBySystem();
+
+    /** 当前窗口是否支持系统级别的窗口阴影
+    *   Windows平台：系统支持（DWM合成已开启）、不是子窗口，
+    *                且窗口样式包含 WS_THICKFRAME 或完整的 WS_CAPTION（DWM 只为含有非客户区边框的窗口绘制阴影）；
+    *   macOS平台：系统支持系统阴影，与窗口边框无关。
+    *   窗口尚未创建时，按系统能力判断（创建后由窗口属性应用流程按实际样式重新推导）。
     */
     bool IsSystemShadowSupported() const;
 

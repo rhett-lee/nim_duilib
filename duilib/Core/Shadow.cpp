@@ -339,42 +339,42 @@ void Shadow::OnShadowAttached(ShadowType nShadowType)
     }
     UpdateShadow();
 
-    if (m_pWindow->NativeWnd()->IsSystemShadowSupported()) {
-        if (IsShadowAttached() && IsSystemShadowEnabled(nShadowType)) {
-            //使用系统阴影
-            NativeWindowShadowType nativeShadowType = NativeWindowShadowType::kShadowSystemDefault;
-            if (nShadowType == ShadowType::kShadowSystemDefault) {
-                nativeShadowType = NativeWindowShadowType::kShadowSystemDefault;
-            }
-            else if (nShadowType == ShadowType::kShadowSystemDoNotRound) {
-                nativeShadowType = NativeWindowShadowType::kShadowSystemDoNotRound;
-            }
-            else if (nShadowType == ShadowType::kShadowSystemRound) {
-                nativeShadowType = NativeWindowShadowType::kShadowSystemRound;
-            }
-            else if (nShadowType == ShadowType::kShadowSystemSmallRound) {
-                nativeShadowType = NativeWindowShadowType::kShadowSystemSmallRound;
-            }
-            if (m_pWindow->NativeWnd()->SetSystemShadowType(nativeShadowType)) {
-                //启用系统阴影时，必须清除RGN，否则显示不正确(由调用方负责处理)
-                m_pWindow->NativeWnd()->ClearWindowRgn(true);
-            }
+    if (m_pWindow->NativeWnd()->IsSystemShadowSupported() &&
+        IsShadowAttached() && IsSystemShadowEnabled(nShadowType)) {
+        //使用系统阴影
+        NativeWindowShadowType nativeShadowType = NativeWindowShadowType::kShadowSystemDefault;
+        if (nShadowType == ShadowType::kShadowSystemDefault) {
+            nativeShadowType = NativeWindowShadowType::kShadowSystemDefault;
+        }
+        else if (nShadowType == ShadowType::kShadowSystemDoNotRound) {
+            nativeShadowType = NativeWindowShadowType::kShadowSystemDoNotRound;
+        }
+        else if (nShadowType == ShadowType::kShadowSystemRound) {
+            nativeShadowType = NativeWindowShadowType::kShadowSystemRound;
+        }
+        else if (nShadowType == ShadowType::kShadowSystemSmallRound) {
+            nativeShadowType = NativeWindowShadowType::kShadowSystemSmallRound;
+        }
+        if (m_pWindow->NativeWnd()->SetSystemShadowType(nativeShadowType)) {
+            //启用系统阴影时，必须清除RGN，否则显示不正确(由调用方负责处理)
+            m_pWindow->NativeWnd()->ClearWindowRgn(true);
+        }
+    }
+    else {
+#ifdef DUILIB_BUILD_FOR_MACOS
+        //MacOS系统中，如果使用系统标题栏，需要开启系统阴影(必须使用直角阴影，否则客户区周围都是圆角)，否则也不显示阴影
+        if (m_pWindow->IsUseSystemCaption()) {
+            m_pWindow->NativeWnd()->SetSystemShadowType(NativeWindowShadowType::kShadowSystemDoNotRound);
+            //启用系统阴影时，必须清除RGN，否则显示不正确(由调用方负责处理)
+            m_pWindow->NativeWnd()->ClearWindowRgn(true);
         }
         else {
-#ifdef DUILIB_BUILD_FOR_MACOS
-            //MacOS系统中，如果使用系统标题栏，需要开启系统阴影(必须使用直角阴影，否则客户区周围都是圆角)，否则也不显示阴影
-            if (m_pWindow->IsUseSystemCaption()) {
-                m_pWindow->NativeWnd()->SetSystemShadowType(NativeWindowShadowType::kShadowSystemDoNotRound);
-                //启用系统阴影时，必须清除RGN，否则显示不正确(由调用方负责处理)
-                m_pWindow->NativeWnd()->ClearWindowRgn(true);
-            }
-            else {
-                m_pWindow->NativeWnd()->SetSystemShadowType(NativeWindowShadowType::kShadowSystemDisabled);
-            }
-#else
             m_pWindow->NativeWnd()->SetSystemShadowType(NativeWindowShadowType::kShadowSystemDisabled);
-#endif
         }
+#else
+        //不使用系统阴影时，必须清除系统阴影的设置（窗口样式变化后，可能残留之前的设置）
+        m_pWindow->NativeWnd()->SetSystemShadowType(NativeWindowShadowType::kShadowSystemDisabled);
+#endif
     }
     //标记阴影状态已经初始化（后续重复设置相同状态时，不再执行本函数）
     m_bShadowInited = true;
@@ -584,14 +584,13 @@ ShadowType Shadow::GetDefaultShadowType(const Window* pWindow)
     }
     //未关联窗口的情况
 #if defined (DUILIB_BUILD_FOR_WIN)
-    //Windows系统
-    if (NativeWindow_Windows::IsSystemShadowSupported()) {
-        return ShadowType::kShadowSystemDefault;
-    }
-    else {
-        //低于Windows 10的系统，默认使用自绘阴影，因为系统阴影的体验不好
-        return ShadowType::kShadowBigRound;
-    }
+    //Windows系统：DWM合成已开启时默认使用系统阴影
+#if defined (DUILIB_BUILD_FOR_SDL)
+    const bool bSystemShadowSupported = NativeWindow_SDL::IsSystemShadowSupportedBySystem();
+#else
+    const bool bSystemShadowSupported = NativeWindow_Windows::IsSystemShadowSupportedBySystem();
+#endif
+    return bSystemShadowSupported ? ShadowType::kShadowSystemDefault : ShadowType::kShadowBigRound;
 #elif defined (DUILIB_BUILD_FOR_MACOS)
     //macOS：支持系统阴影
     return ShadowType::kShadowSystemDefault;

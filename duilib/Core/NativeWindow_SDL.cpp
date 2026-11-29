@@ -4254,7 +4254,7 @@ void NativeWindow_SDL::OnDropLeave()
     m_pOwner->OnNativeDropLeaveMsg();
 }
 
-bool NativeWindow_SDL::IsSystemShadowSupported() const
+bool NativeWindow_SDL::IsSystemShadowSupportedBySystem()
 {
 #if defined DUILIB_BUILD_FOR_WIN
     return IsDwmCompositionEnabled();
@@ -4262,6 +4262,31 @@ bool NativeWindow_SDL::IsSystemShadowSupported() const
     return true;
 #else
     return false;
+#endif
+}
+
+bool NativeWindow_SDL::IsSystemShadowSupported() const
+{
+    if (!IsSystemShadowSupportedBySystem()) {
+        return false;
+    }
+#if defined DUILIB_BUILD_FOR_WIN
+    //Windows平台：DWM 只为含有非客户区边框的窗口绘制阴影
+    const HWND hWnd = GetHWND();
+    if (hWnd == nullptr) {
+        //窗口尚未创建：无法判断窗口样式，按系统能力判断，创建后由窗口属性应用流程按实际样式重新推导
+        return true;
+    }
+    if (IsChildWindow()) {
+        //子窗口无法使用系统阴影
+        return false;
+    }
+    //包含 WS_THICKFRAME（可调整边框），或者同时包含 WS_BORDER 和 WS_DLGFRAME（即完整的 WS_CAPTION）时才有阴影
+    const LONG_PTR nStyle = ::GetWindowLongPtr(hWnd, GWL_STYLE);
+    return (((nStyle & WS_THICKFRAME) != 0) || ((nStyle & WS_CAPTION) == WS_CAPTION));
+#else
+    //macOS系统阴影与窗口边框无关
+    return true;
 #endif
 }
 

@@ -3634,9 +3634,28 @@ HRESULT NativeWindow_Windows::OnDrop(IDataObject* pDataObj, DWORD grfKeyState, P
     return data.m_hResult;
 }
 
-bool NativeWindow_Windows::IsSystemShadowSupported()
+bool NativeWindow_Windows::IsSystemShadowSupportedBySystem()
 {
     return IsDwmCompositionEnabled();
+}
+
+bool NativeWindow_Windows::IsSystemShadowSupported() const
+{
+    if (!IsSystemShadowSupportedBySystem()) {
+        return false;
+    }
+    if (!IsWindow()) {
+        //窗口尚未创建：无法判断窗口样式，按系统能力判断，创建后由窗口属性应用流程按实际样式重新推导
+        return true;
+    }
+    if (IsChildWindow()) {
+        //子窗口无法使用系统阴影
+        return false;
+    }
+    //DWM 只为含有非客户区边框的窗口绘制阴影：
+    //包含 WS_THICKFRAME（可调整边框），或者同时包含 WS_BORDER 和 WS_DLGFRAME（即完整的 WS_CAPTION）时才有阴影
+    const LONG_PTR nStyle = ::GetWindowLongPtr(m_hWnd, GWL_STYLE);
+    return (((nStyle & WS_THICKFRAME) != 0) || ((nStyle & WS_CAPTION) == WS_CAPTION));
 }
 
 bool NativeWindow_Windows::IsSystemShadowEnabled() const

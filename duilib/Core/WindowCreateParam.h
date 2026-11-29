@@ -36,7 +36,7 @@ enum WindowStyle : uint32_t
     //重叠窗口，窗口具有标题栏、调整边框大小、窗口菜单以及最小化和最大化按钮。
     kWS_OVERLAPPEDWINDOW    = (kWS_OVERLAPPED |  kWS_CAPTION |  kWS_SYSMENU |  kWS_THICKFRAME |  kWS_MINIMIZEBOX | kWS_MAXIMIZEBOX),
     //弹出窗口
-    kWS_POPUPWINDOW         = (kWS_POPUP | kWS_BORDER | kWS_SYSMENU)
+    kWS_POPUPWINDOW         = (kWS_POPUP | kWS_BORDER | kWS_SYSMENU | kWS_THICKFRAME)
 };
 
 /** 窗口扩展风格
