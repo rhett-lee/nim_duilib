@@ -33,7 +33,7 @@
                        width="200" height="30" valign="center"/>
                 <Button class="btn_global" name="reload_btn" text_id="STRID_CONTROLS_ANI_RELOAD"
                         width="96" height="30" border_round="3,3" valign="center"/>
-                <CheckBox class="checkbox_1" name="auto_play_check" text_id="STRID_CONTROLS_ANI_AUTO_PLAY"
+                <CheckBox class="checkbox_fill" name="auto_play_check" text_id="STRID_CONTROLS_ANI_AUTO_PLAY"
                           selected="true" valign="center"/>
                 <Label text_id="STRID_CONTROLS_ANI_PLAY_COUNT" width="auto" valign="center"/>
                 <RichEdit class="simple simple_border rich_edit_spin" name="play_count_edit" number="true"

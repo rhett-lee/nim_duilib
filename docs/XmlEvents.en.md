@@ -9,13 +9,13 @@ Example 1: In the `examples/layout` example program, the following XML snippet d
 ```xml
 <HBox height="28">            
     <Label text="Container content horizontal alignment:" valign="center"/>
-    <Option class="option_1" group="gridbox_group_halign" text="Align left (left)" height="28" valign="center" margin="8,0,0,0" selected="false">
+    <Option class="option_default" group="gridbox_group_halign" text="Align left (left)" height="28" valign="center" margin="8,0,0,0" selected="false">
         <Event type="select" receiver="gridbox_test" apply_attribute="child_halign='left'" />
     </Option>
-    <Option class="option_1" group="gridbox_group_halign" text="Center align (center)" height="28" valign="center" margin="8,0,0,0" selected="true">
+    <Option class="option_default" group="gridbox_group_halign" text="Center align (center)" height="28" valign="center" margin="8,0,0,0" selected="true">
         <Event type="select" receiver="gridbox_test" apply_attribute="child_halign='center'" />
     </Option>
-    <Option class="option_1" group="gridbox_group_halign" text="Align right (right)" height="28" valign="center" margin="8,0,0,0" selected="false">
+    <Option class="option_default" group="gridbox_group_halign" text="Align right (right)" height="28" valign="center" margin="8,0,0,0" selected="false">
         <Event type="select" receiver="gridbox_test" apply_attribute="child_halign='right'" />
     </Option>
 </HBox>
@@ -31,34 +31,34 @@ Example 2: In the `examples/render` example program, the following XML snippet d
 ```xml
 <VBox>
     <Label text="Window shadow feature test:" valign="center" margin="12,30,10,0"/>
-    <Option class="checkbox_2" group="shadow_type" text="Shadow type: default, default shadow" selected="true" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="Shadow type: default, default shadow" selected="true" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={default}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="Shadow type: big, large shadow, square corners (suitable for ordinary windows)" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="Shadow type: big, large shadow, square corners (suitable for ordinary windows)" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={big}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="Shadow type: big_round, large shadow, rounded corners (suitable for ordinary windows)" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="Shadow type: big_round, large shadow, rounded corners (suitable for ordinary windows)" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={big_round}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="Shadow type: small, small shadow, square corners (suitable for ordinary windows)" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="Shadow type: small, small shadow, square corners (suitable for ordinary windows)" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={small}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="Shadow type: small_round, small shadow, rounded corners (suitable for ordinary windows)" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="Shadow type: small_round, small shadow, rounded corners (suitable for ordinary windows)" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={small_round}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="Shadow type: menu, small shadow, square corners (suitable for popup windows, such as menus)" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="Shadow type: menu, small shadow, square corners (suitable for popup windows, such as menus)" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={menu}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="Shadow type: menu_round, small shadow, rounded corners (suitable for popup windows, such as menus)" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="Shadow type: menu_round, small shadow, rounded corners (suitable for popup windows, such as menus)" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={menu_round}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="Shadow type: none, no shadow, with border, square corners" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="Shadow type: none, no shadow, with border, square corners" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={none}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="Shadow type: none_round, no shadow, with border, rounded corners" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="Shadow type: none_round, no shadow, with border, rounded corners" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={none_round}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="Disable shadow feature" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="Disable shadow feature" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_attached={false}" />
     </Option>
 </VBox>

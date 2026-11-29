@@ -18,7 +18,7 @@ trigger: 当用户要求添加按钮、输入框、列表、复选框等控件�
 **按钮 Button:**
 ```xml
 <Button name="btn_submit" text="提交" width="80" height="32"
-        class="btn_global_blue_80x30" tooltip_text="点击提交"/>
+        class="btn_global_primary_image" tooltip_text="点击提交"/>
 ```
 
 **文本标签 Label:**
@@ -53,13 +53,13 @@ trigger: 当用户要求添加按钮、输入框、列表、复选框等控件�
 
 **复选框 CheckBox:**
 ```xml
-<CheckBox name="chk_agree" text="我同意协议" class="checkbox_2"/>
+<CheckBox name="chk_agree" text="我同意协议" class="checkbox_outline"/>
 ```
 
 **单选按钮 Option:**
 ```xml
-<Option name="opt_male" text="男" group="gender" class="option_1" selected="true"/>
-<Option name="opt_female" text="女" group="gender" class="option_1"/>
+<Option name="opt_male" text="男" group="gender" class="option_default" selected="true"/>
+<Option name="opt_female" text="女" group="gender" class="option_default"/>
 ```
 
 **下拉框 Combo:**

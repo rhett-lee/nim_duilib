@@ -164,7 +164,7 @@ if (生效方式 != kStart):
 - 顶部 `VBox height="84"` 改为 `height="112"`（容纳新增一行）。
 - 在现有 halign/valign 选项行之后新增一行：
   - 标签 `text_id="STRID_LAYOUT_PAGE_31"`；
-  - 5 个 `Option`（`class="option_1"`，`group="hflowbox_group_justify"`，`receiver="hflowbox_test"`）：
+  - 5 个 `Option`（`class="option_default"`，`group="hflowbox_group_justify"`，`receiver="hflowbox_test"`）：
     - `STRID_LAYOUT_PAGE_37` → `apply_attribute="justify='none'"`（`selected="true"`，用于验证 kNotSet 与原逻辑一致）
     - `STRID_LAYOUT_PAGE_35` → `apply_attribute="justify='start'"`
     - `STRID_LAYOUT_PAGE_32` → `apply_attribute="justify='space-between'"`

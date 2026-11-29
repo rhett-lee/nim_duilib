@@ -8,45 +8,45 @@
         </HBox>
         <HBox height="28">
             <Label text_id="STRID_LAYOUT_PAGE_3" valign="center"/>
-            <Option class="option_1" group="hflowbox_group_halign" text_id="STRID_LAYOUT_PAGE_4" height="28" valign="center" margin="8,0,0,0" selected="true">
+            <Option class="option_default" group="hflowbox_group_halign" text_id="STRID_LAYOUT_PAGE_4" height="28" valign="center" margin="8,0,0,0" selected="true">
                 <Event type="select" receiver="hflowbox_test" apply_attribute="child_halign='left'" />
             </Option>
-            <Option class="option_1" group="hflowbox_group_halign" text_id="STRID_LAYOUT_PAGE_5" height="28" valign="center" margin="8,0,0,0" selected="false">
+            <Option class="option_default" group="hflowbox_group_halign" text_id="STRID_LAYOUT_PAGE_5" height="28" valign="center" margin="8,0,0,0" selected="false">
                 <Event type="select" receiver="hflowbox_test" apply_attribute="child_halign='center'" />
             </Option>
-            <Option class="option_1" group="hflowbox_group_halign" text_id="STRID_LAYOUT_PAGE_6" height="28" valign="center" margin="8,0,0,0" selected="false">
+            <Option class="option_default" group="hflowbox_group_halign" text_id="STRID_LAYOUT_PAGE_6" height="28" valign="center" margin="8,0,0,0" selected="false">
                 <Event type="select" receiver="hflowbox_test" apply_attribute="child_halign='right'" />
             </Option>
             <Label text_id="STRID_LAYOUT_PAGE_19" valign="center"/>
         </HBox>
         <HBox height="28">
             <Label text_id="STRID_LAYOUT_PAGE_8" valign="center"/>
-            <Option class="option_1" group="hflowbox_group_valign" text_id="STRID_LAYOUT_PAGE_9" height="28" valign="center" margin="8,0,0,0" selected="true">
+            <Option class="option_default" group="hflowbox_group_valign" text_id="STRID_LAYOUT_PAGE_9" height="28" valign="center" margin="8,0,0,0" selected="true">
                 <Event type="select" receiver="hflowbox_test" apply_attribute="child_valign='top'" />
             </Option>
-            <Option class="option_1" group="hflowbox_group_valign" text_id="STRID_LAYOUT_PAGE_5" height="28" valign="center" margin="8,0,0,0" selected="false">
+            <Option class="option_default" group="hflowbox_group_valign" text_id="STRID_LAYOUT_PAGE_5" height="28" valign="center" margin="8,0,0,0" selected="false">
                 <Event type="select" receiver="hflowbox_test" apply_attribute="child_valign='center'" />
             </Option>
-            <Option class="option_1" group="hflowbox_group_valign" text_id="STRID_LAYOUT_PAGE_10" height="28" valign="center" margin="8,0,0,0" selected="false">
+            <Option class="option_default" group="hflowbox_group_valign" text_id="STRID_LAYOUT_PAGE_10" height="28" valign="center" margin="8,0,0,0" selected="false">
                 <Event type="select" receiver="hflowbox_test" apply_attribute="child_valign='bottom'" />
             </Option>
             <Label text_id="STRID_LAYOUT_PAGE_20" valign="center"/>
         </HBox>
         <HBox height="28">
             <Label text_id="STRID_LAYOUT_PAGE_31" valign="center"/>
-            <Option class="option_1" group="hflowbox_group_justify" text_id="STRID_LAYOUT_PAGE_37" height="28" valign="center" margin="8,0,0,0" selected="true">
+            <Option class="option_default" group="hflowbox_group_justify" text_id="STRID_LAYOUT_PAGE_37" height="28" valign="center" margin="8,0,0,0" selected="true">
                 <Event type="select" receiver="hflowbox_test" apply_attribute="justify='none'" />
             </Option>
-            <Option class="option_1" group="hflowbox_group_justify" text_id="STRID_LAYOUT_PAGE_35" height="28" valign="center" margin="8,0,0,0" selected="false">
+            <Option class="option_default" group="hflowbox_group_justify" text_id="STRID_LAYOUT_PAGE_35" height="28" valign="center" margin="8,0,0,0" selected="false">
                 <Event type="select" receiver="hflowbox_test" apply_attribute="justify='start'" />
             </Option>
-            <Option class="option_1" group="hflowbox_group_justify" text_id="STRID_LAYOUT_PAGE_32" height="28" valign="center" margin="8,0,0,0" selected="false">
+            <Option class="option_default" group="hflowbox_group_justify" text_id="STRID_LAYOUT_PAGE_32" height="28" valign="center" margin="8,0,0,0" selected="false">
                 <Event type="select" receiver="hflowbox_test" apply_attribute="justify='space-between'" />
             </Option>
-            <Option class="option_1" group="hflowbox_group_justify" text_id="STRID_LAYOUT_PAGE_33" height="28" valign="center" margin="8,0,0,0" selected="false">
+            <Option class="option_default" group="hflowbox_group_justify" text_id="STRID_LAYOUT_PAGE_33" height="28" valign="center" margin="8,0,0,0" selected="false">
                 <Event type="select" receiver="hflowbox_test" apply_attribute="justify='space-around'" />
             </Option>
-            <Option class="option_1" group="hflowbox_group_justify" text_id="STRID_LAYOUT_PAGE_34" height="28" valign="center" margin="8,0,0,0" selected="false">
+            <Option class="option_default" group="hflowbox_group_justify" text_id="STRID_LAYOUT_PAGE_34" height="28" valign="center" margin="8,0,0,0" selected="false">
                 <Event type="select" receiver="hflowbox_test" apply_attribute="justify='space-evenly'" />
             </Option>
             <Label text_id="STRID_LAYOUT_PAGE_36" valign="center"/>

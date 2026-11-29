@@ -145,7 +145,7 @@ DString Dialog::BuildWindowXml()
     for (size_t i = 0; i < m_buttons.size(); ++i) {
         const ButtonItem& item = m_buttons[i];
         xml += _T("<Button class=\"");
-        xml += item.bDefault ? _T("btn_global_blue_80x30") : _T("btn_global_white_80x30");
+        xml += item.bDefault ? _T("btn_global_primary_image") : _T("btn_global_secondary_image");
         xml += _T("\" name=\"dialog_btn_");
         xml += StringUtil::Int32ToString((int32_t)i);
         xml += _T("\" width=\"80\" height=\"32\"");

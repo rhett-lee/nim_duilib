@@ -59,43 +59,43 @@
                 <HBox width="stretch" height="auto">
                     <VBox width="50%" height="auto">
                         <Label class="shadow_sub_title" text_id="STRID_RENDER_SHADOW_CUSTOM_GROUP"/>
-                        <Option class="option_1" name="shadow_type_big" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_BIG" height="26" width="auto">
+                        <Option class="option_default" name="shadow_type_big" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_BIG" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="shadow_type={big}" />
                         </Option>
-                        <Option class="option_1" name="shadow_type_big_round" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_BIG_ROUND" height="26" width="auto">
+                        <Option class="option_default" name="shadow_type_big_round" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_BIG_ROUND" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="shadow_type={big_round}" />
                         </Option>
-                        <Option class="option_1" name="shadow_type_small" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_SMALL" height="26" width="auto">
+                        <Option class="option_default" name="shadow_type_small" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_SMALL" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="shadow_type={small}" />
                         </Option>
-                        <Option class="option_1" name="shadow_type_small_round" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_SMALL_ROUND" height="26" width="auto">
+                        <Option class="option_default" name="shadow_type_small_round" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_SMALL_ROUND" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="shadow_type={small_round}" />
                         </Option>
-                        <Option class="option_1" name="shadow_type_menu" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_MENU" height="26" width="auto">
+                        <Option class="option_default" name="shadow_type_menu" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_MENU" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="shadow_type={menu}" />
                         </Option>
-                        <Option class="option_1" name="shadow_type_menu_round" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_MENU_ROUND" height="26" width="auto">
+                        <Option class="option_default" name="shadow_type_menu_round" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_MENU_ROUND" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="shadow_type={menu_round}" />
                         </Option>
                     </VBox>
                     <VBox width="50%" height="auto">
                         <Label class="shadow_sub_title" text_id="STRID_RENDER_SHADOW_SYSTEM_GROUP"/>
-                        <Option class="option_1" name="shadow_type_none" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_NONE" height="26" width="auto">
+                        <Option class="option_default" name="shadow_type_none" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_NONE" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="shadow_type={none}" />
                         </Option>
-                        <Option class="option_1" name="shadow_type_none_round" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_NONE_ROUND" height="26" width="auto">
+                        <Option class="option_default" name="shadow_type_none_round" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_NONE_ROUND" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="shadow_type={none_round}" />
                         </Option>
-                        <Option class="option_1" name="shadow_type_system_default" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_SYSTEM_DEFAULT" height="26" width="auto">
+                        <Option class="option_default" name="shadow_type_system_default" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_SYSTEM_DEFAULT" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="shadow_type={system_default}" />
                         </Option>
-                        <Option class="option_1" name="shadow_type_system_not_round" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_SYSTEM_NOT_ROUND" height="26" width="auto">
+                        <Option class="option_default" name="shadow_type_system_not_round" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_SYSTEM_NOT_ROUND" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="shadow_type={system_not_round}" />
                         </Option>
-                        <Option class="option_1" name="shadow_type_system_round" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_SYSTEM_ROUND" height="26" width="auto">
+                        <Option class="option_default" name="shadow_type_system_round" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_SYSTEM_ROUND" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="shadow_type={system_round}" />
                         </Option>
-                        <Option class="option_1" name="shadow_type_system_small_round" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_SYSTEM_SMALL_ROUND" height="26" width="auto">
+                        <Option class="option_default" name="shadow_type_system_small_round" text_padding="22,0,0,0" group="shadow_type" text_id="STRID_RENDER_SHADOW_ITEM_SYSTEM_SMALL_ROUND" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="shadow_type={system_small_round}" />
                         </Option>
                     </VBox>
@@ -119,44 +119,44 @@
                 <HBox width="stretch" height="auto">
                     <VBox width="50%" height="auto">
                         <Label class="shadow_sub_title" text_id="STRID_RENDER_CAPTION_TITLE"/>
-                        <Option class="option_1" name="caption_system" text_padding="22,0,0,0" group="caption" text_id="STRID_RENDER_SYSTEM_CAPTION_ON" height="26" width="auto">
+                        <Option class="option_default" name="caption_system" text_padding="22,0,0,0" group="caption" text_id="STRID_RENDER_SYSTEM_CAPTION_ON" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="use_system_caption={true}" />
                         </Option>
-                        <Option class="option_1" name="caption_custom" text_padding="22,0,0,0" group="caption" text_id="STRID_RENDER_SYSTEM_CAPTION_OFF" selected="true" height="26" width="auto">
+                        <Option class="option_default" name="caption_custom" text_padding="22,0,0,0" group="caption" text_id="STRID_RENDER_SYSTEM_CAPTION_OFF" selected="true" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="use_system_caption={false}" />
                         </Option>
                         <Label class="shadow_sub_title" text_id="STRID_RENDER_LAYERED_TITLE"/>
-                        <Option class="option_1" name="layered_on" text_padding="22,0,0,0" group="layered" text_id="STRID_RENDER_EFFECT_LAYERED_ON" height="26" width="auto">
+                        <Option class="option_default" name="layered_on" text_padding="22,0,0,0" group="layered" text_id="STRID_RENDER_EFFECT_LAYERED_ON" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="layered_window={true}" />
                         </Option>
-                        <Option class="option_1" name="layered_off" text_padding="22,0,0,0" group="layered" text_id="STRID_RENDER_EFFECT_LAYERED_OFF" height="26" width="auto">
+                        <Option class="option_default" name="layered_off" text_padding="22,0,0,0" group="layered" text_id="STRID_RENDER_EFFECT_LAYERED_OFF" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="layered_window={false}" />
                         </Option>
-                        <Option class="option_1" name="alpha_220" text_padding="22,0,0,0" group="alpha" text_id="STRID_RENDER_EFFECT_ALPHA_220" height="26" width="auto">
+                        <Option class="option_default" name="alpha_220" text_padding="22,0,0,0" group="alpha" text_id="STRID_RENDER_EFFECT_ALPHA_220" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="alpha={220}" />
                         </Option>
-                        <Option class="option_1" name="alpha_255" text_padding="22,0,0,0" group="alpha" text_id="STRID_RENDER_EFFECT_ALPHA_255" height="26" width="auto">
+                        <Option class="option_default" name="alpha_255" text_padding="22,0,0,0" group="alpha" text_id="STRID_RENDER_EFFECT_ALPHA_255" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="alpha={255}" />
                         </Option>
-                        <Option class="option_1" name="opacity_220" text_padding="22,0,0,0" group="opacity" text_id="STRID_RENDER_EFFECT_OPACITY_220" height="26" width="auto">
+                        <Option class="option_default" name="opacity_220" text_padding="22,0,0,0" group="opacity" text_id="STRID_RENDER_EFFECT_OPACITY_220" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="opacity={220}" />
                         </Option>
-                        <Option class="option_1" name="opacity_255" text_padding="22,0,0,0" group="opacity" text_id="STRID_RENDER_EFFECT_OPACITY_255" height="26" width="auto">
+                        <Option class="option_default" name="opacity_255" text_padding="22,0,0,0" group="opacity" text_id="STRID_RENDER_EFFECT_OPACITY_255" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="opacity={255}" />
                         </Option>
                     </VBox>
                     <VBox width="50%" height="auto">
                         <Label class="shadow_sub_title" text_id="STRID_RENDER_SHADOW_AND_ROUND_TITLE"/>
-                        <Option class="option_1" name="shadow_on" text_padding="22,0,0,0" group="shadow_attached" text_id="STRID_RENDER_EFFECT_SHADOW_ON" selected="true" height="26" width="auto">
+                        <Option class="option_default" name="shadow_on" text_padding="22,0,0,0" group="shadow_attached" text_id="STRID_RENDER_EFFECT_SHADOW_ON" selected="true" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="shadow_attached={true}" />
                         </Option>
-                        <Option class="option_1" name="shadow_off" text_padding="22,0,0,0" group="shadow_attached" text_id="STRID_RENDER_EFFECT_SHADOW_OFF" height="26" width="auto">
+                        <Option class="option_default" name="shadow_off" text_padding="22,0,0,0" group="shadow_attached" text_id="STRID_RENDER_EFFECT_SHADOW_OFF" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="shadow_attached={false}" />
                         </Option>
-                        <Option class="option_1" name="snap_on" text_padding="22,0,0,0" group="shadow_snap" text_id="STRID_RENDER_EFFECT_SNAP_ON" height="26" width="auto">
+                        <Option class="option_default" name="snap_on" text_padding="22,0,0,0" group="shadow_snap" text_id="STRID_RENDER_EFFECT_SNAP_ON" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="shadow_snap={true}" />
                         </Option>
-                        <Option class="option_1" name="snap_off" text_padding="22,0,0,0" group="shadow_snap" text_id="STRID_RENDER_EFFECT_SNAP_OFF" height="26" width="auto">
+                        <Option class="option_default" name="snap_off" text_padding="22,0,0,0" group="shadow_snap" text_id="STRID_RENDER_EFFECT_SNAP_OFF" height="26" width="auto">
                             <Event type="select" receiver="#window#" apply_attribute="shadow_snap={false}" />
                         </Option>
                     </VBox>
@@ -174,32 +174,32 @@
             <Control width="stretch" height="1" bkcolor="border_split_level1" margin="0,8,0,6"/>
             <HBox width="stretch" height="auto" valign="center">
                 <Label class="shadow_inline_title" text_id="STRID_RENDER_BACKEND_MODE_TITLE" margin="0,0,8,0"/>
-                <Option class="option_1" name="backend_cpu" text_padding="22,0,0,0" group="render_backend" text_id="STRID_RENDER_BACKEND_CPU" selected="true" height="26" width="auto">
+                <Option class="option_default" name="backend_cpu" text_padding="22,0,0,0" group="render_backend" text_id="STRID_RENDER_BACKEND_CPU" selected="true" height="26" width="auto">
                     <Event type="select" receiver="#window#" apply_attribute="render_backend_type={CPU}" />
                 </Option>
-                <Option class="option_1" name="backend_gl" text_padding="22,0,0,0" group="render_backend" text_id="STRID_RENDER_BACKEND_GL" height="26" width="auto" margin="20,0,0,0">
+                <Option class="option_default" name="backend_gl" text_padding="22,0,0,0" group="render_backend" text_id="STRID_RENDER_BACKEND_GL" height="26" width="auto" margin="20,0,0,0">
                     <Event type="select" receiver="#window#" apply_attribute="render_backend_type={GL}" />
                 </Option>
             </HBox>
             <VBox width="stretch" height="auto" margin="24,6,0,0">
                 <HBox width="stretch" height="auto" valign="center">
                     <Label class="shadow_inline_title" text_id="STRID_RENDER_BACKEND_MSAA_TITLE" margin="0,0,8,0"/>
-                    <Option class="option_1" name="msaa_0" text_padding="22,0,0,0" group="msaa" text_id="STRID_RENDER_BACKEND_MSAA_OFF" height="26" width="auto">
+                    <Option class="option_default" name="msaa_0" text_padding="22,0,0,0" group="msaa" text_id="STRID_RENDER_BACKEND_MSAA_OFF" height="26" width="auto">
                         <Event type="select" receiver="#window#" apply_attribute="msaa={0}" />
                     </Option>
-                    <Option class="option_1" name="msaa_4" text_padding="22,0,0,0" group="msaa" text_id="STRID_RENDER_BACKEND_MSAA_4" height="26" width="auto" margin="20,0,0,0">
+                    <Option class="option_default" name="msaa_4" text_padding="22,0,0,0" group="msaa" text_id="STRID_RENDER_BACKEND_MSAA_4" height="26" width="auto" margin="20,0,0,0">
                         <Event type="select" receiver="#window#" apply_attribute="msaa={4}" />
                     </Option>
-                    <Option class="option_1" name="msaa_8" text_padding="22,0,0,0" group="msaa" text_id="STRID_RENDER_BACKEND_MSAA_8" height="26" width="auto" margin="20,0,0,0">
+                    <Option class="option_default" name="msaa_8" text_padding="22,0,0,0" group="msaa" text_id="STRID_RENDER_BACKEND_MSAA_8" height="26" width="auto" margin="20,0,0,0">
                         <Event type="select" receiver="#window#" apply_attribute="msaa={8}" />
                     </Option>
                 </HBox>
                 <HBox width="stretch" height="auto" valign="center" margin="0,6,0,0">
                     <Label class="shadow_inline_title" text_id="STRID_RENDER_BACKEND_VSYNC_TITLE" margin="0,0,8,0"/>
-                    <Option class="option_1" name="vsync_on" text_padding="22,0,0,0" group="vsync" text_id="STRID_RENDER_BACKEND_VSYNC_ON" selected="true" height="26" width="auto">
+                    <Option class="option_default" name="vsync_on" text_padding="22,0,0,0" group="vsync" text_id="STRID_RENDER_BACKEND_VSYNC_ON" selected="true" height="26" width="auto">
                         <Event type="select" receiver="#window#" apply_attribute="vsync={true}" />
                     </Option>
-                    <Option class="option_1" name="vsync_off" text_padding="22,0,0,0" group="vsync" text_id="STRID_RENDER_BACKEND_VSYNC_OFF" height="26" width="auto" margin="20,0,0,0">
+                    <Option class="option_default" name="vsync_off" text_padding="22,0,0,0" group="vsync" text_id="STRID_RENDER_BACKEND_VSYNC_OFF" height="26" width="auto" margin="20,0,0,0">
                         <Event type="select" receiver="#window#" apply_attribute="vsync={false}" />
                     </Option>
                 </HBox>

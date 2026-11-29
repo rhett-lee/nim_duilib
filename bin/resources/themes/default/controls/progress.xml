@@ -25,10 +25,10 @@
                     <!-- 水平进度条：图片前景 / 纯色圆角+百分比 / 浮点动画 / 滑块 / marquee -->
                     <VBox height="250" bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="4,4" padding="12,12,12,12" margin="0,0,0,10">
                         <Label text_id="STRID_PROGRESS_CARD_HORIZ" font="system_bold_15" text_color="text_default" valign="center" margin="0,0,0,8"/>
-                        <Progress class="progress_horizontal_blue" name="progress11" reverse="false" height="6" width="stretch" min="0" max="100" value="0" margin="10,12,10,12" tooltip_text="ui::Progress (image foreground)"/>
+                        <Progress class="progress_horizontal_image" name="progress11" reverse="false" height="6" width="stretch" min="0" max="100" value="0" margin="10,12,10,12" tooltip_text="ui::Progress (image foreground)"/>
                         <Progress progress_color="bg_progress" name="progress12" reverse="false" height="20" width="stretch" min="0" max="100" value="0" buffer_value="25" marquee="false" margin="10,12,10,12" bkcolor="bg_progress_track" progress_radius="10" show_percent="true" tooltip_text="ui::Progress (solid color + radius + show_percent + buffer)"/>
                         <Progress name="progress_float" progress_color="bg_progress" bkcolor="bg_progress_track" progress_radius="10" min="0" max="1" value="0.3" animation_enabled="true" animation_duration="600" show_percent="true" height="20" width="stretch" margin="10,12,10,12" tooltip_text="ui::Progress (float value + animation)"/>
-                        <Slider class="slider_horizontal_blue" name="progress13" reverse="false" height="14" width="stretch" min="0" max="100" value="0" margin="10,12,10,12" tooltip_text="ui::Slider"/>
+                        <Slider class="slider_horizontal_image" name="progress13" reverse="false" height="14" width="stretch" min="0" max="100" value="0" margin="10,12,10,12" tooltip_text="ui::Slider"/>
                         <Progress name="progress_marquee" progress_color="bg_progress" bkcolor="bg_progress_track" progress_radius="10" marquee="true" marquee_width="40" height="20" width="stretch" margin="10,12,10,12" tooltip_text="ui::Progress (marquee)"/>
                     </VBox>
                     <!-- 环形进度条 -->
@@ -54,9 +54,9 @@
                     <Label text_id="STRID_PROGRESS_CARD_VERT" font="system_bold_15" text_color="text_default" valign="center" margin="0,0,0,8"/>
                     <HBox height="stretch" margin="10,10,10,10">
                         <Control width="stretch"/>
-                        <Progress class="progress_vertical_blue" name="progress21" reverse="false" height="stretch" width="6" min="0" max="100" value="0" horizontal="false" margin="20,20,20,20" tooltip_text="ui::Progress (image foreground)"/>
+                        <Progress class="progress_vertical_image" name="progress21" reverse="false" height="stretch" width="6" min="0" max="100" value="0" horizontal="false" margin="20,20,20,20" tooltip_text="ui::Progress (image foreground)"/>
                         <Progress progress_color="bg_progress" name="progress22" reverse="false" height="stretch" width="14" min="0" max="100" value="0" horizontal="false" margin="20,20,20,20" bkcolor="bg_progress_track" progress_radius="7" tooltip_text="ui::Progress (solid color + radius)"/>
-                        <Slider class="slider_vertical_blue" name="progress23" reverse="false" height="stretch" width="14" min="0" max="100" value="0" horizontal="false" margin="20,20,20,20" tooltip_text="ui::Slider"/>
+                        <Slider class="slider_vertical_image" name="progress23" reverse="false" height="stretch" width="14" min="0" max="100" value="0" horizontal="false" margin="20,20,20,20" tooltip_text="ui::Slider"/>
                         <Control width="stretch"/>
                     </HBox>
                 </VBox>
@@ -69,14 +69,14 @@
                 <!-- 键盘操作：方向键步进 step，PageUp/PageDown 与 Shift+方向键按 page_step 步进，Home/End 到端点 -->
                 <VBox width="32%" height="stretch" margin="0,0,10,0">
                     <Label text_id="STRID_PROGRESS_SLIDER_KEYBOARD" text_color="text_muted" font="system_regular_13" valign="center" height="18" margin="0,0,0,2"/>
-                    <Slider class="slider_horizontal_blue" name="slider_keyboard" height="20" width="stretch" min="0" max="100" value="50"
+                    <Slider class="slider_horizontal_image" name="slider_keyboard" height="20" width="stretch" min="0" max="100" value="50"
                             step="5" page_step="25" click_to_jump="true" margin="0,0,0,6" tooltip_text="keyboard: arrows / PageUp / PageDown / Home / End"/>
                     <Label name="slider_keyboard_text" text_id="STRID_PROGRESS_SLIDER_TIP_KEY" text_color="text_muted" font="system_regular_12" valign="top" height="stretch"/>
                 </VBox>
                 <!-- 刻度显示：刻度线 + 刻度值文本（每 2 格一个标签） -->
                 <VBox width="34%" height="stretch" margin="0,0,10,0">
                     <Label text_id="STRID_PROGRESS_SLIDER_TICKS" text_color="text_muted" font="system_regular_13" valign="center" height="18" margin="0,0,0,2"/>
-                    <Slider class="slider_horizontal_blue" name="slider_ticks" height="44" width="stretch" min="0" max="100" value="30"
+                    <Slider class="slider_horizontal_image" name="slider_ticks" height="44" width="stretch" min="0" max="100" value="30"
                             step="1" show_ticks="true" tick_count="6" tick_length="6" tick_pos="bottom" tick_color="border_control_normal"
                             show_tick_labels="true" tick_label_interval="1" tick_font="system_regular_12" tick_label_color="text_muted" margin="0,0,0,4"
                             tooltip_text="ticks + tick labels"/>
@@ -85,9 +85,9 @@
                 <!-- 点击轨道行为对照：上面 click_to_jump=true（按下即跳），下面 =false（松开才跳） -->
                 <VBox width="34%" height="stretch">
                     <Label text_id="STRID_PROGRESS_SLIDER_CLICK" text_color="text_muted" font="system_regular_13" valign="center" height="18" margin="0,0,0,2"/>
-                    <Slider class="slider_horizontal_blue" name="slider_click_jump" height="16" width="stretch" min="0" max="100" value="60"
+                    <Slider class="slider_horizontal_image" name="slider_click_jump" height="16" width="stretch" min="0" max="100" value="60"
                             step="1" click_to_jump="true" margin="0,0,0,4" tooltip_text="click_to_jump=true: jump on mouse down"/>
-                    <Slider class="slider_horizontal_blue" name="slider_click_release" height="16" width="stretch" min="0" max="100" value="60"
+                    <Slider class="slider_horizontal_image" name="slider_click_release" height="16" width="stretch" min="0" max="100" value="60"
                             step="1" click_to_jump="false" margin="0,0,0,4" tooltip_text="click_to_jump=false: jump on mouse up"/>
                     <Label name="slider_click_text" text_id="STRID_PROGRESS_SLIDER_TIP_CLICK" text_color="text_muted" font="system_regular_12" valign="top" height="stretch"/>
                 </VBox>

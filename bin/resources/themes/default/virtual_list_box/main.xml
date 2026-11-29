@@ -34,9 +34,9 @@
                     <VBox width="stretch" height="auto" child_margin="10">
                     <VBox height="auto" child_margin="4">
                         <Label font="system_bold_14" text_id="STRID_VIRTUALLISTBOX_ROW_COLS" text_color="text_default" height="20" valign="center"/>
-                        <Option class="option_1" name="option_column_auto" group="option_group" text_id="STRID_VIRTUALLISTBOX_AUTO_CALC" height="28" margin="12,0,0,0" selected="true"/>
+                        <Option class="option_default" name="option_column_auto" group="option_group" text_id="STRID_VIRTUALLISTBOX_AUTO_CALC" height="28" margin="12,0,0,0" selected="true"/>
                         <HBox height="30" child_margin="6">
-                            <Option class="option_1" name="option_column_fix" group="option_group" text_id="STRID_VIRTUALLISTBOX_FIX_COLS" height="28" margin="12,0,0,0">
+                            <Option class="option_default" name="option_column_fix" group="option_group" text_id="STRID_VIRTUALLISTBOX_FIX_COLS" height="28" margin="12,0,0,0">
                                 <Event type="select" receiver="edit_column" apply_attribute="visible='true'" />
                                 <Event type="unselect" receiver="edit_column" apply_attribute="visible='false'" />
                             </Option>
@@ -48,9 +48,9 @@
 
                     <VBox height="auto" child_margin="2">
                         <Label font="system_bold_14" text_id="STRID_VIRTUALLISTBOX_ALIGN_TYPE" text_color="text_default" height="20" valign="center"/>
-                        <Option class="option_1" name="option_align1" group="option_group_align" text_id="STRID_VIRTUALLISTBOX_ALIGN_LEFT" height="26" margin="12,0,0,0" selected="true"/>
-                        <Option class="option_1" name="option_align2" group="option_group_align" text_id="STRID_VIRTUALLISTBOX_ALIGN_CENTER" height="26" margin="12,0,0,0" selected="false"/>
-                        <Option class="option_1" name="option_align3" group="option_group_align" text_id="STRID_VIRTUALLISTBOX_ALIGN_RIGHT" height="26" margin="12,0,0,0" selected="false"/>
+                        <Option class="option_default" name="option_align1" group="option_group_align" text_id="STRID_VIRTUALLISTBOX_ALIGN_LEFT" height="26" margin="12,0,0,0" selected="true"/>
+                        <Option class="option_default" name="option_align2" group="option_group_align" text_id="STRID_VIRTUALLISTBOX_ALIGN_CENTER" height="26" margin="12,0,0,0" selected="false"/>
+                        <Option class="option_default" name="option_align3" group="option_group_align" text_id="STRID_VIRTUALLISTBOX_ALIGN_RIGHT" height="26" margin="12,0,0,0" selected="false"/>
                     </VBox>
 
                     <Control height="1" bkcolor="border_split_level1"/>
@@ -98,7 +98,7 @@
                         <Label font="system_bold_14" text_id="STRID_VIRTUALLISTBOX_DATA_DELETE" text_color="text_default" height="20" valign="center"/>
                         <HBox height="28" child_margin="8">
                             <RichEdit class="simple" name="edit_delete" number_only="true" min_number="0" bkcolor="bg_richedit" font="system_regular_14" width="stretch" height="26" valign="center" text_align="vcenter" text_padding="4,0,4,0" multi_line="false" prompt_mode="true" prompt_text_id="STRID_VIRTUALLISTBOX_INPUT_INDEX" prompt_color="text_richedit_prompt" auto_hscroll="true" border_size="1" border_color="border_richedit_normal" border_round="4,4"/>
-                            <Button class="btn_global_red_80x30" name="btn_delete" text_id="STRID_VIRTUALLISTBOX_BTN_DELETE" width="96" height="30" border_round="4,4"/>
+                            <Button class="btn_global_danger_image" name="btn_delete" text_id="STRID_VIRTUALLISTBOX_BTN_DELETE" width="96" height="30" border_round="4,4"/>
                         </HBox>
                     </VBox>
                     </VBox>
@@ -108,7 +108,7 @@
                 <VBox width="stretch" height="stretch" bkcolor="bg_window_card" border_size="1" border_color="border_split_level1" border_round="10,10" padding="14,12,14,12" child_margin="8">
                     <HBox height="32" child_margin="8">
                         <Label text_id="STRID_VIRTUALLISTBOX_LIST_PANEL_TITLE" font="system_bold_14" text_color="text_default" width="stretch" valign="center" single_line="true"/>
-                        <CheckBox class="checkbox_1" name="check_show_log" text_id="STRID_VIRTUALLISTBOX_SHOW_LOG" width="auto" height="26" valign="center" selected="false"/>
+                        <CheckBox class="checkbox_fill" name="check_show_log" text_id="STRID_VIRTUALLISTBOX_SHOW_LOG" width="auto" height="26" valign="center" selected="false"/>
                         <Label name="label_selection" font="system_regular_12" text_color="text_muted" width="auto" valign="center" single_line="true"/>
                         <Button class="btn_global" name="btn_select_all" text_id="STRID_VIRTUALLISTBOX_SELECT_ALL" width="auto" min_width="80" height="26" border_round="4,4" padding="8,0,8,0"/>
                         <Button class="btn_global" name="btn_select_none" text_id="STRID_VIRTUALLISTBOX_SELECT_NONE" width="auto" min_width="80" height="26" border_round="4,4" padding="8,0,8,0"/>

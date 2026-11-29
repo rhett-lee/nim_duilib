@@ -173,10 +173,10 @@ bkimage="file='../public/shadow/shadow_big.svg' corner='64,64,68,70'"
 ### 按钮样式
 | Class名 | 说明 |
 |---------|------|
-| btn_global_blue_80x30 | 蓝色按钮(图片) |
-| btn_global_white_80x30 | 白色按钮(图片) |
-| btn_global_red_80x30 | 红色按钮(图片) |
-| btn_global_gray_80x30 | 灰色按钮(图片) |
+| btn_global_primary_image | 蓝色按钮(图片) |
+| btn_global_secondary_image | 白色按钮(图片) |
+| btn_global_danger_image | 红色按钮(图片) |
+| btn_global_neutral_image | 灰色按钮(图片) |
 | btn_global_color_blue | 蓝色按钮(纯色) |
 | btn_global_color_white | 白色按钮(纯色) |
 | btn_global_color_red | 红色按钮(纯色) |
@@ -202,12 +202,12 @@ bkimage="file='../public/shadow/shadow_big.svg' corner='64,64,68,70'"
 ### 选择控件样式
 | Class名 | 说明 |
 |---------|------|
-| checkbox_1 | 复选框样式1 |
-| checkbox_2 | 复选框样式2 |
+| checkbox_fill | 复选框样式1 |
+| checkbox_outline | 复选框样式2 |
 | checkbox_toggle_1 | 开关样式1 |
 | checkbox_toggle_2 | 开关样式2 |
-| option_1 | 单选按钮样式1 |
-| option_2 | 单选按钮样式2 |
+| option_default | 单选按钮样式1 |
+| option_small | 单选按钮样式2 |
 
 ### 列表/树样式
 | Class名 | 说明 |
@@ -221,10 +221,10 @@ bkimage="file='../public/shadow/shadow_big.svg' corner='64,64,68,70'"
 ### 进度条/滑块样式
 | Class名 | 说明 |
 |---------|------|
-| progress_horizontal_blue | 水平蓝色进度条 |
-| progress_vertical_blue | 垂直蓝色进度条 |
-| slider_horizontal_blue | 水平蓝色滑块 |
-| slider_vertical_blue | 垂直蓝色滑块 |
+| progress_horizontal_image | 水平蓝色进度条 |
+| progress_vertical_image | 垂直蓝色进度条 |
+| slider_horizontal_image | 水平蓝色滑块 |
+| slider_vertical_image | 垂直蓝色滑块 |
 
 ### 菜单样式
 | Class名 | 说明 |

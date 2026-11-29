@@ -28,8 +28,8 @@
             <Label text_id="STRID_LISTBOX_SEL_COUNT" width="auto" height="100%" text_align="left,vcenter" text_color="color_gray" margin="14,0,0,0" mouse_enabled="false"/>
             <Label name="sel_count" width="auto" height="100%" text_align="left,vcenter" margin="6,0,0,0" mouse_enabled="false"/>
             <Control width="stretch" mouse_enabled="false"/>
-            <CheckBox class="checkbox_1" name="chk_multi" text_id="STRID_LISTBOX_MULTI" width="auto" height="28" valign="center" margin="0,0,16,0"/>
-            <CheckBox class="checkbox_1" name="chk_log" text_id="STRID_LISTBOX_SHOW_LOG" width="auto" height="28" valign="center"/>
+            <CheckBox class="checkbox_fill" name="chk_multi" text_id="STRID_LISTBOX_MULTI" width="auto" height="28" valign="center" margin="0,0,16,0"/>
+            <CheckBox class="checkbox_fill" name="chk_log" text_id="STRID_LISTBOX_SHOW_LOG" width="auto" height="28" valign="center"/>
         </HBox>
         <Control class="splitline_hor_level1" width="stretch"/>
 

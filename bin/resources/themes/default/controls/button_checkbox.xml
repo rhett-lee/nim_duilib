@@ -33,11 +33,11 @@
                                     width="84" height="32" border_round="4,4" margin="0,0,8,0"/>
                             <Button class="btn_global" text_id="STRID_BCB_BTN_SECONDARY" text_align="hcenter,vcenter"
                                     width="84" height="32" border_round="4,4" margin="0,0,8,0"/>
-                            <Button class="btn_global_white_80x30" text_id="STRID_BCB_BTN_IMAGE" text_align="hcenter,vcenter"
+                            <Button class="btn_global_secondary_image" text_id="STRID_BCB_BTN_IMAGE" text_align="hcenter,vcenter"
                                     margin="0,0,8,0"/>
-                            <Button class="btn_global_red_80x30" text_id="STRID_BCB_BTN_DANGER" text_align="hcenter,vcenter"
+                            <Button class="btn_global_danger_image" text_id="STRID_BCB_BTN_DANGER" text_align="hcenter,vcenter"
                                     margin="0,0,8,0"/>
-                            <Button class="btn_global_gray_80x30" text_id="STRID_BCB_BTN_GRAY" text_align="hcenter,vcenter"/>
+                            <Button class="btn_global_neutral_image" text_id="STRID_BCB_BTN_GRAY" text_align="hcenter,vcenter"/>
                             <Control/>
                         </HBox>
 
@@ -122,16 +122,16 @@
                         <Label text_id="STRID_BCB_CHECK_BASIC_DESC" text_color="text_muted" margin="0,4,0,0" auto_tooltip="true"/>
 
                         <HBox height="24" margin="0,10,0,0" child_margin="14">
-                            <CheckBox class="checkbox_1" text_id="STRID_BCB_CHECK_1"/>
-                            <CheckBox class="checkbox_1" text_id="STRID_BCB_CHECK_1" selected="true"/>
-                            <CheckBox class="checkbox_1" text_id="STRID_BCB_CHECK_DISABLED" enabled="false"/>
-                            <CheckBox class="checkbox_1" text_id="STRID_BCB_CHECK_DISABLED" enabled="false" selected="true"/>
+                            <CheckBox class="checkbox_fill" text_id="STRID_BCB_CHECK_1"/>
+                            <CheckBox class="checkbox_fill" text_id="STRID_BCB_CHECK_1" selected="true"/>
+                            <CheckBox class="checkbox_fill" text_id="STRID_BCB_CHECK_DISABLED" enabled="false"/>
+                            <CheckBox class="checkbox_fill" text_id="STRID_BCB_CHECK_DISABLED" enabled="false" selected="true"/>
                             <Control/>
                         </HBox>
 
                         <HBox height="24" margin="0,8,0,0" child_margin="14">
-                            <CheckBox class="checkbox_2" text_id="STRID_BCB_CHECK_2"/>
-                            <CheckBox class="checkbox_2" text_id="STRID_BCB_CHECK_2" selected="true"/>
+                            <CheckBox class="checkbox_outline" text_id="STRID_BCB_CHECK_2"/>
+                            <CheckBox class="checkbox_outline" text_id="STRID_BCB_CHECK_2" selected="true"/>
                             <Control/>
                         </HBox>
 
@@ -205,27 +205,27 @@
                         <Label text_id="STRID_BCB_OPTION_DESC" text_color="text_muted" margin="0,4,0,0" auto_tooltip="true"/>
 
                         <HBox height="24" margin="0,10,0,0" child_margin="16">
-                            <Option class="option_1" name="option_a" group="bcb_opt_1"
+                            <Option class="option_default" name="option_a" group="bcb_opt_1"
                                     text_id="STRID_BCB_OPTION_A" selected="true"/>
-                            <Option class="option_1" name="option_b" group="bcb_opt_1"
+                            <Option class="option_default" name="option_b" group="bcb_opt_1"
                                     text_id="STRID_BCB_OPTION_B"/>
-                            <Option class="option_1" name="option_c" group="bcb_opt_1"
+                            <Option class="option_default" name="option_c" group="bcb_opt_1"
                                     text_id="STRID_BCB_OPTION_C"/>
                             <Control/>
                         </HBox>
 
                         <HBox height="22" margin="0,8,0,0" child_margin="16">
-                            <Option class="option_2" name="option_x" group="bcb_opt_2"
+                            <Option class="option_small" name="option_x" group="bcb_opt_2"
                                     text_id="STRID_BCB_OPTION_X" selected="true"/>
-                            <Option class="option_2" name="option_y" group="bcb_opt_2"
+                            <Option class="option_small" name="option_y" group="bcb_opt_2"
                                     text_id="STRID_BCB_OPTION_Y"/>
-                            <Option class="option_2" name="option_z" group="bcb_opt_2"
+                            <Option class="option_small" name="option_z" group="bcb_opt_2"
                                     text_id="STRID_BCB_OPTION_Z"/>
                             <Control/>
                         </HBox>
 
                         <HBox height="24" margin="0,8,0,0" child_margin="16">
-                            <Option class="option_1" name="option_disabled" group="bcb_opt_3"
+                            <Option class="option_default" name="option_disabled" group="bcb_opt_3"
                                     text_id="STRID_BCB_OPTION_DISABLED" enabled="false"/>
                             <Control/>
                         </HBox>
@@ -242,16 +242,16 @@
                             <Control/>
                         </HBox>
                         <HBox height="24" margin="0,6,0,0">
-                            <CheckBox class="checkbox_1" name="form_auto_update" selected="true" valign="center"/>
+                            <CheckBox class="checkbox_fill" name="form_auto_update" selected="true" valign="center"/>
                             <Label text_id="STRID_BCB_FORM_AUTO_UPDATE" valign="center" margin="10,0,0,0"/>
                             <Control/>
                         </HBox>
 
                         <Label text_id="STRID_BCB_FORM_CHANNEL" text_color="text_muted" margin="0,8,0,0"/>
                         <HBox height="22" margin="0,4,0,0" child_margin="16">
-                            <Option class="option_2" name="form_channel_stable" group="bcb_channel"
+                            <Option class="option_small" name="form_channel_stable" group="bcb_channel"
                                     text_id="STRID_BCB_FORM_STABLE" selected="true"/>
-                            <Option class="option_2" name="form_channel_beta" group="bcb_channel"
+                            <Option class="option_small" name="form_channel_beta" group="bcb_channel"
                                     text_id="STRID_BCB_FORM_BETA"/>
                             <Control/>
                         </HBox>
@@ -298,7 +298,7 @@
                                 text_align="hcenter,vcenter" width="96" height="30" border_round="3,3" margin="0,0,12,0"/>
                         <Label name="bcb_click_label" text_id="STRID_BCB_EVENT_CLICK_NONE"
                                text_color="text_default" valign="center" auto_tooltip="true" margin="0,0,24,0"/>
-                        <CheckBox class="checkbox_1" name="check_event_demo" text_id="STRID_BCB_CHECK_1" valign="center"/>
+                        <CheckBox class="checkbox_fill" name="check_event_demo" text_id="STRID_BCB_CHECK_1" valign="center"/>
                         <Label name="bcb_check_label" text_id="STRID_BCB_EVENT_NONE"
                                text_color="text_default" valign="center" margin="12,0,0,0" auto_tooltip="true"/>
                         <Control/>

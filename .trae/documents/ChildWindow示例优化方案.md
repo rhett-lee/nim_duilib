@@ -50,7 +50,7 @@
   - 子窗口根节点加 `bkcolor="bg_window_card" border_size="1" border_color="border_split_level1" border_round="10,10"`，形成卡片外框。
   - 顶部信息区改为两行、总高 64（`child_window_margin="12,64,12,12"`）：
     - 第一行：`system_bold_14` 子窗口名 + 右侧 `text_muted` 的 FPS 文案 + `color_accent`、右对齐的 FPS 数值（宽度 42）。
-    - 第二行：两个 `checkbox_1` 复选框，间距 12，避免窄单元格下横向溢出。
+    - 第二行：两个 `checkbox_fill` 复选框，间距 12，避免窄单元格下横向溢出。
   - 所有说明文字 `mouse_enabled="false"`，字体/颜色全部使用语义 token。
 
 ### 3. 语言键

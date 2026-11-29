@@ -16,9 +16,9 @@
             </HBox>
             <!-- 操作选项：绘制（动态刷帧）/ 全屏显示 -->
             <HBox height="30" valign="center" child_margin="12">
-                <CheckBox class="checkbox_1" name="fps_paint" height="28" width="auto"
+                <CheckBox class="checkbox_fill" name="fps_paint" height="28" width="auto"
                           text_id="STRID_CHILDWINDOW_PAINT" valign="center" selected="true"/>
-                <CheckBox class="checkbox_1" name="child_fullscreen" height="28" width="auto"
+                <CheckBox class="checkbox_fill" name="child_fullscreen" height="28" width="auto"
                           text_id="STRID_CHILDWINDOW_FULLSCREEN" valign="center" selected="false"/>
             </HBox>
         </VBox>

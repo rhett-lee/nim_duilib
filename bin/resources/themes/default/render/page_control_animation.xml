@@ -93,10 +93,10 @@
                 <Label halign="center" text_id="STRID_RENDER_CTRL_ANI_HOT_STATE_ANIM" tooltip_text="fade_hovered='true'"/>
                 <HBox>
                     <VBox child_margin_y="8" padding="10,6,10,6">
-                        <Button class="btn_global_blue_80x30" text="blue"/>
-                        <Button class="btn_global_red_80x30" text="red"/>
-                        <Button class="btn_global_white_80x30" text="white"/>
-                        <Button class="btn_global_gray_80x30" text="gray"/>
+                        <Button class="btn_global_primary_image" text="blue"/>
+                        <Button class="btn_global_danger_image" text="red"/>
+                        <Button class="btn_global_secondary_image" text="white"/>
+                        <Button class="btn_global_neutral_image" text="gray"/>
                     </VBox>
                     <VBox child_margin_y="8" padding="10,6,10,6">
                         <Button class="btn_global_color_blue" width="80" height="30" text="blue"/>
@@ -105,7 +105,7 @@
                         <Button class="btn_global_color_gray" width="80" height="30" text="gray"/>
                     </VBox>
                     <VBox child_margin_y="8" padding="10,6,10,6">
-                        <CheckBox class="checkbox_1" text_id="STRID_RENDER_CTRL_ANI_CHECKBOX" margin="0,3,0,3" selected="true"
+                        <CheckBox class="checkbox_fill" text_id="STRID_RENDER_CTRL_ANI_CHECKBOX" margin="0,3,0,3" selected="true"
                                   normal_text_color="red" hovered_text_color="blue"
                                   selected_normal_text_color="red" selected_hovered_text_color="blue"
                                   fade_hovered="true"/>

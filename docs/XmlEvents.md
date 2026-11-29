@@ -7,13 +7,13 @@
 ```xml
 <HBox height="28">            
     <Label text="容器内容水平对齐方式：" valign="center"/>
-    <Option class="option_1" group="gridbox_group_halign" text="靠左对齐(left)" height="28" valign="center" margin="8,0,0,0" selected="false">
+    <Option class="option_default" group="gridbox_group_halign" text="靠左对齐(left)" height="28" valign="center" margin="8,0,0,0" selected="false">
         <Event type="select" receiver="gridbox_test" apply_attribute="child_halign='left'" />
     </Option>
-    <Option class="option_1" group="gridbox_group_halign" text="居中对齐(center)" height="28" valign="center" margin="8,0,0,0" selected="true">
+    <Option class="option_default" group="gridbox_group_halign" text="居中对齐(center)" height="28" valign="center" margin="8,0,0,0" selected="true">
         <Event type="select" receiver="gridbox_test" apply_attribute="child_halign='center'" />
     </Option>
-    <Option class="option_1" group="gridbox_group_halign" text="靠右对齐(right)" height="28" valign="center" margin="8,0,0,0" selected="false">
+    <Option class="option_default" group="gridbox_group_halign" text="靠右对齐(right)" height="28" valign="center" margin="8,0,0,0" selected="false">
         <Event type="select" receiver="gridbox_test" apply_attribute="child_halign='right'" />
     </Option>
 </HBox>
@@ -29,34 +29,34 @@
 ```xml
 <VBox>
     <Label text="窗口阴影的功能测试：" valign="center" margin="12,30,10,0"/>
-    <Option class="checkbox_2" group="shadow_type" text="阴影类型：default, 默认阴影" selected="true" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="阴影类型：default, 默认阴影" selected="true" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={default}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="阴影类型：big, 阴影(大)，直角（适合普通窗口）" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="阴影类型：big, 阴影(大)，直角（适合普通窗口）" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={big}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="阴影类型：big_round, 阴影(大)，圆角（适合普通窗口）" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="阴影类型：big_round, 阴影(大)，圆角（适合普通窗口）" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={big_round}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="阴影类型：small, 阴影(小)，直角（适合普通窗口）" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="阴影类型：small, 阴影(小)，直角（适合普通窗口）" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={small}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="阴影类型：small_round, 阴影(小)，圆角（适合普通窗口）" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="阴影类型：small_round, 阴影(小)，圆角（适合普通窗口）" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={small_round}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="阴影类型：menu, 阴影(小)，直角（适合弹出式窗口，比如菜单等）" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="阴影类型：menu, 阴影(小)，直角（适合弹出式窗口，比如菜单等）" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={menu}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="阴影类型：menu_round, 阴影(小)，圆角（适合弹出式窗口，比如菜单等）" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="阴影类型：menu_round, 阴影(小)，圆角（适合弹出式窗口，比如菜单等）" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={menu_round}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="阴影类型：none, 无阴影, 有边框, 直角" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="阴影类型：none, 无阴影, 有边框, 直角" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={none}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="阴影类型：none_round, 无阴影, 有边框, 圆角" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="阴影类型：none_round, 无阴影, 有边框, 圆角" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_type={none_round}" />
     </Option>
-    <Option class="checkbox_2" group="shadow_type" text="关闭阴影功能" selected="false" valign="center" margin="30,4,0,2">
+    <Option class="checkbox_outline" group="shadow_type" text="关闭阴影功能" selected="false" valign="center" margin="30,4,0,2">
         <Event type="select" receiver="#window#" apply_attribute="shadow_attached={false}" />
     </Option>
 </VBox>

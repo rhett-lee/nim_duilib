@@ -42,7 +42,7 @@
                 <HBox height="30" child_margin="8">
                     <Label name="xml_drag_prompt" text_id="STRID_XMLPREVIEW_XML_DRAG_PROMPT" font="system_regular_12" text_color="text_muted" width="auto" valign="center" single_line="true"/>
                     <Control width="stretch"/>
-                    <CheckBox class="checkbox_2" name="checkbox_auto_refresh" text_id="STRID_XMLPREVIEW_XML_AUTO_REFRESH" height="26" valign="center" selected="false"/>
+                    <CheckBox class="checkbox_outline" name="checkbox_auto_refresh" text_id="STRID_XMLPREVIEW_XML_AUTO_REFRESH" height="26" valign="center" selected="false"/>
                     <Label text_id="STRID_XMLPREVIEW_XML_REFRESH_MS" font="system_regular_12" text_color="text_muted" valign="center" single_line="true"/>
                     <RichEdit class="simple simple_border rich_edit_spin" name="auto_refresh_interval" min_number="1" max_number="60" limit_text="2" text="5" width="56" height="26" valign="center" border_size="1" border_color="border_richedit_normal" border_round="4,4" bkcolor="bg_richedit"/>
                 </HBox>

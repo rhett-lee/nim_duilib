@@ -3245,7 +3245,7 @@ Mask is a container, so any child controls can be placed on top of it. When used
     <VBox bkcolor="bg_window_card" border_round="6,6" float="true" halign="center" valign="center"
           width="300" height="170" padding="20,20,20,20">
         <Label text_id="STRID_MASK_MODAL_TITLE" width="stretch" height="auto" font="system_bold_14"/>
-        <Button class="btn_global_blue_80x30" name="mask_modal_close" text_id="STRID_MASK_CLOSE"
+        <Button class="btn_global_primary_image" name="mask_modal_close" text_id="STRID_MASK_CLOSE"
                 float="true" halign="center" valign="bottom" width="90" height="30" border_round="3,3"/>
     </VBox>
 </Mask>

@@ -203,7 +203,7 @@
                 <Label text_id="STRID_CONTROLS_MASK_MODAL_TITLE" width="stretch" height="auto" font="system_bold_14"/>
                 <Label text_id="STRID_CONTROLS_MASK_MODAL_DESC" width="stretch" height="auto"
                        margin="0,12,0,0" font="system_regular_12" multi_line="true" replace_newline="true"/>
-                <Button class="btn_global_blue_80x30" name="mask_modal_close" text_id="STRID_CONTROLS_MASK_CLOSE"
+                <Button class="btn_global_primary_image" name="mask_modal_close" text_id="STRID_CONTROLS_MASK_CLOSE"
                         float="true" halign="center" valign="bottom" width="90" height="30" border_round="3,3"/>
             </VBox>
         </Mask>

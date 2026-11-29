@@ -30,7 +30,7 @@
                     <Label name="color_rgba" text="-" width="stretch" height="auto"
                            font="system_regular_12" text_color="color_gray"
                            text_align="left,vcenter" margin="0,2,0,0"/>
-                    <Button class="btn_global_blue_80x30" name="open_picker" height="30" width="120"
+                    <Button class="btn_global_primary_image" name="open_picker" height="30" width="120"
                             text_id="STRID_COLORPICKER_DEMO_OPEN" halign="left" margin="0,10,0,0"/>
                 </VBox>
             </HBox>

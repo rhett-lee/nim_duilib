@@ -8,7 +8,7 @@
 - [x] 示例入口按钮可打开独立演示窗口（入口按钮已绑定 `ShowButtonCheckBoxWindow()`）
 - [x] 按钮演示覆盖：主要/次要/图片/危险/灰色/描边/链接/禁用
 - [x] 按钮演示覆盖：三种尺寸、图标+文字、纯图标、危险图标
-- [x] CheckBox 演示覆盖：`checkbox_1`、`checkbox_2`、禁用、自定义图标
+- [x] CheckBox 演示覆盖：`checkbox_fill`、`checkbox_outline`、禁用、自定义图标
 - [x] CheckBox 三态演示：全选 / 半选 / 取消三个按钮均生效
 - [x] `checkbox_toggle_1` / `checkbox_toggle_2` 开关样式正常
 - [x] Option 演示：两种样式、同组互斥、跨组互不影响、禁用项不可点

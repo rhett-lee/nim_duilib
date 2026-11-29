@@ -436,17 +436,17 @@ ui::GlobalManager::Instance().Startup(resParam);
         <HBox bkcolor="bg_titlebar" height="36" width="stretch">
             <Label text="Title" normal_text_color="text_default" font="system_bold"/>
         </HBox>
-        <Button class="btn_global_blue_80x30" text="OK" normal_text_color="text_link_normal"/>
+        <Button class="btn_global_primary_image" text="OK" normal_text_color="text_link_normal"/>
     </VBox>
 </Window>
 ```
 
-The Class style for `btn_global_blue_80x30` can be defined in `default/global.xml` or `color_light/global.xml`, and theme colors such as `bkcolor="color_blue"` can be used to achieve "color change with the theme".
+The Class style for `btn_global_primary_image` can be defined in `default/global.xml` or `color_light/global.xml`, and theme colors such as `bkcolor="color_blue"` can be used to achieve "color change with the theme".
 
 ### 10.3 Dynamically Switching Themes with `Event`
 
 ```xml
-<Button class="btn_global_gray_80x30" text="Switch to Dark">
+<Button class="btn_global_neutral_image" text="Switch to Dark">
     <Event type="click" receiver="#window#" apply_attribute="0" />
 </Button>
 ```

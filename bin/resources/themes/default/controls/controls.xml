@@ -116,9 +116,9 @@
                             <Control/>
                         </HBox>
                         <HBox height="58" margin="0,12,0,0" child_margin="10" valign="center">
-                            <Button class="btn_global_blue_80x30" text="Primary"/>
-                            <Button class="btn_global_white_80x30" text="Normal"/>
-                            <Button class="btn_global_red_80x30" text="Danger"/>
+                            <Button class="btn_global_primary_image" text="Primary"/>
+                            <Button class="btn_global_secondary_image" text="Normal"/>
+                            <Button class="btn_global_danger_image" text="Danger"/>
                             <Control/>
                         </HBox>
                         <Label text_id="STRID_GALLERY_CARD_BUTTON_DESC" font="system_regular_12" text_color="text_muted"
@@ -139,12 +139,12 @@
                         </HBox>
                         <HBox height="72" margin="0,8,0,0">
                             <VBox width="50%">
-                                <CheckBox class="checkbox_1" text="CheckBox A" margin="0,2,0,2" selected="true"/>
-                                <CheckBox class="checkbox_2" text="CheckBox B" margin="0,2,0,2"/>
+                                <CheckBox class="checkbox_fill" text="CheckBox A" margin="0,2,0,2" selected="true"/>
+                                <CheckBox class="checkbox_outline" text="CheckBox B" margin="0,2,0,2"/>
                             </VBox>
                             <VBox width="50%">
-                                <Option class="option_1" group="gallery_option" text="Option 1" margin="0,2,0,2" selected="true"/>
-                                <Option class="option_1" group="gallery_option" text="Option 2" margin="0,2,0,2"/>
+                                <Option class="option_default" group="gallery_option" text="Option 1" margin="0,2,0,2" selected="true"/>
+                                <Option class="option_default" group="gallery_option" text="Option 2" margin="0,2,0,2"/>
                             </VBox>
                         </HBox>
                         <Label text_id="STRID_GALLERY_CARD_CHECK_DESC" font="system_regular_12" text_color="text_muted"
@@ -475,12 +475,12 @@
                         </HBox>
                         <HBox height="30" margin="0,10,0,0" child_margin="8" valign="center">
                             <Control width="20" height="20" bkimage="file='public/animation/loading3.json'" valign="center"/>
-                            <Progress class="progress_horizontal_blue" name="progress" value="30" valign="center"/>
+                            <Progress class="progress_horizontal_image" name="progress" value="30" valign="center"/>
                         </HBox>
                         <HBox height="30" margin="0,6,0,0" child_margin="8" valign="center">
                             <Control width="20" height="20" bkimage="file='set_speaker.svg' width='18' height='18' valign='center' halign='center'"
                                      valign="center"/>
-                            <Slider class="slider_horizontal_blue" value="70" valign="center"/>
+                            <Slider class="slider_horizontal_image" value="70" valign="center"/>
                         </HBox>
                         <HBox height="98" margin="0,4,0,0">
                             <VBox width="stretch">

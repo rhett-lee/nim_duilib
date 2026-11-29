@@ -56,8 +56,8 @@ trigger: 当用户需要设计界面布局、创建XML界面、修改界面结�
                   border_size="1" border_color="gray" border_round="4,4"/>
     </HBox>
     <HBox height="auto" halign="right" child_margin_x="10" margin="0,20,0,0">
-        <Button name="btn_cancel" text="取消" width="80" height="32" class="btn_global_white_80x30"/>
-        <Button name="btn_ok" text="确定" width="80" height="32" class="btn_global_blue_80x30"/>
+        <Button name="btn_cancel" text="取消" width="80" height="32" class="btn_global_secondary_image"/>
+        <Button name="btn_ok" text="确定" width="80" height="32" class="btn_global_primary_image"/>
     </HBox>
 </VBox>
 ```

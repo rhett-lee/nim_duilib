@@ -8,13 +8,13 @@
         </HBox>
         <HBox height="28">
             <Label text_id="STRID_LAYOUT_PAGE_14" valign="center"/>
-            <Option class="option_1" group="hbox_group_halign" text_id="STRID_LAYOUT_PAGE_4" height="28" valign="center" margin="8,0,0,0" selected="true">
+            <Option class="option_default" group="hbox_group_halign" text_id="STRID_LAYOUT_PAGE_4" height="28" valign="center" margin="8,0,0,0" selected="true">
                 <Event type="select" receiver="hbox_test" apply_attribute="child_halign='left'" />
             </Option>
-            <Option class="option_1" group="hbox_group_halign" text_id="STRID_LAYOUT_PAGE_5" height="28" valign="center" margin="8,0,0,0" selected="false">
+            <Option class="option_default" group="hbox_group_halign" text_id="STRID_LAYOUT_PAGE_5" height="28" valign="center" margin="8,0,0,0" selected="false">
                 <Event type="select" receiver="hbox_test" apply_attribute="child_halign='center'" />
             </Option>
-            <Option class="option_1" group="hbox_group_halign" text_id="STRID_LAYOUT_PAGE_6" height="28" valign="center" margin="8,0,0,0" selected="false">
+            <Option class="option_default" group="hbox_group_halign" text_id="STRID_LAYOUT_PAGE_6" height="28" valign="center" margin="8,0,0,0" selected="false">
                 <Event type="select" receiver="hbox_test" apply_attribute="child_halign='right'" />
             </Option>
             <Label text_id="STRID_LAYOUT_PAGE_15" valign="center"/>

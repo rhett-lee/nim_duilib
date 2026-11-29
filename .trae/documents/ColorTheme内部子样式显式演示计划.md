@@ -78,7 +78,7 @@
     - `<Control class="popconfirm_icon_warning|info|success|error"/>`
     - `<Label class="popconfirm_title"/>`、`<Label class="popconfirm_description"/>`
 
-11. **RichEdit（8）**：`<RichEdit class="richedit_base"/>`、`rich_edit_spin`、`rich_edit_spin2`、`rich_edit_clear_btn`、`rich_edit_show_password_btn`（后四者会分别带出 `rich_edit_spin_box`、`rich_edit_spin_btn_up/down`、`rich_edit_spin_btn_up2/down2`、`rich_edit_clear_btn_class`、`rich_edit_show_password_btn_class`）。
+11. **RichEdit（8）**：`<RichEdit class="rich_edit_base"/>`、`rich_edit_spin`、`rich_edit_spin_border`、`rich_edit_clear_btn`、`rich_edit_show_password_btn`（后四者会分别带出 `rich_edit_spin_box`、`rich_edit_spin_btn_up/down`、`rich_edit_spin_btn_up_border/down2`、`rich_edit_clear_btn_class`、`rich_edit_show_password_btn_class`）。
 
 12. **ScrollBar（5）**
     - `<VScrollBox vscrollbar="true" vscrollbar_class="vscrollbar|vscrollbar2|scrollbar_base">`（各配高内容）

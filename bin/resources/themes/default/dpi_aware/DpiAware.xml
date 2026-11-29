@@ -121,10 +121,10 @@
                 <RichEdit class="simple simple_border" name="display_scale_factor" text="" number="true"
                           height="32" width="72" max_char="4" min_number="0" max_number="500"
                           text_align="hcenter,vcenter" margin="8,0,0,0"/>
-                <Button class="btn_global_blue_80x30" height="32" width="110" name="set_display_scale_factor"
+                <Button class="btn_global_primary_image" height="32" width="110" name="set_display_scale_factor"
                         text_id="STRID_DPIAWARE_MODIFY_DPI_BTN" margin="8,0,0,0"/>
                 <Control width="stretch" height="1" mouse_enabled="false"/>
-                <Button class="btn_global_white_80x30" height="32" width="110" name="NewWindow"
+                <Button class="btn_global_secondary_image" height="32" width="110" name="NewWindow"
                         text_id="STRID_DPIAWARE_NEW_WINDOW"/>
             </HBox>
         </VBox>

@@ -103,9 +103,9 @@
 | P1 | `control_name` 取值不统一 | `btn_wnd_settings_11` | 类名改为 `btn_window_settings`，`control_name` 由 `settings` 改为 `btn_window_settings`，同步 `ControlForm.cpp` 查找 | **已完成**（2026-11-29） |
 | P2 | `_11` 后缀含义不明且不统一 | `btn_wnd_*_11` | 删除 `_11` 后缀，`btn_wnd_*` 统一改为 `btn_window_*` | **已完成**（2026-11-29） |
 | P2 | 两种“全屏”易混淆 | `btn_wnd_fullscreen_11` / `btn_view_fullscreen_11` | 窗口全屏改为 `btn_window_fullscreen`；页面全屏改为 `btn_page_fullscreen`（`control_name` 仍为 `btn_view_fullscreen`） | **已完成**（2026-11-29） |
-| P2 | 类名写死颜色/尺寸 | `btn_global_*_80x30`、`progress_horizontal_blue`、`slider_*_blue` | 改用语义化变体名，尺寸/颜色交给属性或主题色 | 待评估 |
-| P2 | 拼写风格不一致 | `richedit_base` 与 `rich_edit_*` | 统一为 `rich_edit_*` 或 `richedit_*` | 待评估 |
-| P2 | 无意义数字后缀 | `option_1/2`、`checkbox_1/2`、`rich_edit_spin2` | 改为描述性后缀（`_small`、`_compact`、`_border`） | 待评估 |
+| P2 | 类名写死颜色/尺寸 | `btn_global_*_80x30`、`progress_horizontal_blue`、`slider_*_blue` | 图片按钮改为语义角色：`btn_global_primary_image` / `secondary_image` / `danger_image` / `neutral_image`；图片皮肤进度条与滑块改为 `progress_*_image`、`slider_*_image`（旧名保留 Alias） | **已完成**（2026-11-29） |
+| P2 | 拼写风格不一致 | `richedit_base` 与 `rich_edit_*` | 统一为 `rich_edit_*`：`richedit_base` → `rich_edit_base`（旧名保留 Alias） | **已完成**（2026-11-29） |
+| P2 | 无意义数字后缀 | `option_1/2`、`checkbox_1/2`、`rich_edit_spin2` | `option_default` / `option_small`、`checkbox_fill` / `checkbox_outline`、`rich_edit_spin_border`（含 `*_btn_up_border` / `*_btn_down_border`），旧名保留 Alias | **已完成**（2026-11-29） |
 | P3 | 继承树不可见 | 按钮、下拉框分组 | 在分组摘要中写明继承链 | 待评估 |
 | P3 | 同类变体重复定义 | `progress_*`、`slider_*` | 让变体类继承默认类，只覆盖差异属性 | 待评估 |
 | P3 | 一次性样式混入通用区 | `btn_exit_fullscreen`、`btn_recycle` | 集中到分组末尾或单独小节 | 待评估 |
@@ -157,3 +157,42 @@
 - `test_attribute_util`、`test_label`、`test_layout`、`test_box` 通过；
 - `test_window_attributes` 在 Debug 下因既有负向用例 `<NotWindow/>` 触发 `WindowBuilder.cpp:601` 断言（与本次改名无关，未修改该用例）；
 - `Global.en.md` 按约定未修改，待 `Global.md` 重写后统一更新。
+
+### 2026-11-29：P2 语义化命名（颜色/尺寸、拼写、数字后缀）
+
+类名变更（旧名均已在 `global.xml` 的“Class 名称兼容别名”块增加 Alias）：
+
+| 旧类名 | 新类名 | 说明 |
+| --- | --- | --- |
+| `btn_global_blue_80x30` | `btn_global_primary_image` | 蓝色主操作图片按钮 |
+| `btn_global_white_80x30` | `btn_global_secondary_image` | 白色次要操作图片按钮 |
+| `btn_global_red_80x30` | `btn_global_danger_image` | 红色危险操作图片按钮 |
+| `btn_global_gray_80x30` | `btn_global_neutral_image` | 灰色中性图片按钮 |
+| `progress_horizontal_blue` | `progress_horizontal_image` | 图片皮肤进度条（水平） |
+| `progress_vertical_blue` | `progress_vertical_image` | 图片皮肤进度条（垂直） |
+| `slider_horizontal_blue` | `slider_horizontal_image` | 图片皮肤滑块（水平） |
+| `slider_vertical_blue` | `slider_vertical_image` | 图片皮肤滑块（垂直） |
+| `richedit_base` | `rich_edit_base` | 统一 `rich_edit_*` 前缀 |
+| `rich_edit_spin2` | `rich_edit_spin_border` | 全边框 Spin 变体 |
+| `rich_edit_spin_btn_up2` | `rich_edit_spin_btn_up_border` | 全边框 Spin 上按钮 |
+| `rich_edit_spin_btn_down2` | `rich_edit_spin_btn_down_border` | 全边框 Spin 下按钮 |
+| `option_1` | `option_default` | 默认尺寸单选（20px 圆形图标） |
+| `option_2` | `option_small` | 小号单选（16px 图标） |
+| `checkbox_1` | `checkbox_fill` | 实心图标复选框 |
+| `checkbox_2` | `checkbox_outline` | 描边图标复选框 |
+
+配套改动：
+
+- `slider_horizontal_green` / `slider_vertical_green` 两个既有别名的目标值同步改为 `slider_*_image`；
+- `MessageBoxWnd.cpp`、`Dialog.cpp` 中通过 `SetClass` 使用的按钮类名同步替换；
+- 全量替换 66 个文件（主题/示例 XML、C++ 源码、docs 与 skills）；
+- 示例页面的样式说明文案（`bin/resources/lang/*-examples.txt`）同步更新为新类名；
+- 图片资源文件名保持不变（`slider_blue_fg.png`、`progress_blue_bg.png` 等仍为资源内部实现），仅类名语义化。
+
+验证结果：
+
+- Debug x64（非 DLL）编译 73/73 通过；
+- 主题 XML lint：137 个文件，0 错误；
+- `controls.exe`、`basic.exe`、`panel.exe`、`cef.exe` 启动冒烟通过；
+- 相关单元测试通过；
+- `Global.en.md` 按约定仍未修改。

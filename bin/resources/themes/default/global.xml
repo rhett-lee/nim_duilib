@@ -194,8 +194,8 @@
     <Alias name="richedit_hot_border_color" value="border_richedit_hovered"/>
     <Alias name="richedit_focus_border_color" value="border_richedit_focused"/>
     <Alias name="richedit_focus_bottom_border_color" value="border_richedit_bottom_focused"/>
-    <Alias name="slider_horizontal_green" value="slider_horizontal_blue"/>
-    <Alias name="slider_vertical_green" value="slider_vertical_blue"/>
+    <Alias name="slider_horizontal_green" value="slider_horizontal_image"/>
+    <Alias name="slider_vertical_green" value="slider_vertical_image"/>
 
     <!-- Class 名称兼容别名（旧类名 → 新类名，保证旧版 XML 继续可用） -->
     <Alias name="btn_global_base" value="btn_common_base"/>
@@ -207,6 +207,24 @@
     <Alias name="btn_wnd_fullscreen_11" value="btn_window_fullscreen"/>
     <Alias name="btn_wnd_settings_11" value="btn_window_settings"/>
     <Alias name="btn_view_fullscreen_11" value="btn_page_fullscreen"/>
+
+    <!-- 语义化命名：图片按钮、图片皮肤进度条/滑块、编辑框、选项与复选框 -->
+    <Alias name="btn_global_blue_80x30" value="btn_global_primary_image"/>
+    <Alias name="btn_global_white_80x30" value="btn_global_secondary_image"/>
+    <Alias name="btn_global_red_80x30" value="btn_global_danger_image"/>
+    <Alias name="btn_global_gray_80x30" value="btn_global_neutral_image"/>
+    <Alias name="progress_horizontal_blue" value="progress_horizontal_image"/>
+    <Alias name="progress_vertical_blue" value="progress_vertical_image"/>
+    <Alias name="slider_horizontal_blue" value="slider_horizontal_image"/>
+    <Alias name="slider_vertical_blue" value="slider_vertical_image"/>
+    <Alias name="richedit_base" value="rich_edit_base"/>
+    <Alias name="rich_edit_spin2" value="rich_edit_spin_border"/>
+    <Alias name="rich_edit_spin_btn_up2" value="rich_edit_spin_btn_up_border"/>
+    <Alias name="rich_edit_spin_btn_down2" value="rich_edit_spin_btn_down_border"/>
+    <Alias name="option_1" value="option_default"/>
+    <Alias name="option_2" value="option_small"/>
+    <Alias name="checkbox_1" value="checkbox_fill"/>
+    <Alias name="checkbox_2" value="checkbox_outline"/>
 
     <!-- ===================== 控件样式类 ===================== -->
     <!-- 命名约定：以 _base 结尾的类为基类，派生类通过 class 属性继承；颜色只写颜色名，不写具体色值 -->
@@ -356,25 +374,25 @@
                                      pressed_border_color="border_primary_btn_pressed" disabled_border_color="border_primary_btn_disabled"/>
 
     <!-- 全局图片按钮 -->
-    <Class name="btn_global_blue_80x30" normal_text_color="color_white" 
+    <Class name="btn_global_primary_image" normal_text_color="color_white" 
                                         normal_image="file='${PATH_BUTTON}/btn_global_blue_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'" 
                                         hovered_image="file='${PATH_BUTTON}/btn_global_blue_${SIZE_BTN_GLOBAL_DEFAULT}_hovered.svg'" 
                                         pressed_image="file='${PATH_BUTTON}/btn_global_blue_${SIZE_BTN_GLOBAL_DEFAULT}_pressed.svg'" 
                                         disabled_image="file='${PATH_BUTTON}/btn_global_blue_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'
                                                         fade='80'"/>
-    <Class name="btn_global_white_80x30" normal_text_color="color_black" 
+    <Class name="btn_global_secondary_image" normal_text_color="color_black" 
                                          normal_image="file='${PATH_BUTTON}/btn_global_white_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'" 
                                          hovered_image="file='${PATH_BUTTON}/btn_global_white_${SIZE_BTN_GLOBAL_DEFAULT}_hovered.svg'" 
                                          pressed_image="file='${PATH_BUTTON}/btn_global_white_${SIZE_BTN_GLOBAL_DEFAULT}_pressed.svg'" 
                                          disabled_image="file='${PATH_BUTTON}/btn_global_white_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'
                                                          fade='128'"/>
-    <Class name="btn_global_red_80x30" normal_text_color="color_white" 
+    <Class name="btn_global_danger_image" normal_text_color="color_white" 
                                        normal_image="file='${PATH_BUTTON}/btn_global_red_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'" 
                                        hovered_image="file='${PATH_BUTTON}/btn_global_red_${SIZE_BTN_GLOBAL_DEFAULT}_hovered.svg'" 
                                        pressed_image="file='${PATH_BUTTON}/btn_global_red_${SIZE_BTN_GLOBAL_DEFAULT}_pressed.svg'" 
                                        disabled_image="file='${PATH_BUTTON}/btn_global_red_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'
                                                        fade='80'"/>
-    <Class name="btn_global_gray_80x30"  normal_text_color="color_black" 
+    <Class name="btn_global_neutral_image"  normal_text_color="color_black" 
                                          normal_image="file='${PATH_BUTTON}/btn_global_gray_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'" 
                                          hovered_image="file='${PATH_BUTTON}/btn_global_gray_${SIZE_BTN_GLOBAL_DEFAULT}_hovered.svg'" 
                                          pressed_image="file='${PATH_BUTTON}/btn_global_gray_${SIZE_BTN_GLOBAL_DEFAULT}_pressed.svg'" 
@@ -408,10 +426,10 @@
                                         pressed_color="#B71D22"/>
                               
     <!-- 单选框 -->
-    <Class name="option_1" width="auto" height="20" padding="2,0,2,0" text_padding="22,0,0,0" text_align="vcenter,left" valign="center"
+    <Class name="option_default" width="auto" height="20" padding="2,0,2,0" text_padding="22,0,0,0" text_align="vcenter,left" valign="center"
                            normal_image="file='${PATH_OPTION}/radio-circle-unchecked.svg' width='20' height='20' valign='center'" 
                            selected_normal_image="file='${PATH_OPTION}/radio-circle-checked.svg' width='20' height='20' valign='center'"/>
-    <Class name="option_2" width="auto" height="18" padding="2,0,2,0" text_padding="20,0,0,0" text_align="vcenter,left" valign="center"
+    <Class name="option_small" width="auto" height="18" padding="2,0,2,0" text_padding="20,0,0,0" text_align="vcenter,left" valign="center"
                            normal_image="file='${PATH_OPTION}/radio-unchecked.svg' width='16' height='16' valign='center'" 
                            selected_normal_image="file='${PATH_OPTION}/radio-checked.svg' width='16' height='16' valign='center'"/>
     
@@ -470,7 +488,7 @@
     <!-- ===================== 三、复选框与下拉框 ===================== -->
     <!-- 复选框、下拉框（含可勾选下拉框与过滤下拉框） -->
     <!-- CheckBox控件 -->
-    <Class name="checkbox_1" height="20" text_padding="20,0,0,0" text_align="vcenter" valign="center"
+    <Class name="checkbox_fill" height="20" text_padding="20,0,0,0" text_align="vcenter" valign="center"
                              normal_image="file='${PATH_CHECKBOX}/checkbox-fill-unchecked.svg' width='16' height='16' valign='center'" 
                              disabled_image="file='${PATH_CHECKBOX}/checkbox-fill-unchecked.svg' width='16' height='16' valign='center'
                                              fade='80'"
@@ -478,7 +496,7 @@
                                                     valign='center'"
                              selected_disabled_image="file='${PATH_CHECKBOX}/checkbox-fill-checked.svg' width='16' height='16'
                                                       valign='center' fade='80'"/>
-    <Class name="checkbox_2" height="20" text_padding="20,0,0,0"  text_align="vcenter" valign="center"
+    <Class name="checkbox_outline" height="20" text_padding="20,0,0,0"  text_align="vcenter" valign="center"
                              normal_image="file='${PATH_CHECKBOX}/checkbox-outline-unchecked.svg' width='18' height='18' valign='center'" 
                              disabled_image="file='${PATH_CHECKBOX}/checkbox-outline-unchecked.svg' width='18' height='18' valign='center'
                                              fade='80'"
@@ -630,10 +648,10 @@
     <!-- ===================== 五、进度与选择类控件 ===================== -->
     <!-- 进度条、滑动条、步进器、评分、走马灯、分页、面包屑与级联选择 -->
     <!-- 进度条 -->
-    <Class name="progress_horizontal_blue" valign="center" horizontal="true" height="4" width="stretch" value="0" max="100" min="0" 
+    <Class name="progress_horizontal_image" valign="center" horizontal="true" height="4" width="stretch" value="0" max="100" min="0" 
                                            bkimage="${PATH_PROGRESS}/progress_blue_bg.png" 
                                            progress_image="${PATH_PROGRESS}/progress_blue_fg.png"/>
-    <Class name="progress_vertical_blue" valign="center" horizontal="false" width="4" height="stretch" value="0" max="100" min="0" 
+    <Class name="progress_vertical_image" valign="center" horizontal="false" width="4" height="stretch" value="0" max="100" min="0" 
                                          bkimage="${PATH_PROGRESS}/progress_blue_bg_ver.png" 
                                          progress_image="${PATH_PROGRESS}/progress_blue_fg_ver.png"/>
     <Class name="progress_horizontal" valign="center" horizontal="true" height="4" width="stretch" value="0" max="100" min="0" 
@@ -642,7 +660,7 @@
                                     progress_color="bg_progress" bkcolor="bg_progress_track"/>
 
     <!-- 滑块 -->
-    <Class name="slider_horizontal_blue" horizontal="true" width="stretch" height="14" margin="4,0,0,0" valign="center" 
+    <Class name="slider_horizontal_image" horizontal="true" width="stretch" height="14" margin="4,0,0,0" valign="center" 
                                          thumb_size="14,14" min="0" max="255" 
                                          progress_bar_padding="0,5,0,5" 
                                          progress_image="${PATH_SLIDER}/slider_blue_fg.png"
@@ -650,7 +668,7 @@
                                          thumb_normal_image="file='${PATH_SLIDER}/slider_thumb.svg' width='14' height='14'"
                                          thumb_hovered_image="file='${PATH_SLIDER}/slider_thumb_hovered.svg' width='14' height='14'"
                                          thumb_pressed_image="file='${PATH_SLIDER}/slider_thumb_pressed.svg' width='14' height='14'"/>
-    <Class name="slider_vertical_blue"   horizontal="false" width="14" height="stretch" margin="0,4,0,0" halign="center" 
+    <Class name="slider_vertical_image"   horizontal="false" width="14" height="stretch" margin="0,4,0,0" halign="center" 
                                          thumb_size="14,14" min="0" max="255" 
                                          progress_bar_padding="5,0,5,0" 
                                          progress_image="${PATH_SLIDER}/slider_blue_fg_ver.png"
@@ -872,12 +890,12 @@
     <!-- ===================== 七、编辑框与文本类控件 ===================== -->
     <!-- 编辑框基类及派生、搜索框、地址输入、标签输入、自动补全、富文本等 -->
     <!-- 编辑框基类 -->
-    <Class name="richedit_base" bkcolor="bg_richedit" caret_color="bg_richedit_caret" multi_line="false" auto_hscroll="true"
+    <Class name="rich_edit_base" bkcolor="bg_richedit" caret_color="bg_richedit_caret" multi_line="false" auto_hscroll="true"
            rich_text="false"
                                 want_return="false" want_ctrl_return="false" want_tab="false" 
                                 text_align="left,vcenter" normal_text_color="text_default" disabled_text_color="text_disabled"/>
     <!-- 编辑框 -->
-    <Class name="simple" class="richedit_base"/>
+    <Class name="simple" class="rich_edit_base"/>
     <Class name="simple_border" padding="1,1,1,1" border_size="1" 
                                 border_color="border_richedit_normal" 
                                 hovered_border_color="border_richedit_hovered" 
@@ -913,10 +931,10 @@
                                  disabled_color="bg_richedit_btn_disabled"/>
     
     <!-- 编辑框Spin按钮（全边框） -->
-    <Class name="rich_edit_spin2" spin_class="rich_edit_spin_box,rich_edit_spin_btn_up2,rich_edit_spin_btn_down2" 
+    <Class name="rich_edit_spin_border" spin_class="rich_edit_spin_box,rich_edit_spin_btn_up_border,rich_edit_spin_btn_down_border" 
                                   bkcolor="bg_richedit" number_only="true" height="28" width="64" 
                                   text_padding="0,0,18,0" text_align="vcenter,hcenter"/>
-    <Class name="rich_edit_spin_btn_up2" height="50%" width="100%" no_focus="true" padding="1,1,1,1" border_size="1,1,1,1" 
+    <Class name="rich_edit_spin_btn_up_border" height="50%" width="100%" no_focus="true" padding="1,1,1,1" border_size="1,1,1,1" 
                                   border_color="border_richedit_btn" 
                                   normal_image="file='${PATH_BUTTON}/arrow-up.svg' width='10' height='10' valign='center' halign='center'
                                                 svg_replace_colors='${SVG_COLOR_BORDER}'"
@@ -924,7 +942,7 @@
                                   hovered_color="bg_richedit_btn_hovered" 
                                   pressed_color="bg_richedit_btn_pressed"
                                   disabled_color="bg_richedit_btn_disabled"/>
-    <Class name="rich_edit_spin_btn_down2" height="50%" width="100%" no_focus="true" padding="1,0,1,1" border_size="1,0,1,1" 
+    <Class name="rich_edit_spin_btn_down_border" height="50%" width="100%" no_focus="true" padding="1,0,1,1" border_size="1,0,1,1" 
                                   border_color="border_richedit_btn" 
                                   normal_image="file='${PATH_BUTTON}/arrow-down.svg' width='10' height='10' valign='center' halign='center'
                                                 svg_replace_colors='${SVG_COLOR_BORDER}'"
@@ -963,7 +981,7 @@
     <Class name="search_box_icon" width="16" height="16" margin="8,0,6,0" valign="center" halign="left"
                                    bkimage="file='${PATH_SEARCHBOX}/search.svg' width='16' height='16' valign='center' halign='center'
                                             svg_replace_colors='${SVG_COLOR_BORDER}'"/>
-    <Class name="search_box_edit" class="richedit_base" width="stretch" text_align="vcenter" text_padding="0,0,2,0" margin="0,0,2,0"
+    <Class name="search_box_edit" class="rich_edit_base" width="stretch" text_align="vcenter" text_padding="0,0,2,0" margin="0,0,2,0"
                                   prompt_mode="true" prompt_color="text_richedit_prompt"/>
     <Class name="search_box_clear_btn" height="22" width="24" border_round="4,4" margin="0,0,2,0" halign="right" valign="center"
                                              normal_image="file='${PATH_BUTTON}/window-close.svg' width='16' height='16' valign='center'
@@ -983,7 +1001,7 @@
     <Class name="url_bar_icon_insecure" width="16" height="16" margin="9,0,7,0" valign="center" halign="left" cursor_type="hand"
                                         bkimage="file='${PATH_URLBAR}/globe.svg' width='16' height='16' valign='center' halign='center'
                                                  svg_replace_colors='${SVG_COLOR_BORDER}'"/>
-    <Class name="url_bar_edit" class="richedit_base" width="stretch" height="stretch" text_align="vcenter" text_padding="0,0,0,0"
+    <Class name="url_bar_edit" class="rich_edit_base" width="stretch" height="stretch" text_align="vcenter" text_padding="0,0,0,0"
            margin="0,0,0,0"
                                prompt_mode="true" prompt_color="text_richedit_prompt" show_focused_rect="false"/>
     <Class name="url_bar_clear_btn" height="22" width="22" border_round="11,11" margin="0,0,4,0" halign="right" valign="center"
@@ -1024,7 +1042,7 @@
                                       pressed_color="bg_tag_close_pressed"
                                       pressed_image="file='${PATH_BUTTON}/btn_close.svg' width='12' height='12' valign='center'
                                                      halign='center' svg_replace_colors='#333333|color_white'"/>
-    <Class name="tag_input_edit" class="richedit_base" width="stretch" height="24" min_width="80" margin="2,0,2,0"
+    <Class name="tag_input_edit" class="rich_edit_base" width="stretch" height="24" min_width="80" margin="2,0,2,0"
                                    valign="center" prompt_mode="true" prompt_color="text_richedit_prompt"/>
 
     <!-- 自动完成输入框控件（AutoComplete） -->
@@ -1032,7 +1050,7 @@
                                bkcolor="bg_richedit" border_size="1" border_round="4,4"
                                border_color="border_richedit_normal"
                                hovered_border_color="border_richedit_hovered"/>
-    <Class name="auto_complete_edit" class="richedit_base" width="stretch" height="stretch"
+    <Class name="auto_complete_edit" class="rich_edit_base" width="stretch" height="stretch"
                                     text_padding="4,0,4,0" prompt_mode="true" prompt_color="text_richedit_prompt"/>
     <Class name="auto_complete_flyout" width="260" height="auto" bkcolor="bg_window_card" border_round="4,4"/>
     <Class name="auto_complete_list" bkcolor="bg_window_card" vscrollbar="true" paint_selected_colors="true"/>
@@ -1299,7 +1317,7 @@
                               collapse_button_class="address_bar_sub_path_collapse"
                               path_separator_class="address_bar_path_separator"
                               right_padding="16" history_enabled="true" max_history="20" drop_navigation="true"/>
-    <Class name="address_bar_edit" class="richedit_base" bkcolor="bg_address_bar"
+    <Class name="address_bar_edit" class="rich_edit_base" bkcolor="bg_address_bar"
                                    default_context_menu="true" select_all_on_focused="true"
                                    want_return="false" want_ctrl_return="false" want_tab="true"
                                    padding="0,0,0,0"

@@ -15,7 +15,7 @@
 1. Button：主要/次要/图片/危险/灰色/描边/链接/禁用，三种尺寸，图标+文字、纯图标、危险图标
 2. CheckBox：填充与描边两种默认样式、选中/未选中/禁用、自定义图标（心形/星形/铃铛）、
    `support_check_mode` 三态（全选/半选/未选）、`checkbox_toggle_1/2` 开关样式
-3. Option：`option_1` / `option_2` 两种样式、同组互斥、禁用项
+3. Option：`option_default` / `option_small` 两种样式、同组互斥、禁用项
 4. 综合表单：开关 + 复选框 + 单选混排
 5. 事件回显：按钮点击次数、CheckBox 勾选/取消、Option 选中、三态切换结果
 
@@ -27,8 +27,8 @@
 - `CheckBox` 支持 `selected_normal_image`、`part_selected_normal_image`、`selected_text_color`、
   `support_check_mode`、`SetChecked/SetPartChecked`、`AttachCheck/AttachUnCheck`
 - `Option` 支持 `group` 属性与 `AttachSelect/AttachUnSelect`
-- `global.xml` 已提供 `btn_primary_global`、`btn_global`、`btn_global_*_80x30`、`checkbox_1/2`、
-  `checkbox_toggle_1/2`、`option_1/2` 等样式类
+- `global.xml` 已提供 `btn_primary_global`、`btn_global`、`btn_global_*_80x30`、`checkbox_fill/2`、
+  `checkbox_toggle_1/2`、`option_default/2` 等样式类
 
 差距仅在示例侧：
 
@@ -115,7 +115,7 @@
 
 ### 5.3 卡片 1：按钮类型与状态
 
-- 第一行：`btn_primary_global`（主要）、`btn_global`（次要）、`btn_global_white_80x30`、`btn_global_red_80x30`、`btn_global_gray_80x30`
+- 第一行：`btn_primary_global`（主要）、`btn_global`（次要）、`btn_global_secondary_image`、`btn_global_danger_image`、`btn_global_neutral_image`
 - 第二行：描边按钮、链接按钮、`enabled="false"` 的主要按钮、`enabled="false"` 的次要按钮
 - 尺寸统一 `height="32"`，圆角 `border_round="4,4"`（80x30 的类保持原宽高，不再覆盖）
 - 描边按钮：
@@ -142,9 +142,9 @@
 
 ### 5.5 卡片 3：CheckBox 基础
 
-- `checkbox_1`：未选中 / 选中 / 禁用未选中 / 禁用选中
-- `checkbox_2`：未选中 / 选中
-- 自定义图标（沿用 `checkbox_1` 的文字间距写法，覆盖图片）：
+- `checkbox_fill`：未选中 / 选中 / 禁用未选中 / 禁用选中
+- `checkbox_outline`：未选中 / 选中
+- 自定义图标（沿用 `checkbox_fill` 的文字间距写法，覆盖图片）：
 
 ```xml
 <CheckBox name="check_heart" width="auto" height="20" text_padding="24,0,0,0"
@@ -174,15 +174,15 @@
 
 ### 5.7 卡片 5：Option 单选
 
-- `option_1` 三组：`group="bcb_opt_1"`，第一项 `selected="true"`，`name="option_a/b/c"`
-- `option_2` 三组：`group="bcb_opt_2"`，`name="option_x/y/z"`
-- 一行 `enabled="false"` 的禁用项（`option_1`）
+- `option_default` 三组：`group="bcb_opt_1"`，第一项 `selected="true"`，`name="option_a/b/c"`
+- `option_small` 三组：`group="bcb_opt_2"`，`name="option_x/y/z"`
+- 一行 `enabled="false"` 的禁用项（`option_default`）
 
 ### 5.8 卡片 6：综合表单
 
 - `checkbox_toggle_1 name="form_notify"` + `Label STRID_BCB_FORM_NOTIFY`
-- `checkbox_1 name="form_auto_update"` + `Label STRID_BCB_FORM_AUTO_UPDATE`
-- `Label STRID_BCB_FORM_CHANNEL` + `option_2` 两项：`group="bcb_channel"`，
+- `checkbox_fill name="form_auto_update"` + `Label STRID_BCB_FORM_AUTO_UPDATE`
+- `Label STRID_BCB_FORM_CHANNEL` + `option_small` 两项：`group="bcb_channel"`，
   `name="form_channel_stable"`（`selected="true"`）/ `name="form_channel_beta"`
 - 底部：`btn_primary_global name="form_save"` + `btn_global name="form_cancel"`，
   `form_cancel` 点击后 `CloseWnd()`（复用现有窗口关闭方式）

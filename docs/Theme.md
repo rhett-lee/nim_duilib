@@ -435,17 +435,17 @@ ui::GlobalManager::Instance().Startup(resParam);
         <HBox bkcolor="bg_titlebar" height="36" width="stretch">
             <Label text="标题" normal_text_color="text_default" font="system_bold"/>
         </HBox>
-        <Button class="btn_global_blue_80x30" text="确定" normal_text_color="text_link_normal"/>
+        <Button class="btn_global_primary_image" text="确定" normal_text_color="text_link_normal"/>
     </VBox>
 </Window>
 ```
 
-`btn_global_blue_80x30` 的 Class 样式可在 `default/global.xml` 或 `color_light/global.xml` 中定义，可使用 `bkcolor="color_blue"` 等主题色实现"随主题变色"。
+`btn_global_primary_image` 的 Class 样式可在 `default/global.xml` 或 `color_light/global.xml` 中定义，可使用 `bkcolor="color_blue"` 等主题色实现"随主题变色"。
 
 ### 10.3 用 `Event` 动态切换主题
 
 ```xml
-<Button class="btn_global_gray_80x30" text="切换深色">
+<Button class="btn_global_neutral_image" text="切换深色">
     <Event type="click" receiver="#window#" apply_attribute="0" />
 </Button>
 ```
