@@ -23,7 +23,7 @@ import win32api
 import win32con
 import win32gui
 import win32process
-from PIL import Image, ImageGrab
+from PIL import Image, ImageChops, ImageGrab
 from PyQt5.QtCore import QSize, Qt, QThread, QTimer, pyqtSignal
 from PyQt5.QtGui import QColor, QFont, QIcon, QPixmap
 from PyQt5.QtWidgets import (
@@ -52,8 +52,11 @@ from PyQt5.QtWidgets import (
 DWMWA_EXTENDED_FRAME_BOUNDS = 9
 DWMWA_CLOAKED = 14
 
-# 窗口外侧额外截取的像素（用于容纳系统阴影），会按窗口 DPI 缩放
-BACKGROUND_PADDING = 20
+# 窗口外侧额外截取的像素（用于容纳阴影），会按窗口 DPI 缩放；
+# 先按足够大的范围截取，再按实际阴影范围裁剪，避免阴影被裁断
+BACKGROUND_PADDING = 64
+# 裁剪后阴影外侧保留的留白（同样按 DPI 缩放）
+SHADOW_MARGIN = 8
 
 EXCLUDED_WINDOW_CLASSES = {"Progman", "WorkerW", "Shell_TrayWnd"}
 INVALID_FILENAME_CHARS = set('<>:"/\\|?*')
@@ -399,6 +402,7 @@ class CaptureConfig:
     output_dir: str
     target_width: int
     delay_ms: int
+    bg_color: tuple[int, int, int] = (255, 255, 255)
 
 
 class ScreenshotWorker(QThread):
@@ -495,6 +499,11 @@ class ScreenshotWorker(QThread):
             image = ImageGrab.grab(bbox=bbox, all_screens=True).convert("RGB")
             self.backdrop.hide()
 
+            # 按真实阴影范围裁剪：多余的背景色去掉，阴影完整保留并留出少量白边
+            scale = get_window_dpi(window.hwnd) / 96.0
+            margin = max(2, round(SHADOW_MARGIN * scale))
+            image = self._crop_to_shadow(image, rect, bbox, self.config.bg_color, margin)
+
             image = self._resize_to_width(image, self.config.target_width)
             path, existed = self._save_image(window, image)
             self.log_msg.emit(f"已保存{('（覆盖）' if existed else '')}：{path}")
@@ -506,6 +515,35 @@ class ScreenshotWorker(QThread):
         finally:
             self.backdrop.hide()
             self._restore_window(window.hwnd, was_minimized)
+
+    def _crop_to_shadow(self, image, rect, bbox, bg_color, margin):
+        """按实际阴影范围裁剪截图：去掉多余背景色，完整保留阴影并留出白边。"""
+        offset_x = rect[0] - bbox[0]
+        offset_y = rect[1] - bbox[1]
+        win_left = offset_x
+        win_top = offset_y
+        win_right = win_left + (rect[2] - rect[0])
+        win_bottom = win_top + (rect[3] - rect[1])
+
+        diff = ImageChops.difference(image, Image.new("RGB", image.size, bg_color))
+        content = diff.getbbox()
+        if content:
+            left = min(win_left, content[0])
+            top = min(win_top, content[1])
+            right = max(win_right, content[2])
+            bottom = max(win_bottom, content[3])
+        else:
+            left, top, right, bottom = win_left, win_top, win_right, win_bottom
+
+        # 内容贴到截取范围的边界，说明阴影被屏幕边界裁掉了
+        if left <= 0 or top <= 0 or right >= image.width or bottom >= image.height:
+            self.log_msg.emit("提示：窗口靠近屏幕边缘，阴影可能不完整。")
+
+        left = max(0, left - margin)
+        top = max(0, top - margin)
+        right = min(image.width, right + margin)
+        bottom = min(image.height, bottom + margin)
+        return image.crop((left, top, right, bottom))
 
     @staticmethod
     def _is_window_on_top(hwnd: int, rect: tuple[int, int, int, int]) -> bool:
@@ -543,6 +581,23 @@ class ScreenshotWorker(QThread):
             hwnd, insert_after, 0, 0, 0, 0,
             win32con.SWP_NOMOVE | win32con.SWP_NOSIZE |
             win32con.SWP_SHOWWINDOW | win32con.SWP_NOACTIVATE)
+        # 仅调整 Z 序时，个别窗口仍会被前台窗口压住，这里再主动激活一次
+        if win32gui.GetForegroundWindow() != hwnd:
+            try:
+                foreground = win32gui.GetForegroundWindow()
+                current_thread = ctypes.windll.kernel32.GetCurrentThreadId()
+                other_thread = (win32process.GetWindowThreadProcessId(foreground)[0]
+                                if foreground else 0)
+                if other_thread:
+                    ctypes.windll.user32.AttachThreadInput(current_thread, other_thread, True)
+                try:
+                    win32gui.SetForegroundWindow(hwnd)
+                finally:
+                    if other_thread:
+                        ctypes.windll.user32.AttachThreadInput(
+                            current_thread, other_thread, False)
+            except Exception:
+                pass
         dwm_flush()
 
     @staticmethod
@@ -978,6 +1033,7 @@ class MainWindow(QMainWindow):
             output_dir=output_dir,
             target_width=self.spin_width.value(),
             delay_ms=self.spin_delay.value(),
+            bg_color=self.bg_color,
         )
         self.preview.clear()
         self.log_view.clear()
