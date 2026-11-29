@@ -930,7 +930,7 @@ void LabelImpl::DoPaintText(const UiRect& rc, IRender* pRender)
     DrawStringParam drawParam = GetDrawParam();//绘制参数
     drawParam.textRect = rc;
 
-    if (m_pOwner->IsAnimationPlayerPlaying(AnimationType::kAnimationHovered)) {
+    if (m_pOwner->IsWindowActive() && m_pOwner->IsAnimationPlayerPlaying(AnimationType::kAnimationHovered)) {
         if ((stateType == kControlStateNormal || stateType == kControlStateHovered) && 
             !GetStateTextColor(kControlStateHovered).empty()) {
             //先绘制默认的文本
@@ -1052,6 +1052,13 @@ void LabelImpl::SetStateTextColor(ControlStateType stateType, const DString& dwT
 DString LabelImpl::GetPaintStateTextColor(ControlStateType buttonStateType, ControlStateType& stateType)
 {
     stateType = buttonStateType;
+    //窗口非激活时：优先使用非激活状态的文字颜色（内部已包含回退到非激活normal状态）
+    if (!m_pOwner->IsWindowActive()) {
+        DString strInactiveColor = m_pOwner->GetInactiveTextColor(buttonStateType);
+        if (!strInactiveColor.empty()) {
+            return strInactiveColor;
+        }
+    }
     if (stateType == kControlStatePressed && GetStateTextColor(kControlStatePressed).empty()) {
         stateType = kControlStateHovered;
     }

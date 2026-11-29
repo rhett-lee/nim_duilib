@@ -105,6 +105,33 @@ public:
     */
     bool IsWindowActive() const;
 
+    /** 是否配置了非激活状态的外观数据
+    */
+    bool HasInactiveState() const;
+
+    /** 获取非激活状态下配置的状态颜色
+    * @return 返回已配置的非激活颜色（该状态未配置时回退到非激活normal颜色）；都未配置时返回空字符串
+    * @note 该接口只读取配置值，不判断窗口是否激活；绘制时请先判断 IsWindowActive()
+    */
+    DString GetInactiveStateColor(ControlStateType stateType) const;
+
+    /** 是否配置了指定状态的非激活状态颜色（性能敏感场景使用，不构造字符串）
+    * @note 该接口只读取配置值，不判断窗口是否激活；绘制时请先判断 IsWindowActive()
+    */
+    bool HasInactiveStateColor(ControlStateType stateType) const;
+
+    /** 获取非激活状态下配置的文字颜色
+    * @return 返回已配置的非激活颜色（该状态未配置时回退到非激活normal颜色）；都未配置时返回空字符串
+    * @note 该接口只读取配置值，不判断窗口是否激活；绘制时请先判断 IsWindowActive()
+    */
+    DString GetInactiveTextColor(ControlStateType stateType) const;
+
+    /** 获取非激活状态下配置的边框颜色
+    * @return 返回已配置的非激活颜色（该状态未配置时回退到非激活normal颜色）；都未配置时返回空字符串
+    * @note 该接口只读取配置值，不判断窗口是否激活；绘制时请先判断 IsWindowActive()
+    */
+    DString GetInactiveBorderColor(ControlStateType stateType) const;
+
     /** 获取前景颜色(前景色一般设置半透明的颜色)
      * @return 返回前景颜色的字符串，该值在 global.xml 中定义
      */
@@ -2014,6 +2041,32 @@ private:
         ContextMenuCreatingEvent m_creatingCallback;
     };
 
+    /** 非激活（窗口失去激活）状态下的外观数据
+    * @note 仅在XML中配置了wndinactive_*属性时才创建，未配置的控件不产生内存开销
+    */
+    struct TInactiveState
+    {
+        /** 背景色(wndinactive_bkcolor)
+        */
+        UiString m_bkColor;
+
+        /** 状态颜色(wndinactive_*_color)
+        */
+        UiString m_stateColors[kControlStateCount];
+
+        /** 文字颜色(wndinactive_*_text_color)
+        */
+        UiString m_textColors[kControlStateCount];
+
+        /** 边框颜色(wndinactive_*_border_color)
+        */
+        UiString m_borderColors[kControlStateCount];
+
+        /** 状态图片(wndinactive_*_image)，按需创建
+        */
+        std::unique_ptr<StateImageMap> m_pStateImages;
+    };
+
     /** 不常用的功能数据
     */
     struct TOtherData
@@ -2053,6 +2106,10 @@ private:
         /** 用户绑定到控件的自定义字符串数据（多数控件不会使用，按需分配）
         */
         UiString m_sDataID;
+
+        /** 非激活状态的外观数据（按需创建）
+        */
+        std::unique_ptr<TInactiveState> m_pInactiveState;
     };
 
     /** 检查并创建“不常用的功能数据”
@@ -2062,6 +2119,31 @@ private:
     /** 获取“不常用的功能数据”（未创建时返回nullptr，不会创建）
     */
     TOtherData* GetOtherData() const;
+
+    /** 获取“非激活状态外观数据”（未创建时返回nullptr，不会创建）
+    */
+    TInactiveState* GetInactiveState() const;
+
+    /** 检查并创建“非激活状态外观数据”
+    */
+    TInactiveState& CheckInactiveState();
+
+    /** 从非激活状态的颜色数组中取值（含回退到非激活normal状态）
+    */
+    DString GetInactiveColorByArray(const UiString* pColors, ControlStateType stateType) const;
+
+    /** 非激活状态的颜色数组中是否含有指定状态的颜色（不构造字符串，用于性能敏感的探测场景）
+    */
+    bool HasInactiveColorByArray(const UiString* pColors, ControlStateType stateType) const;
+
+    /** 设置非激活状态的颜色值
+    */
+    void SetInactiveColor(UiString* pColors, ControlStateType stateType, const DString& strValue);
+
+    /** 解析非激活状态属性（属性名已经去掉"wndinactive_"前缀）
+    * @return 返回true表示属性已被处理，false表示不是非激活状态属性
+    */
+    bool ParseInactiveAttribute(const DString& strName, const DString& strValue);
 
     /** 检查并创建拖放相关数据
     */

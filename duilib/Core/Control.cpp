@@ -86,6 +86,201 @@ Control::TOtherData* Control::GetOtherData() const
     return m_pOtherData.get();
 }
 
+Control::TInactiveState* Control::GetInactiveState() const
+{
+    return (m_pOtherData != nullptr) ? m_pOtherData->m_pInactiveState.get() : nullptr;
+}
+
+Control::TInactiveState& Control::CheckInactiveState()
+{
+    TOtherData& otherData = CheckOtherData();
+    if (otherData.m_pInactiveState == nullptr) {
+        otherData.m_pInactiveState = std::make_unique<TInactiveState>();
+    }
+    return *otherData.m_pInactiveState;
+}
+
+bool Control::HasInactiveState() const
+{
+    return (m_pOtherData != nullptr) && (m_pOtherData->m_pInactiveState != nullptr);
+}
+
+void Control::SetInactiveColor(UiString* pColors, ControlStateType stateType, const DString& strValue)
+{
+    if (pColors == nullptr) {
+        return;
+    }
+    const size_t nIndex = (size_t)stateType;
+    if (nIndex < (size_t)kControlStateCount) {
+        ASSERT(strValue.empty() || HasUiColor(strValue));
+        pColors[nIndex] = strValue;
+        Invalidate();
+    }
+}
+
+DString Control::GetInactiveColorByArray(const UiString* pColors, ControlStateType stateType) const
+{
+    if (pColors == nullptr) {
+        return DString();
+    }
+    const size_t nIndex = (size_t)stateType;
+    if (nIndex < (size_t)kControlStateCount) {
+        if (!pColors[nIndex].empty()) {
+            return pColors[nIndex].c_str();
+        }
+        //该状态未配置时，回退到非激活状态的normal颜色
+        if ((stateType != kControlStateNormal) && !pColors[(size_t)kControlStateNormal].empty()) {
+            return pColors[(size_t)kControlStateNormal].c_str();
+        }
+    }
+    return DString();
+}
+
+bool Control::HasInactiveColorByArray(const UiString* pColors, ControlStateType stateType) const
+{
+    if (pColors == nullptr) {
+        return false;
+    }
+    const size_t nIndex = (size_t)stateType;
+    if (nIndex < (size_t)kControlStateCount) {
+        if (!pColors[nIndex].empty()) {
+            return true;
+        }
+        //该状态未配置时，回退到非激活状态的normal颜色
+        if ((stateType != kControlStateNormal) && !pColors[(size_t)kControlStateNormal].empty()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+DString Control::GetInactiveStateColor(ControlStateType stateType) const
+{
+    const TInactiveState* pInactive = GetInactiveState();
+    return (pInactive != nullptr) ? GetInactiveColorByArray(pInactive->m_stateColors, stateType) : DString();
+}
+
+bool Control::HasInactiveStateColor(ControlStateType stateType) const
+{
+    const TInactiveState* pInactive = GetInactiveState();
+    return (pInactive != nullptr) && HasInactiveColorByArray(pInactive->m_stateColors, stateType);
+}
+
+DString Control::GetInactiveTextColor(ControlStateType stateType) const
+{
+    const TInactiveState* pInactive = GetInactiveState();
+    return (pInactive != nullptr) ? GetInactiveColorByArray(pInactive->m_textColors, stateType) : DString();
+}
+
+DString Control::GetInactiveBorderColor(ControlStateType stateType) const
+{
+    const TInactiveState* pInactive = GetInactiveState();
+    return (pInactive != nullptr) ? GetInactiveColorByArray(pInactive->m_borderColors, stateType) : DString();
+}
+
+bool Control::ParseInactiveAttribute(const DString& strName, const DString& strValue)
+{
+    TInactiveState& inactive = CheckInactiveState();
+
+    //背景色
+    if (strName == _T("bkcolor")) {
+        ASSERT(strValue.empty() || HasUiColor(strValue));
+        inactive.m_bkColor = strValue;
+        Invalidate();
+        return true;
+    }
+
+    //状态颜色
+    if ((strName == _T("normal_color")) || (strName == _T("normalcolor"))) {
+        SetInactiveColor(inactive.m_stateColors, kControlStateNormal, strValue);
+        return true;
+    }
+    if ((strName == _T("hovered_color")) || (strName == _T("hot_color")) || (strName == _T("hotcolor"))) {
+        SetInactiveColor(inactive.m_stateColors, kControlStateHovered, strValue);
+        return true;
+    }
+    if ((strName == _T("pressed_color")) || (strName == _T("pushed_color")) || (strName == _T("pushedcolor"))) {
+        SetInactiveColor(inactive.m_stateColors, kControlStatePressed, strValue);
+        return true;
+    }
+    if ((strName == _T("disabled_color")) || (strName == _T("disabledcolor"))) {
+        SetInactiveColor(inactive.m_stateColors, kControlStateDisabled, strValue);
+        return true;
+    }
+
+    //文字颜色
+    if ((strName == _T("text_color")) || (strName == _T("normal_text_color")) || (strName == _T("normaltextcolor"))) {
+        SetInactiveColor(inactive.m_textColors, kControlStateNormal, strValue);
+        return true;
+    }
+    if ((strName == _T("hovered_text_color")) || (strName == _T("hot_text_color")) || (strName == _T("hottextcolor"))) {
+        SetInactiveColor(inactive.m_textColors, kControlStateHovered, strValue);
+        return true;
+    }
+    if ((strName == _T("pressed_text_color")) || (strName == _T("pushed_text_color")) || (strName == _T("pushedtextcolor"))) {
+        SetInactiveColor(inactive.m_textColors, kControlStatePressed, strValue);
+        return true;
+    }
+    if ((strName == _T("disabled_text_color")) || (strName == _T("disabledtextcolor"))) {
+        SetInactiveColor(inactive.m_textColors, kControlStateDisabled, strValue);
+        return true;
+    }
+
+    //边框颜色
+    if ((strName == _T("border_color")) || (strName == _T("bordercolor"))) {
+        for (int32_t nState = 0; nState < (int32_t)kControlStateCount; ++nState) {
+            SetInactiveColor(inactive.m_borderColors, (ControlStateType)nState, strValue);
+        }
+        return true;
+    }
+    if (strName == _T("normal_border_color")) {
+        SetInactiveColor(inactive.m_borderColors, kControlStateNormal, strValue);
+        return true;
+    }
+    if ((strName == _T("hovered_border_color")) || (strName == _T("hot_border_color"))) {
+        SetInactiveColor(inactive.m_borderColors, kControlStateHovered, strValue);
+        return true;
+    }
+    if ((strName == _T("pressed_border_color")) || (strName == _T("pushed_border_color"))) {
+        SetInactiveColor(inactive.m_borderColors, kControlStatePressed, strValue);
+        return true;
+    }
+    if (strName == _T("disabled_border_color")) {
+        SetInactiveColor(inactive.m_borderColors, kControlStateDisabled, strValue);
+        return true;
+    }
+
+    //状态图片
+    bool bImageAttr = false;
+    ControlStateType imageStateType = kControlStateNormal;
+    if ((strName == _T("normal_image")) || (strName == _T("normalimage"))) {
+        bImageAttr = true;
+        imageStateType = kControlStateNormal;
+    }
+    else if ((strName == _T("hovered_image")) || (strName == _T("hot_image")) || (strName == _T("hotimage"))) {
+        bImageAttr = true;
+        imageStateType = kControlStateHovered;
+    }
+    else if ((strName == _T("pressed_image")) || (strName == _T("pushed_image")) || (strName == _T("pushedimage"))) {
+        bImageAttr = true;
+        imageStateType = kControlStatePressed;
+    }
+    else if ((strName == _T("disabled_image")) || (strName == _T("disabledimage"))) {
+        bImageAttr = true;
+        imageStateType = kControlStateDisabled;
+    }
+    if (bImageAttr) {
+        if (inactive.m_pStateImages == nullptr) {
+            inactive.m_pStateImages = std::make_unique<StateImageMap>();
+            inactive.m_pStateImages->SetControl(this);
+        }
+        inactive.m_pStateImages->SetImageString(kStateImageBk, imageStateType, strValue, Dpi());
+        RelayoutOrRedraw();
+        return true;
+    }
+    return false;
+}
+
 Control::TDragDropData& Control::CheckDragDropData()
 {
     TOtherData& otherData = CheckOtherData();
@@ -139,6 +334,16 @@ void Control::SetAttribute(const DString& strName, const DString& strValue2)
     ASSERT(GetWindow() != nullptr);//由于需要做DPI感知功能，所以必须先设置关联窗口
 
     DString strValue = GetExpandVarStrings(strValue2);
+
+    //非激活状态属性(前缀"wndinactive_")：与其他属性的语义隔离，只有配置时才创建数据
+    constexpr size_t nInactivePrefixLen = 12;//"wndinactive_"的长度
+    if ((strName.size() > nInactivePrefixLen) &&
+        (strName.compare(0, nInactivePrefixLen, _T("wndinactive_")) == 0)) {
+        if (ParseInactiveAttribute(strName.substr(nInactivePrefixLen), strValue)) {
+            return;
+        }
+    }
+
     if (strName == _T("class")) {
         SetClass(strValue);
     }
@@ -1523,6 +1728,21 @@ bool Control::PaintStateImage(IRender* pRender, StateImageType stateImageType,
                               const DString& sImageModify,
                               UiRect* pDestRect)
 {
+    //非激活状态图片优先，未配置时回退到激活状态的图片
+    if (!IsWindowActive()) {
+        const TInactiveState* pInactiveState = GetInactiveState();
+        if ((pInactiveState != nullptr) && (pInactiveState->m_pStateImages != nullptr)) {
+            StateImageMap* pInactiveImageMap = pInactiveState->m_pStateImages.get();
+            if (pInactiveImageMap->PaintStateImage(pRender, stateImageType, stateType, sImageModify, pDestRect)) {
+                return true;
+            }
+            if ((stateType != kControlStateNormal) &&
+                pInactiveImageMap->PaintStateImage(pRender, stateImageType, kControlStateNormal, sImageModify, pDestRect)) {
+                return true;
+            }
+        }
+    }
+
     StateImageMap* pImageMap = GetStateImageMap();
     if (pImageMap != nullptr) {
         return pImageMap->PaintStateImage(pRender, stateImageType, stateType, sImageModify, pDestRect);
@@ -4049,7 +4269,20 @@ void Control::PaintBkColor(IRender* pRender)
         return;
     }
 
-    UiColor dwBackColor = GetUiColor(m_pColorData->m_strBkColor.c_str());
+    //非激活状态背景色：只有配置了有效的颜色值时才使用，否则回退到激活状态的背景色
+    UiColor dwBackColor;
+    bool bUseInactiveBkColor = false;
+    const TInactiveState* pInactiveState = GetInactiveState();
+    if (!IsWindowActive() && (pInactiveState != nullptr) && !pInactiveState->m_bkColor.empty()) {
+        UiColor inactiveBkColor = GetUiColor(pInactiveState->m_bkColor.c_str());
+        if (inactiveBkColor.GetARGB() != 0) {
+            dwBackColor = inactiveBkColor;
+            bUseInactiveBkColor = true;
+        }
+    }
+    if (!bUseInactiveBkColor) {
+        dwBackColor = GetUiColor(m_pColorData->m_strBkColor.c_str());
+    }
     if(dwBackColor.GetARGB() != 0) {
         int32_t nBorderSize = 0;
         if ((m_pBorderData != nullptr) && (m_pBorderData->m_rcBorderSize.left > 0.001f) &&
@@ -4077,7 +4310,7 @@ void Control::PaintBkColor(IRender* pRender)
         }
         else {            
             UiColor dwBackColor2;
-            if ((m_pColorData != nullptr) && !m_pColorData->m_strBkColor2.empty()) {
+            if (!bUseInactiveBkColor && (m_pColorData != nullptr) && !m_pColorData->m_strBkColor2.empty()) {
                 dwBackColor2 = GetUiColor(m_pColorData->m_strBkColor2.c_str());
             }
             if (!dwBackColor2.IsEmpty()) {
@@ -4175,7 +4408,12 @@ void Control::PaintBorder(IRender* pRender)
     if (IsFocused()) {
         borderColor = GetFocusedBorderColor();
     }
+    if (borderColor.empty() && !IsWindowActive()) {
+        //窗口非激活：优先使用非激活状态的边框颜色
+        borderColor = GetInactiveBorderColor(GetState());
+    }
     if (borderColor.empty()) {
+        //窗口激活，或者未配置非激活边框色：使用激活状态的边框颜色
         borderColor = GetBorderColor(GetState());
     }
     if (!borderColor.empty()) {
@@ -4571,11 +4809,9 @@ void Control::PaintStateColors(IRender* pRender)
 
 void Control::PaintStateImages(IRender* pRender)
 {
-    StateImageMap* pImageMap = GetStateImageMap();
-    if (pImageMap != nullptr) {
-        pImageMap->PaintStateImage(pRender, kStateImageBk, GetState());
-        pImageMap->PaintStateImage(pRender, kStateImageFore, GetState());
-    }    
+    //通过Control::PaintStateImage绘制，以便应用非激活状态图片
+    PaintStateImage(pRender, kStateImageBk, GetState());
+    PaintStateImage(pRender, kStateImageFore, GetState());
 }
 
 void Control::PaintText(IRender* /*pRender*/)

@@ -64,6 +64,10 @@ public:
     */
     bool HasStateColor(ControlStateType stateType) const;
 
+    /** 绘制时是否含有指定状态的颜色值（含非激活状态的颜色，性能敏感场景使用，不构造字符串）
+    */
+    bool HasPaintStateColor(ControlStateType stateType) const;
+
     /** 是否含有颜色值
     */
     bool HasStateColors() const;
@@ -74,6 +78,10 @@ public:
     void PaintStateColor(IRender* pRender, const UiRect& rcPaint, ControlStateType stateType) const;
 
 private:
+    /** 获取绘制用的状态颜色值（非激活状态优先，未配置时回退到激活状态的颜色）
+    */
+    DString GetPaintStateColor(ControlStateType stateType) const;
+
     /** 绘制指定状态的颜色(使用预先获取的颜色值)
     */
     void DoPaintStateColor(IRender* pRender, const UiRect& rcPaint, ControlStateType stateType, UiColor colorValue, uint8_t nAlpha = 255) const;

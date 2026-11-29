@@ -71,6 +71,16 @@ bool StateColorMap2::HasStateColor(ControlStateType stateType) const
     return false;
 }
 
+bool StateColorMap2::HasPaintStateColor(ControlStateType stateType) const
+{
+    //窗口非激活时，优先使用非激活状态的颜色
+    if ((m_pControl != nullptr) && !m_pControl->IsWindowActive() &&
+        m_pControl->HasInactiveStateColor(stateType)) {
+        return true;
+    }
+    return HasStateColor(stateType);
+}
+
 DString StateColorMap2::GetStateColor(ControlStateType stateType) const
 {
     size_t nIndex = (size_t)stateType;
@@ -108,39 +118,54 @@ UiSize StateColorMap2::GetStateColorRound(ControlStateType stateType) const
     return UiSize();
 }
 
+DString StateColorMap2::GetPaintStateColor(ControlStateType stateType) const
+{
+    if ((m_pControl != nullptr) && !m_pControl->IsWindowActive()) {
+        //窗口非激活：优先使用非激活状态的颜色
+        DString strInactiveColor = m_pControl->GetInactiveStateColor(stateType);
+        if (!strInactiveColor.empty()) {
+            return strInactiveColor;
+        }
+    }
+    //窗口激活，或者未配置非激活颜色：使用激活状态的颜色
+    return GetStateColor(stateType);
+}
+
 void StateColorMap2::PaintStateColor(IRender* pRender, const UiRect& rcPaint, ControlStateType stateType) const
 {
     ASSERT(pRender != nullptr);
     if (pRender == nullptr) {
         return;
     }
-    if (m_pControl != nullptr) {        
-        if (m_pControl->IsAnimationPlayerPlaying(AnimationType::kAnimationHovered)) {
-            if ((stateType == kControlStateNormal || stateType == kControlStateHovered) && HasStateColor(kControlStateHovered)) {
+    if (m_pControl != nullptr) {
+        //窗口处于非激活状态时，不播放Hovered动画，直接使用对应的非激活颜色
+        if (m_pControl->IsWindowActive() &&
+            m_pControl->IsAnimationPlayerPlaying(AnimationType::kAnimationHovered)) {
+            if ((stateType == kControlStateNormal || stateType == kControlStateHovered) && HasPaintStateColor(kControlStateHovered)) {
                 const uint8_t nHoveredAlpha = m_pControl->GetHoveredAlpha();
                 //先绘制默认的颜色
-                DString strColor = GetStateColor(kControlStateNormal);
+                DString strColor = GetPaintStateColor(kControlStateNormal);
                 if (!strColor.empty()) {
                     DoPaintStateColor(pRender, rcPaint, kControlStateNormal, m_pControl->GetUiColor(strColor), 255 - nHoveredAlpha);
                 }
 
                 //绘制Hovered状态的颜色（半透明）
-                DoPaintStateColor(pRender, rcPaint, kControlStateHovered, m_pControl->GetUiColor(GetStateColor(kControlStateHovered)), nHoveredAlpha);
+                DoPaintStateColor(pRender, rcPaint, kControlStateHovered, m_pControl->GetUiColor(GetPaintStateColor(kControlStateHovered)), nHoveredAlpha);
                 return;
             }
         }
     }
 
-    if (stateType == kControlStatePressed && !HasStateColor(kControlStatePressed)) {
+    if (stateType == kControlStatePressed && !HasPaintStateColor(kControlStatePressed)) {
         stateType = kControlStateHovered;
     }
-    if (stateType == kControlStateHovered && !HasStateColor(kControlStateHovered)) {
+    if (stateType == kControlStateHovered && !HasPaintStateColor(kControlStateHovered)) {
         stateType = kControlStateNormal;
     }
-    if (stateType == kControlStateDisabled && !HasStateColor(kControlStateDisabled)) {
+    if (stateType == kControlStateDisabled && !HasPaintStateColor(kControlStateDisabled)) {
         stateType = kControlStateNormal;
     }
-    DString strColor = GetStateColor(stateType);
+    DString strColor = GetPaintStateColor(stateType);
     if (!strColor.empty()) {
         UiColor color = m_pControl ? m_pControl->GetUiColor(strColor) :
                                      GlobalManager::Instance().Color().GetColor(strColor);
