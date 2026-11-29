@@ -19,8 +19,8 @@
                     tooltip_text_id="STRID_PUBLIC_TIP_BTN_THEME"/>
             <Button class="btn_switch_lang" margin="0,2,0,2"
                     tooltip_text_id="STRID_PUBLIC_TIP_BTN_LANGUAGE"/>
-            <Button class="btn_wnd_min_11" margin="0,2,0,2"/>
-            <Button class="btn_wnd_close_11" margin="0"/>
+            <Button class="btn_window_min" margin="0,2,0,2"/>
+            <Button class="btn_window_close" margin="0"/>
         </HBox>
 
         <!-- 品牌 Logo -->

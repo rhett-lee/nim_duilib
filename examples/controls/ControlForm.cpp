@@ -149,7 +149,7 @@ void ControlForm::OnInitWindow()
         300);
 
     /* Show settings menu */
-    ui::Button* settings = dynamic_cast<ui::Button*>(FindControl(_T("settings")));
+    ui::Button* settings = dynamic_cast<ui::Button*>(FindControl(_T("btn_window_settings")));
     if (settings != nullptr) {
         settings->AttachClick([this, settings](const ui::EventArgs& args) {
             ui::UiRect rect = args.GetSender()->GetPos();

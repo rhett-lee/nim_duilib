@@ -302,13 +302,13 @@ void MainForm::OnInitWindow()
             <Control mouse_enabled="false"/>
             <!-- 标题栏：右侧窗口控制区域，窗口最小化、最大化、还原、关闭按钮 -->
             <HBox valign="center" width="auto" height="${SIZE_TITLEBAR_HEIGHT}">
-                <Button class="btn_wnd_fullscreen_11" margin="0,2,0,2"/>
-                <Button class="btn_wnd_min_11" margin="0,2,0,2"/>
+                <Button class="btn_window_fullscreen" margin="0,2,0,2"/>
+                <Button class="btn_window_min" margin="0,2,0,2"/>
                 <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
-                    <Button class="btn_wnd_max_11" margin="0"/>
-                    <Button class="btn_wnd_restore_11" visible="false" margin="0"/>
+                    <Button class="btn_window_max" margin="0"/>
+                    <Button class="btn_window_restore" visible="false" margin="0"/>
                 </Box>
-                <Button class="btn_wnd_close_11" margin="0"/>
+                <Button class="btn_window_close" margin="0"/>
             </HBox>
         </HBox>
         <!-- 标题栏区域结束 -->

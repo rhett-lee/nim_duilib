@@ -18,12 +18,12 @@
     <!-- 标题栏：引用公共类 window_title_bar（类内已含 name/宽高/背景色/非激活外观） -->
     <HBox class="window_title_bar">
       <Control />
-      <Button class="btn_wnd_min_11" margin="0,2,0,2"/>
+      <Button class="btn_window_min" margin="0,2,0,2"/>
       <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
-        <Button class="btn_wnd_max_11" margin="0"/>
-        <Button class="btn_wnd_restore_11" visible="false" margin="0"/>
+        <Button class="btn_window_max" margin="0"/>
+        <Button class="btn_window_restore" visible="false" margin="0"/>
       </Box>
-      <Button class="btn_wnd_close_11" margin="0"/>
+      <Button class="btn_window_close" margin="0"/>
     </HBox>
     <!-- 内容区域 -->
     <Box>

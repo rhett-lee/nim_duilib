@@ -18,9 +18,9 @@
 | 标题栏容器 | `HBox class="window_title_bar"` | 公共类，见 `global.xml` | 类中已包含控件名 `window_title_bar`、宽 `stretch`、高 `${SIZE_TITLEBAR_HEIGHT}`、背景色 `bg_titlebar` 与非激活背景色 |
 | 左上角图标 | `Control class="title_bar_logo"` | 公共类，见 `global.xml` | 类中已包含 `${SIZE_TITLE_LOGO}`（18）、`margin="8,0,0,0"`、`valign="center"` 与 Logo 图片 |
 | 标题文字 | `Label class="title_bar_title"` | 公共类，见 `global.xml` | 类中已包含控件名 `title_bar_title`、`font="system_regular_14"`、`margin="8,0,0,0"`、`valign="center"`；拉伸标题需覆盖 `margin="8,0,8,0"` |
-| 普通窗口按钮 | `Button` 引用窗口按钮类 | 尺寸由 `global.xml` 的类定义 | `btn_wnd_base` 统一为 `${SIZE_WND_BTN_WIDTH}`×`${SIZE_WND_BTN_HEIGHT}`（40×32）；窗口 XML 只需 `margin="0,2,0,2"` |
+| 普通窗口按钮 | `Button` 引用窗口按钮类 | 尺寸由 `global.xml` 的类定义 | `btn_window_base` 统一为 `${SIZE_WND_BTN_WIDTH}`×`${SIZE_WND_BTN_HEIGHT}`（40×32）；窗口 XML 只需 `margin="0,2,0,2"` |
 | 最大化/还原 | `Box` + 两个 `Button` | 外层 `Box` 定尺寸，按钮类内为 `stretch` | `Box` 为 `${SIZE_WND_BTN_WIDTH}`×`${SIZE_WND_BTN_HEIGHT}`、`margin="0,2,0,2"`；按钮的拉伸与 `margin="0"` 已由类提供 |
-| 关闭按钮 | `Button` 引用窗口按钮类 | `btn_wnd_close_11` 中为 `height="stretch"` | 宽度由基类提供，关闭按钮高度撑满；窗口 XML 只需 `margin="0"` |
+| 关闭按钮 | `Button` 引用窗口按钮类 | `btn_window_close` 中为 `height="stretch"` | 宽度由基类提供，关闭按钮高度撑满；窗口 XML 只需 `margin="0"` |
 
 标题栏的**非激活外观已内置在公共类中**：容器使用 `wndinactive_bkcolor="bg_titlebar_inactive"`，
 标题使用 `wndinactive_text_color="text_default_inactive"`，9 个窗口按钮类使用
@@ -53,14 +53,14 @@
             <HBox margin="0,0,0,0" valign="center" width="auto" height="${SIZE_TITLEBAR_HEIGHT}">
                 <Button class="btn_switch_theme" margin="0,2,0,2"/>
                 <Button class="btn_switch_lang" margin="0,2,0,2"/>
-                <Button class="btn_wnd_min_11" margin="0,2,0,2"/>
+                <Button class="btn_window_min" margin="0,2,0,2"/>
                 <!-- 最大化/还原：两个按钮叠放在同一位置，由框架切换显示 -->
                 <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
-                    <Button class="btn_wnd_max_11" margin="0"/>
-                    <Button class="btn_wnd_restore_11" visible="false" margin="0"/>
+                    <Button class="btn_window_max" margin="0"/>
+                    <Button class="btn_window_restore" visible="false" margin="0"/>
                 </Box>
                 <!-- 关闭按钮：满高、贴右、无空隙 -->
-                <Button class="btn_wnd_close_11" margin="0"/>
+                <Button class="btn_window_close" margin="0"/>
             </HBox>
         </HBox>
 
@@ -78,15 +78,15 @@
 
 | 按钮类 | 类内控件名（`control_name`） | 用途 | 尺寸 |
 | :--- | :--- | :--- | :--- |
-| `btn_wnd_min_11` | `btn_window_min` | 最小化 | 40×32 |
-| `btn_wnd_max_11` | `btn_window_max` | 最大化 | 放在 40×32 的 `Box` 内，内部拉伸 |
-| `btn_wnd_restore_11` | `btn_window_restore` | 还原 | 与最大化叠放，`visible="false"` 初始隐藏 |
-| `btn_wnd_fullscreen_11` | `btn_window_fullscreen` | 全屏 | 40×32 |
-| `btn_wnd_close_11` | `btn_window_close` | 关闭 | 40×`stretch` |
+| `btn_window_min` | `btn_window_min` | 最小化 | 40×32 |
+| `btn_window_max` | `btn_window_max` | 最大化 | 放在 40×32 的 `Box` 内，内部拉伸 |
+| `btn_window_restore` | `btn_window_restore` | 还原 | 与最大化叠放，`visible="false"` 初始隐藏 |
+| `btn_window_fullscreen` | `btn_window_fullscreen` | 全屏 | 40×32 |
+| `btn_window_close` | `btn_window_close` | 关闭 | 40×`stretch` |
 | `btn_switch_theme` | `btn_window_theme` | 切换主题（框架自动绑定菜单） | 40×32 |
 | `btn_switch_lang` | `btn_window_language` | 切换语言（框架自动绑定菜单） | 40×32 |
-| `btn_wnd_settings_11` | `settings` | 设置入口 | 40×32 |
-| `btn_view_fullscreen_11` | `btn_view_fullscreen` | 页面全屏（非窗口全屏） | 40×32 |
+| `btn_window_settings` | `settings` | 设置入口 | 40×32 |
+| `btn_page_fullscreen` | `btn_view_fullscreen` | 页面全屏（非窗口全屏） | 40×32 |
 
 说明：
 
@@ -97,7 +97,7 @@
   这些控件名会被 `WindowImplBase` 自动识别并绑定默认行为（见
   [WinImplBase.cpp](../duilib/Utils/WinImplBase.cpp)）。
 - 类名中的 `_11` 是样式版本后缀；图标尺寸由 `SIZE_WND_ICON` 统一控制（默认 20）。
-- 窗口按钮的宽度和高度已在 `global.xml` 的类中统一控制（`btn_wnd_base` 为 40×32，
+- 窗口按钮的宽度和高度已在 `global.xml` 的类中统一控制（`btn_window_base` 为 40×32，
   关闭按钮类内高度为 `stretch`），窗口 XML 不需要再写 `width`/`height`。
 - 标题栏上原有的按钮种类保持不变，只按本规范调整尺寸、边距等外观属性。
 
@@ -111,7 +111,7 @@
    修改 `SIZE_TITLEBAR_HEIGHT` 即可同步生效。
 
 2. **关闭按钮必须满高贴边**
-   `btn_wnd_close_11` 已把高度设为 `stretch`，窗口 XML 中只写 `margin="0"`，
+   `btn_window_close` 已把高度设为 `stretch`，窗口 XML 中只写 `margin="0"`，
    关闭按钮便与标题栏等高，并紧贴窗口顶部与右侧；不要写 `margin="0,0,0,2"`
    或在 XML 中覆盖高度，否则关闭按钮上方或右侧会出现空隙。
 
@@ -156,7 +156,7 @@
 
 | 现象 | 原因 | 处理 |
 | :--- | :--- | :--- |
-| 关闭按钮上方/右侧有 2~4 像素空隙 | 按钮高度为固定值，或 `margin` 底部/右侧非 0 | 引用 `btn_wnd_close_11`（高度已为 `stretch`），窗口 XML 只写 `margin="0"` |
+| 关闭按钮上方/右侧有 2~4 像素空隙 | 按钮高度为固定值，或 `margin` 底部/右侧非 0 | 引用 `btn_window_close`（高度已为 `stretch`），窗口 XML 只写 `margin="0"` |
 | 标题栏变矮后内容区顶部出现空白 | 只改了 `caption`，未改标题栏容器高度 | 同时调整 `caption` 与 `SIZE_TITLEBAR_HEIGHT` |
 | 标题与右侧按钮间距过小 | 标题 `margin` 右侧为 0 且无分隔控件 | 使用 `margin="8,0,8,0"`，或保留中间 `<Control/>` 占位 |
 | 标题文字被按钮遮挡 | 标题使用百分比/固定宽度过大 | 去掉百分比标题的 `margin`，或改用 `width="stretch"` |
@@ -171,7 +171,7 @@
 - [ ] 标题使用 `class="title_bar_title"`，拉伸标题覆盖 `margin="8,0,8,0"`，不再单独写 `name`
 - [ ] 普通按钮直接引用窗口按钮类，尺寸由类提供，XML 只写 `margin="0,2,0,2"`
 - [ ] 最大化/还原按钮放在 `${SIZE_WND_BTN_WIDTH}`×`${SIZE_WND_BTN_HEIGHT}` 的 `Box` 内，按钮类已内置拉伸
-- [ ] 关闭按钮引用 `btn_wnd_close_11`（高度 `stretch` 已在类中），XML 只写 `margin="0"`
+- [ ] 关闭按钮引用 `btn_window_close`（高度 `stretch` 已在类中），XML 只写 `margin="0"`
 - [ ] 中文与英文界面下标题均不换行、不与按钮重叠
 - [ ] 标题栏原有按钮的种类和数量未改变
 

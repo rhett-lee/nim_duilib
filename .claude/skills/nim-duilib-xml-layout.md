@@ -119,7 +119,7 @@ trigger: 当用户需要设计界面布局、创建XML界面、修改界面结�
 - `<Control />` 作为弹性占位符，在 HBox/VBox 中占据剩余空间
 - 标题栏容器直接使用 `class="window_title_bar"`：类内已提供 `name="window_title_bar"`、宽高、背景色与非激活外观
   （旧名 `window_caption_bar` 仅作兼容 fallback）
-- 窗口按钮直接使用 `class="btn_wnd_min_11"` 等公共类：类内已提供固定 name
+- 窗口按钮直接使用 `class="btn_window_min"` 等公共类：类内已提供固定 name
   （`btn_window_min`/`btn_window_max`/`btn_window_restore`/`btn_window_close`/`btn_window_fullscreen`），
   实例上不要再写 name；旧名 `minbtn`/`maxbtn`/`restorebtn`/`closebtn`/`fullscreenbtn` 仅作 fallback
 - 颜色值格式: "#AARRGGBB"(ARGB) 或颜色名

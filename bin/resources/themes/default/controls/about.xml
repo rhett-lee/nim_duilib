@@ -5,7 +5,7 @@
             <Control class="title_bar_logo"/>
             <Label class="title_bar_title" text="Controls"/>
             <Control mouse_enabled="false"/>
-            <Button class="btn_wnd_close_11" margin="0"/>
+            <Button class="btn_window_close" margin="0"/>
         </HBox>
         <Box>
             <VBox margin="0,0,0,0" valign="center" halign="center" width="100%" height="auto">

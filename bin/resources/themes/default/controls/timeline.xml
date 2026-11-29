@@ -6,7 +6,7 @@
             <Control class="title_bar_logo"/>
             <Label class="title_bar_title" text_id="STRID_TIMELINE_WINDOW_TITLE"/>
             <Control/>
-            <Button class="btn_wnd_close_11" margin="0"/>
+            <Button class="btn_window_close" margin="0"/>
         </HBox>
 
         <!-- 控制区：按钮一行，提示一行（避免长提示文本溢出） -->

@@ -141,11 +141,11 @@
 3. 背景色仅在配置了 `bkcolor` 的控件上替换；`focused_border_color` 的优先级不受非激活状态影响；
 4. 非激活只影响绘制，不修改控件属性，也不会触发状态变化事件。
 
-> **建议在 Class 中统一配置**（如标题栏的 `window_title_bar`、窗口按钮的 `btn_wnd_*`），避免在每个窗口实例上重复书写。
+> **建议在 Class 中统一配置**（如标题栏的 `window_title_bar`、窗口按钮的 `btn_window_*`），避免在每个窗口实例上重复书写。
 
 ```xml
 <!-- Class 中配置一次，所有引用该类的控件自动生效 -->
-<Class name="btn_wnd_close_11" class="btn_wnd_base" control_name="btn_window_close"
+<Class name="btn_window_close" class="btn_window_base" control_name="btn_window_close"
        normal_image="file='public/caption/window_close.svg'"
        wndinactive_normal_image="file='public/caption/window_close.svg' svg_replace_colors='${SVG_COLOR_INACTIVE}'"/>
 ```

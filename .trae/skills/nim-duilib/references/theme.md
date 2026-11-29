@@ -201,11 +201,11 @@ bkimage="file='../public/shadow/shadow_big.svg' corner='64,64,68,70'"
 | btn_global_color_white | 白色按钮(纯色) |
 | btn_global_color_red | 红色按钮(纯色) |
 | btn_global_color_gray | 灰色按钮(纯色) |
-| btn_wnd_min_11 | 窗口最小化按钮 |
-| btn_wnd_max_11 | 窗口最大化按钮 |
-| btn_wnd_restore_11 | 窗口还原按钮 |
-| btn_wnd_close_11 | 窗口关闭按钮 |
-| btn_wnd_fullscreen_11 | 全屏按钮 |
+| btn_window_min | 窗口最小化按钮 |
+| btn_window_max | 窗口最大化按钮 |
+| btn_window_restore | 窗口还原按钮 |
+| btn_window_close | 窗口关闭按钮 |
+| btn_window_fullscreen | 全屏按钮 |
 
 ### 输入控件样式
 

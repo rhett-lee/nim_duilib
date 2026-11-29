@@ -5,7 +5,7 @@
 `examples/ColorTheme` 的主题预览页此前只直接引用了部分 Class；`global.xml` 中还有 112 个"内部子样式"（由控件在运行时自动应用的子控件样式），页面中没有显式出现。用户要求补充这 112 个内部子样式的显式演示，同时保证 Debug 版本运行不再触发断言。
 
 上一阶段已修复 `MainForm.cpp` 中 Alias 色块误用 Class 名作为颜色导致的断言，并移除了 `Control.cpp` 中的临时诊断代码。本阶段只做两件事：
-1. 在 `bin/resources/themes/default/color_theme/color_theme.xml` 新增 Section 32，显式实例化全部 112 个内部子样式（另含 2 个基类 `btn_global_base`/`btn_wnd_base`，合计 114 个）。
+1. 在 `bin/resources/themes/default/color_theme/color_theme.xml` 新增 Section 32，显式实例化全部 112 个内部子样式（另含 2 个基类 `btn_common_base`/`btn_window_base`，合计 114 个）。
 2. 通过 Debug 构建 + 实际滚动预览验证无 CRT 断言。
 
 ## 关键事实（已核实）
@@ -36,8 +36,8 @@
 子分组与宿主映射（共 114 个，含 2 个基类）：
 
 1. **Base / ToolBar（5）**
-   - `<Button class="btn_global_base" width="120" height="28" text="..."/>`
-   - `<Button class="btn_wnd_base" .../>`
+   - `<Button class="btn_common_base" width="120" height="28" text="..."/>`
+   - `<Button class="btn_window_base" .../>`
    - `<Button class="toolbar_button" text="toolbar_button"/>`
    - `<CheckBox class="toolbar_check" text="toolbar_check" selected="true"/>`
    - `<Line class="toolbar_separator"/>`

@@ -68,7 +68,7 @@
    - 状态图、`svg_replace_colors`、图片内联属性写法
 7. 通用样式（Class）
    - 7.1 基本用法：`class` 必须写在最前、实例属性覆盖规则
-   - 7.2 继承：`class` 引用另一个 Class（如 `btn_global_base → btn_wnd_base → btn_wnd_*`）
+   - 7.2 继承：`class` 引用另一个 Class（如 `btn_common_base → btn_window_base → btn_window_*`）
    - 7.3 `control_name`：与 `name` 等价；Class 的 `name` 表示类名，控件名用 `control_name`
    - 7.4 命名规范：前缀、`_base`、变体后缀、禁止魔法数字/尺寸/颜色入名
    - 7.5 内置 Class 目录：按控件族列出类名、用途、继承关系、`control_name`
@@ -94,23 +94,23 @@
 
 ## 5. 其它待改进项（来自可读性分析）
 
-按优先级排列，均**尚未执行**：
+按优先级排列，进度见“状态”列：
 
-| 优先级 | 项目 | 位置 | 建议 |
-| --- | --- | --- | --- |
-| P1 | 文件头补全命名规范 | `global.xml` 文件头 | 补充前缀、`_base`、变体后缀、`control_name`、`wndinactive_*` 的完整速查 |
-| P1 | `btn_global_base` 名不副实 | `btn_global_base` / `btn_global` | 改名（如 `btn_common_base`），或让 `btn_global` 继承它 |
-| P1 | `control_name` 取值不统一 | `btn_wnd_settings_11` | `settings` 改为 `btn_window_settings`（需同步查找该名字的代码） |
-| P2 | `_11` 后缀含义不明且不统一 | `btn_wnd_*_11`、`btn_exit_fullscreen` | 统一为 `_win11`，或在文件头说明 |
-| P2 | 两种“全屏”易混淆 | `btn_wnd_fullscreen_11` / `btn_view_fullscreen_11` | 后者改为 `btn_page_fullscreen` 一类语义名 |
-| P2 | 类名写死颜色/尺寸 | `btn_global_*_80x30`、`progress_horizontal_blue`、`slider_*_blue` | 改用语义化变体名，尺寸/颜色交给属性或主题色 |
-| P2 | 拼写风格不一致 | `richedit_base` 与 `rich_edit_*` | 统一为 `rich_edit_*` 或 `richedit_*` |
-| P2 | 无意义数字后缀 | `option_1/2`、`checkbox_1/2`、`rich_edit_spin2` | 改为描述性后缀（`_small`、`_compact`、`_border`） |
-| P3 | 继承树不可见 | 按钮、下拉框分组 | 在分组摘要中写明继承链 |
-| P3 | 同类变体重复定义 | `progress_*`、`slider_*` | 让变体类继承默认类，只覆盖差异属性 |
-| P3 | 一次性样式混入通用区 | `btn_exit_fullscreen`、`btn_recycle` | 集中到分组末尾或单独小节 |
-| P3 | 窗口级 Class 与控件级混排 | `popup_window`、`menu_window` | 单列“窗口级样式”并标注作用对象 |
-| P4 | 双空格/行尾空白 | 多处 | 清理（唯一保留的格式类修改） |
+| 优先级 | 项目 | 位置 | 处理方案 | 状态 |
+| --- | --- | --- | --- | --- |
+| P1 | 文件头补全命名规范 | `global.xml` 文件头 | 补充前缀、`_base`、变体后缀、`control_name`、`wndinactive_*` 的完整速查 | 待评估 |
+| P1 | `btn_global_base` 名不副实 | `btn_global_base` / `btn_global` | 改名为 `btn_common_base`（旧名保留 Alias） | **已完成**（2026-11-29） |
+| P1 | `control_name` 取值不统一 | `btn_wnd_settings_11` | 类名改为 `btn_window_settings`，`control_name` 由 `settings` 改为 `btn_window_settings`，同步 `ControlForm.cpp` 查找 | **已完成**（2026-11-29） |
+| P2 | `_11` 后缀含义不明且不统一 | `btn_wnd_*_11` | 删除 `_11` 后缀，`btn_wnd_*` 统一改为 `btn_window_*` | **已完成**（2026-11-29） |
+| P2 | 两种“全屏”易混淆 | `btn_wnd_fullscreen_11` / `btn_view_fullscreen_11` | 窗口全屏改为 `btn_window_fullscreen`；页面全屏改为 `btn_page_fullscreen`（`control_name` 仍为 `btn_view_fullscreen`） | **已完成**（2026-11-29） |
+| P2 | 类名写死颜色/尺寸 | `btn_global_*_80x30`、`progress_horizontal_blue`、`slider_*_blue` | 改用语义化变体名，尺寸/颜色交给属性或主题色 | 待评估 |
+| P2 | 拼写风格不一致 | `richedit_base` 与 `rich_edit_*` | 统一为 `rich_edit_*` 或 `richedit_*` | 待评估 |
+| P2 | 无意义数字后缀 | `option_1/2`、`checkbox_1/2`、`rich_edit_spin2` | 改为描述性后缀（`_small`、`_compact`、`_border`） | 待评估 |
+| P3 | 继承树不可见 | 按钮、下拉框分组 | 在分组摘要中写明继承链 | 待评估 |
+| P3 | 同类变体重复定义 | `progress_*`、`slider_*` | 让变体类继承默认类，只覆盖差异属性 | 待评估 |
+| P3 | 一次性样式混入通用区 | `btn_exit_fullscreen`、`btn_recycle` | 集中到分组末尾或单独小节 | 待评估 |
+| P3 | 窗口级 Class 与控件级混排 | `popup_window`、`menu_window` | 单列“窗口级样式”并标注作用对象 | 待评估 |
+| P4 | 双空格/行尾空白 | 多处 | 清理（唯一保留的格式类修改） | 待评估 |
 
 ## 6. 建议执行顺序
 
@@ -121,6 +121,39 @@
 
 ## 7. 约束与未决问题
 
-- 本文档只是计划，当前不修改任何代码、资源或现有文档；
 - 重写 `Global.md` 时是否需要同步提供英文版（`docs/Global.en.md`）待确认；
-- 命名类改进若涉及类名删除/重命名，是否需要保留旧类名别名（`Alias`）以兼容第三方项目，待确认。
+- **已确定**：命名类改进保留旧类名别名（`<Alias>`），保证旧版 XML 继续可用；
+- `Global.en.md` 暂不修改，等 `Global.md` 重写完成后一次性同步（当前其中示例仍使用旧类名）。
+
+## 8. 执行记录
+
+### 2026-11-29：P1/P2 命名改进
+
+类名变更（旧名均已在 `bin/resources/themes/default/global.xml` 增加 `<Alias name="旧名" value="新名"/>`）：
+
+| 旧类名 | 新类名 |
+| --- | --- |
+| `btn_global_base` | `btn_common_base` |
+| `btn_wnd_base` | `btn_window_base` |
+| `btn_wnd_min_11` | `btn_window_min` |
+| `btn_wnd_max_11` | `btn_window_max` |
+| `btn_wnd_restore_11` | `btn_window_restore` |
+| `btn_wnd_close_11` | `btn_window_close` |
+| `btn_wnd_fullscreen_11` | `btn_window_fullscreen` |
+| `btn_wnd_settings_11` | `btn_window_settings` |
+| `btn_view_fullscreen_11` | `btn_page_fullscreen` |
+
+配套改动：
+
+- `btn_window_settings` 的 `control_name` 由 `settings` 改为 `btn_window_settings`，`examples/controls/ControlForm.cpp` 的 `FindControl` 同步修改；
+- `btn_page_fullscreen` 的 `control_name` 保持 `btn_view_fullscreen`（cef / WebView2 示例按该控件名查找，未变更）；
+- 全量替换 95 个文件：主题 XML、示例 XML、C++ 源码、`docs/` 与三套 skills 文档。
+
+验证结果：
+
+- Debug x64（非 DLL）编译 73/73 通过；
+- 主题 XML lint：137 个文件，0 错误（6 个为既有自定义控件警告）；
+- `controls.exe`、`basic.exe`、`panel.exe`、`cef.exe` 启动冒烟通过（标题栏正常显示，说明新类名解析成功）；
+- `test_attribute_util`、`test_label`、`test_layout`、`test_box` 通过；
+- `test_window_attributes` 在 Debug 下因既有负向用例 `<NotWindow/>` 触发 `WindowBuilder.cpp:601` 断言（与本次改名无关，未修改该用例）；
+- `Global.en.md` 按约定未修改，待 `Global.md` 重写后统一更新。

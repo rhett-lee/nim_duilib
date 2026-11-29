@@ -7,7 +7,7 @@
             <Control class="title_bar_logo"/>
             <Label class="title_bar_title" text_id="STRID_SWITCH_WINDOW_TITLE"/>
             <Control/>
-            <Button class="btn_wnd_close_11" margin="0"/>
+            <Button class="btn_window_close" margin="0"/>
         </HBox>
 
         <!-- 提示区 -->

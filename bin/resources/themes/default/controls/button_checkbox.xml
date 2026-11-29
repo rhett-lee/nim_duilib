@@ -9,7 +9,7 @@
             <Control/>
             <Button class="btn_switch_theme" margin="0,2,0,2"/>
             <Button class="btn_switch_lang" margin="0,2,0,2"/>
-            <Button class="btn_wnd_close_11" margin="0"/>
+            <Button class="btn_window_close" margin="0"/>
         </HBox>
 
         <!-- 提示区 -->

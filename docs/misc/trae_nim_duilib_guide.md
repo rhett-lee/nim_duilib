@@ -130,12 +130,12 @@ examples/simple_button/
             <Control width="18" height="18" bkimage="public/caption/logo.svg" valign="center" margin="8"/>
             <Label text="Simple Button Demo" valign="center" margin="8" mouse_enabled="false"/>
             <Control />
-            <Button class="btn_wnd_min_11" margin="0,2,0,2"/>
+            <Button class="btn_window_min" margin="0,2,0,2"/>
             <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
-                <Button class="btn_wnd_max_11" margin="0"/>
-                <Button class="btn_wnd_restore_11" visible="false" margin="0"/>
+                <Button class="btn_window_max" margin="0"/>
+                <Button class="btn_window_restore" visible="false" margin="0"/>
             </Box>
-            <Button class="btn_wnd_close_11" margin="0"/>
+            <Button class="btn_window_close" margin="0"/>
         </HBox>
         <!-- 内容区域 -->
         <Box padding="20,20,20,20" bkcolor="bg_container">
@@ -249,10 +249,10 @@ cl.exe -nologo -std:c++20 -utf-8 -EHsc -Zs -W3 \
 ```xml
 <!-- 正确：Class 内已提供固定 name（control_name），实例无需再写 name -->
 <HBox class="window_title_bar">...</HBox>
-<Button class="btn_wnd_min_11"/>
-<Button class="btn_wnd_max_11"/>
-<Button class="btn_wnd_restore_11"/>
-<Button class="btn_wnd_close_11"/>
+<Button class="btn_window_min"/>
+<Button class="btn_window_max"/>
+<Button class="btn_window_restore"/>
+<Button class="btn_window_close"/>
 
 <!-- 错误：旧名只是兼容 fallback，新代码不要用 -->
 <HBox name="window_caption_bar">...</HBox>

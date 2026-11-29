@@ -91,7 +91,7 @@
 
 - `Window size="1020,820" min_size="820,640" caption="0,0,0,36" shadow_type="default" size_box="4,4,4,4"`
 - 根 `VBox bkcolor="bg_window_main"`
-- 标题栏：`HBox` + logo + `Label name="label_title" text_id="STRID_BCB_WINDOW_TITLE"` + `Button class="btn_wnd_close_11" name="btn_window_close"`
+- 标题栏：`HBox` + logo + `Label name="label_title" text_id="STRID_BCB_WINDOW_TITLE"` + `Button class="btn_window_close" name="btn_window_close"`
 - 提示区：`Label text_id="STRID_BCB_HINT"`（`text_muted`，`auto_tooltip="true"`）
 - 内容区：`VScrollBox vscrollbar="true"` → `VBox width="stretch" height="auto"`
 

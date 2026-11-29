@@ -143,10 +143,10 @@ Fallback rules:
 3. The background is replaced only on controls that define `bkcolor`; `focused_border_color` keeps its priority regardless of activation;
 4. Activation only affects painting; it does not modify control attributes or raise state-change events.
 
-> **Prefer configuring these in a Class** (such as the `window_title_bar` container or the `btn_wnd_*` window buttons) instead of repeating them on every window instance.
+> **Prefer configuring these in a Class** (such as the `window_title_bar` container or the `btn_window_*` window buttons) instead of repeating them on every window instance.
 
 ```xml
-<Class name="btn_wnd_close_11" class="btn_wnd_base" control_name="btn_window_close"
+<Class name="btn_window_close" class="btn_window_base" control_name="btn_window_close"
        normal_image="file='public/caption/window_close.svg'"
        wndinactive_normal_image="file='public/caption/window_close.svg' svg_replace_colors='${SVG_COLOR_INACTIVE}'"/>
 ```

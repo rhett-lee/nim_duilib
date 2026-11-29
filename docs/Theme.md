@@ -192,7 +192,7 @@ SVG 图标的非激活颜色在 `global.xml` 中用变量统一引用：
 在 Class 中引用该变量即可让同一份 SVG 在非激活时变灰：
 
 ```xml
-<Class name="btn_wnd_close_11" class="btn_wnd_base" control_name="btn_window_close"
+<Class name="btn_window_close" class="btn_window_base" control_name="btn_window_close"
        normal_image="file='public/caption/window_close.svg' svg_replace_colors='${SVG_COLOR_BORDER}'"
        wndinactive_normal_image="file='public/caption/window_close.svg' svg_replace_colors='${SVG_COLOR_INACTIVE}'"/>
 ```

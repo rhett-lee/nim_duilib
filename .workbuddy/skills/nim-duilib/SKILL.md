@@ -44,8 +44,8 @@ nim_duilib 是一个 XML 驱动皮肤 + C++ 逻辑的跨平台桌面 UI 框架�
    `<Button class="btn_global_blue_80x30" name="ok" text="确定"/>` 正确；反过来则控件无任何样式。
 
 2. **标题栏与按钮直接引用公共 Class。** 容器 `class="window_title_bar"`，按钮
-   `btn_wnd_min_11` / `btn_wnd_max_11` / `btn_wnd_restore_11` / `btn_wnd_close_11` /
-   `btn_wnd_fullscreen_11`：Class 内已通过 `control_name` 提供固定 name，实例不要再写 name。
+   `btn_window_min` / `btn_window_max` / `btn_window_restore` / `btn_window_close` /
+   `btn_window_fullscreen`：Class 内已通过 `control_name` 提供固定 name，实例不要再写 name。
    旧名（`window_caption_bar`、`minbtn`、`closebtn` …）只是兼容 fallback，新代码不要用。
    依据 `duilib/duilib_defs.h:145-152` 与 `duilib/Utils/WinImplBase.cpp:9-14`。
 

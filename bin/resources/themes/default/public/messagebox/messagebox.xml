@@ -9,7 +9,7 @@
             <Control class="title_bar_logo" tab_stop="false"/>
             <Label class="title_bar_title" tab_stop="false"/>
             <Control tab_stop="false"/>
-            <Button class="btn_wnd_close_11" margin="0"/>
+            <Button class="btn_window_close" margin="0"/>
         </HBox>
 
         <!-- 消息区：图标 + 多行文本（文本自动换行，高度自适应） -->

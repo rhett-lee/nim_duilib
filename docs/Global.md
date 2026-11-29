@@ -185,7 +185,7 @@ Font标签的id属性，定义了一个字体ID，该字体ID表示定义了一�
 ```xml
 <!-- 使用图片文件的属性：normal_image属性指定了一个图片，并且设置了图片属性 
      图片属性中的值，可用使用单引号"'"括起来（比如：width='24'）-->
-<Class name="btn_wnd_min_11" 
+<Class name="btn_window_min" 
        normal_image="file='public/button/window-minimize.svg' width='24' height='24' valign='center' halign='center'" 
        hovered_color="AliceBlue" 
        pressed_color="Lavender"/>

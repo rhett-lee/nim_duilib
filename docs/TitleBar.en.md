@@ -19,9 +19,9 @@ For the meaning of title-bar-related window attributes (`caption`, `sys_menu`,
 | Title bar container | `HBox class="window_title_bar"` | Shared class in `global.xml` | Already contains the control name `window_title_bar`, `width="stretch"`, `height="${SIZE_TITLEBAR_HEIGHT}"`, `bkcolor="bg_titlebar"`, and the inactive background color |
 | Top-left icon | `Control class="title_bar_logo"` | Shared class in `global.xml` | Already contains `${SIZE_TITLE_LOGO}` (18), `margin="8,0,0,0"`, `valign="center"`, and the logo image |
 | Title text | `Label class="title_bar_title"` | Shared class in `global.xml` | Already contains the control name `title_bar_title`, `font="system_regular_14"`, `margin="8,0,0,0"`, `valign="center"`; stretched titles override `margin="8,0,8,0"` |
-| Normal window buttons | `Button` referencing a window button class | Size defined by the class in `global.xml` | `btn_wnd_base` provides `${SIZE_WND_BTN_WIDTH}`×`${SIZE_WND_BTN_HEIGHT}` (40×32); the window XML only writes `margin="0,2,0,2"` |
+| Normal window buttons | `Button` referencing a window button class | Size defined by the class in `global.xml` | `btn_window_base` provides `${SIZE_WND_BTN_WIDTH}`×`${SIZE_WND_BTN_HEIGHT}` (40×32); the window XML only writes `margin="0,2,0,2"` |
 | Maximize/Restore | `Box` + two `Button`s | The outer `Box` sets the size; the classes provide `stretch` | `Box` is `${SIZE_WND_BTN_WIDTH}`×`${SIZE_WND_BTN_HEIGHT}` with `margin="0,2,0,2"`; stretching and `margin="0"` come from the classes |
-| Close button | `Button` referencing a window button class | `btn_wnd_close_11` sets `height="stretch"` | Width comes from the base class and the height fills the bar; the window XML only writes `margin="0"` |
+| Close button | `Button` referencing a window button class | `btn_window_close` sets `height="stretch"` | Width comes from the base class and the height fills the bar; the window XML only writes `margin="0"` |
 
 The `${SIZE_*}` variables are defined in the "size and path variables" section of
 [global.xml](../bin/resources/themes/default/global.xml). Attributes of the `Window` node
@@ -57,14 +57,14 @@ needs a different inactive look. See the "Inactive window attributes" section in
             <HBox margin="0,0,0,0" valign="center" width="auto" height="${SIZE_TITLEBAR_HEIGHT}">
                 <Button class="btn_switch_theme" margin="0,2,0,2"/>
                 <Button class="btn_switch_lang" margin="0,2,0,2"/>
-                <Button class="btn_wnd_min_11" margin="0,2,0,2"/>
+                <Button class="btn_window_min" margin="0,2,0,2"/>
                 <!-- Maximize/Restore: stacked in the same cell; the framework toggles visibility -->
                 <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
-                    <Button class="btn_wnd_max_11" margin="0"/>
-                    <Button class="btn_wnd_restore_11" visible="false" margin="0"/>
+                    <Button class="btn_window_max" margin="0"/>
+                    <Button class="btn_window_restore" visible="false" margin="0"/>
                 </Box>
                 <!-- Close button: full height, flush right, no gaps -->
-                <Button class="btn_wnd_close_11" margin="0"/>
+                <Button class="btn_window_close" margin="0"/>
             </HBox>
         </HBox>
 
@@ -83,15 +83,15 @@ and layout attributes; it no longer writes `name`.
 
 | Button class | Control name in the class (`control_name`) | Purpose | Size |
 | :--- | :--- | :--- | :--- |
-| `btn_wnd_min_11` | `btn_window_min` | Minimize | 40×32 |
-| `btn_wnd_max_11` | `btn_window_max` | Maximize | Inside a 40×32 `Box`, stretched |
-| `btn_wnd_restore_11` | `btn_window_restore` | Restore | Stacked with maximize, initially `visible="false"` |
-| `btn_wnd_fullscreen_11` | `btn_window_fullscreen` | Full screen | 40×32 |
-| `btn_wnd_close_11` | `btn_window_close` | Close | 40×`stretch` |
+| `btn_window_min` | `btn_window_min` | Minimize | 40×32 |
+| `btn_window_max` | `btn_window_max` | Maximize | Inside a 40×32 `Box`, stretched |
+| `btn_window_restore` | `btn_window_restore` | Restore | Stacked with maximize, initially `visible="false"` |
+| `btn_window_fullscreen` | `btn_window_fullscreen` | Full screen | 40×32 |
+| `btn_window_close` | `btn_window_close` | Close | 40×`stretch` |
 | `btn_switch_theme` | `btn_window_theme` | Switch theme (framework binds the menu) | 40×32 |
 | `btn_switch_lang` | `btn_window_language` | Switch language (framework binds the menu) | 40×32 |
-| `btn_wnd_settings_11` | `settings` | Settings entry | 40×32 |
-| `btn_view_fullscreen_11` | `btn_view_fullscreen` | Page full screen (not window full screen) | 40×32 |
+| `btn_window_settings` | `settings` | Settings entry | 40×32 |
+| `btn_page_fullscreen` | `btn_view_fullscreen` | Page full screen (not window full screen) | 40×32 |
 
 Notes:
 
@@ -105,7 +105,7 @@ Notes:
 - The `_11` suffix in class names is a style version suffix; the icon size is controlled
   by `SIZE_WND_ICON` (default 20).
 - Window button width and height are defined by the classes in `global.xml`
-  (`btn_wnd_base` is 40×32; the close class uses `stretch` height), so the window XML
+  (`btn_window_base` is 40×32; the close class uses `stretch` height), so the window XML
   no longer writes `width`/`height`.
 - Keep the existing set of title bar buttons unchanged; only adjust appearance attributes
   such as size and margins according to this specification.
@@ -121,7 +121,7 @@ Notes:
    `sys_menu_rect="0,0,${SIZE_TITLEBAR_HEIGHT},${SIZE_TITLEBAR_HEIGHT}"`.
 
 2. **The close button must fill the height and sit flush to the edges**
-   `btn_wnd_close_11` already sets `height="stretch"`; write only `margin="0"` in the
+   `btn_window_close` already sets `height="stretch"`; write only `margin="0"` in the
    window XML. The button then matches the title bar height and sits flush with the top
    and right edges. Do not use `margin="0,0,0,2"` or override the height in XML,
    otherwise gaps appear above or to the right of the close button.
@@ -171,7 +171,7 @@ Notes:
 
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |
-| 2–4 px gap above/right of the close button | Button height is fixed, or bottom/right margin is not 0 | Reference `btn_wnd_close_11` (height is already `stretch`) and write only `margin="0"` in the window XML |
+| 2–4 px gap above/right of the close button | Button height is fixed, or bottom/right margin is not 0 | Reference `btn_window_close` (height is already `stretch`) and write only `margin="0"` in the window XML |
 | Blank space below the title bar after shrinking it | Only `caption` was changed, not the container height | Update both `caption` and `SIZE_TITLEBAR_HEIGHT` |
 | Too little space between title and right buttons | Title right margin is 0 and there is no spacer | Use `margin="8,0,8,0"`, or keep the middle `<Control/>` spacer |
 | Title text hidden behind buttons | Percent/fixed title width is too large | Remove `margin` from percent-width titles, or use `width="stretch"` |
@@ -186,7 +186,7 @@ Notes:
 - [ ] Title uses `class="title_bar_title"`; stretched titles override `margin="8,0,8,0"` and no `name` is written
 - [ ] Normal buttons reference the window button classes; sizes come from the classes, so write only `margin="0,2,0,2"`
 - [ ] Maximize/Restore are inside a `${SIZE_WND_BTN_WIDTH}`×`${SIZE_WND_BTN_HEIGHT}` `Box`; the classes provide the stretching
-- [ ] Close button references `btn_wnd_close_11` (height `stretch` is in the class); write only `margin="0"`
+- [ ] Close button references `btn_window_close` (height `stretch` is in the class); write only `margin="0"`
 - [ ] Titles neither wrap nor overlap buttons in both Chinese and English UI
 - [ ] The types and number of existing title bar buttons are unchanged
 

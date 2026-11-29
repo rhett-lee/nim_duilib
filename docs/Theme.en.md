@@ -193,7 +193,7 @@ SVG icons reference the inactive color through a variable in `global.xml`:
 Reference the variable in a Class so the same SVG turns gray while inactive:
 
 ```xml
-<Class name="btn_wnd_close_11" class="btn_wnd_base" control_name="btn_window_close"
+<Class name="btn_window_close" class="btn_window_base" control_name="btn_window_close"
        normal_image="file='public/caption/window_close.svg' svg_replace_colors='${SVG_COLOR_BORDER}'"
        wndinactive_normal_image="file='public/caption/window_close.svg' svg_replace_colors='${SVG_COLOR_INACTIVE}'"/>
 ```

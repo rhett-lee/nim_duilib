@@ -119,7 +119,7 @@
 - 属性值内嵌引号用**单引号 `'`** 或 **花括号 `{}`** 代替双引号
 - `<Control />` 作为弹性占位符，在 HBox/VBox 中占据剩余空间
 - 标题栏容器直接使用 `class="window_title_bar"`：类内已提供 `name="window_title_bar"`、宽高、背景色与非激活外观（旧名 `window_caption_bar` 仅作兼容 fallback）
-- 窗口按钮直接使用 `class="btn_wnd_min_11"` 等公共类：类内已提供固定 name
+- 窗口按钮直接使用 `class="btn_window_min"` 等公共类：类内已提供固定 name
   （`btn_window_min`/`btn_window_max`/`btn_window_restore`/`btn_window_close`/`btn_window_fullscreen`），
   实例上不要再写 name；旧名 `minbtn`/`maxbtn`/`restorebtn`/`closebtn`/`fullscreenbtn` 仅作 fallback
 - 需要自定义控件名时，实例上的 `name` 会覆盖 Class 的 `control_name`

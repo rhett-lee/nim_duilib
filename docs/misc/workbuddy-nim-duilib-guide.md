@@ -249,13 +249,13 @@ void HelloForm::OnInitWindow()
             <Control width="18" height="18" bkimage="public/caption/logo.svg" valign="center" margin="8"/>
             <Label text="Hello nim_duilib" valign="center" margin="8" mouse_enabled="false"/>
             <Control />
-            <Button class="btn_wnd_min_11" margin="0,2,0,2"/>
+            <Button class="btn_window_min" margin="0,2,0,2"/>
             <!-- 最大化/还原按钮成对出现：btn_window_restore 默认隐藏，框架在最大化时自动切换显隐 -->
             <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
-                <Button class="btn_wnd_max_11" margin="0"/>
-                <Button class="btn_wnd_restore_11" visible="false" margin="0"/>
+                <Button class="btn_window_max" margin="0"/>
+                <Button class="btn_window_restore" visible="false" margin="0"/>
             </Box>
-            <Button class="btn_wnd_close_11" margin="0"/>
+            <Button class="btn_window_close" margin="0"/>
         </HBox>
 
         <!-- 内容区域 -->
@@ -433,7 +433,7 @@ SDK="C:/Program Files (x86)/Windows Kits/10/Include/<SDK版本>"
 这六条我们写进了 `SKILL.md` 的最显眼位置，因为它们违反后编译器一声不吭：
 
 1. **`class` 属性必须写在所有属性最前面**，写在后面则整个 class 的样式被忽略。
-2. **标题栏与按钮直接引用公共 Class**：容器 `class="window_title_bar"`，按钮 `btn_wnd_min_11` 等（Class 内已含固定 name）。  
+2. **标题栏与按钮直接引用公共 Class**：容器 `class="window_title_bar"`，按钮 `btn_window_min` 等（Class 内已含固定 name）。  
    旧名（`window_caption_bar`、`minbtn`、`closebtn`…）只是兼容 fallback，新代码不要用。
 3. **颜色一律写语义色名**，不要写死色值。真实色值在  
    `bin/resources/themes/color_light/global.xml` 与 `color_dark/global.xml` 的 `<ThemeColor>` 里，  

@@ -10,13 +10,13 @@
             <HBox margin="0,0,0,0" valign="center" width="auto" height="${SIZE_TITLEBAR_HEIGHT}">
                 <Button class="btn_switch_theme" margin="0,2,0,2"/>
                 <Button class="btn_switch_lang" margin="0,2,0,2"/>
-                <Button class="btn_wnd_fullscreen_11" margin="0,2,0,2"/>
-                <Button class="btn_wnd_min_11" margin="0,2,0,2"/>
+                <Button class="btn_window_fullscreen" margin="0,2,0,2"/>
+                <Button class="btn_window_min" margin="0,2,0,2"/>
                 <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
-                    <Button class="btn_wnd_max_11" margin="0"/>
-                    <Button class="btn_wnd_restore_11" visible="false" margin="0"/>
+                    <Button class="btn_window_max" margin="0"/>
+                    <Button class="btn_window_restore" visible="false" margin="0"/>
                 </Box>
-                <Button class="btn_wnd_close_11" margin="0"/>
+                <Button class="btn_window_close" margin="0"/>
             </HBox>
         </HBox>
         <GroupHBox class="group_box_round" text="Color Theme Test" height="auto" padding="10,20,6,10" control_padding="false" margin="4,4,4,4">
@@ -154,26 +154,26 @@
                             <Label text="Normal  :" valign="center" height="auto"/>
                             <Button class="btn_switch_lang" height="32" width="40"/>
                             <Button class="btn_switch_theme" height="32" width="40"/>
-                            <Button class="btn_wnd_settings_11" height="32" width="40"/>
-                            <Button class="btn_view_fullscreen_11" height="32" width="40"/>
-                            <Button class="btn_wnd_fullscreen_11" height="32" width="40"/>
-                            <Button class="btn_wnd_min_11" height="32" width="40"/>
-                            <Button class="btn_wnd_max_11" height="32" width="40"/>
-                            <Button class="btn_wnd_restore_11" height="32" width="40"/>
-                            <Button class="btn_wnd_close_11" height="32" width="40"/>
+                            <Button class="btn_window_settings" height="32" width="40"/>
+                            <Button class="btn_page_fullscreen" height="32" width="40"/>
+                            <Button class="btn_window_fullscreen" height="32" width="40"/>
+                            <Button class="btn_window_min" height="32" width="40"/>
+                            <Button class="btn_window_max" height="32" width="40"/>
+                            <Button class="btn_window_restore" height="32" width="40"/>
+                            <Button class="btn_window_close" height="32" width="40"/>
                             <Button class="btn_exit_fullscreen" alpha="128" float="false"/>
                         </HBox>
                         <HBox child_margin="10" height="auto" width="auto" enabled="false">
                             <Label text="Disabled:" valign="center" height="auto"/>
                             <Button class="btn_switch_lang" height="32" width="40"/>
                             <Button class="btn_switch_theme" height="32" width="40"/>
-                            <Button class="btn_wnd_settings_11" height="32" width="40"/>
-                            <Button class="btn_view_fullscreen_11" height="32" width="40"/>
-                            <Button class="btn_wnd_fullscreen_11" height="32" width="40"/>
-                            <Button class="btn_wnd_min_11" height="32" width="40"/>
-                            <Button class="btn_wnd_max_11" height="32" width="40"/>
-                            <Button class="btn_wnd_restore_11" height="32" width="40"/>
-                            <Button class="btn_wnd_close_11" height="32" width="40"/>
+                            <Button class="btn_window_settings" height="32" width="40"/>
+                            <Button class="btn_page_fullscreen" height="32" width="40"/>
+                            <Button class="btn_window_fullscreen" height="32" width="40"/>
+                            <Button class="btn_window_min" height="32" width="40"/>
+                            <Button class="btn_window_max" height="32" width="40"/>
+                            <Button class="btn_window_restore" height="32" width="40"/>
+                            <Button class="btn_window_close" height="32" width="40"/>
                         </HBox>
                     </VBox>
                 </GroupVBox>
@@ -1271,11 +1271,11 @@
                 <GroupVBox class="group_box_round" text="Internal Sub-Styles - Explicit Demo (112)" height="auto" margin="0,4,0,0" padding="10,24,6,10" control_padding="false">
                     <Label text_id="STRID_COLOR_THEME_SUBSTYLE_DESC" height="auto" multi_line="true"/>
 
-                    <!-- 32.1 Base &amp; ToolBar: btn_global_base, btn_wnd_base, toolbar_button, toolbar_check, toolbar_separator -->
-                    <Label text="Base / ToolBar: btn_global_base, btn_wnd_base, toolbar_button, toolbar_check, toolbar_separator" height="auto" margin="0,8,0,0"/>
+                    <!-- 32.1 Base &amp; ToolBar: btn_common_base, btn_window_base, toolbar_button, toolbar_check, toolbar_separator -->
+                    <Label text="Base / ToolBar: btn_common_base, btn_window_base, toolbar_button, toolbar_check, toolbar_separator" height="auto" margin="0,8,0,0"/>
                     <HBox height="40" child_margin="10" valign="center">
-                        <Button class="btn_global_base" width="130" height="28" text="btn_global_base"/>
-                        <Button class="btn_wnd_base" width="130" height="28" text="btn_wnd_base"/>
+                        <Button class="btn_common_base" width="130" height="28" text="btn_common_base"/>
+                        <Button class="btn_window_base" width="130" height="28" text="btn_window_base"/>
                         <Button class="toolbar_button" text="toolbar_button"/>
                         <CheckBox class="toolbar_check" text="toolbar_check" selected="true"/>
                         <Line class="toolbar_separator"/>

@@ -6,7 +6,7 @@
             <Control class="title_bar_logo"/>
             <Label class="title_bar_title" text="NavigationView Test"/>
             <Control/>
-            <Button class="btn_wnd_close_11" margin="0"/>
+            <Button class="btn_window_close" margin="0"/>
         </HBox>
 
         <!-- NavigationView：汉堡按钮 + 分组导航项 + 页头 + 内容区联动 -->

@@ -60,7 +60,7 @@ fallback。所以旧名 `minbtn`/`closebtn` 能跑，但会多一次失败的 `F
 `wndinactive_*` 使用的新增颜色（`bg_titlebar_inactive`、`text_default_inactive`、
 `border_svg_image_inactive`）只在默认主题中提供。第三方 / 自定义颜色主题必须补齐同名颜色：
 Release 会回退到激活态取值，Debug 会在颜色解析处断言。非激活属性建议配置在公共 Class
-（`window_title_bar`、`btn_wnd_*`）中，不要在每个窗口实例上重复。
+（`window_title_bar`、`btn_window_*`）中，不要在每个窗口实例上重复。
 
 ## 二、编译错误
 

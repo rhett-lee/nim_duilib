@@ -88,12 +88,12 @@ void <FormName>::OnInitWindow()
         <HBox class="window_title_bar">
             <Label text="我的窗口" margin="12,0,0,0" valign="center" normal_text_color="white"/>
             <Control />
-            <Button class="btn_wnd_min_11" margin="0,2,0,2"/>
+            <Button class="btn_window_min" margin="0,2,0,2"/>
             <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
-                <Button class="btn_wnd_max_11" margin="0"/>
-                <Button class="btn_wnd_restore_11" visible="false" margin="0"/>
+                <Button class="btn_window_max" margin="0"/>
+                <Button class="btn_window_restore" visible="false" margin="0"/>
             </Box>
-            <Button class="btn_wnd_close_11" margin="0"/>
+            <Button class="btn_window_close" margin="0"/>
         </HBox>
         <!-- 内容区域 -->
         <Box padding="12,12,12,12">
