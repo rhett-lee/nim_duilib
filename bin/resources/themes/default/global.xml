@@ -3,13 +3,11 @@
 
     <!-- ===================== 文件说明 ===================== -->
     <!--
-        本文件是主题的核心配置文件，只定义“结构样式”：
-        1) 尺寸与资源路径变量；2) 字体；3) 控件样式类（Class）；4) 兼容别名（Alias）。
-        颜色不在本文件定义：颜色名由 themes/color_dark、themes/color_light 提供，
-        样式只引用颜色名，避免结构与主题颜色耦合。
-        新增样式时，请追加到对应章节末尾，并保持“基类先于派生类”的顺序；
-        Class 属性排版：name/class/control_name 在前，其余按固定顺序；属性超过 3 个时每行一个，续行缩进 4 空格；
-        兼容别名仅供旧版 XML 使用，新代码不要引用。
+        本文件只定义“结构样式”：尺寸与路径变量、字体、控件样式类（Class）、兼容别名（Alias）。
+        颜色值在 themes/color_dark、themes/color_light 中定义，本文件只引用颜色名。
+        新增样式请追加到对应分组末尾，并保持“基类先于派生类”。
+        Class 排版：name/class/control_name 在前，其余按固定顺序；属性超过 3 个时每行一个，续行缩进 4 空格。
+        完整说明见 docs/Global.md；兼容别名仅供旧版 XML 使用，新代码不要引用。
     -->
 
     <!-- ===================== 命名速查 ===================== -->
@@ -35,20 +33,11 @@
 
     <!-- ===================== 颜色与字体规范 ===================== -->
     <!--
-        颜色：
-        1) 本文件只引用颜色名，颜色值在 themes/color_dark、themes/color_light 中定义；
-           新增颜色必须同时添加到这两个颜色主题，并且名称保持一致；
-        2) 颜色名使用 snake_case，格式为“用途前缀_组件[_子组件][_状态]”：
-           用途前缀为 bg_ / border_ / text_ / color_，
-           状态后缀为 _normal / _hovered / _pressed / _disabled / _focused / _selected；
-        3) 除“固定色按钮”（如 btn_global_color_*）外，样式里不要写裸颜色值；
-           SVG 图标换色统一引用上面定义的 SVG_COLOR_* 变量；
-        4) 修改颜色矩阵后，运行 python docs/Tools/check_theme.py 校验。
-        字体：
-        1) 字体 id 使用 system_<样式>_<字号>，样式为 regular/bold/underline/italic/
-           strikeout/fullstyle，字号为 12/13/14/15/16/18/20/22；默认字体为 system_regular_14；
-        2) 旧式字体 id（system_12 ~ system_22）仅为兼容旧版 XML 保留，新代码不要使用；
-        3) 自定义字体文件的加载方式，参见 docs/Global.md 的“字体文件（FontFile）”章节。
+        颜色名格式：用途前缀_组件[_子组件][_状态]，前缀为 bg_/border_/text_/color_，
+        状态后缀为 _normal/_hovered/_pressed/_disabled/_focused/_selected；
+        新增颜色必须同时加入 color_dark 与 color_light，修改后运行 python docs/Tools/check_theme.py。
+        字体 id 为 system_<样式>_<字号>，默认字体 system_regular_14；旧式 id 仅供兼容。
+        详见 docs/Global.md 的“颜色”与“字体”章节。
     -->
 
     <!-- 主题名称和主题类型 -->
@@ -277,7 +266,7 @@
     <!-- ===================== 二、窗口标题栏与窗口按钮 ===================== -->
     <!-- 标题栏容器/图标/标题与窗口按钮；继承链：btn_common_base → btn_window_base → btn_window_* -->
 
-    <!-- 窗口标题栏容器：统一控件名、宽度、高度、背景色与非激活背景色，各窗口直接引用该样式 -->
+    <!-- 窗口标题栏容器：统一控件名、宽高、背景色与非激活背景色 -->
     <Class name="window_title_bar"
         control_name="window_title_bar"
         width="stretch"
@@ -285,7 +274,7 @@
         bkcolor="bg_titlebar"
         wndinactive_bkcolor="bg_titlebar_inactive"/>
 
-    <!-- 标题栏左上角 Logo：统一尺寸、左边距与垂直居中方式，示例窗口直接引用该样式 -->
+    <!-- 标题栏左上角 Logo：统一尺寸、左边距与垂直居中 -->
     <Class name="title_bar_logo"
         width="${SIZE_TITLE_LOGO}"
         height="${SIZE_TITLE_LOGO}"
@@ -294,7 +283,7 @@
         mouse_enabled="false"
         bkimage="public/caption/logo.svg"/>
 
-    <!-- 标题栏标题文本：统一控件名、字体、左边距与垂直居中方式，示例窗口直接引用该样式 -->
+    <!-- 标题栏标题文本：统一控件名、字体、左边距与垂直居中 -->
     <Class name="title_bar_title"
         control_name="title_bar_title"
         margin="8,0,0,0"
@@ -306,7 +295,7 @@
     <!-- 按钮基类 -->
     <Class name="btn_common_base" fade_hovered="true"/>
 
-    <!-- 窗口按钮：宽度与高度在基类中统一定义，窗口 XML 只需引用 Class，不再单独书写宽高 -->
+    <!-- 窗口按钮基类：统一宽高，窗口 XML 只需引用 Class -->
     <Class name="btn_window_base"
         class="btn_common_base"
         width="${SIZE_WND_BTN_WIDTH}"

@@ -1,10 +1,11 @@
 # global.xml 注释精简与 Global.md 重写计划
 
-> 状态：**进行中**。P1/P2/P3/P4 可读性改进、文件头命名速查、Class 分组重排与 Class 属性排版统一已完成；剩余 `global.xml` 注释精简与 `docs/Global.md` 重写待执行。
+> 状态：**已完成**。P1/P2/P3/P4 可读性改进、文件头命名速查、Class 分组重排、Class 属性排版统一、`docs/Global.md` 重写、`global.xml` 注释精简与 `docs/Global.en.md` 同步均已完成。
 >
 > 关联文件：
 > - `bin/resources/themes/default/global.xml`
 > - `docs/Global.md`
+> - `docs/Global.en.md`
 
 ## 1. 背景
 
@@ -43,7 +44,7 @@
 
 以上均已完成（2026-11-29）。
 
-## 3. global.xml 注释精简原则（部分执行：文件头命名速查已完成，其余随 `Global.md` 重写）
+## 3. global.xml 注释精简原则（已完成）
 
 1. 每个分组保留“横幅 + 一行摘要”，摘要说明本组放什么、基类是谁；
 2. 每个 Class 上方注释不超过 1 行，只写非显而易见的信息：
@@ -127,9 +128,9 @@
 
 ## 7. 约束与未决问题
 
-- 重写 `Global.md` 时是否需要同步提供英文版（`docs/Global.en.md`）待确认；
-- **已确定**：命名类改进保留旧类名别名（`<Alias>`），保证旧版 XML 继续可用；
-- `Global.en.md` 暂不修改，等 `Global.md` 重写完成后一次性同步（当前其中示例仍使用旧类名）。
+- **已完成**：`Global.md` 重写后已同步提供英文版 `docs/Global.en.md`；
+- **已完成**：命名类改进保留旧类名别名（`<Alias>`），保证旧版 XML 继续可用；
+- **已完成**：`Global.en.md` 已与重写后的 `Global.md` 同步，章节结构、表格列与示例类名保持一致。
 
 ## 8. 执行记录
 
@@ -367,4 +368,30 @@ P4：清理 `global.xml` 中的格式噪声（唯一保留的格式类改动）�
 - 无行尾空白、多余双空格与连续空行；
 - Debug x64 增量编译无错误（`ninja: no work to do`）；
 - `controls.exe`、`ColorTheme.exe`、`chat.exe`、`basic.exe`、`panel.exe` 启动冒烟通过。
+
+### 2026-11-29：Global.md 重写 + Global.en.md 同步 + global.xml 注释精简
+
+文档重写：
+
+- `docs/Global.md` 按计划 4.1 重写为 11 章：概述与加载流程、默认字体与回退字体、Font/FontFile、颜色、Var 与 `${}` 展开、图片、Class（7.1~7.8）、Include、render_backend_type、全局接口、FAQ/迁移；
+- 属性表统一为 `属性 | 默认值 | 类型 | 取值示例 | 说明`；
+- §7.5 内置 Class 目录按 `global.xml` 的 18 个分组列出 244 个类，标注用途、直接继承与 `control_name`；
+- 示例统一使用仓库真实类名（`btn_global_primary_image`、`btn_window_close`、`window_title_bar`）与真实变量（`SIZE_TITLEBAR_HEIGHT`、`PATH_BUTTON`、`SVG_COLOR_BORDER`）；
+- 补充实际存在的标签与属性：`ThemeMeta`、`FallbackFontFamilyNames`、平台字体属性（`windows`/`macos`/`linux`/`freebsd`）、`Alias`；
+- `docs/Global.en.md` 同步为相同的章节结构、表格列与示例，术语与中文版一一对应；
+- 文档内部链接统一指向仓库现有文件（`Theme.md`、`Control.md`、`XmlNode.md`、`Window.md`、`UiColors.*`）。
+
+XML 注释精简：
+
+- “文件说明”注释块由 9 行精简为要点式 6 行，补充“完整说明见 docs/Global.md”；
+- “颜色与字体规范”注释块由 16 行精简为 8 行，只保留命名格式、颜色主题双份维护、字体 ID 规则与文档指引；
+- 标题栏容器、标题栏 Logo、标题栏标题、窗口按钮基类 4 条注释删除“各窗口直接引用该样式”等冗余表述；
+- 分组横幅、继承链摘要与类级差异说明保持原样，未改动任何 `Class` 定义。
+
+验证结果：
+
+- 主题 XML lint：137 个文件，0 错误、6 个既有自定义控件警告；
+- Debug x64 编译无错误（仅注释/文档改动，`ninja: no work to do`）；
+- `controls.exe`、`ColorTheme.exe`、`basic.exe` 启动冒烟通过；
+- 中英文文档章节数、表格列结构与内置类目数量一致（各 18 个分组、244 个类）。
 
