@@ -1055,7 +1055,8 @@ DString LabelImpl::GetPaintStateTextColor(ControlStateType buttonStateType, Cont
     //窗口非激活时：优先使用非激活状态的文字颜色（内部已包含回退到非激活normal状态）
     if (!m_pOwner->IsWindowActive()) {
         DString strInactiveColor = m_pOwner->GetInactiveTextColor(buttonStateType);
-        if (!strInactiveColor.empty()) {
+        //颜色值无效时（例如切换后的颜色主题未定义该颜色），保持回退到激活状态的文字颜色
+        if (!strInactiveColor.empty() && !m_pOwner->GetUiColor(strInactiveColor).IsEmpty()) {
             return strInactiveColor;
         }
     }

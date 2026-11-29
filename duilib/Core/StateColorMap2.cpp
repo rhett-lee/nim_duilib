@@ -73,10 +73,12 @@ bool StateColorMap2::HasStateColor(ControlStateType stateType) const
 
 bool StateColorMap2::HasPaintStateColor(ControlStateType stateType) const
 {
-    //窗口非激活时，优先使用非激活状态的颜色
-    if ((m_pControl != nullptr) && !m_pControl->IsWindowActive() &&
-        m_pControl->HasInactiveStateColor(stateType)) {
-        return true;
+    if ((m_pControl != nullptr) && !m_pControl->IsWindowActive()) {
+        //窗口非激活时，优先使用非激活状态的颜色；颜色值无效时回退到激活状态
+        DString strInactiveColor = m_pControl->GetInactiveStateColor(stateType);
+        if (!strInactiveColor.empty()) {
+            return !m_pControl->GetUiColor(strInactiveColor).IsEmpty();
+        }
     }
     return HasStateColor(stateType);
 }
@@ -121,13 +123,13 @@ UiSize StateColorMap2::GetStateColorRound(ControlStateType stateType) const
 DString StateColorMap2::GetPaintStateColor(ControlStateType stateType) const
 {
     if ((m_pControl != nullptr) && !m_pControl->IsWindowActive()) {
-        //窗口非激活：优先使用非激活状态的颜色
+        //窗口非激活：优先使用非激活状态的颜色；颜色值无效时回退到激活状态
         DString strInactiveColor = m_pControl->GetInactiveStateColor(stateType);
-        if (!strInactiveColor.empty()) {
+        if (!strInactiveColor.empty() && !m_pControl->GetUiColor(strInactiveColor).IsEmpty()) {
             return strInactiveColor;
         }
     }
-    //窗口激活，或者未配置非激活颜色：使用激活状态的颜色
+    //窗口激活，或者未配置/无效的非激活颜色：使用激活状态的颜色
     return GetStateColor(stateType);
 }
 

@@ -84,6 +84,7 @@
 
     <!-- SVG 图标颜色映射（格式：原始颜色|主题颜色名），供 svg_replace_colors 使用 -->
     <Var name="SVG_COLOR_BORDER" value="#333333|border_svg_image"/>
+    <Var name="SVG_COLOR_INACTIVE" value="#333333|border_svg_image_inactive"/>
     <Var name="SVG_COLOR_DISABLED" value="#808080|border_svg_image"/>
     <Var name="SVG_COLOR_ACCENT" value="#0078D4|color_accent"/>
     <Var name="SVG_COLOR_DARK" value="#363636|border_svg_image"/>
@@ -209,6 +210,8 @@
     <Class name="btn_wnd_min_11" class="btn_wnd_base" tooltip_text_id="STRID_PUBLIC_TIP_WND_BTN_MIN"
                                  normal_image="file='${PATH_BUTTON}/window-minimize.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
                                                valign='center' halign='center' svg_replace_colors='${SVG_COLOR_BORDER}'"
+                                 wndinactive_normal_image="file='${PATH_BUTTON}/window-minimize.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
+                                                           valign='center' halign='center' svg_replace_colors='${SVG_COLOR_INACTIVE}'"
                                  disabled_image="file='${PATH_BUTTON}/window-minimize.svg' width='${SIZE_WND_ICON}'
                                                  height='${SIZE_WND_ICON}' valign='center' halign='center'
                                                  svg_replace_colors='${SVG_COLOR_BORDER}' fade='128'"/>
@@ -219,12 +222,16 @@
                                                valign='center' halign='center' svg_replace_colors='${SVG_COLOR_BORDER}'"
                                  hovered_image="file='${PATH_BUTTON}/window-close_hovered.svg' width='${SIZE_WND_ICON}'
                                                 height='${SIZE_WND_ICON}' valign='center' halign='center'"
+                                 wndinactive_normal_image="file='${PATH_BUTTON}/window-close.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
+                                                           valign='center' halign='center' svg_replace_colors='${SVG_COLOR_INACTIVE}'"
                                  disabled_image="file='${PATH_BUTTON}/window-close.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
                                                  valign='center' halign='center' svg_replace_colors='${SVG_COLOR_BORDER}' fade='128'"/>
     <Class name="btn_wnd_max_11" class="btn_wnd_base" tooltip_text_id="STRID_PUBLIC_TIP_WND_BTN_MAX"
                                  width="stretch" height="stretch"
                                  normal_image="file='${PATH_BUTTON}/window-maximize.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
                                                valign='center' halign='center' svg_replace_colors='${SVG_COLOR_BORDER}'"
+                                 wndinactive_normal_image="file='${PATH_BUTTON}/window-maximize.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
+                                                           valign='center' halign='center' svg_replace_colors='${SVG_COLOR_INACTIVE}'"
                                  disabled_image="file='${PATH_BUTTON}/window-maximize.svg' width='${SIZE_WND_ICON}'
                                                  height='${SIZE_WND_ICON}' valign='center' halign='center'
                                                  svg_replace_colors='${SVG_COLOR_BORDER}' fade='128'"/>
@@ -233,6 +240,9 @@
                                      normal_image="file='${PATH_BUTTON}/window-restore.svg' width='${SIZE_WND_ICON}'
                                                    height='${SIZE_WND_ICON}' valign='center' halign='center'
                                                    svg_replace_colors='${SVG_COLOR_BORDER}'"
+                                     wndinactive_normal_image="file='${PATH_BUTTON}/window-restore.svg' width='${SIZE_WND_ICON}'
+                                                               height='${SIZE_WND_ICON}' valign='center' halign='center'
+                                                               svg_replace_colors='${SVG_COLOR_INACTIVE}'"
                                      disabled_image="file='${PATH_BUTTON}/window-restore.svg' width='${SIZE_WND_ICON}'
                                                      height='${SIZE_WND_ICON}' valign='center' halign='center'
                                                      svg_replace_colors='${SVG_COLOR_BORDER}' fade='128'"/>
@@ -240,28 +250,39 @@
                                         normal_image="file='${PATH_BUTTON}/window-fullscreen.svg' width='${SIZE_WND_ICON}'
                                                       height='${SIZE_WND_ICON}' valign='center' halign='center' margin='0,4,0,0'
                                                       svg_replace_colors='${SVG_COLOR_BORDER}'"
+                                        wndinactive_normal_image="file='${PATH_BUTTON}/window-fullscreen.svg' width='${SIZE_WND_ICON}'
+                                                                  height='${SIZE_WND_ICON}' valign='center' halign='center' margin='0,4,0,0'
+                                                                  svg_replace_colors='${SVG_COLOR_INACTIVE}'"
                                         disabled_image="file='${PATH_BUTTON}/window-fullscreen.svg' width='${SIZE_WND_ICON}'
                                                         height='${SIZE_WND_ICON}' valign='center' halign='center' margin='0,4,0,0'
                                                         svg_replace_colors='${SVG_COLOR_BORDER}' fade='128'"/>
     <Class name="btn_view_fullscreen_11" class="btn_wnd_base" tooltip_text_id="STRID_PUBLIC_TIP_BTN_PAGE_FULLSCREEN"
                                          normal_image="file='${PATH_BUTTON}/view-fullscreen.svg' valign='center' halign='center'
                                                        margin='0,2,0,0' svg_replace_colors='${SVG_COLOR_BORDER}'"
+                                         wndinactive_normal_image="file='${PATH_BUTTON}/view-fullscreen.svg' valign='center' halign='center'
+                                                                   margin='0,2,0,0' svg_replace_colors='${SVG_COLOR_INACTIVE}'"
                                          disabled_image="file='${PATH_BUTTON}/view-fullscreen.svg' valign='center' halign='center'
                                                          margin='0,2,0,0' svg_replace_colors='${SVG_COLOR_BORDER}' fade='128'"/>
     <Class name="btn_wnd_settings_11" class="btn_wnd_base" tooltip_text_id="STRID_PUBLIC_TIP_BTN_SETTINGS"
                                              normal_image="file='${PATH_BUTTON}/btn_setting.svg' width='18' height='18' valign='center'
                                                            halign='center' margin='0,2,0,0' svg_replace_colors='${SVG_COLOR_BORDER}'"
+                                             wndinactive_normal_image="file='${PATH_BUTTON}/btn_setting.svg' width='18' height='18' valign='center'
+                                                                       halign='center' margin='0,2,0,0' svg_replace_colors='${SVG_COLOR_INACTIVE}'"
                                              disabled_image="file='${PATH_BUTTON}/btn_setting.svg' width='18' height='18' valign='center'
                                                              halign='center' margin='0,2,0,0' svg_replace_colors='${SVG_COLOR_BORDER}'
                                                              fade='128'"/>
     <Class name="btn_switch_theme" class="btn_wnd_base" tooltip_text_id="STRID_PUBLIC_TIP_BTN_THEME"
                                    normal_image="file='${PATH_BUTTON}/switch_theme.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
                                                  valign='center' halign='center' svg_replace_colors='${SVG_COLOR_BORDER}'"
+                                   wndinactive_normal_image="file='${PATH_BUTTON}/switch_theme.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
+                                                             valign='center' halign='center' svg_replace_colors='${SVG_COLOR_INACTIVE}'"
                                    disabled_image="file='${PATH_BUTTON}/switch_theme.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
                                                    valign='center' halign='center' svg_replace_colors='${SVG_COLOR_BORDER}' fade='128'"/>
     <Class name="btn_switch_lang" class="btn_wnd_base" tooltip_text_id="STRID_PUBLIC_TIP_BTN_LANGUAGE"
                                   normal_image="file='${PATH_BUTTON}/switch_lang.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
                                                 valign='center' halign='center' svg_replace_colors='${SVG_COLOR_BORDER}'"
+                                  wndinactive_normal_image="file='${PATH_BUTTON}/switch_lang.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
+                                                            valign='center' halign='center' svg_replace_colors='${SVG_COLOR_INACTIVE}'"
                                   disabled_image="file='${PATH_BUTTON}/switch_lang.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
                                                   valign='center' halign='center' svg_replace_colors='${SVG_COLOR_BORDER}' fade='128'"/>
 
@@ -270,7 +291,8 @@
            valign="center" mouse_enabled="false"/>
 
     <!-- 标题栏标题文本：统一字体、左边距与垂直居中方式，示例窗口直接引用该样式 -->
-    <Class name="title_bar_title" font="system_regular_14" margin="8,0,0,0" valign="center" mouse_enabled="false"/>
+    <Class name="title_bar_title" font="system_regular_14" margin="8,0,0,0" valign="center" mouse_enabled="false"
+           wndinactive_text_color="text_default_inactive"/>
 
     <!-- 退出全屏按钮 -->
     <Class name="btn_exit_fullscreen" width="${SIZE_BTN_EXIT_FULLSCREEN_WIDTH}" height="${SIZE_BTN_EXIT_FULLSCREEN_HEIGHT}"

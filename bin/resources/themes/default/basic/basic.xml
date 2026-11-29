@@ -10,8 +10,9 @@
 
     <!-- 整个窗口中，所有控件都放在这个VBox容器中 -->
     <VBox bkcolor="bg_window_main">
-        <!-- 标题栏区域 -->
-        <HBox name="window_title_bar" width="stretch" height="${SIZE_TITLEBAR_HEIGHT}" bkcolor="bg_titlebar">
+        <!-- 标题栏区域（非激活外观由公共Class提供：title_bar_title、btn_wnd_*；这里只补充标题栏背景色） -->
+        <HBox name="window_title_bar" width="stretch" height="${SIZE_TITLEBAR_HEIGHT}" bkcolor="bg_titlebar"
+              wndinactive_bkcolor="bg_titlebar_inactive">
             <!-- 标题栏：窗口左上角显示区域 -->
             <HBox margin="0,0,30,0" valign="center" width="auto" height="auto" mouse_enabled="false">
                 <Control class="title_bar_logo"/>
