@@ -50,6 +50,13 @@ public:
     */
     static ShadowType GetDefaultShadowType(const Window* pWindow);
 
+    /** 获取默认的阴影类型（不依赖窗口对象，可用于解析阶段的推导）
+    *   规则：系统支持系统阴影时使用系统阴影，否则使用自绘默认阴影（圆角）。
+    * @param [in] bSystemShadowSupported 窗口是否支持系统阴影
+    * @return 返回默认的阴影类型（返回除了ShadowType::kShadowDefault外的阴影类型）
+    */
+    static ShadowType GetDefaultShadowType(bool bSystemShadowSupported);
+
     /** 根据窗口属性获取支持的阴影类型
     */
     static ShadowType GetSupportedShadowType(const Window* pWindow, ShadowType nShadowType);

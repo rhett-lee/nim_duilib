@@ -536,7 +536,7 @@ public:
 public:
     /** 是否支持系统级别的窗口阴影
     */
-    bool IsSystemShadowSupported() const;
+    static bool IsSystemShadowSupported();
 
     /** 当前是否正在使用系统级别的窗口阴影（支持，并且已经开启）
     */

@@ -12,26 +12,6 @@ namespace ui
 
 namespace
 {
-    /** 推导默认阴影类型（不依赖窗口状态）
-    *   规则：
-    *   1. 系统支持系统阴影时，使用系统阴影；
-    *   2. 窗口已经使用分层窗口（或SDL透明窗口）时，使用自绘默认阴影，避免系统阴影与分层窗口混用；
-    *   3. 否则使用自绘默认阴影（圆角）。
-    */
-    ShadowType GetDefaultShadowTypeForResolve(const ShadowResolveParam& param)
-    {
-        if (param.m_bSystemShadowSupported) {
-            //该窗口支持系统阴影
-            return ShadowType::kShadowSystemDefault;
-        }
-        if (param.m_bLayeredWindow && (param.m_bLayeredRequiredForSelfDrawnShadow || param.m_bSdlTransparent)) {
-            //分层窗口，默认为自绘阴影，圆角
-            return ShadowType::kShadowBigRound;
-        }        
-        //系统不支持系统阴影：使用自绘默认阴影（圆角）
-        return ShadowType::kShadowBigRound;
-    }
-
     /** 阴影请求是否要求开启分层窗口（Windows非SDL下自绘阴影必须使用分层窗口）
     */
     bool IsShadowRequestNeedLayeredWindow(const WindowAttributeValues& values, const ShadowResolveParam& param)
@@ -44,7 +24,7 @@ namespace
         }
         ShadowType nShadowType = values.m_bShadowTypeDefined ? values.m_nShadowType : ShadowType::kShadowDefault;
         if (nShadowType == ShadowType::kShadowDefault) {
-            nShadowType = GetDefaultShadowTypeForResolve(param);
+            nShadowType = Shadow::GetDefaultShadowType(param.m_bSystemShadowSupported);
         }
         nShadowType = Shadow::GetSupportedShadowType(nShadowType, param.m_bSystemShadowSupported);
         return Shadow::IsShadowTypeNeedLayeredWindow(nShadowType);
@@ -364,7 +344,7 @@ ShadowAttributes ResolveShadowAttributes(const WindowAttributeValues& values,
     //推导有效的阴影类型
     shadow.m_nShadowType = values.m_bShadowTypeDefined ? values.m_nShadowType : ShadowType::kShadowDefault;
     if (shadow.m_nShadowType == ShadowType::kShadowDefault) {
-        shadow.m_nShadowType = GetDefaultShadowTypeForResolve(param);
+        shadow.m_nShadowType = Shadow::GetDefaultShadowType(param.m_bSystemShadowSupported);
     }
     //不支持系统阴影时，转换为实际支持的自绘阴影类型
     shadow.m_nShadowType = Shadow::GetSupportedShadowType(shadow.m_nShadowType, param.m_bSystemShadowSupported);

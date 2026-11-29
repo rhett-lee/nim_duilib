@@ -3634,7 +3634,7 @@ HRESULT NativeWindow_Windows::OnDrop(IDataObject* pDataObj, DWORD grfKeyState, P
     return data.m_hResult;
 }
 
-bool NativeWindow_Windows::IsSystemShadowSupported() const
+bool NativeWindow_Windows::IsSystemShadowSupported()
 {
     return IsDwmCompositionEnabled();
 }
