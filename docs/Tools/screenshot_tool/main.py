@@ -378,9 +378,10 @@ class SearchWorker(QThread):
     results_ready = pyqtSignal(list)
     failed = pyqtSignal(str)
 
-    def __init__(self, keyword: str, parent=None) -> None:
+    def __init__(self, keyword: str, class_keyword: str = "", parent=None) -> None:
         super().__init__(parent)
         self.keyword = keyword.strip().lower()
+        self.class_keyword = class_keyword.strip().lower()
 
     def run(self) -> None:
         try:
@@ -391,6 +392,11 @@ class SearchWorker(QThread):
                     if self.keyword in (w.process or "").lower()
                     or self.keyword in w.title.lower()
                     or self.keyword in (w.class_name or "").lower()
+                ]
+            if self.class_keyword:
+                windows = [
+                    w for w in windows
+                    if self.class_keyword in (w.class_name or "").lower()
                 ]
             self.results_ready.emit(windows)
         except Exception as exc:
@@ -690,8 +696,14 @@ class MainWindow(QMainWindow):
 
         filter_row = QHBoxLayout()
         self.edit_filter = QLineEdit()
-        self.edit_filter.setPlaceholderText("按进程名或窗口标题过滤，留空显示全部可见窗口")
+        self.edit_filter.setPlaceholderText("标题或进程")
+        self.edit_filter.setToolTip("按窗口标题、进程名或类名过滤，留空显示全部可见窗口。")
         self.edit_filter.returnPressed.connect(self.start_search)
+        self.edit_class = QLineEdit()
+        self.edit_class.setPlaceholderText("类名")
+        self.edit_class.setToolTip("只按窗口类名过滤，例如 duilib_window，可与其他过滤条件同时生效。")
+        self.edit_class.setMaximumWidth(150)
+        self.edit_class.returnPressed.connect(self.start_search)
         self.btn_search = QPushButton("刷新")
         self.btn_search.clicked.connect(self.start_search)
         self.btn_check_all = QPushButton("全选")
@@ -700,6 +712,8 @@ class MainWindow(QMainWindow):
         self.btn_check_none.clicked.connect(lambda: self.set_all_checked(False))
         filter_row.addWidget(QLabel("过滤:"))
         filter_row.addWidget(self.edit_filter, 1)
+        filter_row.addWidget(QLabel("类名:"))
+        filter_row.addWidget(self.edit_class, 1)
         filter_row.addWidget(self.btn_search)
         filter_row.addWidget(self.btn_check_all)
         filter_row.addWidget(self.btn_check_none)
@@ -934,7 +948,8 @@ class MainWindow(QMainWindow):
     def set_busy(self, busy: bool) -> None:
         self._busy = busy
         for widget in (
-            self.edit_filter, self.btn_search, self.btn_check_all, self.btn_check_none,
+            self.edit_filter, self.edit_class, self.btn_search,
+            self.btn_check_all, self.btn_check_none,
             self.tree, self.spin_width, self.spin_delay, self.edit_dir,
             self.btn_browse, self.btn_color, self.btn_open_dir,
         ):
@@ -945,10 +960,11 @@ class MainWindow(QMainWindow):
         if self._busy or self.search_worker is not None:
             return
         keyword = self.edit_filter.text().strip()
+        class_keyword = self.edit_class.text().strip()
         self.set_busy(True)
         self.tree.clear()
         self.statusBar().showMessage("正在枚举窗口…")
-        self.search_worker = SearchWorker(keyword)
+        self.search_worker = SearchWorker(keyword, class_keyword)
         self.search_worker.results_ready.connect(self.on_search_results)
         self.search_worker.failed.connect(self.on_search_failed)
         self.search_worker.finished.connect(self.on_search_thread_finished)
