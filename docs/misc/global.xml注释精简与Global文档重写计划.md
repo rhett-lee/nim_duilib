@@ -1,6 +1,6 @@
 # global.xml 注释精简与 Global.md 重写计划
 
-> 状态：**待执行**。本文档只记录计划与已决策项，尚未修改 `global.xml` 与 `docs/Global.md`。
+> 状态：**进行中**。P1/P2/P3/P4 可读性改进已完成，`global.xml` 文件头命名速查已补充；剩余 `global.xml` 注释精简与 `docs/Global.md` 重写待执行。
 >
 > 关联文件：
 > - `bin/resources/themes/default/global.xml`
@@ -33,11 +33,11 @@
 
 仅保留以下零散修正（不改变排版风格）：
 
-- 删除多余空格（如 `btn_global_gray_80x30`、`btn_global_color_red`、`checkbox_2` 中的双空格）；
+- 删除多余空格（如 `btn_global_neutral_image`、`btn_global_color_red`、`checkbox_outline` 中的双空格）；
 - 删除行尾空白；
 - 统一同级分组之间的空行数量。
 
-## 3. global.xml 注释精简原则（待执行）
+## 3. global.xml 注释精简原则（部分执行：文件头命名速查已完成，其余随 `Global.md` 重写）
 
 1. 每个分组保留“横幅 + 一行摘要”，摘要说明本组放什么、基类是谁；
 2. 每个 Class 上方注释不超过 1 行，只写非显而易见的信息：
@@ -85,7 +85,7 @@
 - 属性表统一列：`属性 | 默认值 | 类型 | 取值示例 | 说明`（现有表格缺少“取值示例”列，重写时补齐）；
 - 每个标签给出“最小可用片段 + 实际项目示例”；
 - 内置 Class 目录使用表格：`类名 | 用途 | 继承 | control_name | 备注`；
-- 所有示例优先引用仓库中真实存在的类（如 `window_title_bar`、`btn_global_blue_80x30`）。
+- 所有示例优先引用仓库中真实存在的类（如 `window_title_bar`、`btn_global_primary_image`）。
 
 ### 4.3 与 global.xml 的分工
 
@@ -98,7 +98,7 @@
 
 | 优先级 | 项目 | 位置 | 处理方案 | 状态 |
 | --- | --- | --- | --- | --- |
-| P1 | 文件头补全命名规范 | `global.xml` 文件头 | 补充前缀、`_base`、变体后缀、`control_name`、`wndinactive_*` 的完整速查 | 待评估 |
+| P1 | 文件头补全命名规范 | `global.xml` 文件头 | 补充前缀、`_base`、变体后缀、`control_name`、`wndinactive_*` 的完整速查 | **已完成**（2026-11-29） |
 | P1 | `btn_global_base` 名不副实 | `btn_global_base` / `btn_global` | 改名为 `btn_common_base`（旧名保留 Alias） | **已完成**（2026-11-29） |
 | P1 | `control_name` 取值不统一 | `btn_wnd_settings_11` | 类名改为 `btn_window_settings`，`control_name` 由 `settings` 改为 `btn_window_settings`，同步 `ControlForm.cpp` 查找 | **已完成**（2026-11-29） |
 | P2 | `_11` 后缀含义不明且不统一 | `btn_wnd_*_11` | 删除 `_11` 后缀，`btn_wnd_*` 统一改为 `btn_window_*` | **已完成**（2026-11-29） |
@@ -248,6 +248,30 @@ P4：清理 `global.xml` 中的格式噪声（唯一保留的格式类改动）�
 验证结果：
 
 - 主题 XML lint：137 个文件，0 错误、6 个既有自定义控件警告；
+- Debug x64 增量编译无错误（`ninja: no work to do`）；
+- `controls.exe`、`ColorTheme.exe`、`chat.exe` 启动冒烟通过。
+
+### 2026-11-29：文件头命名速查与注释精简（第 3 节部分）
+
+`global.xml` 文件头新增“命名速查”：
+
+- 常用控件前缀：`btn_`、`toolbar_`、`combo_`、`filter_`、`check_combo_`、`list_ctrl_`、`tab_ctrl_`、`rich_edit_`、`rich_text_`、`option_`、`checkbox_`、`switch_`、`progress_`、`slider_`、`range_slider_`、`stepper_`、`rating_`、`menu_`、`menu_bar_`、`split_`、`splitline_`、`window_`、`title_bar_` 等；
+- `_base` 结尾表示基类（下拉框的基类为 `combo_basic`），派生类用 `class="基类名"` 继承，只写差异属性；
+- `name` 在 Class 定义中表示类名；控件实例的 `name` 与 `control_name` 等价；
+- `wndinactive_` 前缀表示窗口非激活状态下的同名属性；
+- 指向 `docs/Global.md` 的“通用样式（Class）”章节。
+
+配套精简：
+
+- 删除重复的“命名约定”单行注释（内容已并入文件头）；
+- 多行 Class 注释压缩为单行，保留非显而易见的信息：TreeGrid 图标宽度、`group_box_collapsible`、`rich_text_paragraph`、`popover_arrow`、`avatar`、字体文件与回退字体说明；
+- 删除历史性括注“（修复拼写错误）”；
+- 颜色/字体命名规则仍保留在文件头，待 `docs/Global.md` 重写时再迁移，避免提前删除造成信息丢失。
+
+验证结果：
+
+- 主题 XML lint：137 个文件，0 错误、6 个既有自定义控件警告；
+- `global.xml` 无行尾空白、纯空白行与多余双空格；
 - Debug x64 增量编译无错误（`ninja: no work to do`）；
 - `controls.exe`、`ColorTheme.exe`、`chat.exe` 启动冒烟通过。
 

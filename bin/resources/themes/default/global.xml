@@ -11,6 +11,27 @@
         兼容别名仅供旧版 XML 使用，新代码不要引用。
     -->
 
+    <!-- ===================== 命名速查 ===================== -->
+    <!--
+        控件前缀（类名以控件族开头，便于查找）：
+          btn_ / toolbar_：按钮（含窗口按钮、图片按钮、工具条按钮）
+          combo_ / filter_ / check_combo_：下拉框、过滤下拉框与可勾选下拉框
+          list_ctrl_：ListCtrl（视图、表头、列表项）
+          tab_ctrl_：TabCtrl（标签项、关闭按钮、指示条）
+          rich_edit_ / rich_text_：富文本框、富文本段落
+          option_ / checkbox_ / switch_：单选、复选、滑块开关
+          progress_ / slider_ / range_slider_ / stepper_ / rating_：进度与选择类控件
+          menu_ / menu_bar_：菜单、菜单栏与菜单项
+          split_ / splitline_：分割条与分割线
+          window_ / title_bar_：窗口标题栏及其子控件
+          popup_window / menu_window：窗口级样式（只用于 Window 节点）
+        类名约定：
+          _base 结尾表示基类（下拉框的基类为 combo_basic）；派生类用 class="基类名" 继承，只写差异属性。
+          name 在 Class 定义中表示“类名”；控件实例用 name 或 control_name 指定控件名，两者等价。
+          wndinactive_ 前缀表示窗口非激活状态下的同名属性，例如 wndinactive_bkcolor。
+          详细说明见 docs/Global.md 的“通用样式（Class）”章节。
+    -->
+
     <!-- ===================== 颜色与字体规范 ===================== -->
     <!--
         颜色：
@@ -90,8 +111,7 @@
     <Var name="SVG_COLOR_DARK" value="#363636|border_svg_image"/>
 
     <!-- ===================== 字体配置 ===================== -->
-    <!-- 默认只使用系统字体。如需加载随程序分发的字体文件（无需安装为系统字体），
-         可在此添加 FontFile 标签，具体用法参见 docs/Global.md 的“字体文件（FontFile）”章节 -->
+    <!-- 如需加载随程序分发的字体文件（无需安装为系统字体），在此添加 FontFile 标签，用法见 docs/Global.md 的“字体文件（FontFile）”章节 -->
 
     <!-- 默认正文字体（纯文本）：列表形式，依次匹配，直到发现第一个有效字体作为默认字体名称，多个字体名称用逗号分隔 -->
     <DefaultFontFamilyNames
@@ -101,8 +121,7 @@
         freebsd="Noto Sans CJK SC"
     />
 
-    <!-- 回退字体列表（独立于默认正文字体），用于支持Emoji文字和扩展汉字(2个UTF16字符表示的汉字)等；
-         当该列表中的字体均无法显示某个字符时，会自动回退到上面的默认正文字体 -->
+    <!-- 回退字体列表：用于 Emoji 与扩展汉字等；列表中字体都无法显示某字符时，回退到默认正文字体 -->
     <FallbackFontFamilyNames
         windows="Segoe UI Emoji, MingLiU-ExtB, Microsoft JhengHei-ExtB, SimSun-ExtB, SimSun-ExtG"
         macos="Apple Color Emoji, PingFang SC, Songti SC, Hiragino Sans GB"
@@ -227,7 +246,6 @@
     <Alias name="checkbox_2" value="checkbox_outline"/>
 
     <!-- ===================== 控件样式类 ===================== -->
-    <!-- 命名约定：以 _base 结尾的类为基类，派生类通过 class 属性继承；颜色只写颜色名，不写具体色值 -->
     <!-- ===================== 一、按钮与窗口标题栏 ===================== -->
     <!-- 本组内容：按钮基类、窗口按钮、标题栏图标与标题、通用按钮、专用按钮
          继承链：btn_common_base → btn_window_base → btn_window_*（含 btn_page_fullscreen） -->
@@ -626,8 +644,7 @@
                                pressed_color="bg_list_ctrl_item_pressed"
                                selected_normal_color="bg_list_ctrl_item_selected"
                                fade_hovered="false"/>
-    <!-- 注意：图标图片的宽度必须与控件固定宽度一致（TreeGrid 中为 16 原始像素），
-         因此这里不能再给图片属性设置 margin；否则图片会被裁切掉右侧边缘 -->
+    <!-- TreeGrid 展开/折叠图标：图片宽度须与控件固定宽度一致（16 原始像素），不要再加 margin，否则右侧边缘会被裁切 -->
     <Class name="tree_grid_expand" normal_image="file='${PATH_TREE}/collapse_normal.svg' valign='center'
                                                  svg_replace_colors='${SVG_COLOR_DARK}'"
                                    selected_normal_image="file='${PATH_TREE}/expand_normal.svg' valign='center'
@@ -880,8 +897,7 @@
     <!-- 分组框 -->
     <Class name="group_box" line_width="1.0" line_color="border_group_box"/>
     <Class name="group_box_round" line_width="1.0" line_color="border_group_box" corner_size="3,3"/>
-    <!-- 可折叠分组框：点击标题区域折叠/展开，折叠图标使用公共资源（可与其他 group_box 样式类组合使用，
-         例如 class="group_box_round group_box_collapsible"）；不需要动画时在元素上覆盖 collapse_anim="0" -->
+    <!-- 可折叠分组框：可与 group_box_round 组合使用（class="group_box_round group_box_collapsible"）；不需要动画时在元素上覆盖 collapse_anim="0" -->
     <Class name="group_box_collapsible" collapsible="true" collapse_anim="200"
                                        collapse_icon_expanded="file='${PATH_GROUPBOX}/collapse_expanded.svg' width='14' height='14'
                                                                svg_replace_colors='#1E1E1E|border_svg_image'"
@@ -962,7 +978,7 @@
                                             pressed_color="bg_richedit_btn_pressed"
                                             disabled_color="bg_richedit_btn_disabled"/>
 
-    <!-- 编辑框显示密码按钮（修复拼写错误） -->
+    <!-- 编辑框显示密码按钮 -->
     <Class name="rich_edit_show_password_btn" password="true" show_password="false"
            show_password_btn_class="rich_edit_show_password_btn_class" text_align="vcenter"/>
     <Class name="rich_edit_show_password_btn_class" height="22" width="24" border_round="4,4" margin="0,0,2,0" halign="right"
@@ -1086,8 +1102,7 @@
                             visited_link_font_color="text_link_visited"
                             link_font_underline="true"/>
 
-    <!-- 富文本：段落/说明文字（可选类，不改变 rich_text 的既有默认行为：
-         更大的行距、内边距与自动换行，适合成段的说明文字） -->
+    <!-- 富文本段落：较大的行距与内边距、自动换行，适合成段说明文字；不改变 rich_text 的默认行为 -->
     <Class name="rich_text_paragraph" class="rich_text"
                             text_color="text_default"
                             row_spacing_mul="1.3"
@@ -1571,9 +1586,7 @@
     <Class name="popover_card" width="240" height="auto" bkcolor="bg_window_card"
                                border_size="1" border_color="border_window" border_round="8,8"
                                padding="12,12,12,12"/>
-    <!-- Popover气泡卡片：尖角箭头（4 个方向，颜色取卡片背景与卡片边线的语义色，随主题切换）
-         箭头为独立控件，由 Popover 按弹出方位定位到卡片对应边的"箭头条"中；
-         尺寸包含压入卡片的 1 像素重叠区（用于覆盖该处的卡片边线），所以水平方向为 16×9、竖直方向为 9×16 -->
+    <!-- Popover 尖角箭头：4 个方向，颜色随主题；尺寸 16×9 / 9×16（含 1 像素压入卡片的覆盖区） -->
     <Class name="popover_arrow_up" width="16" height="9" mouse_enabled="false" tab_stop="false"
                                 bkimage="file='${PATH_POPOVER}/popover_arrow_up.svg'
                                          svg_replace_colors='#FFFFFF|bg_window_card;#D5D5D5|border_window'"/>
@@ -1627,8 +1640,7 @@
                                       pressed_color="bg_btn_danger_pressed"/>
     <!-- ===================== 十四、Avatar 与 Calendar ===================== -->
     <!-- Avatar 头像（尺寸/形状/类型）与 Calendar 日历各状态样式 -->
-    <!-- Avatar头像：基础样式（圆形 32×32，文字字号取控件短边的 50%，文字头像按文本自动配色）
-         注意：这里不设置 bkcolor，否则会压过自动调色板（背景优先级：color > bkcolor > 调色板 > bg_avatar） -->
+    <!-- Avatar 基础样式：圆形 32×32，文字字号取短边的 50%；不要设置 bkcolor，否则会压过自动调色板（优先级 color > bkcolor > 调色板 > bg_avatar） -->
 
     <Class name="avatar" size="32" width="32" height="32" shape="circle" corner="8"
                               font="system_regular_14" text_color="text_avatar"
