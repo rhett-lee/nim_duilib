@@ -167,8 +167,8 @@ ui::GlobalManager::Instance().Theme().SwitchColorTheme(ui::FilePath(_T("color_li
   （`system_12` ~ `system_22`）仅为兼容旧版 XML 保留，新代码不要使用。默认主题不加载
   外部字体文件，自定义字体文件的配置步骤见 Global.md 的“字体文件（FontFile）”章节。
 - `<Class>`：全局 Class 样式定义。`<Class>` 的 `name` 表示类名；若希望类同时给控件指定 `name`
-  （例如标题栏容器、窗口按钮），使用 `control_name="..."`，解析时会转换为控件的 `name` 属性，
-  实例上再写 `name` 可以覆盖。
+  （例如标题栏容器、窗口按钮），使用 `control_name="..."`：在 `Control::SetAttribute` 中
+  `control_name` 是 `name` 的别名，实例上再写 `name` 可以覆盖。
 - `<Var>`：变量定义。
 
 ---

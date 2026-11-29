@@ -705,7 +705,8 @@ void Control::SetAttribute(const DString& strName, const DString& strValue2)
     else if ((strName == _T("max_height")) || (strName == _T("maxheight"))) {
         SetMaxHeight(StringUtil::StringToInt32(strValue), true);
     }
-    else if (strName == _T("name")) {
+    else if ((strName == _T("name")) || (strName == _T("control_name"))) {
+        //control_name 是 name 的别名：Class 中的 name 表示类名，控件名用 control_name 指定
         SetName(strValue);
     }
     else if ((strName == _T("tooltip_text")) || (strName == _T("tooltiptext"))) {

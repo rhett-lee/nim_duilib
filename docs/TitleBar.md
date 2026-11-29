@@ -84,8 +84,8 @@
 
 说明：
 
-- `<Class>` 的 `name` 表示类名，控件名用 `control_name` 指定；解析 Class 时会转换为控件的
-  `name` 属性。实例上若再写 `name`，会覆盖类中的默认值。
+- `<Class>` 的 `name` 表示类名，控件名用 `control_name` 指定：在 `Control::SetAttribute` 中
+  `control_name` 是 `name` 的别名。实例上若再写 `name`，会覆盖类中的默认值。
 - `btn_window_min`、`btn_window_max`、`btn_window_restore`、`btn_window_close`、
   `btn_window_fullscreen`、`btn_window_theme`、`btn_window_language`
   这些控件名会被 `WindowImplBase` 自动识别并绑定默认行为（见

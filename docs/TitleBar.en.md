@@ -87,9 +87,9 @@ and layout attributes; it no longer writes `name`.
 
 Notes:
 
-- On `<Class>`, `name` is the class name; the control name is specified with `control_name`
-  and converted to the control's `name` attribute when the class is parsed. An instance can
-  still override it by writing `name`.
+- On `<Class>`, `name` is the class name; the control name is specified with `control_name`.
+  In `Control::SetAttribute`, `control_name` is an alias of `name`. An instance can still
+  override it by writing `name`.
 - The control names `btn_window_min`, `btn_window_max`, `btn_window_restore`,
   `btn_window_close`, `btn_window_fullscreen`, `btn_window_theme`, and
   `btn_window_language` are recognized and bound by `WindowImplBase`
