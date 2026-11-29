@@ -129,6 +129,8 @@ Font标签的id属性，定义了一个字体ID，该字体ID表示定义了一�
 ```
 但是，如果程序支持设置主题颜色，还是需要使用ThemeColor标签定义的颜色值，这样可以随着主题而改变颜色值。
 
+窗口非激活状态使用的颜色统一以 `_inactive` 结尾（如 `bg_titlebar_inactive`、`text_default_inactive`），详见 [Theme.md](./Theme.md) 的 §4.5。
+
 ## 5. 图片（包括动画图片）
 
 ### 图片的所有可用属性
@@ -249,6 +251,8 @@ Font标签的id属性，定义了一个字体ID，该字体ID表示定义了一�
 | 属性名称 | 默认值 | 参数类型 | 用途 |
 | :--- | :--- | :--- | :--- |
 | name | | string | 通用样式名称 |
+| control_name | | string | 为引用该样式的控件指定 `name`；在 `Control::SetAttribute` 中与 `name` 等价，实例上写 `name` 可覆盖。用于标题栏、窗口按钮等“名字固定”的控件 |
+| wndinactive_* | | string | 窗口非激活时使用的替代属性（如 `wndinactive_bkcolor`、`wndinactive_normal_image`），属性清单与回退规则见 [Control.md](./Control.md) 的“非激活状态属性” |
 | 任何自定义名称 | | string | 通用样式的值，必须经过XML转义或者使用单引号('')、花括号({})代替双引号 |
 
 ## 7. 引用其它全局资源文件（Include）

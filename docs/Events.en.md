@@ -5,6 +5,8 @@ English | [简体中文](Events.md)
 ## Control Events (EventArgs) Documentation
 The content related to control events is defined in the files [`duilib/Core/EventArgs.h`](../duilib/Core/EventArgs.h) and [`duilib/duilib_defs.h`](../duilib/duilib_defs.h).
 
+> This document lists control events (`kEvent*`) only. Window-level events (`kWindow*Msg`, registered via `AttachWindowXxxMsg`) are documented in the "Event callbacks" section of [Window.en.md](Window.en.md). `kWindowActivatedMsg` / `kWindowDeactivatedMsg` have no `Attach` helper; applications observe them by overriding `OnWindowActiveChanged(bool)` or calling `Window::IsWindowActive()`.
+
 | Event (eventType)           | Parameter (wParam)  | Parameter (lParam) | Parameter (ptMouse) | Parameter (vkCode) | Parameter (modifierKey) |Parameter (eventData) | Note     |
 | :---                      | :---          | :---         |:---           |:---          |:---               |:---            |:---      |
 |kEventAll                  |     |     |     |     |       |     | No parameters; callbacks registered via `AttachAllEvents` receive all events |

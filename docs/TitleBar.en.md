@@ -29,6 +29,14 @@ The `${SIZE_*}` variables are defined in the "size and path variables" section o
 `caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}"` and changing `SIZE_TITLEBAR_HEIGHT` updates all
 windows at once.
 
+The **inactive appearance is built into the shared classes**: the container uses
+`wndinactive_bkcolor="bg_titlebar_inactive"`, the title uses
+`wndinactive_text_color="text_default_inactive"`, and the 9 window-button classes use
+`wndinactive_normal_image` (SVG replacement color `${SVG_COLOR_INACTIVE}`). Window XML files
+do not need any `wndinactive_*` attributes; override them on an instance only when a window
+needs a different inactive look. See the "Inactive window attributes" section in
+[Control.en.md](Control.en.md) for attributes and fallback rules.
+
 ## 2. Standard Structure
 
 ```xml

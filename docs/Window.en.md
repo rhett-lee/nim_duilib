@@ -147,6 +147,7 @@ if (pBtn != nullptr) {
 | `void SetText(const DString& strText)` / `void SetTextId(const DString& strTextId)` | Sets the window title text / sets the title from a multilingual ID |
 | `bool ChangeDisplayScale(uint32_t nNewDisplayScaleFactor, bool bDisableDpiAware = true)` | Changes the window's UI display scale (e.g. 100 means 100%) |
 | `const DpiManager& Dpi() const` | Gets the window's DPI manager for DPI conversions |
+| `bool IsWindowActive() const` | Whether the window is active (foreground). The state is cached from the native `WM_ACTIVATE` message; returns `true` before the window is created or receives its first activation message, avoiding a visual jump on creation. Controls read the same state via `Control::IsWindowActive()` |
 
 > For details about shadows, see [WindowShadow.en.md](WindowShadow.en.md).
 
@@ -202,6 +203,7 @@ Window events are registered through the `AttachWindowXxxMsg` functions; the cal
 | `AttachWindowDisplayScaleChangedMsg` | Window DPI change; `wParam` is a `WindowDisplayScaleData*` |
 | `AttachWindowDisplayResolutionChangedMsg` | Monitor resolution change; `wParam` is a `WindowDisplayResolutionData*` |
 | `AttachWindowLanguageChangedMsg` / `AttachWindowThemeChangedMsg` | Language change / theme change |
+| `kWindowActivatedMsg` / `kWindowDeactivatedMsg` (event constants, no `Attach` helper) | Window activated / deactivated, sent only when the state actually changes; applications usually override `OnWindowActiveChanged(bool)` |
 
 `HasWindowEventCallback(EventType)`, `DetachWindowEventCallback(EventType)`, and
 `DetachWindowEventCallbackByID(EventCallbackID)` query and remove callbacks. For event type constants
@@ -213,6 +215,21 @@ AttachWindowCloseMsg([this](const ui::EventArgs&) {
     //handle the window closing
     return true;
     });
+```
+
+Handling activation changes (`OnWindowActiveChanged` is a protected virtual called only when the state actually changes):
+
+```cpp
+virtual void OnWindowActiveChanged(bool bActive) override
+{
+    __super::OnWindowActiveChanged(bActive); //the default implementation repaints the whole window
+    if (!bActive) {
+        //The window lost activation: pause animations, notify CEF or child controls here
+    }
+}
+
+//Query the current state only (do not read m_bWindowActive directly)
+bool bActive = IsWindowActive();
 ```
 
 ### 7. Lifetime virtual functions
@@ -235,6 +252,7 @@ and closing; subclasses may override them:
 | `virtual bool OnLanguageChanged()` / `virtual bool OnThemeChanged()` | Language/theme change; returning false suppresses the corresponding `kWindowLanguageChangedMsg`/`kWindowThemeChangedMsg` |
 | `virtual void OnWindowEnterFullscreen()` / `virtual void OnWindowExitFullscreen()` | Entering/exiting fullscreen |
 | `virtual void OnWindowDisplayScaleChanged(uint32_t nOldScaleFactor, uint32_t nNewScaleFactor)` | Window DPI scale changed; used to update control sizes and layout |
+| `virtual void OnWindowActiveChanged(bool bActive)` | Called when the activation state actually changes (`Window`'s default implementation repaints the whole window); use it to pause animations or notify CEF |
 
 Typical override example (based on `examples/DpiAware/MainForm.cpp`):
 

@@ -126,16 +126,16 @@ examples/simple_button/
         icon="public/caption/logo.ico">
     <VBox bkcolor="bg_window_main">
         <!-- 标题栏 -->
-        <HBox name="window_title_bar" width="stretch" height="36" bkcolor="bg_titlebar">
+        <HBox class="window_title_bar">
             <Control width="18" height="18" bkimage="public/caption/logo.svg" valign="center" margin="8"/>
             <Label text="Simple Button Demo" valign="center" margin="8" mouse_enabled="false"/>
             <Control />
-            <Button class="btn_wnd_min_11" height="32" width="40" name="btn_window_min" margin="0,2,0,2"/>
-            <Box height="stretch" width="40" margin="0,2,0,2">
-                <Button class="btn_wnd_max_11" height="32" width="stretch" name="btn_window_max"/>
-                <Button class="btn_wnd_restore_11" height="32" width="stretch" name="btn_window_restore" visible="false"/>
+            <Button class="btn_wnd_min_11" margin="0,2,0,2"/>
+            <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
+                <Button class="btn_wnd_max_11" margin="0"/>
+                <Button class="btn_wnd_restore_11" visible="false" margin="0"/>
             </Box>
-            <Button class="btn_wnd_close_11" height="stretch" width="40" name="btn_window_close" margin="0,0,0,2"/>
+            <Button class="btn_wnd_close_11" margin="0"/>
         </HBox>
         <!-- 内容区域 -->
         <Box padding="20,20,20,20" bkcolor="bg_container">
@@ -244,15 +244,15 @@ cl.exe -nologo -std:c++20 -utf-8 -EHsc -Zs -W3 \
 
 原因：框架的 XML 解析器在遇到 `class` 属性时立刻应用样式，后面的属性会覆盖 class 里的同名项。如果 `class` 写在后面，先设的属性又被 class 覆盖回去，等于白写。
 
-### 2. 标题栏与按钮必须用新名
+### 2. 标题栏与按钮直接引用公共 Class
 
 ```xml
-<!-- 正确 -->
-<HBox name="window_title_bar">...</HBox>
-<Button name="btn_window_min"/>
-<Button name="btn_window_max"/>
-<Button name="btn_window_restore"/>
-<Button name="btn_window_close"/>
+<!-- 正确：Class 内已提供固定 name（control_name），实例无需再写 name -->
+<HBox class="window_title_bar">...</HBox>
+<Button class="btn_wnd_min_11"/>
+<Button class="btn_wnd_max_11"/>
+<Button class="btn_wnd_restore_11"/>
+<Button class="btn_wnd_close_11"/>
 
 <!-- 错误：旧名只是兼容 fallback，新代码不要用 -->
 <HBox name="window_caption_bar">...</HBox>
@@ -260,7 +260,7 @@ cl.exe -nologo -std:c++20 -utf-8 -EHsc -Zs -W3 \
 <Button name="closebtn"/>
 ```
 
-依据：`duilib/duilib_defs.h` 第 145–152 行。
+依据：`duilib/duilib_defs.h` 第 145–152 行；`control_name` 与 `name` 等价，见 `Control::SetAttribute`。
 
 ### 3. 颜色一律写语义色名，不要写死色值
 

@@ -123,6 +123,47 @@ English | [简体中文](Control.md)
 | row_span  | 1 | int | SetRowSpan  | Cell merging attribute, spanning how many rows (default 1 row), only takes effect in GridLayout |
 | col_span  | 1 | int | SetColumnSpan  | Cell merging attribute, spanning how many columns (default 1 column), only takes effect in GridLayout |
 
+## Inactive window (unfocused) attributes
+
+When the window is not active (not the foreground window), controls that define `wndinactive_*` attributes are painted with the inactive values. **Controls without these attributes keep exactly the same appearance and memory footprint.** The `wndinactive_` prefix means "the replacement value used while the window is inactive"; it is unrelated to RichEdit's `inactive_` (edit focus) attributes.
+
+| Attribute | Type | Replaces | Notes |
+| :--- | :--- | :--- | :--- |
+| wndinactive_bkcolor | string | bkcolor | Inactive background; only used when `bkcolor` is set; an ARGB value of 0 (fully transparent, e.g. `#00000000`) is treated as invalid and falls back |
+| wndinactive_normal_color / hovered_color / pressed_color / disabled_color | string | normal_color etc. | Inactive state colors |
+| wndinactive_border_color | string | border_color | Sets the inactive border color for all four states |
+| wndinactive_normal_border_color / hovered_border_color / pressed_border_color / disabled_border_color | string | normal_border_color etc. | Inactive border colors per state |
+| wndinactive_text_color / normal_text_color / hovered_text_color / pressed_text_color / disabled_text_color | string | Corresponding text color attributes | Inactive text color (Label/Button/LabelBox, etc.) |
+| wndinactive_normal_image / hovered_image / pressed_image / disabled_image | string | normal_image etc. | Inactive images per state (including SVG) |
+
+Fallback rules:
+
+1. State/text/border colors and state images: inactive + current state → inactive normal → active current state;
+2. An empty color value, or a color name missing from the current theme (e.g. a custom theme without the new `*_inactive` colors), falls back to the active value;
+3. The background is replaced only on controls that define `bkcolor`; `focused_border_color` keeps its priority regardless of activation;
+4. Activation only affects painting; it does not modify control attributes or raise state-change events.
+
+> **Prefer configuring these in a Class** (such as the `window_title_bar` container or the `btn_wnd_*` window buttons) instead of repeating them on every window instance.
+
+```xml
+<Class name="btn_wnd_close_11" class="btn_wnd_base" control_name="btn_window_close"
+       normal_image="file='public/caption/window_close.svg'"
+       wndinactive_normal_image="file='public/caption/window_close.svg' svg_replace_colors='${SVG_COLOR_INACTIVE}'"/>
+```
+
+C++ API ([Control.h](../duilib/Core/Control.h)):
+
+| API | Description |
+| :--- | :--- |
+| `bool IsWindowActive() const` | Whether the owning window is active; returns `true` if the control has no window |
+| `bool HasInactiveState() const` | Whether any inactive appearance data is configured (used to decide whether the inactive paint path is needed) |
+| `DString GetInactiveStateColor(ControlStateType) const` | Reads the inactive state color (pure data read, does not check activation) |
+| `DString GetInactiveTextColor(ControlStateType) const` | Reads the inactive text color (pure data read) |
+| `DString GetInactiveBorderColor(ControlStateType) const` | Reads the inactive border color (pure data read) |
+| `bool HasInactiveStateColor(ControlStateType) const` | Whether an inactive state color is configured |
+
+> `GetInactive*` only reads configured values (the `inactive current state → inactive normal` fallback is built in). **Check `IsWindowActive()` at the paint entry first**, then decide whether to use the inactive value.
+
 ## Scope of `ASSERT`
 
 `ASSERT(expr)` is defined in `duilib/duilib_config.h` and **expands identically on all four platforms: active in Debug, not checked in Release**.

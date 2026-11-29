@@ -31,9 +31,13 @@
 | WM_CLOSE    |  wParam 无意义，lParam 无意义  | https://learn.microsoft.com/zh-cn/windows/win32/winmsg/wm-close  |
 | WM_TASKBARBUTTONCREATED |  任务栏按钮创建通知，应用程序启动时由系统发送，无参数   | https://learn.microsoft.com/zh-cn/windows/win32/shell/taskbar |
 | WM_SHOWWINDOW| wParam 指示是否显示窗口。 如果 wParam 为 TRUE，则显示窗口。 如果 wParam 为 FALSE，则表示窗口处于隐藏状态。| https://learn.microsoft.com/zh-cn/windows/win32/winmsg/wm-showwindow |
+| WM_ACTIVATE   | wParam 低字节为激活类型（WA_INACTIVE/WA_ACTIVE/WA_CLICKACTIVE），高字节表示窗口是否最小化；lParam 为被激活/失活窗口的句柄 | https://learn.microsoft.com/zh-cn/windows/win32/inputdev/wm-activate |
 
 ## 备注
 
+- `WM_ACTIVATE`（Windows）与 SDL 的窗口焦点事件由 `WindowBase::OnNativeActivateMsg` 统一处理：
+  更新 `IsWindowActive()` 缓存、调用受保护虚函数 `OnWindowActiveChanged(bool)`，并发送窗口事件
+  `kWindowActivatedMsg` / `kWindowDeactivatedMsg`（无参数）；状态未变化时不重复处理与重绘。
 - `WM_IME_COMPOSITION`（对应控件事件 `kEventImeComposition`）的参数在不同平台下语义不同：
     - Windows：`wParam` 为输入法上下文句柄（HIMC），`lParam` 为组合标志（GCS_* 等），与系统消息一致；
     - SDL：`wParam` 为组合文本（UTF-16 字符串）的**临时地址**，`lParam` 为字符数量。该地址**仅在事件派发期间有效**，事件处理函数内不可保存该指针留待后续使用，如需保留组合文本请在处理函数内立即拷贝。

@@ -53,7 +53,14 @@ grep -o '<ThemeColor name="[^"]*"' bin/resources/themes/color_light/global.xml
 
 `WindowImplBase::GetBtnWindowByName`（`WinImplBase.cpp:439-458`）**先按新名查找，找不到才用旧名**
 fallback。所以旧名 `minbtn`/`closebtn` 能跑，但会多一次失败的 `FindControl`，且不符合当前约定。
-新代码一律用 `btn_window_*`。
+新代码一律用 `btn_window_*`（直接引用窗口按钮 Class 即可，Class 内已提供固定 name）。
+
+### 5.1 自定义主题缺少 `*_inactive` 颜色 → Debug 断言
+
+`wndinactive_*` 使用的新增颜色（`bg_titlebar_inactive`、`text_default_inactive`、
+`border_svg_image_inactive`）只在默认主题中提供。第三方 / 自定义颜色主题必须补齐同名颜色：
+Release 会回退到激活态取值，Debug 会在颜色解析处断言。非激活属性建议配置在公共 Class
+（`window_title_bar`、`btn_wnd_*`）中，不要在每个窗口实例上重复。
 
 ## 二、编译错误
 

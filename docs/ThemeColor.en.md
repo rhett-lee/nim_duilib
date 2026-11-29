@@ -71,6 +71,7 @@ English | [简体中文](ThemeColor.md)
 | | `_disabled` | Disabled state | `text_btn_disabled` |
 | | `_focused` | Keyboard focus state | `border_control_focused` |
 | | `_selected` | Selected state | `bg_tab_ctrl_item_selected` |
+| | `_inactive` | Inactive (unfocused) window state | `bg_titlebar_inactive`, `text_default_inactive` |
 
 ### 2.3 Naming Consistency Verification
 

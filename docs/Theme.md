@@ -171,6 +171,34 @@ ui::GlobalManager::Instance().Theme().SwitchColorTheme(ui::FilePath(_T("color_li
   `control_name` 是 `name` 的别名，实例上再写 `name` 可以覆盖。
 - `<Var>`：变量定义。
 
+### 4.5 非激活状态颜色（`*_inactive`）
+
+窗口失去激活状态时，标题栏背景、标题文字和窗口按钮图标需要一套弱化的颜色。默认主题在浅色 / 深色中各提供 3 个颜色：
+
+| 颜色名 | 浅色 | 深色 | 用途 |
+| :--- | :--- | :--- | :--- |
+| `bg_titlebar_inactive` | `#FFF0F0F0` | `#FF1F1F1F` | 标题栏非激活背景色（由 `bg_titlebar` 派生） |
+| `text_default_inactive` | `#FF737373` | `#FF8C8C8C` | 非激活文字色（由 `text_default` 派生） |
+| `border_svg_image_inactive` | `#D95E5E5E` | `#D9B9B9B9` | SVG 图标的非激活替换色（由 `border_svg_image` 派生） |
+
+命名约定：`*_inactive` 后缀表示“窗口非激活时使用的颜色”，通过 `derived_from` + `adjust` 由激活态颜色派生，主题切换时保持一致。控件通过 `wndinactive_*` 属性使用这些颜色（属性清单见 [Control.md](./Control.md) 的“非激活状态属性”）。
+
+SVG 图标的非激活颜色在 `global.xml` 中用变量统一引用：
+
+```xml
+<Var name="SVG_COLOR_INACTIVE" value="#333333|border_svg_image_inactive"/>
+```
+
+在 Class 中引用该变量即可让同一份 SVG 在非激活时变灰：
+
+```xml
+<Class name="btn_wnd_close_11" class="btn_wnd_base" control_name="btn_window_close"
+       normal_image="file='public/caption/window_close.svg' svg_replace_colors='${SVG_COLOR_BORDER}'"
+       wndinactive_normal_image="file='public/caption/window_close.svg' svg_replace_colors='${SVG_COLOR_INACTIVE}'"/>
+```
+
+> 第三方 / 自定义主题需要补齐上述同名颜色：Release 下缺少颜色会回退到激活态取值，Debug 下会在颜色解析处断言。
+
 ---
 
 ## 5. 主题类型与风格

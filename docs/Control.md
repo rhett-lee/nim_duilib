@@ -121,6 +121,48 @@
 | row_span  | 1 | int | SetRowSpan  | 单元格合并属性，占几行（默认占1行），仅在GridLayout布局中生效|
 | col_span  | 1 | int | SetColumnSpan  | 单元格合并属性，占几列（默认占1列），仅在GridLayout布局中生效|
 
+## 非激活状态（窗口失焦）属性
+
+窗口失去激活（不再是前台窗口）时，配置了 `wndinactive_*` 的控件会改用非激活取值绘制；**未配置的控件外观与内存占用都完全不变**。前缀 `wndinactive_` 的含义是“窗口非激活时该属性的替代值”，与 RichEdit 的 `inactive_`（输入框失焦语义）无关。
+
+| 属性名称 | 参数类型 | 替代的激活态属性 | 说明 |
+| :--- | :--- | :--- | :--- |
+| wndinactive_bkcolor | string | bkcolor | 非激活背景色；仅当控件本身配置了 `bkcolor` 时生效；颜色值 ARGB 为 0（完全透明，如 `#00000000`）时视为无效并回退 |
+| wndinactive_normal_color / hovered_color / pressed_color / disabled_color | string | normal_color 等 | 非激活时的控件状态颜色 |
+| wndinactive_border_color | string | border_color | 同时设置 4 个状态的非激活边框色 |
+| wndinactive_normal_border_color / hovered_border_color / pressed_border_color / disabled_border_color | string | normal_border_color 等 | 非激活时各状态的边框颜色 |
+| wndinactive_text_color / normal_text_color / hovered_text_color / pressed_text_color / disabled_text_color | string | 对应文字颜色属性 | 非激活时的文字颜色（Label/Button/LabelBox 等） |
+| wndinactive_normal_image / hovered_image / pressed_image / disabled_image | string | normal_image 等 | 非激活时各状态图片（含 SVG） |
+
+回退规则：
+
+1. 状态色 / 文字色 / 边框色 / 状态图片：先取“非激活 + 当前状态”，未配置则取“非激活 normal”，仍未配置则回退到激活态的当前状态；
+2. 颜色值为空，或颜色名在当前主题中不存在（例如自定义主题缺少新增的 `*_inactive` 颜色）时，回退到激活态取值；
+3. 背景色仅在配置了 `bkcolor` 的控件上替换；`focused_border_color` 的优先级不受非激活状态影响；
+4. 非激活只影响绘制，不修改控件属性，也不会触发状态变化事件。
+
+> **建议在 Class 中统一配置**（如标题栏的 `window_title_bar`、窗口按钮的 `btn_wnd_*`），避免在每个窗口实例上重复书写。
+
+```xml
+<!-- Class 中配置一次，所有引用该类的控件自动生效 -->
+<Class name="btn_wnd_close_11" class="btn_wnd_base" control_name="btn_window_close"
+       normal_image="file='public/caption/window_close.svg'"
+       wndinactive_normal_image="file='public/caption/window_close.svg' svg_replace_colors='${SVG_COLOR_INACTIVE}'"/>
+```
+
+C++ 接口（[Control.h](../duilib/Core/Control.h)）：
+
+| 接口 | 说明 |
+| :--- | :--- |
+| `bool IsWindowActive() const` | 控件所属窗口是否处于激活状态；控件未关联窗口时返回 `true` |
+| `bool HasInactiveState() const` | 控件是否配置了任意非激活外观数据（用于判断是否需要走非激活绘制路径） |
+| `DString GetInactiveStateColor(ControlStateType) const` | 读取非激活状态色（纯数据读取，不判断窗口状态） |
+| `DString GetInactiveTextColor(ControlStateType) const` | 读取非激活文字色（纯数据读取） |
+| `DString GetInactiveBorderColor(ControlStateType) const` | 读取非激活边框色（纯数据读取） |
+| `bool HasInactiveStateColor(ControlStateType) const` | 是否配置了非激活状态色 |
+
+> `GetInactive*` 系列只读取配置值（内部已包含 `非激活当前状态 → 非激活 normal` 的回退），**绘制时请先判断 `IsWindowActive()`**，再决定是否取非激活值。
+
 ## `ASSERT` 的生效范围
 
 `ASSERT(expr)` 由 `duilib/duilib_config.h` 定义，**四个平台的展开方式完全一致：Debug 生效，Release 不校验**。

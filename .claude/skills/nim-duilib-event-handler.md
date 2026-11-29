@@ -172,6 +172,7 @@ btn->AttachClick([this](const ui::EventArgs& args) {
 状态（注意都是过去式 `-ed`）: `kEventSetFocus`, `kEventKillFocus`, `kEventPosChanged`, `kEventSizeChanged`, `kEventVisibleChanged`, `kEventStateChanged`, `kEventSelectColor`
 
 窗口: `kEventWindowSetFocus`, `kEventWindowKillFocus`, `kEventWindowPosChanged`, `kEventWindowClose`, `kEventWindowCreate`, `kEventWindowSize`, `kEventWindowMove`
+窗口级（非控件事件，无 Attach 封装）: `kWindowActivatedMsg`, `kWindowDeactivatedMsg`；用 `WindowBase::IsWindowActive()` 查询，或重写 `OnWindowActiveChanged(bool)`
 
 拖放: `kEventDropEnter`, `kEventDropOver`, `kEventDropLeave`, `kEventDropData`
 

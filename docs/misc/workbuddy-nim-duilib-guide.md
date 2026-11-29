@@ -244,18 +244,18 @@ void HelloForm::OnInitWindow()
         size_box="4,4,4,4"
         icon="public/caption/logo.ico">
     <VBox bkcolor="bg_window_main">
-        <!-- 标题栏：容器 name 必须是 window_title_bar，按钮必须用 btn_window_* 新名 -->
-        <HBox name="window_title_bar" width="stretch" height="36" bkcolor="bg_titlebar">
+        <!-- 标题栏：直接引用公共类 window_title_bar（已含固定 name、宽高、背景色与非激活外观） -->
+        <HBox class="window_title_bar">
             <Control width="18" height="18" bkimage="public/caption/logo.svg" valign="center" margin="8"/>
             <Label text="Hello nim_duilib" valign="center" margin="8" mouse_enabled="false"/>
             <Control />
-            <Button class="btn_wnd_min_11"   height="32" width="40" name="btn_window_min"   margin="0,2,0,2"/>
+            <Button class="btn_wnd_min_11" margin="0,2,0,2"/>
             <!-- 最大化/还原按钮成对出现：btn_window_restore 默认隐藏，框架在最大化时自动切换显隐 -->
-            <Box height="32" width="40" margin="0,2,0,2">
-                <Button class="btn_wnd_max_11"     height="32" width="stretch" name="btn_window_max"/>
-                <Button class="btn_wnd_restore_11" height="32" width="stretch" name="btn_window_restore" visible="false"/>
+            <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
+                <Button class="btn_wnd_max_11" margin="0"/>
+                <Button class="btn_wnd_restore_11" visible="false" margin="0"/>
             </Box>
-            <Button class="btn_wnd_close_11" height="stretch" width="40" name="btn_window_close" margin="0,0,0,2"/>
+            <Button class="btn_wnd_close_11" margin="0"/>
         </HBox>
 
         <!-- 内容区域 -->
@@ -273,7 +273,7 @@ void HelloForm::OnInitWindow()
 </Window>
 ```
 
-> 注意 `<VBox bkcolor="bg_window_main">` 与 `<HBox ... bkcolor="bg_titlebar">` 用的是**语义色名**，
+> 注意 `<VBox bkcolor="bg_window_main">` 与标题栏（`window_title_bar` 类内定义的 `bg_titlebar` / `bg_titlebar_inactive`）用的是**语义色名**，
 > 不是写死色值——这样浅色/深色主题会自动切换。`bg_window_main`、`bg_titlebar`、`text_default` 都是
 > 框架内置语义色（`color_light`/`color_dark` 两套取值）。
 
@@ -433,8 +433,8 @@ SDK="C:/Program Files (x86)/Windows Kits/10/Include/<SDK版本>"
 这六条我们写进了 `SKILL.md` 的最显眼位置，因为它们违反后编译器一声不吭：
 
 1. **`class` 属性必须写在所有属性最前面**，写在后面则整个 class 的样式被忽略。
-2. **标题栏与按钮必须用新名**：容器 `window_title_bar`，按钮 `btn_window_min/max/restore/close/fullscreen`。  
-   旧名（`minbtn`、`closebtn`…）只是兼容 fallback，新代码不要用。
+2. **标题栏与按钮直接引用公共 Class**：容器 `class="window_title_bar"`，按钮 `btn_wnd_min_11` 等（Class 内已含固定 name）。  
+   旧名（`window_caption_bar`、`minbtn`、`closebtn`…）只是兼容 fallback，新代码不要用。
 3. **颜色一律写语义色名**，不要写死色值。真实色值在  
    `bin/resources/themes/color_light/global.xml` 与 `color_dark/global.xml` 的 `<ThemeColor>` 里，  
    随系统深浅色自动切换；`themes/default/global.xml` 只剩旧名→新名的 `<Alias>` 映射。  

@@ -130,6 +130,8 @@ Example: The following XML configurations are all valid:
 ```
 However, if the program supports setting theme colors, you still need to use the color values defined by the ThemeColor tag, so that the color value can change with the theme.
 
+Colors used while the window is inactive always end with `_inactive` (such as `bg_titlebar_inactive`, `text_default_inactive`); see §4.5 in [Theme.en.md](./Theme.en.md).
+
 ## 5. Image (Including Animated Images)
 
 ### All Available Attributes of Image
@@ -250,6 +252,8 @@ When defining a common style, if the attribute value is enclosed in double quote
 | Attribute Name | Default Value | Parameter Type | Purpose |
 | :--- | :--- | :--- | :--- |
 | name | | string | Common style name |
+| control_name | | string | Assigns a `name` to controls that reference this style; in `Control::SetAttribute` it is equivalent to `name`, and an instance-level `name` overrides it. Used for title bars and window buttons whose names are fixed |
+| wndinactive_* | | string | Replacement attributes used while the window is inactive (e.g. `wndinactive_bkcolor`, `wndinactive_normal_image`); see "Inactive window attributes" in [Control.en.md](./Control.en.md) |
 | Any custom name | | string | The value of the common style, which must be XML-escaped or use single quotes ('') or curly braces ({}) instead of double quotes |
 
 ## 7. Referencing Other Global Resource Files (Include)

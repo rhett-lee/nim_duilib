@@ -140,6 +140,7 @@ if (pBtn != nullptr) {
 | `void SetText(const DString& strText)` / `void SetTextId(const DString& strTextId)` | 设置窗口标题文字 / 按多语言 ID 设置标题 |
 | `bool ChangeDisplayScale(uint32_t nNewDisplayScaleFactor, bool bDisableDpiAware = true)` | 主动修改窗口的界面显示比例（如 100 表示 100%） |
 | `const DpiManager& Dpi() const` | 获取窗口的 DPI 管理器，用于做 DPI 换算 |
+| `bool IsWindowActive() const` | 窗口是否处于激活状态（前台活动窗口）。状态由原生层 `WM_ACTIVATE` 同步缓存；窗口尚未创建或尚未收到激活消息时返回 `true`，避免创建/显示瞬间外观跳变。控件通过 `Control::IsWindowActive()` 获取同一状态 |
 
 > 阴影相关的深入说明见 [WindowShadow.md](WindowShadow.md)。
 
@@ -193,6 +194,7 @@ if (pBtn != nullptr) {
 | `AttachWindowDisplayScaleChangedMsg` | 窗口 DPI 变化；`wParam` 为 `WindowDisplayScaleData*` |
 | `AttachWindowDisplayResolutionChangedMsg` | 显示器分辨率变化；`wParam` 为 `WindowDisplayResolutionData*` |
 | `AttachWindowLanguageChangedMsg` / `AttachWindowThemeChangedMsg` | 语言切换 / 主题切换 |
+| `kWindowActivatedMsg` / `kWindowDeactivatedMsg`（事件常量，无 `Attach` 封装） | 窗口被激活 / 失去激活，仅在状态真正变化时发送；应用层通常重写 `OnWindowActiveChanged(bool)` 处理 |
 
 `HasWindowEventCallback(EventType)`、`DetachWindowEventCallback(EventType)`、`DetachWindowEventCallbackByID(EventCallbackID)` 用于查询和注销回调。
 事件类型常量与控件事件详见 [Events.md](Events.md)，XML 中的事件绑定详见 [XmlEvents.md](XmlEvents.md)。
@@ -202,6 +204,21 @@ AttachWindowCloseMsg([this](const ui::EventArgs&) {
     //窗口关闭时的处理
     return true;
     });
+```
+
+窗口激活状态变化的处理（`OnWindowActiveChanged` 是受保护虚函数，仅当状态真正变化时调用）：
+
+```cpp
+virtual void OnWindowActiveChanged(bool bActive) override
+{
+    __super::OnWindowActiveChanged(bActive); //默认实现会重绘整个窗口
+    if (!bActive) {
+        //窗口失焦：可在此暂停动画、通知 CEF 或子控件
+    }
+}
+
+//只查询当前状态（不要在激活判断中直接读 m_bWindowActive）
+bool bActive = IsWindowActive();
 ```
 
 ### 7. 生命周期虚函数
@@ -223,6 +240,7 @@ AttachWindowCloseMsg([this](const ui::EventArgs&) {
 | `virtual bool OnLanguageChanged()` / `virtual bool OnThemeChanged()` | 语言/主题切换；返回 false 表示不再发送对应的 `kWindowLanguageChangedMsg`/`kWindowThemeChangedMsg` |
 | `virtual void OnWindowEnterFullscreen()` / `virtual void OnWindowExitFullscreen()` | 进入/退出全屏 |
 | `virtual void OnWindowDisplayScaleChanged(uint32_t nOldScaleFactor, uint32_t nNewScaleFactor)` | 窗口 DPI 缩放比变化，用于更新控件大小与布局 |
+| `virtual void OnWindowActiveChanged(bool bActive)` | 窗口激活状态真正发生变化时调用（`Window` 默认实现为整窗重绘）；可用于暂停动画、通知 CEF 等 |
 
 典型的重写示例（参考 `examples/DpiAware/MainForm.cpp`）：
 

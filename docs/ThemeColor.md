@@ -69,6 +69,7 @@
 | | `_disabled` | 禁用状态 | `text_btn_disabled` |
 | | `_focused` | 键盘聚焦状态 | `border_control_focused` |
 | | `_selected` | 选中状态 | `bg_tab_ctrl_item_selected` |
+| | `_inactive` | 窗口非激活（失焦）状态 | `bg_titlebar_inactive`、`text_default_inactive` |
 
 ### 2.3 命名一致性验证
 

@@ -83,6 +83,9 @@ bkimage="file='../public/shadow/shadow_big.svg' corner='64,64,68,70'"
 | bg_container | #FFF9F9F9 | `bk_wnd_lightcolor` | 容器背景 |
 | bg_content | #FFF9F9F9 | - | 内容区背景 |
 | bg_titlebar | #FFEAEAEA | - | **标题栏背景** |
+| bg_titlebar_inactive | #FFF0F0F0 | - | 标题栏非激活背景（深色主题 #FF1F1F1F） |
+| text_default_inactive | #FF737373 | - | 非激活文字色（深色主题 #FF8C8C8C） |
+| border_svg_image_inactive | #D95E5E5E | - | SVG 图标非激活替换色（深色主题 #D9B9B9B9） |
 | bg_header | #FFF4F4F4 | - | 表头背景 |
 | bg_list_item_hovered | #FFEAEAEA | `bk_listitem_hovered` | 列表项悬浮 |
 | bg_list_item_selected | #FFE2E2E2 | `bk_listitem_selected` | 列表项选中 |

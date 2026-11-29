@@ -79,16 +79,16 @@ void <FormName>::OnInitWindow()
         size_box="4,4,4,4"
         icon="../public/caption/logo.ico">
     <VBox bkcolor="bk_wnd_darkcolor">
-        <!-- 标题栏：name 必须用 window_title_bar + btn_window_*（旧名仅兼容 fallback） -->
-        <HBox name="window_title_bar" width="stretch" height="36" bkcolor="bk_wnd_lightcolor">
+        <!-- 标题栏：引用公共类 window_title_bar（类内已含 name/宽高/背景色/非激活外观） -->
+        <HBox class="window_title_bar">
             <Label text="我的窗口" margin="12,0,0,0" valign="center" normal_text_color="white"/>
             <Control />
-            <Button class="btn_wnd_min_11" height="32" width="40" name="btn_window_min" margin="0,2,0,2"/>
-            <Box height="stretch" width="40" margin="0,2,0,2">
-                <Button class="btn_wnd_max_11" height="32" width="stretch" name="btn_window_max"/>
-                <Button class="btn_wnd_restore_11" height="32" width="stretch" name="btn_window_restore" visible="false"/>
+            <Button class="btn_wnd_min_11" margin="0,2,0,2"/>
+            <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
+                <Button class="btn_wnd_max_11" margin="0"/>
+                <Button class="btn_wnd_restore_11" visible="false" margin="0"/>
             </Box>
-            <Button class="btn_wnd_close_11" height="stretch" width="40" name="btn_window_close" margin="0,0,0,2"/>
+            <Button class="btn_wnd_close_11" margin="0"/>
         </HBox>
         <!-- 内容区域 -->
         <Box padding="12,12,12,12">

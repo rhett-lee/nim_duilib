@@ -17,15 +17,15 @@
         size_box="4,4,4,4"
         icon="../public/caption/logo.ico">
   <VBox bkcolor="bg_window_main">
-    <!-- 标题栏（name 必须是 window_title_bar；旧名 window_caption_bar 仅为兼容 fallback） -->
-    <HBox name="window_title_bar" width="stretch" height="36" bkcolor="bg_titlebar">
+    <!-- 标题栏：引用公共类 window_title_bar（类内已含 name/宽高/背景色/非激活外观） -->
+    <HBox class="window_title_bar">
       <Control />
-      <Button class="btn_wnd_min_11" name="btn_window_min" height="32" width="40" margin="0,2,0,2"/>
-      <Box height="stretch" width="40" margin="0,2,0,2">
-        <Button class="btn_wnd_max_11" name="btn_window_max" height="32" width="stretch"/>
-        <Button class="btn_wnd_restore_11" name="btn_window_restore" height="32" width="stretch" visible="false"/>
+      <Button class="btn_wnd_min_11" margin="0,2,0,2"/>
+      <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
+        <Button class="btn_wnd_max_11" margin="0"/>
+        <Button class="btn_wnd_restore_11" visible="false" margin="0"/>
       </Box>
-      <Button class="btn_wnd_close_11" name="btn_window_close" height="stretch" width="40"/>
+      <Button class="btn_wnd_close_11" margin="0"/>
     </HBox>
     <!-- 内容区域 -->
     <Box>
@@ -51,6 +51,14 @@
 | icon | string | 窗口图标路径(ico) |
 | use_system_caption | bool | 使用系统标题栏 |
 | text / textid | string | 窗口标题/多语言ID |
+
+### 窗口激活状态（C++）
+
+| 接口 / 常量 | 说明 |
+|-------------|------|
+| `WindowBase::IsWindowActive()` / `Control::IsWindowActive()` | 窗口 / 控件所属窗口是否激活（前台）；窗口未创建时返回 true |
+| `virtual void OnWindowActiveChanged(bool bActive)` | 受保护虚函数，状态真正变化时调用；`Window` 默认实现为整窗重绘 |
+| `kWindowActivatedMsg` / `kWindowDeactivatedMsg` | 窗口激活 / 失活事件常量（无参数、无 `Attach` 封装），需要时重写 `OnWindowActiveChanged` |
 
 ## 二、容器类型速查
 
@@ -291,6 +299,7 @@ NavigationViewItem（继承 Control）属性：
 | show_focused_rect | false | bool | 键盘TAB聚焦时是否绘制焦点虚线框（别名 show_focus_rect）；C++ 接口 SetShowFocusedRect()/IsShowFocusedRect()，需要"初始不显示、TAB后才显示"时在 OnKeyDownMsg 中按需开启 |
 | fade_visible | true | bool | 可见性变化时是否有动画 |
 | box_shadow | | string | 阴影 "color='red' offset='0,0' blurradius='8' spreadradius='8'" |
+| wndinactive_* | | string | 窗口非激活时的替代属性（`wndinactive_bkcolor`、`wndinactive_normal_image`、`wndinactive_*_text_color` 等）；回退：非激活当前状态 → 非激活 normal → 激活态。建议配置在 Class 中；C++ 用 `Control::IsWindowActive()` 查询窗口是否激活 |
 
 ### Label 属性(继承 Control)
 

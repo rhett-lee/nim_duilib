@@ -142,6 +142,21 @@ bkimage="file='../public/shadow/shadow_big.svg' corner='64,64,68,70'"
 > `derived_from` / `adjust` / `support_accent` / `contrast_bg` 等主题派生能力。
 > 若只是想给已有颜色起别名，用 `<Alias name="旧名" value="新名"/>`。
 
+### 非激活状态颜色（`*_inactive`）
+
+窗口失焦时使用，默认主题在浅色 / 深色中各提供 3 个，命名固定：
+
+| 颜色名 | 浅色 | 深色 | 用途 |
+|--------|------|------|------|
+| bg_titlebar_inactive | #FFF0F0F0 | #FF1F1F1F | 标题栏非激活背景色 |
+| text_default_inactive | #FF737373 | #FF8C8C8C | 非激活文字色 |
+| border_svg_image_inactive | #D95E5E5E | #D9B9B9B9 | SVG 图标非激活替换色 |
+
+- 变量 `SVG_COLOR_INACTIVE`（`#333333|border_svg_image_inactive`）用于 SVG 图标替换；
+- 控件属性统一用 `wndinactive_*` 前缀，回退规则：非激活当前状态 → 非激活 normal → 激活态；
+- 标题栏容器 / 标题 / 窗口按钮的公共 Class 已内置，窗口 XML 不需要重复配置；
+- 自定义主题缺这些颜色时：Release 回退，Debug 断言。
+
 ## 三、预定义字体ID速查
 
 命名规则：`system_<样式>_<字号>`，字号固定为 **12 / 14 / 16 / 18 / 20 / 22** 六档。

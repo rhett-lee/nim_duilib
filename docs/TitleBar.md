@@ -22,6 +22,12 @@
 | 最大化/还原 | `Box` + 两个 `Button` | 外层 `Box` 定尺寸，按钮类内为 `stretch` | `Box` 为 `${SIZE_WND_BTN_WIDTH}`×`${SIZE_WND_BTN_HEIGHT}`、`margin="0,2,0,2"`；按钮的拉伸与 `margin="0"` 已由类提供 |
 | 关闭按钮 | `Button` 引用窗口按钮类 | `btn_wnd_close_11` 中为 `height="stretch"` | 宽度由基类提供，关闭按钮高度撑满；窗口 XML 只需 `margin="0"` |
 
+标题栏的**非激活外观已内置在公共类中**：容器使用 `wndinactive_bkcolor="bg_titlebar_inactive"`，
+标题使用 `wndinactive_text_color="text_default_inactive"`，9 个窗口按钮类使用
+`wndinactive_normal_image`（SVG 替换色为 `${SVG_COLOR_INACTIVE}`）。窗口 XML 不需要再写任何
+`wndinactive_*`；如需自定义，在窗口实例上覆盖对应属性即可。属性与回退规则见
+[Control.md](Control.md) 的“非激活状态属性”。
+
 上述 `${SIZE_*}` 变量定义在 [global.xml](../bin/resources/themes/default/global.xml) 的
 “尺寸与路径变量”章节。**注意：`Window` 节点的属性（`caption`、`sys_menu_rect` 等）
 不参与变量展开**，只能用字面量书写，因此修改标题栏高度时需要同时修改

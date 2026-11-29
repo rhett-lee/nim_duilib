@@ -172,6 +172,34 @@ In addition to the theme-related nodes, `global.xml` can also contain:
 - `<Class>`: global Class style definition.
 - `<Var>`: variable definition.
 
+### 4.5 Inactive-state colors (`*_inactive`)
+
+When a window loses activation, title-bar backgrounds, title text, and window-button icons need a muted palette. The default theme provides three colors in both light and dark themes:
+
+| Color | Light | Dark | Purpose |
+| :--- | :--- | :--- | :--- |
+| `bg_titlebar_inactive` | `#FFF0F0F0` | `#FF1F1F1F` | Inactive title-bar background (derived from `bg_titlebar`) |
+| `text_default_inactive` | `#FF737373` | `#FF8C8C8C` | Inactive text color (derived from `text_default`) |
+| `border_svg_image_inactive` | `#D95E5E5E` | `#D9B9B9B9` | Inactive replacement color for SVG icons (derived from `border_svg_image`) |
+
+Naming rule: the `*_inactive` suffix means "used while the window is inactive"; colors are derived from their active counterparts via `derived_from` + `adjust` so they stay consistent when switching themes. Controls consume them through `wndinactive_*` attributes (see the "Inactive window attributes" section in [Control.en.md](./Control.en.md)).
+
+SVG icons reference the inactive color through a variable in `global.xml`:
+
+```xml
+<Var name="SVG_COLOR_INACTIVE" value="#333333|border_svg_image_inactive"/>
+```
+
+Reference the variable in a Class so the same SVG turns gray while inactive:
+
+```xml
+<Class name="btn_wnd_close_11" class="btn_wnd_base" control_name="btn_window_close"
+       normal_image="file='public/caption/window_close.svg' svg_replace_colors='${SVG_COLOR_BORDER}'"
+       wndinactive_normal_image="file='public/caption/window_close.svg' svg_replace_colors='${SVG_COLOR_INACTIVE}'"/>
+```
+
+> Third-party/custom themes must provide the same color names: missing colors fall back to the active value in Release and assert at color resolution in Debug.
+
 ---
 
 ## 5. Theme Type and Style

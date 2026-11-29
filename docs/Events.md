@@ -3,6 +3,8 @@
 ## 控件的事件（EventArgs）说明文档
 控件的事件相关内容在[`duilib/Core/EventArgs.h`](../duilib/Core/EventArgs.h) 和 [`duilib/duilib_defs.h`](../duilib/duilib_defs.h) 文件中定义。
 
+> 本文只列出控件事件（`kEvent*`）。窗口级事件（`kWindow*Msg`，通过 `AttachWindowXxxMsg` 注册）见 [Window.md](Window.md) 的“事件回调”一节；其中 `kWindowActivatedMsg` / `kWindowDeactivatedMsg` 没有 `Attach` 封装，应用层通过重写 `OnWindowActiveChanged(bool)` 或调用 `Window::IsWindowActive()` 处理。
+
 | 事件(eventType)           | 参数(wParam)  | 参数(lParam) | 参数(ptMouse) | 参数(vkCode) | 参数(modifierKey) |参数(eventData) | 备注     |
 | :---                      | :---          | :---         |:---           |:---          |:---               |:---            |:---      |
 |kEventAll                  |     |     |     |     |       |     | 无参数；通过`AttachAllEvents`注册的回调可收到所有事件 |

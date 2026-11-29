@@ -15,15 +15,15 @@
         size_box="4,4,4,4"
         icon="../public/caption/logo.ico">
   <VBox bkcolor="bk_wnd_darkcolor">
-    <!-- 标题栏（name 必须是 window_title_bar；旧名 window_caption_bar 仅为兼容 fallback） -->
-    <HBox name="window_title_bar" width="stretch" height="36" bkcolor="bk_wnd_lightcolor">
+    <!-- 标题栏：引用公共类 window_title_bar（类内已含 name/宽高/背景色/非激活外观） -->
+    <HBox class="window_title_bar">
       <Control />
-      <Button class="btn_wnd_min_11" name="btn_window_min" height="32" width="40" margin="0,2,0,2"/>
-      <Box height="stretch" width="40" margin="0,2,0,2">
-        <Button class="btn_wnd_max_11" name="btn_window_max" height="32" width="stretch"/>
-        <Button class="btn_wnd_restore_11" name="btn_window_restore" height="32" width="stretch" visible="false"/>
+      <Button class="btn_wnd_min_11" margin="0,2,0,2"/>
+      <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
+        <Button class="btn_wnd_max_11" margin="0"/>
+        <Button class="btn_wnd_restore_11" visible="false" margin="0"/>
       </Box>
-      <Button class="btn_wnd_close_11" name="btn_window_close" height="stretch" width="40"/>
+      <Button class="btn_wnd_close_11" margin="0"/>
     </HBox>
     <!-- 内容区域 -->
     <Box>
@@ -192,6 +192,7 @@
 | bkcolor | | string | 背景色(颜色名/ARGB) |
 | bkimage | | string | 背景图片 |
 | normal_image / hot_image / pushed_image / disabled_image | | string | 各状态图片 |
+| wndinactive_* | | string | 窗口非激活时的替代属性（`wndinactive_bkcolor`、`wndinactive_normal_image`、`wndinactive_*_text_color` 等）；回退：非激活当前状态 → 非激活 normal → 激活态；建议配置在 Class 中 |
 | normal_color / hot_color / pushed_color / disabled_color | | string | 各状态颜色 |
 | border_size | 0 | int/rect | 边框大小 |
 | border_color | | string | 边框颜色 |
@@ -455,6 +456,9 @@ strikeout / fullstyle（四者全开），字号支持 12/14/16/18/20/22。`defa
 | bg_window_main | #FFF4F4F4 | bk_wnd_darkcolor | 窗口主背景 |
 | bg_container | #FFF9F9F9 | bk_wnd_lightcolor | 容器背景 |
 | bg_titlebar | #FFEAEAEA | - | 标题栏背景 |
+| bg_titlebar_inactive | #FFF0F0F0 | - | 标题栏非激活背景（深色 #FF1F1F1F） |
+| text_default_inactive | #FF737373 | - | 非激活文字色（深色 #FF8C8C8C） |
+| border_svg_image_inactive | #D95E5E5E | - | SVG 图标非激活替换色（深色 #D9B9B9B9） |
 | bg_list_item_hovered | #FFEAEAEA | bk_listitem_hovered | 列表项悬浮 |
 | bg_list_item_selected | #FFE2E2E2 | bk_listitem_selected | 列表项选中 |
 | bg_menu_item_hovered | #FFEBEBEB | bk_menuitem_hovered | 菜单项悬浮 |

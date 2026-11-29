@@ -301,18 +301,18 @@ Create the `my_duilib_app` folder under `bin/resources/themes/default` and add a
     <!-- All controls in the entire window are placed in this VBox container -->
     <VBox bkcolor="bg_window_main">
         <!-- Title bar area -->
-        <HBox name="window_title_bar" width="stretch" height="36" bkcolor="bg_titlebar">
+        <HBox class="window_title_bar">
             <!-- Title bar: display area at the top-left of the window -->
             <Control mouse_enabled="false"/>
             <!-- Title bar: window control area on the right, with window minimize, maximize, restore and close buttons -->
-            <HBox margin="0,0,0,0" valign="center" width="auto" height="36">
-                <Button class="btn_wnd_fullscreen_11" height="32" width="40" name="btn_window_fullscreen" margin="0,2,0,2"/>
-                <Button class="btn_wnd_min_11" height="32" width="40" name="btn_window_min" margin="0,2,0,2"/>
-                <Box height="stretch" width="40" margin="0,2,0,2">
-                    <Button class="btn_wnd_max_11" height="32" width="stretch" name="btn_window_max"/>
-                    <Button class="btn_wnd_restore_11" height="32" width="stretch" name="btn_window_restore" visible="false"/>
+            <HBox valign="center" width="auto" height="${SIZE_TITLEBAR_HEIGHT}">
+                <Button class="btn_wnd_fullscreen_11" margin="0,2,0,2"/>
+                <Button class="btn_wnd_min_11" margin="0,2,0,2"/>
+                <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
+                    <Button class="btn_wnd_max_11" margin="0"/>
+                    <Button class="btn_wnd_restore_11" visible="false" margin="0"/>
                 </Box>
-                <Button class="btn_wnd_close_11" height="stretch" width="40" name="btn_window_close" margin="0,0,0,2"/>
+                <Button class="btn_wnd_close_11" margin="0"/>
             </HBox>
         </HBox>
         <!-- End of title bar area -->
