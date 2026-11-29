@@ -28,7 +28,7 @@
 
     <VBox bkcolor="bg_window_main">
         <!-- 标题栏区域 -->
-        <HBox name="window_title_bar" width="stretch" height="${SIZE_TITLEBAR_HEIGHT}" bkcolor="bg_titlebar">
+        <HBox class="window_title_bar" name="window_title_bar">
             <!-- 标题栏：左侧显示应用图标和网页标题 -->
             <Control class="title_bar_logo"/>
             <Label class="title_bar_title" name="page_title" width="stretch" height="32" text_align="left,vcenter" margin="8,0,8,0"/>

@@ -3,7 +3,7 @@
         shadow_type="default" size_box="4,4,4,4" min_size="420,300">
     <VBox bkcolor="bg_window_main">
         <!-- 标题栏 -->
-        <HBox name="window_title_bar" width="stretch" height="${SIZE_TITLEBAR_HEIGHT}" bkcolor="bg_titlebar">
+        <HBox class="window_title_bar" name="window_title_bar">
             <Control class="title_bar_logo"/>
             <Label class="title_bar_title" name="label_title" text_id="STRID_TOOLBAR_WINDOW_TITLE"/>
             <Control/>

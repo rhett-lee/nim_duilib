@@ -5,7 +5,7 @@
         icon="public/caption/logo.ico">
     <VBox width="420" height="auto" bkcolor="bg_window_main" max_height="600">
         <!-- 标题栏：只保留关闭按钮，无最小化/最大化 -->
-        <HBox name="window_title_bar" width="stretch" height="${SIZE_TITLEBAR_HEIGHT}" bkcolor="bg_titlebar">
+        <HBox class="window_title_bar" name="window_title_bar">
             <Control class="title_bar_logo" tab_stop="false"/>
             <Label class="title_bar_title" name="msg_title" tab_stop="false"/>
             <Control tab_stop="false"/>

@@ -3,7 +3,7 @@
     <!-- 应用列表窗口：标题栏 + "常用应用" + "我的应用"，两个区域之间可以互相拖拽图标 -->
     <VBox bkcolor="bg_window_main">
         <!-- 标题栏区域 -->
-        <HBox name="window_title_bar" width="stretch" height="${SIZE_TITLEBAR_HEIGHT}" bkcolor="bg_titlebar">
+        <HBox class="window_title_bar" name="window_title_bar">
             <Label class="title_bar_title" text_id="STRID_MOVECONTROL_APP_LIST"/>
             <Control mouse_enabled="false"/>
             <Button class="btn_switch_theme" name="btn_window_theme" margin="0,2,0,2"/>
