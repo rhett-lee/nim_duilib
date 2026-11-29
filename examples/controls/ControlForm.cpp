@@ -342,7 +342,7 @@ void ControlForm::ShowChildForm(ui::WindowImplBase* pForm)
         return;
     }
     ui::WindowCreateParam createParam;
-    createParam.m_dwStyle = ui::kWS_POPUP;
+    createParam.m_dwStyle = ui::kWS_POPUPWINDOW;
     createParam.m_windowTitle = _T("ControlsChildWindow");
     createParam.m_bCenterWindow = true;
     pForm->CreateWnd(this, createParam);
@@ -441,7 +441,7 @@ void ControlForm::ShowColorPicker(bool bDoModal)
     pColorPicker->AttachWindowCreateMsg(OnInitColorPicker);
 
     ui::WindowCreateParam createParam;
-    createParam.m_dwStyle = ui::kWS_POPUP;
+    createParam.m_dwStyle = ui::kWS_POPUPWINDOW;
     createParam.m_bCenterWindow = true;
     if (!bModalDlg) {
         pColorPicker->CreateWnd(this, createParam);
@@ -458,7 +458,7 @@ void ControlForm::ShowDoModalDlg()
     ui::WindowImplBase simpleWnd;
     simpleWnd.InitSkin(_T("controls"), _T("about.xml"));
     ui::WindowCreateParam createParam;
-    createParam.m_dwStyle = ui::kWS_POPUP;
+    createParam.m_dwStyle = ui::kWS_POPUPWINDOW;
     createParam.m_dwExStyle = 0;
     createParam.m_windowTitle = _T("AboutForm");
     createParam.m_bCenterWindow = true;

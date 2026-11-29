@@ -4269,7 +4269,7 @@ void PropertyGridColorProperty::ShowColorPicker()
 
     ColorPicker* pColorPicker = new ColorPicker;
     WindowCreateParam createWndParam;
-    createWndParam.m_dwStyle = kWS_POPUP;
+    createWndParam.m_dwStyle = kWS_POPUPWINDOW;
     createWndParam.m_bCenterWindow = true;
     pColorPicker->CreateWnd(pWindow, createWndParam);
     pColorPicker->ShowModalFake();

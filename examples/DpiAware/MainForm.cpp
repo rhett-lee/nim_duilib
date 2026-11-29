@@ -82,7 +82,7 @@ void MainForm::OnInitWindow()
             //弹出一个新窗口，用于对比不同窗口的 DPI 缩放结果
             MainForm* window = new MainForm();
             ui::WindowCreateParam createParam;
-            createParam.m_dwStyle = ui::kWS_POPUP | ui::kWS_VISIBLE;
+            createParam.m_dwStyle = ui::kWS_POPUPWINDOW | ui::kWS_VISIBLE;
             createParam.m_windowTitle = _T("DpiAware");
             createParam.m_bCenterWindow = true;
             window->CreateWnd(this, createParam);

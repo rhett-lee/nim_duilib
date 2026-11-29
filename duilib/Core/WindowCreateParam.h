@@ -22,7 +22,7 @@ enum WindowClassStyle : uint32_t
 enum WindowStyle : uint32_t
 {
     kWS_OVERLAPPED      = 0x00000000L, //窗口是重叠的窗口, 重叠的窗口带有标题栏和边框
-    kWS_POPUP           = 0x80000000L, //窗口是弹出窗口
+    kWS_POPUP           = 0x80000000L, //窗口是弹出窗口（菜单、浮层、列表框、拖出窗口等使用）
     kWS_VISIBLE         = 0x10000000L, //该窗口最初是可见的
     kWS_DISABLED        = 0x08000000L, //窗口最初处于禁用状态, 已禁用的窗口无法接收用户的输入
     kWS_CAPTION         = 0x00C00000L, /* kWS_BORDER | kWS_DLGFRAME */ //窗口具有标题栏，(包含 kWS_BORDER 样式) 。
@@ -35,7 +35,7 @@ enum WindowStyle : uint32_t
 
     //重叠窗口，窗口具有标题栏、调整边框大小、窗口菜单以及最小化和最大化按钮。
     kWS_OVERLAPPEDWINDOW    = (kWS_OVERLAPPED |  kWS_CAPTION |  kWS_SYSMENU |  kWS_THICKFRAME |  kWS_MINIMIZEBOX | kWS_MAXIMIZEBOX),
-    //弹出窗口
+    //弹出窗口（该属性支持系统阴影，如果仅使用kWS_POPUP属性，是不能支持系统阴影的，但菜单、浮层、列表框、拖出窗口等不使用系统阴影，因而不使用此属性）
     kWS_POPUPWINDOW         = (kWS_POPUP | kWS_BORDER | kWS_SYSMENU | kWS_THICKFRAME)
 };
 

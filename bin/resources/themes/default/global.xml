@@ -738,11 +738,11 @@
 
     <Class name="popup_window" use_system_caption="false" render_backend_type="CPU"
                               shadow_type="small_round" layered_window="true" size_box="0,0,0,0"
-                              shadow_border_size="2" shadow_border_color="border_window"/>
+                              shadow_border_size="2" shadow_border_color="border_window" shadow_snap="false"/>
     <!-- 菜单窗口的公共属性：菜单使用 menu_round 圆角阴影与统一边框 -->
     <Class name="menu_window" use_system_caption="false" render_backend_type="CPU"
                               shadow_type="menu_round" layered_window="true" size_box="0,0,0,0"
-                              shadow_border_size="2" shadow_border_color="border_window"/>
+                              shadow_border_size="2" shadow_border_color="border_window" shadow_snap="false"/>
     <!-- 菜单 -->
     <Class name="menu" width="auto" height="auto" bkcolor="bg_menu"/>
     <Class name="menu_element" height="32" padding="20,0,20,0" margin="1,1,1,1" 

@@ -96,7 +96,7 @@ void MainForm::ShowColorPicker()
 
     ui::ColorPicker* pColorPicker = new ui::ColorPicker;
     ui::WindowCreateParam createParam;
-    createParam.m_dwStyle = ui::kWS_POPUP;
+    createParam.m_dwStyle = ui::kWS_POPUPWINDOW;
     createParam.m_windowTitle = _T("ColorPicker");
     createParam.m_bCenterWindow = true;
 #ifdef DUILIB_BUILD_FOR_WIN

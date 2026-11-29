@@ -1021,7 +1021,7 @@ void MainForm::OnFindText()
                 return true;
             });
         ui::WindowCreateParam createParam;
-        createParam.m_dwStyle = ui::kWS_POPUP;
+        createParam.m_dwStyle = ui::kWS_POPUPWINDOW;
         createParam.m_windowTitle = _T("FindForm");
         createParam.m_bCenterWindow = true;
         m_pFindForm->CreateWnd(this, createParam);
@@ -1047,7 +1047,7 @@ void MainForm::OnReplaceText()
                 return true;
             });
         ui::WindowCreateParam createParam;
-        createParam.m_dwStyle = ui::kWS_POPUP;
+        createParam.m_dwStyle = ui::kWS_POPUPWINDOW;
         createParam.m_windowTitle = _T("ReplaceForm");
         createParam.m_bCenterWindow = true;
         m_pReplaceForm->CreateWnd(this, createParam);
