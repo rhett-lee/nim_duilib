@@ -167,7 +167,7 @@
 
     <!-- ===================== 兼容别名（已废弃，仅供旧版 XML 兼容使用） ===================== -->
     <!-- 颜色属性兼容别名 -->
-    <Alias name="darkcolor" value="color_gray_dark"/>    
+    <Alias name="darkcolor" value="color_gray_dark"/>
     <Alias name="lightcolor" value="color_gray_light"/>
     <Alias name="light_gray" value="color_gray_light"/>
     <Alias name="dark_gray" value="color_gray_dark"/>
@@ -232,7 +232,7 @@
     <!-- 按钮基类、窗口按钮（btn_window_*）、标题栏图标与标题、通用按钮 -->
     <!-- 按钮基类 -->
     <Class name="btn_common_base" fade_hovered="true"/>
-    
+
     <!-- 窗口按钮：宽度与高度在基类中统一定义，窗口 XML 只需引用 Class，不再单独书写宽高 -->
     <Class name="btn_window_base" class="btn_common_base" width="${SIZE_WND_BTN_WIDTH}" height="${SIZE_WND_BTN_HEIGHT}"
            hovered_color="bg_btn_window_hovered" pressed_color="bg_btn_window_pressed"/>
@@ -330,14 +330,14 @@
     <!-- 退出全屏按钮 -->
     <Class name="btn_exit_fullscreen" width="${SIZE_BTN_EXIT_FULLSCREEN_WIDTH}" height="${SIZE_BTN_EXIT_FULLSCREEN_HEIGHT}"
            border_round="3,3" valign="top" halign="center"
-                                      bkcolor="bg_btn_exit_fullscreen" normal_text_color="text_btn_exit_fullscreen" 
-                                      font="system_bold_14" text_align="vcenter,hcenter" 
-                                      text_id="STRID_PUBLIC_EXIT_FULLSCREEN" tooltip_text_id="STRID_PUBLIC_EXIT_FULLSCREEN_TOOLTIP" 
-                                      float="true" keyboard_enabled="false" no_focus="true" 
+                                      bkcolor="bg_btn_exit_fullscreen" normal_text_color="text_btn_exit_fullscreen"
+                                      font="system_bold_14" text_align="vcenter,hcenter"
+                                      text_id="STRID_PUBLIC_EXIT_FULLSCREEN" tooltip_text_id="STRID_PUBLIC_EXIT_FULLSCREEN_TOOLTIP"
+                                      float="true" keyboard_enabled="false" no_focus="true"
                                       alpha="0" fade_alpha="128" fade_in_out_y_from_top="true"/>
-        
+
     <!-- 删除按钮 -->
-    <Class name="btn_recycle" width="auto" height="auto" 
+    <Class name="btn_recycle" width="auto" height="auto"
                               normal_image="file='${PATH_BUTTON}/btn_recycle_normal.svg' svg_replace_colors='#969696|border_svg_image_light'
                                             fade='180'"
                               hovered_image="file='${PATH_BUTTON}/btn_recycle_hovered.svg'
@@ -346,11 +346,11 @@
                                              svg_replace_colors='#253cef|border_svg_image_dark'"
                               disabled_image="file='${PATH_BUTTON}/btn_recycle_normal.svg' svg_replace_colors='#969696|border_svg_image'
                                               fade='80'"/>
-                              
+
     <!-- 全局纯色按钮，颜色跟随主题变化 -->
-    <Class name="btn_global" text_align="hcenter,vcenter" 
-                             normal_text_color="text_btn_normal" disabled_text_color="text_btn_disabled" 
-                             normal_color="bg_btn_normal" hovered_color="bg_btn_hovered" 
+    <Class name="btn_global" text_align="hcenter,vcenter"
+                             normal_text_color="text_btn_normal" disabled_text_color="text_btn_disabled"
+                             normal_color="bg_btn_normal" hovered_color="bg_btn_hovered"
                              pressed_color="bg_btn_pressed" disabled_color="bg_btn_disabled"
                              border_size="${SIZE_BTN_BORDER}"
                              normal_border_color="border_btn_normal" hovered_border_color="border_btn_hovered"
@@ -365,74 +365,74 @@
                              selected_pressed_color="bg_btn_pressed" selected_text_color="color_accent"/>
     <Class name="toolbar_separator" width="9" height="18" valign="center"
                              vertical="true" line_color="border_window" line_width="1"/>
-    <Class name="btn_primary_global" text_align="hcenter,vcenter" 
-                                     normal_text_color="text_primary_btn_normal" disabled_text_color="text_primary_btn_disabled" 
-                                     normal_color="bg_primary_btn_normal" hovered_color="bg_primary_btn_hovered" 
+    <Class name="btn_primary_global" text_align="hcenter,vcenter"
+                                     normal_text_color="text_primary_btn_normal" disabled_text_color="text_primary_btn_disabled"
+                                     normal_color="bg_primary_btn_normal" hovered_color="bg_primary_btn_hovered"
                                      pressed_color="bg_primary_btn_pressed" disabled_color="bg_primary_btn_disabled"
                                      border_size="${SIZE_PRIMARY_BTN_BORDER}"
                                      normal_border_color="border_primary_btn_normal" hovered_border_color="border_primary_btn_hovered"
                                      pressed_border_color="border_primary_btn_pressed" disabled_border_color="border_primary_btn_disabled"/>
 
     <!-- 全局图片按钮 -->
-    <Class name="btn_global_primary_image" normal_text_color="color_white" 
-                                        normal_image="file='${PATH_BUTTON}/btn_global_blue_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'" 
-                                        hovered_image="file='${PATH_BUTTON}/btn_global_blue_${SIZE_BTN_GLOBAL_DEFAULT}_hovered.svg'" 
-                                        pressed_image="file='${PATH_BUTTON}/btn_global_blue_${SIZE_BTN_GLOBAL_DEFAULT}_pressed.svg'" 
+    <Class name="btn_global_primary_image" normal_text_color="color_white"
+                                        normal_image="file='${PATH_BUTTON}/btn_global_blue_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'"
+                                        hovered_image="file='${PATH_BUTTON}/btn_global_blue_${SIZE_BTN_GLOBAL_DEFAULT}_hovered.svg'"
+                                        pressed_image="file='${PATH_BUTTON}/btn_global_blue_${SIZE_BTN_GLOBAL_DEFAULT}_pressed.svg'"
                                         disabled_image="file='${PATH_BUTTON}/btn_global_blue_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'
                                                         fade='80'"/>
-    <Class name="btn_global_secondary_image" normal_text_color="color_black" 
-                                         normal_image="file='${PATH_BUTTON}/btn_global_white_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'" 
-                                         hovered_image="file='${PATH_BUTTON}/btn_global_white_${SIZE_BTN_GLOBAL_DEFAULT}_hovered.svg'" 
-                                         pressed_image="file='${PATH_BUTTON}/btn_global_white_${SIZE_BTN_GLOBAL_DEFAULT}_pressed.svg'" 
+    <Class name="btn_global_secondary_image" normal_text_color="color_black"
+                                         normal_image="file='${PATH_BUTTON}/btn_global_white_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'"
+                                         hovered_image="file='${PATH_BUTTON}/btn_global_white_${SIZE_BTN_GLOBAL_DEFAULT}_hovered.svg'"
+                                         pressed_image="file='${PATH_BUTTON}/btn_global_white_${SIZE_BTN_GLOBAL_DEFAULT}_pressed.svg'"
                                          disabled_image="file='${PATH_BUTTON}/btn_global_white_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'
                                                          fade='128'"/>
-    <Class name="btn_global_danger_image" normal_text_color="color_white" 
-                                       normal_image="file='${PATH_BUTTON}/btn_global_red_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'" 
-                                       hovered_image="file='${PATH_BUTTON}/btn_global_red_${SIZE_BTN_GLOBAL_DEFAULT}_hovered.svg'" 
-                                       pressed_image="file='${PATH_BUTTON}/btn_global_red_${SIZE_BTN_GLOBAL_DEFAULT}_pressed.svg'" 
+    <Class name="btn_global_danger_image" normal_text_color="color_white"
+                                       normal_image="file='${PATH_BUTTON}/btn_global_red_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'"
+                                       hovered_image="file='${PATH_BUTTON}/btn_global_red_${SIZE_BTN_GLOBAL_DEFAULT}_hovered.svg'"
+                                       pressed_image="file='${PATH_BUTTON}/btn_global_red_${SIZE_BTN_GLOBAL_DEFAULT}_pressed.svg'"
                                        disabled_image="file='${PATH_BUTTON}/btn_global_red_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'
                                                        fade='80'"/>
-    <Class name="btn_global_neutral_image"  normal_text_color="color_black" 
-                                         normal_image="file='${PATH_BUTTON}/btn_global_gray_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'" 
-                                         hovered_image="file='${PATH_BUTTON}/btn_global_gray_${SIZE_BTN_GLOBAL_DEFAULT}_hovered.svg'" 
-                                         pressed_image="file='${PATH_BUTTON}/btn_global_gray_${SIZE_BTN_GLOBAL_DEFAULT}_pressed.svg'" 
+    <Class name="btn_global_neutral_image" normal_text_color="color_black"
+                                         normal_image="file='${PATH_BUTTON}/btn_global_gray_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'"
+                                         hovered_image="file='${PATH_BUTTON}/btn_global_gray_${SIZE_BTN_GLOBAL_DEFAULT}_hovered.svg'"
+                                         pressed_image="file='${PATH_BUTTON}/btn_global_gray_${SIZE_BTN_GLOBAL_DEFAULT}_pressed.svg'"
                                          disabled_image="file='${PATH_BUTTON}/btn_global_gray_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'
                                                          fade='128'"/>
-    
+
     <!-- 全局纯色按钮，颜色固定，不跟随主题变化 -->
-    <Class name="btn_global_color_gray" text_align="hcenter,vcenter" 
-                                        normal_text_color="color_black" 
-                                        disabled_text_color="color_gray" 
-                                        normal_color="#D7DCE0" 
-                                        hovered_color="#D0D0D0" 
+    <Class name="btn_global_color_gray" text_align="hcenter,vcenter"
+                                        normal_text_color="color_black"
+                                        disabled_text_color="color_gray"
+                                        normal_color="#D7DCE0"
+                                        hovered_color="#D0D0D0"
                                         pressed_color="#BFBFBF"/>
-    <Class name="btn_global_color_white" text_align="hcenter,vcenter" 
-                                        normal_text_color="color_black" 
-                                        disabled_text_color="color_gray" 
-                                        normal_color="#F3F2F1" 
-                                        hovered_color="#E5E5E5" 
+    <Class name="btn_global_color_white" text_align="hcenter,vcenter"
+                                        normal_text_color="color_black"
+                                        disabled_text_color="color_gray"
+                                        normal_color="#F3F2F1"
+                                        hovered_color="#E5E5E5"
                                         pressed_color="#D3D2D1"/>
-    <Class name="btn_global_color_blue" text_align="hcenter,vcenter" 
-                                        normal_text_color="color_white" 
-                                        disabled_text_color="color_gray" 
-                                        normal_color="color_blue_light" 
-                                        hovered_color="#1089E0" 
+    <Class name="btn_global_color_blue" text_align="hcenter,vcenter"
+                                        normal_text_color="color_white"
+                                        disabled_text_color="color_gray"
+                                        normal_color="color_blue_light"
+                                        hovered_color="#1089E0"
                                         pressed_color="color_blue_dark"/>
-    <Class name="btn_global_color_red"  text_align="hcenter,vcenter" 
-                                        normal_text_color="color_white" 
-                                        disabled_text_color="color_gray" 
-                                        normal_color="color_red_dark" 
-                                        hovered_color="#E0393E" 
+    <Class name="btn_global_color_red" text_align="hcenter,vcenter"
+                                        normal_text_color="color_white"
+                                        disabled_text_color="color_gray"
+                                        normal_color="color_red_dark"
+                                        hovered_color="#E0393E"
                                         pressed_color="#B71D22"/>
-                              
+
     <!-- 单选框 -->
     <Class name="option_default" width="auto" height="20" padding="2,0,2,0" text_padding="22,0,0,0" text_align="vcenter,left" valign="center"
-                           normal_image="file='${PATH_OPTION}/radio-circle-unchecked.svg' width='20' height='20' valign='center'" 
+                           normal_image="file='${PATH_OPTION}/radio-circle-unchecked.svg' width='20' height='20' valign='center'"
                            selected_normal_image="file='${PATH_OPTION}/radio-circle-checked.svg' width='20' height='20' valign='center'"/>
     <Class name="option_small" width="auto" height="18" padding="2,0,2,0" text_padding="20,0,0,0" text_align="vcenter,left" valign="center"
-                           normal_image="file='${PATH_OPTION}/radio-unchecked.svg' width='16' height='16' valign='center'" 
+                           normal_image="file='${PATH_OPTION}/radio-unchecked.svg' width='16' height='16' valign='center'"
                            selected_normal_image="file='${PATH_OPTION}/radio-checked.svg' width='16' height='16' valign='center'"/>
-    
+
     <!-- 复选框 -->
     <Class name="checkbox_toggle_1" height="22" width="44" valign="center"
                                     normal_image="file='${PATH_CHECKBOX}/checkbox-toggle-off.svg' height='18' valign='center'
@@ -489,22 +489,22 @@
     <!-- 复选框、下拉框（含可勾选下拉框与过滤下拉框） -->
     <!-- CheckBox控件 -->
     <Class name="checkbox_fill" height="20" text_padding="20,0,0,0" text_align="vcenter" valign="center"
-                             normal_image="file='${PATH_CHECKBOX}/checkbox-fill-unchecked.svg' width='16' height='16' valign='center'" 
+                             normal_image="file='${PATH_CHECKBOX}/checkbox-fill-unchecked.svg' width='16' height='16' valign='center'"
                              disabled_image="file='${PATH_CHECKBOX}/checkbox-fill-unchecked.svg' width='16' height='16' valign='center'
                                              fade='80'"
                              selected_normal_image="file='${PATH_CHECKBOX}/checkbox-fill-checked.svg' width='16' height='16'
                                                     valign='center'"
                              selected_disabled_image="file='${PATH_CHECKBOX}/checkbox-fill-checked.svg' width='16' height='16'
                                                       valign='center' fade='80'"/>
-    <Class name="checkbox_outline" height="20" text_padding="20,0,0,0"  text_align="vcenter" valign="center"
-                             normal_image="file='${PATH_CHECKBOX}/checkbox-outline-unchecked.svg' width='18' height='18' valign='center'" 
+    <Class name="checkbox_outline" height="20" text_padding="20,0,0,0" text_align="vcenter" valign="center"
+                             normal_image="file='${PATH_CHECKBOX}/checkbox-outline-unchecked.svg' width='18' height='18' valign='center'"
                              disabled_image="file='${PATH_CHECKBOX}/checkbox-outline-unchecked.svg' width='18' height='18' valign='center'
                                              fade='80'"
                              selected_normal_image="file='${PATH_CHECKBOX}/checkbox-outline-checked.svg' width='18' height='18'
                                                     valign='center'"
                              selected_disabled_image="file='${PATH_CHECKBOX}/checkbox-outline-checked.svg' width='18' height='18'
                                                       valign='center' fade='80'"/>
-    
+
     <!-- 下拉列表项：Combo / FilterCombo / CheckCombo 的下拉列表统一使用，悬停/选中呈 4px 圆角胶囊 -->
     <Class name="combo_list_item" height="28" text_padding="10,0,10,0" text_align="left,vcenter" fade_hovered="false"
                                hovered_color="bg_menu_item_hovered" hovered_color_round="4,4"
@@ -524,14 +524,14 @@
 
     <!-- 下拉框基类 -->
     <Class name="combo_basic" padding="1,1,1,1" border_size="1" border_round="4,4"
-                              border_color="border_combo_normal" 
+                              border_color="border_combo_normal"
                               hovered_border_color="border_combo_hovered"
                               disabled_border_color="border_combo_disabled"
                               bkcolor="bg_combo" disabled_color="bg_combo_disabled"/>
     <Class name="combo_base" class="combo_basic"
                              combo_tree_view_class="class='tree_view' padding='4,4,4,4' border_size='0,0,0,0' bkcolor='bg_menu' indent='20'"
                              combo_tree_node_class="class='combo_list_item'"
-                             combo_icon_class="bkimage='${PATH_CAPTION}/logo.svg' width='18' height='18' valign='center' margin='2,0,2,0'" 
+                             combo_icon_class="bkimage='${PATH_CAPTION}/logo.svg' width='18' height='18' valign='center' margin='2,0,2,0'"
                              combo_edit_class="bkcolor='' disabled_color='bg_combo_disabled' text_align='vcenter' text_padding='8,0,4,0'
                                                single_line='true' word_wrap='false' auto_hscroll='true'"/>
     <!-- 下拉框 -->
@@ -541,7 +541,7 @@
                                             hovered_color='bg_combo_btn_hovered' hovered_color_round='3,3'
                                             pressed_color='bg_combo_btn_pressed' pressed_color_round='3,3'
                                             disabled_color='bg_combo_btn_disabled' disabled_color_round='3,3'
-                                            normal_image={file='${PATH_COMBO}/arrow_normal.svg' valign='center'} 
+                                            normal_image={file='${PATH_COMBO}/arrow_normal.svg' valign='center'}
                                             hovered_image={file='${PATH_COMBO}/arrow_hovered.svg' valign='center'}"/>
     <Class name="filter_combo" class="combo"/>
     <Class name="check_combo" class="combo_basic"
@@ -549,42 +549,42 @@
                               dropbox_item_class="class='check_combo_item'"
                               selected_item_class="width='auto' height='22' margin='4,2,4,2' bkcolor='bg_menu_item_selected'
                                                    border_round='3,3' text_padding='6,0,6,0'"/>
-    <Class name="combo_button" padding="1,1,1,1" border_size="1" hovered_border_color="border_combo_hovered" 
+    <Class name="combo_button" padding="1,1,1,1" border_size="1" hovered_border_color="border_combo_hovered"
                                hovered_color="bg_combo_btn_hovered" pressed_color="bg_combo_btn_pressed"
-                               combo_box_class="padding='0,0,0,0' border_size='0,0,0,0' bkcolor='bg_container'" 
-                               left_button_class="height='stretch' width='stretch' padding='0,0,1,0' border_size='0,0,1,0' valign='center' 
-                                                  hovered_border_color='border_combo_hovered' 
+                               combo_box_class="padding='0,0,0,0' border_size='0,0,0,0' bkcolor='bg_container'"
+                               left_button_class="height='stretch' width='stretch' padding='0,0,1,0' border_size='0,0,1,0' valign='center'
+                                                  hovered_border_color='border_combo_hovered'
                                                   pressed_border_color='border_combo_hovered'
-                                                  hovered_color='bg_combo_btn_hovered' 
-                                                  pressed_color='bg_combo_btn_pressed'" 
+                                                  hovered_color='bg_combo_btn_hovered'
+                                                  pressed_color='bg_combo_btn_pressed'"
                                left_button_top_label_class="width='stretch' height='20' margin='1,0,1,0' font='system_bold_14'
                                                             text_align='bottom,hcenter'"
-                               left_button_bottom_label_class="width='stretch' height='stretch' margin='6,0,6,2' bkcolor='color_black'" 
-                               right_button_class="height='stretch' width='auto' padding='1,0,0,0' border_size='1,0,0,0' valign='center' 
-                                                   hovered_border_color='border_combo_hovered' 
+                               left_button_bottom_label_class="width='stretch' height='stretch' margin='6,0,6,2' bkcolor='color_black'"
+                               right_button_class="height='stretch' width='auto' padding='1,0,0,0' border_size='1,0,0,0' valign='center'
+                                                   hovered_border_color='border_combo_hovered'
                                                    pressed_border_color='border_combo_hovered'
-                                                   hovered_color='bg_combo_btn_hovered' 
-                                                   pressed_color='bg_combo_btn_pressed' 
-                                                   normal_image={file='${PATH_COMBO}/arrow_normal.svg' valign='center'} 
+                                                   hovered_color='bg_combo_btn_hovered'
+                                                   pressed_color='bg_combo_btn_pressed'
+                                                   normal_image={file='${PATH_COMBO}/arrow_normal.svg' valign='center'}
                                                    hovered_image={file='${PATH_COMBO}/arrow_hovered.svg' valign='center'}"/>
 
     <!-- ===================== 四、列表、树与树表 ===================== -->
     <!-- 列表、树控件与树表（TreeGrid）的节点、表头与单元格样式 -->
     <!-- 列表控件 -->
     <Class name="list" bkcolor="bg_list" vscrollbar="true"/>
-    <Class name="list_item" hovered_color="bg_list_item_hovered" 
-                            pressed_color="bg_list_item_pressed" 
-                            disabled_color="bg_list_item_disabled" 
+    <Class name="list_item" hovered_color="bg_list_item_hovered"
+                            pressed_color="bg_list_item_pressed"
+                            disabled_color="bg_list_item_disabled"
                             selected_normal_color="bg_list_item_selected"
                             fade_hovered="false"/>
-    
+
     <!-- 树形控件 -->
     <Class name="tree_view" bkcolor="bg_tree_view" vscrollbar="true"/>
-    <Class name="tree_node" height="28" hovered_color="bg_tree_view_node_hovered" 
-                                        pressed_color="bg_tree_view_node_pressed" 
+    <Class name="tree_node" height="28" hovered_color="bg_tree_view_node_hovered"
+                                        pressed_color="bg_tree_view_node_pressed"
                                         disabled_color="bg_tree_view_node_disabled"
-                                        selected_normal_color="bg_tree_view_node_selected" 
-                                        icon_image_right_space="4" 
+                                        selected_normal_color="bg_tree_view_node_selected"
+                                        icon_image_right_space="4"
                                         fade_hovered="false"/>
     <Class name="tree_node_checkbox" normal_image="file='${PATH_CHECKBOX}/checkbox-outline-unchecked.svg' margin='2,0,0,0' valign='center'
                                                    svg_replace_colors='${SVG_COLOR_DISABLED}'"
@@ -612,15 +612,15 @@
                                    collapse_disabled_image="file='${PATH_TREE}/collapse_normal.svg' margin='2,0,0,0' valign='center'
                                                             fade='80' svg_replace_colors='${SVG_COLOR_DARK}'"
                                    icon_image_right_space="4"/>
-    
+
     <!-- 树表格（TreeGrid） -->
     <Class name="tree_grid" bkcolor="bg_tree_view"/>
     <Class name="tree_grid_header_cell" height="100%" text_align="vcenter,left" text_padding="4,0,4,0"
                                           hovered_color="bg_list_ctrl_header_hovered"/>
     <Class name="tree_grid_cell" text_align="vcenter,left" text_padding="4,0,4,0" auto_tooltip="true" single_line="true"/>
-    <Class name="tree_grid_row" hovered_color="bg_list_ctrl_item_hovered" 
-                               pressed_color="bg_list_ctrl_item_pressed" 
-                               selected_normal_color="bg_list_ctrl_item_selected" 
+    <Class name="tree_grid_row" hovered_color="bg_list_ctrl_item_hovered"
+                               pressed_color="bg_list_ctrl_item_pressed"
+                               selected_normal_color="bg_list_ctrl_item_selected"
                                fade_hovered="false"/>
     <!-- 注意：图标图片的宽度必须与控件固定宽度一致（TreeGrid 中为 16 原始像素），
          因此这里不能再给图片属性设置 margin；否则图片会被裁切掉右侧边缘 -->
@@ -647,65 +647,59 @@
 
     <!-- ===================== 五、进度与选择类控件 ===================== -->
     <!-- 进度条、滑动条、步进器、评分、走马灯、分页、面包屑与级联选择 -->
-    <!-- 进度条 -->
-    <Class name="progress_horizontal_image" valign="center" horizontal="true" height="4" width="stretch" value="0" max="100" min="0" 
-                                           bkimage="${PATH_PROGRESS}/progress_blue_bg.png" 
-                                           progress_image="${PATH_PROGRESS}/progress_blue_fg.png"/>
-    <Class name="progress_vertical_image" valign="center" horizontal="false" width="4" height="stretch" value="0" max="100" min="0" 
-                                         bkimage="${PATH_PROGRESS}/progress_blue_bg_ver.png" 
-                                         progress_image="${PATH_PROGRESS}/progress_blue_fg_ver.png"/>
-    <Class name="progress_horizontal" valign="center" horizontal="true" height="4" width="stretch" value="0" max="100" min="0" 
+    <!-- 进度条：默认使用纯色皮肤；图片皮肤继承默认类，清空颜色后只覆盖图片属性 -->
+    <Class name="progress_horizontal" valign="center" horizontal="true" height="4" width="stretch" value="0" max="100" min="0"
                                       progress_color="bg_progress" bkcolor="bg_progress_track"/>
-    <Class name="progress_vertical" valign="center" horizontal="false" width="4" height="stretch" value="0" max="100" min="0" 
+    <Class name="progress_vertical" valign="center" horizontal="false" width="4" height="stretch" value="0" max="100" min="0"
                                     progress_color="bg_progress" bkcolor="bg_progress_track"/>
+    <Class name="progress_horizontal_image" class="progress_horizontal"
+                                           progress_color="" bkcolor=""
+                                           bkimage="${PATH_PROGRESS}/progress_blue_bg.png"
+                                           progress_image="${PATH_PROGRESS}/progress_blue_fg.png"/>
+    <Class name="progress_vertical_image" class="progress_vertical"
+                                         progress_color="" bkcolor=""
+                                         bkimage="${PATH_PROGRESS}/progress_blue_bg_ver.png"
+                                         progress_image="${PATH_PROGRESS}/progress_blue_fg_ver.png"/>
 
-    <!-- 滑块 -->
-    <Class name="slider_horizontal_image" horizontal="true" width="stretch" height="14" margin="4,0,0,0" valign="center" 
-                                         thumb_size="14,14" min="0" max="255" 
-                                         progress_bar_padding="0,5,0,5" 
-                                         progress_image="${PATH_SLIDER}/slider_blue_fg.png"
-                                         bkimage="file='${PATH_SLIDER}/slider_hor_bk.png' valign='center' height='4' width='1200'" 
-                                         thumb_normal_image="file='${PATH_SLIDER}/slider_thumb.svg' width='14' height='14'"
-                                         thumb_hovered_image="file='${PATH_SLIDER}/slider_thumb_hovered.svg' width='14' height='14'"
-                                         thumb_pressed_image="file='${PATH_SLIDER}/slider_thumb_pressed.svg' width='14' height='14'"/>
-    <Class name="slider_vertical_image"   horizontal="false" width="14" height="stretch" margin="0,4,0,0" halign="center" 
-                                         thumb_size="14,14" min="0" max="255" 
-                                         progress_bar_padding="5,0,5,0" 
-                                         progress_image="${PATH_SLIDER}/slider_blue_fg_ver.png"
-                                         bkimage="file='${PATH_SLIDER}/slider_ver_bk.png' halign='center' width='4' height='1200'" 
-                                         thumb_normal_image="file='${PATH_SLIDER}/slider_thumb.svg' width='14' height='14'"
-                                         thumb_hovered_image="file='${PATH_SLIDER}/slider_thumb_hovered.svg' width='14' height='14'"
-                                         thumb_pressed_image="file='${PATH_SLIDER}/slider_thumb_pressed.svg' width='14' height='14'"/>
-    <Class name="slider_horizontal" horizontal="true" width="stretch" height="14" margin="4,0,0,0" valign="center" 
-                                    thumb_size="14,14" min="0" max="255" 
-                                    progress_bar_padding="0,5,0,5" 
-                                    progress_color="bg_progress" bkcolor="bg_progress_track" 
+    <!-- 滑块：默认使用纯色皮肤；图片皮肤继承默认类，清空颜色后只覆盖图片属性 -->
+    <Class name="slider_horizontal" horizontal="true" width="stretch" height="14" margin="4,0,0,0" valign="center"
+                                    thumb_size="14,14" min="0" max="255"
+                                    progress_bar_padding="0,5,0,5"
+                                    progress_color="bg_progress" bkcolor="bg_progress_track"
                                     thumb_normal_image="file='${PATH_SLIDER}/slider_thumb.svg' width='14' height='14'"
-                                         thumb_hovered_image="file='${PATH_SLIDER}/slider_thumb_hovered.svg' width='14' height='14'"
-                                         thumb_pressed_image="file='${PATH_SLIDER}/slider_thumb_pressed.svg' width='14' height='14'"/>
-    <Class name="slider_vertical" horizontal="false" width="14" height="stretch" margin="0,4,0,0" halign="center" 
-                                  thumb_size="14,14" min="0" max="255" 
-                                  progress_bar_padding="5,0,5,0" 
+                                    thumb_hovered_image="file='${PATH_SLIDER}/slider_thumb_hovered.svg' width='14' height='14'"
+                                    thumb_pressed_image="file='${PATH_SLIDER}/slider_thumb_pressed.svg' width='14' height='14'"/>
+    <Class name="slider_vertical" horizontal="false" width="14" height="stretch" margin="0,4,0,0" halign="center"
+                                  thumb_size="14,14" min="0" max="255"
+                                  progress_bar_padding="5,0,5,0"
                                   progress_color="bg_progress" bkcolor="bg_progress_track"
                                   thumb_normal_image="file='${PATH_SLIDER}/slider_thumb.svg' width='14' height='14'"
-                                         thumb_hovered_image="file='${PATH_SLIDER}/slider_thumb_hovered.svg' width='14' height='14'"
-                                         thumb_pressed_image="file='${PATH_SLIDER}/slider_thumb_pressed.svg' width='14' height='14'"/>
+                                  thumb_hovered_image="file='${PATH_SLIDER}/slider_thumb_hovered.svg' width='14' height='14'"
+                                  thumb_pressed_image="file='${PATH_SLIDER}/slider_thumb_pressed.svg' width='14' height='14'"/>
+    <Class name="slider_horizontal_image" class="slider_horizontal"
+                                         progress_color="" bkcolor=""
+                                         progress_image="${PATH_SLIDER}/slider_blue_fg.png"
+                                         bkimage="file='${PATH_SLIDER}/slider_hor_bk.png' valign='center' height='4' width='1200'"/>
+    <Class name="slider_vertical_image" class="slider_vertical"
+                                       progress_color="" bkcolor=""
+                                       progress_image="${PATH_SLIDER}/slider_blue_fg_ver.png"
+                                       bkimage="file='${PATH_SLIDER}/slider_ver_bk.png' halign='center' width='4' height='1200'"/>
     <!-- 双滑块范围选择控件：允许在控件矩形外绘制值气泡与刻度标签（clip=false） -->
     <Class name="range_slider_horizontal" horizontal="true" width="stretch" height="20" margin="4,0,0,0" valign="center" clip="false"
-                                          thumb_size="14,14" min="0" max="100" 
+                                          thumb_size="14,14" min="0" max="100"
                                           range_color="bg_progress" bkcolor="bg_progress_track" range_radius="2"
                                           thumb_normal_image="file='${PATH_SLIDER}/range_slider_thumb_normal.svg' width='14' height='14'"
                                           thumb_hovered_image="file='${PATH_SLIDER}/range_slider_thumb_hovered.svg' width='14' height='14'"
                                           thumb_pressed_image="file='${PATH_SLIDER}/range_slider_thumb_pressed.svg' width='14'
                                                                height='14'"/>
     <Class name="range_slider_vertical" horizontal="false" width="20" height="stretch" margin="0,4,0,0" halign="center" clip="false"
-                                        thumb_size="14,14" min="0" max="100" 
+                                        thumb_size="14,14" min="0" max="100"
                                         range_color="bg_progress" bkcolor="bg_progress_track" range_radius="2"
                                         thumb_normal_image="file='${PATH_SLIDER}/range_slider_thumb_normal.svg' width='14' height='14'"
                                         thumb_hovered_image="file='${PATH_SLIDER}/range_slider_thumb_hovered.svg' width='14' height='14'"
                                         thumb_pressed_image="file='${PATH_SLIDER}/range_slider_thumb_pressed.svg' width='14' height='14'"/>
     <!-- 步骤条（Stepper）：节点悬停/按下态光晕环图标（颜色跟随主题强调色） -->
-    <Class name="stepper_node" 
+    <Class name="stepper_node"
            node_hovered_image="file='${PATH_STEPPER}/stepper_node_hovered.svg' width='48' height='48'
                                svg_replace_colors='${SVG_COLOR_ACCENT}'"
            node_pressed_image="file='${PATH_STEPPER}/stepper_node_pressed.svg' width='48' height='48'
@@ -719,7 +713,7 @@
            star_pressed_image="file='${PATH_RATING}/star_pressed.svg' svg_replace_colors='${SVG_COLOR_ACCENT}'"/>
     <!-- 图片轮播（Carousel）：幻灯片、切换按钮、页码指示点均由 SVG 图片驱动，颜色随主题语义色自动切换 -->
     <Class name="carousel" cursor_type="hand" btn_size="28" btn_margin="10"
-           indicator_size="10" indicator_gap="8" indicator_bottom="10" 
+           indicator_size="10" indicator_gap="8" indicator_bottom="10"
            btn_prev_image="file='${PATH_CAROUSEL}/nav_prev.svg' width='28' height='28' svg_replace_colors='${SVG_COLOR_ACCENT}'"
            btn_next_image="file='${PATH_CAROUSEL}/nav_next.svg' width='28' height='28' svg_replace_colors='${SVG_COLOR_ACCENT}'"
            btn_prev_hovered_image="file='${PATH_CAROUSEL}/nav_prev_hovered.svg' width='28' height='28'
@@ -732,17 +726,17 @@
                                    svg_replace_colors='${SVG_COLOR_ACCENT}'"/>
     <!-- 分页器（Pagination）页码按钮（CheckBox）：常态 / 悬停 / 按下 / 禁用 + 选中态，颜色走语义色 -->
     <Class name="pagination_button" height="32" width="32" text_align="center" valign="center"
-                                        normal_text_color="text_default" normal_color="" 
-                                        hovered_color="bg_list_item_hovered" hovered_color_round="4,4" 
-                                        pressed_color="bg_list_item_selected" pressed_color_round="4,4" 
-                                        selected_normal_color="color_accent" selected_normal_color_round="4,4" 
-                                        selected_normal_text_color="color_white" 
+                                        normal_text_color="text_default" normal_color=""
+                                        hovered_color="bg_list_item_hovered" hovered_color_round="4,4"
+                                        pressed_color="bg_list_item_selected" pressed_color_round="4,4"
+                                        selected_normal_color="color_accent" selected_normal_color_round="4,4"
+                                        selected_normal_text_color="color_white"
                                         disabled_color="" disabled_text_color="text_disabled"/>
     <!-- 分页器（Pagination）导航 / 省略按钮（Button）：仅含 Button 支持的状态，颜色走语义色 -->
     <Class name="pagination_nav_button" height="32" width="32" text_align="center" valign="center"
-                                        normal_text_color="text_default" normal_color="" 
-                                        hovered_color="bg_list_item_hovered" hovered_color_round="4,4" 
-                                        pressed_color="bg_list_item_selected" pressed_color_round="4,4" 
+                                        normal_text_color="text_default" normal_color=""
+                                        hovered_color="bg_list_item_hovered" hovered_color_round="4,4"
+                                        pressed_color="bg_list_item_selected" pressed_color_round="4,4"
                                         disabled_color="" disabled_text_color="text_disabled"/>
     <!-- 分页器（Pagination）每页条数选择器（Combo）：圆角描边样式，文本左对齐 + 右侧箭头 -->
     <Class name="pagination_page_size" class="combo" padding="0,0,0,0"
@@ -800,80 +794,80 @@
                               shadow_border_size="2" shadow_border_color="border_window" shadow_snap="false"/>
     <!-- 菜单 -->
     <Class name="menu" width="auto" height="auto" bkcolor="bg_menu"/>
-    <Class name="menu_element" height="32" padding="20,0,20,0" margin="1,1,1,1" 
+    <Class name="menu_element" height="32" padding="20,0,20,0" margin="1,1,1,1"
                                hovered_color="bg_menu_item_hovered" hovered_color_margin="3,0,3,0" hovered_color_round="4,4"
                                pressed_color="bg_menu_item_pressed" pressed_color_margin="3,0,3,0" pressed_color_round="4,4"
-                               selected_normal_color="bg_menu_item_selected" 
-                               selected_normal_color_margin="3,0,3,0" 
+                               selected_normal_color="bg_menu_item_selected"
+                               selected_normal_color_margin="3,0,3,0"
                                selected_normal_color_round="4,4"/>
     <Class name="menu_text" valign="center" text_align="vcenter"/>
     <Class name="menu_text_shortcut" valign="center" text_align="vcenter"/>
     <Class name="menu_split_box" height="auto" padding="16,0,16,0" margin="0,4,0,4"/>
     <Class name="menu_split_line" bkcolor="border_split_level1" height="1" />
     <Class name="menu_checkbox" height="auto" valign="center" text_padding="20,0,0,0"
-                                normal_image="" 
-                                disabled_image="" 
+                                normal_image=""
+                                disabled_image=""
                                 selected_normal_image="file='${PATH_CHECKBOX}/checkbox-outline-checked.svg' valign='center'
                                                        margin='0,1,0,0'"
                                 selected_disabled_image="file='${PATH_CHECKBOX}/checkbox-outline-checked.svg' valign='center'
                                                          margin='0,1,0,0' fade='80'"/>
     <Class name="menu_selected_dot" height="auto" valign="center" text_padding="20,0,0,0"
-                                normal_image="" 
-                                disabled_image="" 
-                                selected_normal_image="file='${PATH_MENU}/menu_selected_dot.svg' valign='center' margin='0,1,0,0'" 
+                                normal_image=""
+                                disabled_image=""
+                                selected_normal_image="file='${PATH_MENU}/menu_selected_dot.svg' valign='center' margin='0,1,0,0'"
                                 selected_disabled_image="file='${PATH_MENU}/menu_selected_dot.svg' valign='center' margin='0,1,0,0'
                                                          fade='80'"/>
     <Class name="menu_selected_square" height="auto" valign="center" text_padding="20,0,0,0"
-                                normal_image="" 
-                                disabled_image="" 
-                                selected_normal_image="file='${PATH_MENU}/menu_selected_square.svg' valign='center' margin='0,1,0,0'" 
+                                normal_image=""
+                                disabled_image=""
+                                selected_normal_image="file='${PATH_MENU}/menu_selected_square.svg' valign='center' margin='0,1,0,0'"
                                 selected_disabled_image="file='${PATH_MENU}/menu_selected_square.svg' valign='center' margin='0,1,0,0'
                                                          fade='80'"/>
     <Class name="menu_selected_circle_dot" height="auto" valign="center" text_padding="20,0,0,0"
-                                normal_image="" 
-                                disabled_image="" 
-                                selected_normal_image="file='${PATH_MENU}/menu_selected_circle_dot.svg' valign='center' margin='0,1,0,0'" 
+                                normal_image=""
+                                disabled_image=""
+                                selected_normal_image="file='${PATH_MENU}/menu_selected_circle_dot.svg' valign='center' margin='0,1,0,0'"
                                 selected_disabled_image="file='${PATH_MENU}/menu_selected_circle_dot.svg' valign='center' margin='0,1,0,0'
                                                          fade='80'"/>
     <Class name="menu_selected_check_line" height="auto" valign="center" text_padding="20,0,0,0"
-                                normal_image="" 
-                                disabled_image="" 
-                                selected_normal_image="file='${PATH_MENU}/menu_selected_check_line.svg' valign='center' margin='0,1,0,0'" 
+                                normal_image=""
+                                disabled_image=""
+                                selected_normal_image="file='${PATH_MENU}/menu_selected_check_line.svg' valign='center' margin='0,1,0,0'"
                                 selected_disabled_image="file='${PATH_MENU}/menu_selected_check_line.svg' valign='center' margin='0,1,0,0'
                                                          fade='80'"/>
 
     <!-- 菜单栏 -->
     <Class name="menu_bar" height="32" bkcolor="bg_menu_bar" padding="6,0,6,0"
                                   child_margin="2,0,2,0" valign="center"/>
-    <Class name="menu_bar_button" width="auto" height="auto" min_height="26" border_round="4,4" valign="center" 
-                                  text_align="vcenter" text_padding="8,4,8,4" 
+    <Class name="menu_bar_button" width="auto" height="auto" min_height="26" border_round="4,4" valign="center"
+                                  text_align="vcenter" text_padding="8,4,8,4"
                                   normal_text_color="text_menu_bar"
                                   hovered_text_color="text_default"
                                   pressed_text_color="text_default"
                                   disabled_text_color="text_disabled"
-                                  normal_color="" 
-                                  hovered_color="bg_menu_bar_hovered" 
+                                  normal_color=""
+                                  hovered_color="bg_menu_bar_hovered"
                                   pressed_color="bg_menu_bar_pressed"
                                   hovered_color_margin="2,0,2,0"
                                   pressed_color_margin="2,0,2,0"
                                   show_focused_rect="true"/>
-    
+
     <!-- 分割线 -->
     <Class name="splitline_hor_level1" bkcolor="border_split_level1" height="1"/>
     <Class name="splitline_hor_level2" bkcolor="border_split_level2" height="1"/>
     <Class name="splitline_ver_level1" bkcolor="border_split_level1" width="1"/>
     <Class name="splitline_ver_level2" bkcolor="border_split_level2" width="1"/>
-    
+
     <!-- Split 分割线 -->
     <Class name="split_vertical" width="5" state_color_min_width="1"
-                                 normal_color_margin="2,0,2,0" normal_color="bg_split_normal" 
-                                 hovered_color_margin="1,0,1,0" hovered_color="bg_split_hovered" 
-                                 pressed_color_margin="1,0,1,0" pressed_color="bg_split_pressed" 
+                                 normal_color_margin="2,0,2,0" normal_color="bg_split_normal"
+                                 hovered_color_margin="1,0,1,0" hovered_color="bg_split_hovered"
+                                 pressed_color_margin="1,0,1,0" pressed_color="bg_split_pressed"
                                  disabled_color_margin="2,0,2,0" disabled_color="bg_split_disabled" />
     <Class name="split_horizontal" height="5" state_color_min_height="1"
-                                   normal_color_margin="0,2,0,2" normal_color="bg_split_normal" 
-                                   hovered_color_margin="0,1,0,1" hovered_color="bg_split_hovered" 
-                                   pressed_color_margin="0,1,0,1" pressed_color="bg_split_pressed" 
+                                   normal_color_margin="0,2,0,2" normal_color="bg_split_normal"
+                                   hovered_color_margin="0,1,0,1" hovered_color="bg_split_hovered"
+                                   pressed_color_margin="0,1,0,1" pressed_color="bg_split_pressed"
                                    disabled_color_margin="0,2,0,2" disabled_color="bg_split_disabled" />
 
     <!-- 分组框 -->
@@ -892,72 +886,72 @@
     <!-- 编辑框基类 -->
     <Class name="rich_edit_base" bkcolor="bg_richedit" caret_color="bg_richedit_caret" multi_line="false" auto_hscroll="true"
            rich_text="false"
-                                want_return="false" want_ctrl_return="false" want_tab="false" 
+                                want_return="false" want_ctrl_return="false" want_tab="false"
                                 text_align="left,vcenter" normal_text_color="text_default" disabled_text_color="text_disabled"/>
     <!-- 编辑框 -->
     <Class name="simple" class="rich_edit_base"/>
-    <Class name="simple_border" padding="1,1,1,1" border_size="1" 
-                                border_color="border_richedit_normal" 
-                                hovered_border_color="border_richedit_hovered" 
+    <Class name="simple_border" padding="1,1,1,1" border_size="1"
+                                border_color="border_richedit_normal"
+                                hovered_border_color="border_richedit_hovered"
                                 focused_border_color="border_richedit_focused"/>
-    <Class name="simple_border_bottom" padding="1,1,1,1" border_size="1,1,1,1" 
-                                       border_color="border_richedit_normal" 
-                                       hovered_border_color="border_richedit_hovered" 
+    <Class name="simple_border_bottom" padding="1,1,1,1" border_size="1,1,1,1"
+                                       border_color="border_richedit_normal"
+                                       hovered_border_color="border_richedit_hovered"
                                        focused_border_color="border_richedit_focused"
                                        focused_bottom_border_size="2"
                                        focused_bottom_border_color="border_richedit_bottom_focused"/>
     <Class name="prompt" prompt_mode="true" prompt_color="text_richedit_prompt"/>
-    
+
     <!-- 编辑框Spin按钮 -->
-    <Class name="rich_edit_spin" spin_class="rich_edit_spin_box,rich_edit_spin_btn_up,rich_edit_spin_btn_down" 
-                                 bkcolor="bg_richedit" number_only="true" height="28" width="64" 
+    <Class name="rich_edit_spin" spin_class="rich_edit_spin_box,rich_edit_spin_btn_up,rich_edit_spin_btn_down"
+                                 bkcolor="bg_richedit" number_only="true" height="28" width="64"
                                  text_padding="0,0,18,0" text_align="vcenter,hcenter"/>
     <Class name="rich_edit_spin_box" width="18" halign="right" no_focus="true"/>
-    <Class name="rich_edit_spin_btn_up" height="50%" width="100%" no_focus="true" padding="1,0,0,0" border_size="1,0,0,0" 
-                                 border_color="border_richedit_btn" 
+    <Class name="rich_edit_spin_btn_up" height="50%" width="100%" no_focus="true" padding="1,0,0,0" border_size="1,0,0,0"
+                                 border_color="border_richedit_btn"
                                  normal_image="file='${PATH_BUTTON}/arrow-up.svg' width='10' height='10' valign='center' halign='center'
                                                svg_replace_colors='${SVG_COLOR_BORDER}'"
-                                 normal_color="bg_richedit_btn_normal" 
-                                 hovered_color="bg_richedit_btn_hovered" 
+                                 normal_color="bg_richedit_btn_normal"
+                                 hovered_color="bg_richedit_btn_hovered"
                                  pressed_color="bg_richedit_btn_pressed"
                                  disabled_color="bg_richedit_btn_disabled"/>
-    <Class name="rich_edit_spin_btn_down" height="50%" width="100%" no_focus="true" padding="1,1,0,0" border_size="1,1,0,0" 
+    <Class name="rich_edit_spin_btn_down" height="50%" width="100%" no_focus="true" padding="1,1,0,0" border_size="1,1,0,0"
                                  border_color="border_richedit_btn"
                                  normal_image="file='${PATH_BUTTON}/arrow-down.svg' width='10' height='10' valign='center' halign='center'
                                                svg_replace_colors='${SVG_COLOR_BORDER}'"
-                                 normal_color="bg_richedit_btn_normal" 
-                                 hovered_color="bg_richedit_btn_hovered" 
+                                 normal_color="bg_richedit_btn_normal"
+                                 hovered_color="bg_richedit_btn_hovered"
                                  pressed_color="bg_richedit_btn_pressed"
                                  disabled_color="bg_richedit_btn_disabled"/>
-    
+
     <!-- 编辑框Spin按钮（全边框） -->
-    <Class name="rich_edit_spin_border" spin_class="rich_edit_spin_box,rich_edit_spin_btn_up_border,rich_edit_spin_btn_down_border" 
-                                  bkcolor="bg_richedit" number_only="true" height="28" width="64" 
+    <Class name="rich_edit_spin_border" spin_class="rich_edit_spin_box,rich_edit_spin_btn_up_border,rich_edit_spin_btn_down_border"
+                                  bkcolor="bg_richedit" number_only="true" height="28" width="64"
                                   text_padding="0,0,18,0" text_align="vcenter,hcenter"/>
-    <Class name="rich_edit_spin_btn_up_border" height="50%" width="100%" no_focus="true" padding="1,1,1,1" border_size="1,1,1,1" 
-                                  border_color="border_richedit_btn" 
+    <Class name="rich_edit_spin_btn_up_border" height="50%" width="100%" no_focus="true" padding="1,1,1,1" border_size="1,1,1,1"
+                                  border_color="border_richedit_btn"
                                   normal_image="file='${PATH_BUTTON}/arrow-up.svg' width='10' height='10' valign='center' halign='center'
                                                 svg_replace_colors='${SVG_COLOR_BORDER}'"
-                                  normal_color="bg_richedit_btn_normal" 
-                                  hovered_color="bg_richedit_btn_hovered" 
+                                  normal_color="bg_richedit_btn_normal"
+                                  hovered_color="bg_richedit_btn_hovered"
                                   pressed_color="bg_richedit_btn_pressed"
                                   disabled_color="bg_richedit_btn_disabled"/>
-    <Class name="rich_edit_spin_btn_down_border" height="50%" width="100%" no_focus="true" padding="1,0,1,1" border_size="1,0,1,1" 
-                                  border_color="border_richedit_btn" 
+    <Class name="rich_edit_spin_btn_down_border" height="50%" width="100%" no_focus="true" padding="1,0,1,1" border_size="1,0,1,1"
+                                  border_color="border_richedit_btn"
                                   normal_image="file='${PATH_BUTTON}/arrow-down.svg' width='10' height='10' valign='center' halign='center'
                                                 svg_replace_colors='${SVG_COLOR_BORDER}'"
-                                  normal_color="bg_richedit_btn_normal" 
-                                  hovered_color="bg_richedit_btn_hovered" 
+                                  normal_color="bg_richedit_btn_normal"
+                                  hovered_color="bg_richedit_btn_hovered"
                                   pressed_color="bg_richedit_btn_pressed"
                                   disabled_color="bg_richedit_btn_disabled"/>
-    
+
     <!-- 编辑框清除按钮 -->
     <Class name="rich_edit_clear_btn" clear_btn_class="rich_edit_clear_btn_class" text_align="vcenter"/>
-    <Class name="rich_edit_clear_btn_class" height="22" width="24" border_round="4,4" margin="0,0,2,0" halign="right" valign="center" 
+    <Class name="rich_edit_clear_btn_class" height="22" width="24" border_round="4,4" margin="0,0,2,0" halign="right" valign="center"
                                             normal_image="file='${PATH_BUTTON}/window-close.svg' width='18' height='18' valign='center'
                                                           halign='center'"
-                                            normal_color="bg_richedit_btn_normal" 
-                                            hovered_color="bg_richedit_btn_hovered" 
+                                            normal_color="bg_richedit_btn_normal"
+                                            hovered_color="bg_richedit_btn_hovered"
                                             pressed_color="bg_richedit_btn_pressed"
                                             disabled_color="bg_richedit_btn_disabled"/>
 
@@ -969,10 +963,10 @@
                                                     normal_image="file='${PATH_BUTTON}/icon_visibility.svg' width='14' height='14'
                                                                   valign='center' halign='center'
                                                                   svg_replace_colors='#333333|border_svg_image_light'"
-                                                    normal_color="bg_richedit_btn_normal" 
-                                                    hovered_color="bg_richedit_btn_hovered" 
+                                                    normal_color="bg_richedit_btn_normal"
+                                                    hovered_color="bg_richedit_btn_hovered"
                                                     pressed_color="bg_richedit_btn_pressed"
-                                                    disabled_color="bg_richedit_btn_disabled"/>    
+                                                    disabled_color="bg_richedit_btn_disabled"/>
 
     <!-- 搜索框控件（SearchBox） -->
     <Class name="search_box" width="220" height="32" padding="1,1,1,1" bkcolor="bg_richedit" border_size="1" border_round="4,4"
@@ -1076,46 +1070,46 @@
                                         pressed_color="bg_list_item_pressed"
                                         disabled_color="bg_list_item_disabled"
                                         selected_normal_color="bg_list_item_selected"/>
-    
+
     <!-- 富文本基本属性 -->
-    <Class name="rich_text" text_color="text_default" 
-                            default_link_font_color="text_link_normal" 
-                            hovered_link_font_color="text_link_hovered" 
-                            pressed_link_font_color="text_link_pressed" 
+    <Class name="rich_text" text_color="text_default"
+                            default_link_font_color="text_link_normal"
+                            hovered_link_font_color="text_link_hovered"
+                            pressed_link_font_color="text_link_pressed"
                             visited_link_font_color="text_link_visited"
                             link_font_underline="true"/>
 
     <!-- 富文本：段落/说明文字（可选类，不改变 rich_text 的既有默认行为：
          更大的行距、内边距与自动换行，适合成段的说明文字） -->
-    <Class name="rich_text_paragraph" class="rich_text" 
+    <Class name="rich_text_paragraph" class="rich_text"
                             text_color="text_default"
-                            row_spacing_mul="1.3" 
-                            text_padding="2,2,2,2" 
+                            row_spacing_mul="1.3"
+                            text_padding="2,2,2,2"
                             word_wrap="true"/>
-    
+
     <!-- IP地址控件 -->
     <Class name="ip_address" width="140" height="28" bkcolor="bg_richedit" border_size="1" border_round="4,4" padding="4,3,4,3"
-                                border_color="border_richedit_normal" 
-                                hovered_border_color="border_richedit_hovered" 
+                                border_color="border_richedit_normal"
+                                hovered_border_color="border_richedit_hovered"
                                 focused_border_color="border_focus_ring"/>
-    
+
     <!-- 热键控件 -->
     <Class name="hot_key" width="216" height="28" bkcolor="bg_richedit" border_size="1" border_round="4,4" padding="4,3,4,3"
                          border_color="border_richedit_normal"
                          hovered_border_color="border_richedit_hovered"
                          focused_border_color="border_focus_ring"/>
-    
+
     <!-- 超链接控件 -->
-    <Class name="hyper_link" cursor_type="hand" font="system_underline_14" 
+    <Class name="hyper_link" cursor_type="hand" font="system_underline_14"
                              normal_text_color="text_link_normal"
-                             hovered_text_color="text_link_hovered" 
+                             hovered_text_color="text_link_hovered"
                              pressed_text_color="text_link_pressed"/>
 
     <!-- ===================== 八、ListCtrl 列表控件 ===================== -->
     <!-- ListCtrl 的报表视图、图标视图、列表视图及单元格样式 -->
     <!-- ListCtrl控件 -->
     <Class name="list_ctrl" bkcolor="bg_list_ctrl" type="report"
-                            show_header="true" header_height="32" enable_header_drag_order="true" 
+                            show_header="true" header_height="32" enable_header_drag_order="true"
                             data_item_height="32"
                             row_grid_line_width="1"
                             row_grid_line_color="border_list_ctrl_view_split"
@@ -1123,8 +1117,8 @@
                             column_grid_line_color="border_list_ctrl_view_split"
                             multi_select="true"
                             auto_check_select="false" show_header_checkbox="true" show_data_item_checkbox="true"
-                            enable_item_edit="true"                            
-                            header_class="list_ctrl_header" 
+                            enable_item_edit="true"
+                            header_class="list_ctrl_header"
                             header_item_class="list_ctrl_header_item"
                             header_split_box_class="list_ctrl_header_split_box"
                             header_split_control_class="list_ctrl_header_split_control"
@@ -1142,24 +1136,24 @@
                             list_view_item_label_class="list_ctrl_list_view_item_label"
                             list_ctrl_richedit_class="list_ctrl_richedit"
                             list_ctrl_datetime_class="list_ctrl_datetime"/>
-        
+
     <!-- ListCtrl表头 -->
     <Class name="list_ctrl_header" icon_spacing="4" bkcolor="bg_list_ctrl_header" width="100%"/>
-    <Class name="list_ctrl_header_item" height="100%" text_align="vcenter,hcenter" text_padding="2,0,2,0" 
-                                        hovered_color="bg_list_ctrl_header_hovered" 
-                                        pressed_color="bg_list_ctrl_header_pressed"            
+    <Class name="list_ctrl_header_item" height="100%" text_align="vcenter,hcenter" text_padding="2,0,2,0"
+                                        hovered_color="bg_list_ctrl_header_hovered"
+                                        pressed_color="bg_list_ctrl_header_pressed"
                                         show_icon_at_top="true" icon_spacing="6"
-                                        sorted_up_image="file='${PATH_LISTCTRL}/arrow-sorted-up.svg' width='10' height='10' 
-                                                         valign='center' halign='left' svg_replace_colors='${SVG_COLOR_DARK}'" 
-                                        sorted_down_image="file='${PATH_LISTCTRL}/arrow-sorted-down.svg' width='10' height='10' 
+                                        sorted_up_image="file='${PATH_LISTCTRL}/arrow-sorted-up.svg' width='10' height='10'
+                                                         valign='center' halign='left' svg_replace_colors='${SVG_COLOR_DARK}'"
+                                        sorted_down_image="file='${PATH_LISTCTRL}/arrow-sorted-down.svg' width='10' height='10'
                                                            valign='center' halign='left' svg_replace_colors='${SVG_COLOR_DARK}'"/>
     <Class name="list_ctrl_header_split_box" width="3" height="100%" enable_split_single="true"/>
     <Class name="list_ctrl_header_split_control" width="1" height="100%" margin="0,4,0,2" bkcolor="border_list_ctrl_header_split"
            halign="right"/>
-    
+
     <!-- ListCtrl复选框 -->
     <Class name="list_ctrl_checkbox" valign="center" halign="left"
-                                     normal_image="file='${PATH_CHECKBOX}/checkbox-outline-unchecked.svg' margin='2,0,0,0' valign='center'" 
+                                     normal_image="file='${PATH_CHECKBOX}/checkbox-outline-unchecked.svg' margin='2,0,0,0' valign='center'"
                                      disabled_image="file='${PATH_CHECKBOX}/checkbox-outline-unchecked.svg' margin='2,0,0,0' valign='center'
                                                      fade='80'"
                                      selected_normal_image="file='${PATH_CHECKBOX}/checkbox-outline-checked.svg' margin='2,0,0,0'
@@ -1170,68 +1164,68 @@
                                                                  valign='center'"
                                      part_selected_disabled_image="file='${PATH_CHECKBOX}/checkbox-outline-mixed.svg' margin='2,0,0,0'
                                                                    valign='center' fade='80'"/>
-    
+
     <!-- ListCtrl报表视图 -->
-    <Class name="list_ctrl_report_view" bkcolor="bg_list_ctrl_view" 
+    <Class name="list_ctrl_report_view" bkcolor="bg_list_ctrl_view"
                                       vscrollbar="true" hscrollbar="true" width="100%" padding="0,0,0,0"
                                       child_margin_y="0" paint_selected_colors="true"
-                                      frame_selection="true" 
-                                      frame_selection_color="bg_list_ctrl_frame_selected" 
-                                      frame_selection_alpha="128" 
-                                      frame_selection_border_size="1" 
+                                      frame_selection="true"
+                                      frame_selection_color="bg_list_ctrl_frame_selected"
+                                      frame_selection_alpha="128"
+                                      frame_selection_border_size="1"
                                       frame_selection_border_color="border_list_ctrl_frame_selected"/>
-    <Class name="list_ctrl_item" icon_spacing="4" hovered_color="bg_list_ctrl_item_hovered" 
-                                                  pressed_color="bg_list_ctrl_item_pressed" 
-                                                  disabled_color="bg_list_ctrl_item_disabled" 
+    <Class name="list_ctrl_item" icon_spacing="4" hovered_color="bg_list_ctrl_item_hovered"
+                                                  pressed_color="bg_list_ctrl_item_pressed"
+                                                  disabled_color="bg_list_ctrl_item_disabled"
                                                   selected_normal_color="bg_list_ctrl_item_selected"/>
     <Class name="list_ctrl_sub_item" icon_spacing="2" text_align="vcenter,left" text_padding="2,0,2,0" auto_tooltip="true"
            single_line="true"
                                             progress_color="bg_progress" progress_bkcolor="bg_progress_track" progress_text_pos="center"/>
-    
+
     <!-- ListCtrl图标视图 -->
-    <Class name="list_ctrl_icon_view" bkcolor="bg_list_ctrl_view" 
+    <Class name="list_ctrl_icon_view" bkcolor="bg_list_ctrl_view"
                                       vscrollbar="true" hscrollbar="true" width="100%" padding="0,0,0,0" paint_selected_colors="true"
-                                      horizontal_layout="false" item_size="112,112" columns="auto" 
+                                      horizontal_layout="false" item_size="112,112" columns="auto"
                                       child_margin_x="8" child_margin_y="8" child_halign="left"
-                                      frame_selection="true" 
-                                      frame_selection_color="bg_list_ctrl_frame_selected" 
-                                      frame_selection_alpha="128" 
-                                      frame_selection_border_size="1" 
+                                      frame_selection="true"
+                                      frame_selection_color="bg_list_ctrl_frame_selected"
+                                      frame_selection_alpha="128"
+                                      frame_selection_border_size="1"
                                       frame_selection_border_color="border_list_ctrl_frame_selected"/>
-    <Class name="list_ctrl_icon_view_item" hovered_color="bg_list_ctrl_item_hovered" 
-                                           pressed_color="bg_list_ctrl_item_pressed" 
-                                           disabled_color="bg_list_ctrl_item_disabled" 
+    <Class name="list_ctrl_icon_view_item" hovered_color="bg_list_ctrl_item_hovered"
+                                           pressed_color="bg_list_ctrl_item_pressed"
+                                           disabled_color="bg_list_ctrl_item_disabled"
                                            selected_normal_color="bg_list_ctrl_item_selected"/>
     <Class name="list_ctrl_icon_view_item_image" halign="center" margin="2,2,2,2"/>
-    <Class name="list_ctrl_icon_view_item_label" width="100%" height="40" 
+    <Class name="list_ctrl_icon_view_item_label" width="100%" height="40"
                                       text_padding="2,0,2,0" text_align="hcenter,top" single_line="false" auto_tooltip="true"/>
-    
+
     <!-- ListCtrl列表视图 -->
-    <Class name="list_ctrl_list_view" bkcolor="bg_list_ctrl_view" 
-                                      vscrollbar="true" hscrollbar="true" 
+    <Class name="list_ctrl_list_view" bkcolor="bg_list_ctrl_view"
+                                      vscrollbar="true" hscrollbar="true"
                                       height="100%" padding="0,0,0,0" paint_selected_colors="true"
-                                      horizontal_layout="false" item_size="240,36" rows="auto" 
+                                      horizontal_layout="false" item_size="240,36" rows="auto"
                                       child_margin_x="8" child_margin_y="8" child_halign="left"
-                                      frame_selection="true" 
-                                      frame_selection_color="bg_list_ctrl_frame_selected" 
-                                      frame_selection_alpha="128" 
-                                      frame_selection_border_size="1" 
+                                      frame_selection="true"
+                                      frame_selection_color="bg_list_ctrl_frame_selected"
+                                      frame_selection_alpha="128"
+                                      frame_selection_border_size="1"
                                       frame_selection_border_color="border_list_ctrl_frame_selected"/>
-    <Class name="list_ctrl_list_view_item" hovered_color="bg_list_ctrl_item_hovered" 
-                                           pressed_color="bg_list_ctrl_item_pressed" 
-                                           disabled_color="bg_list_ctrl_item_disabled" 
+    <Class name="list_ctrl_list_view_item" hovered_color="bg_list_ctrl_item_hovered"
+                                           pressed_color="bg_list_ctrl_item_pressed"
+                                           disabled_color="bg_list_ctrl_item_disabled"
                                            selected_normal_color="bg_list_ctrl_item_selected"/>
     <Class name="list_ctrl_list_view_item_image" valign="center" margin="8,2,2,2"/>
-    <Class name="list_ctrl_list_view_item_label" width="100%" height="100%" 
+    <Class name="list_ctrl_list_view_item_label" width="100%" height="100%"
                                      text_padding="2,0,2,0" text_align="vcenter,left" single_line="true" auto_tooltip="true"/>
-    
+
     <!-- ListCtrl编辑框 -->
-    <Class name="list_ctrl_richedit" class="simple_border" 
-                                     text_align="left,vcenter" min_height="28" multi_line="false" word_wrap="true" auto_hscroll="true" 
-                                     want_return="false" want_tab="false" rich_text="false" 
-                                     text_padding="2,2,2,2" padding="1,1,1,1" border_size="1" 
+    <Class name="list_ctrl_richedit" class="simple_border"
+                                     text_align="left,vcenter" min_height="28" multi_line="false" word_wrap="true" auto_hscroll="true"
+                                     want_return="false" want_tab="false" rich_text="false"
+                                     text_padding="2,2,2,2" padding="1,1,1,1" border_size="1"
                                      bkcolor="bg_richedit"/>
-    
+
     <!-- ListCtrl日期编辑框（DateTime控件） -->
     <Class name="list_ctrl_datetime" class="simple_border"
                                      text_align="left,vcenter" height="28" border_size="1"
@@ -1244,7 +1238,7 @@
     <Class name="tab_ctrl" width="stretch" height="36" border_round="4,4" bkcolor="bg_tab_ctrl" vscrollbar="true"
                            selected_tab_item_outline_width="1" selected_tab_item_outline_color="border_selected_tab_item_outline_color"
                            tab_ctrl_bottom_line_height="1" tab_ctrl_bottom_line_color="border_tab_ctrl_bottom_line_color"/>
-    <Class name="tab_ctrl_item" margin="0,4,0,0" height="32"  padding="10,0,0,0"
+    <Class name="tab_ctrl_item" margin="0,4,0,0" height="32" padding="10,0,0,0"
                                 hovered_color="bg_tab_ctrl_item_hovered" pressed_color="bg_tab_ctrl_item_pressed"
                                 fade_hovered_total_ms="150"
                                 selected_normal_color="bg_tab_ctrl_item_selected" selected_round_corner="12,12"
@@ -1256,10 +1250,10 @@
                                 line_class="tab_ctrl_item_line"
                                 badge_class="tab_ctrl_item_badge"/>
     <Class name="tab_ctrl_item_icon" width="${SIZE_ICON_SMALL}" height="${SIZE_ICON_SMALL}" valign="center" mouse_enabled="false"/>
-    <Class name="tab_ctrl_item_title" width="stretch" height="24" margin="2,0,12,0" valign="center" 
+    <Class name="tab_ctrl_item_title" width="stretch" height="24" margin="2,0,12,0" valign="center"
                                       font="system_regular_12" auto_tooltip="true" mouse_enabled="false"/>
     <Class name="tab_ctrl_item_close" width="${SIZE_ICON_SMALL}" height="${SIZE_ICON_SMALL}" margin="0,2,10,8"
-                                      float="true" tab_stop="false" halign="right" valign="center" visible="false" 
+                                      float="true" tab_stop="false" halign="right" valign="center" visible="false"
                                       normal_image="file='${PATH_BUTTON}/btn_close.svg' height='${SIZE_ICON_SMALL}'
                                                     width='${SIZE_ICON_SMALL}' halign='center' valign='center'
                                                     svg_replace_colors='${SVG_COLOR_BORDER}'"
@@ -1325,12 +1319,12 @@
                                    disabled_text_color="text_disabled"
                                    text_align="left,vcenter" text_padding="6,2,6,2"/>
     <Class name="address_bar_sub_path_hbox" width="auto" height="100%"/>
-    <Class name="address_bar_sub_path_button" width="auto" height="100%" 
+    <Class name="address_bar_sub_path_button" width="auto" height="100%"
                                               text_align="hcenter,vcenter" text_padding="6,2,6,2"
                                               border_round="6,6"
-                                              normal_text_color="text_default" 
+                                              normal_text_color="text_default"
                                               disabled_text_color="text_disabled"
-                                              hovered_color="bg_address_bar_btn_hovered" 
+                                              hovered_color="bg_address_bar_btn_hovered"
                                               pressed_color="bg_address_bar_btn_pressed"/>
     <Class name="address_bar_sub_path_button_current" text_align="hcenter,vcenter" text_padding="6,2,6,2"
                                               border_round="6,6"
@@ -1346,10 +1340,10 @@
                                             disabled_text_color="text_disabled"
                                             hovered_color="bg_address_bar_btn_hovered"
                                             pressed_color="bg_address_bar_btn_pressed"
-                                            normal_image="file='${PATH_ADDRESS_BAR}/folder-root.svg' width='16' height='16' 
+                                            normal_image="file='${PATH_ADDRESS_BAR}/folder-root.svg' width='16' height='16'
                                                           halign='left' valign='center' margin='6,0,0,0'
                                                           svg_replace_colors='#5d656b|border_svg_image'"
-                                            disabled_image="file='${PATH_ADDRESS_BAR}/folder-root.svg' width='16' height='16' 
+                                            disabled_image="file='${PATH_ADDRESS_BAR}/folder-root.svg' width='16' height='16'
                                                             halign='left' valign='center' margin='6,0,0,0'
                                                             svg_replace_colors='#5d656b|border_svg_image_disabled'"/>
     <Class name="address_bar_sub_path_drive" width="auto" height="100%" text_align="left,vcenter"
@@ -1358,9 +1352,9 @@
                                             disabled_text_color="text_disabled"
                                             hovered_color="bg_address_bar_btn_hovered"
                                             pressed_color="bg_address_bar_btn_pressed"
-                                            normal_image="file='public/filesystem/drive-harddisk.svg' width='16' height='16' 
+                                            normal_image="file='public/filesystem/drive-harddisk.svg' width='16' height='16'
                                                           halign='left' valign='center' margin='6,0,0,0'"
-                                            disabled_image="file='public/filesystem/drive-harddisk.svg' width='16' height='16' 
+                                            disabled_image="file='public/filesystem/drive-harddisk.svg' width='16' height='16'
                                                             halign='left' valign='center' margin='6,0,0,0'"/>
     <Class name="address_bar_sub_path_computer" width="auto" height="100%" text_align="left,vcenter"
                                             text_padding="28,2,6,2" border_round="6,6"
@@ -1370,45 +1364,45 @@
                                             disabled_text_color="text_disabled"
                                             hovered_color="bg_address_bar_btn_hovered"
                                             pressed_color="bg_address_bar_btn_pressed"
-                                            normal_image="file='public/filesystem/computer.svg' width='16' height='16' 
+                                            normal_image="file='public/filesystem/computer.svg' width='16' height='16'
                                                           halign='left' valign='center' margin='6,0,0,0'"
-                                            disabled_image="file='public/filesystem/computer.svg' width='16' height='16' 
+                                            disabled_image="file='public/filesystem/computer.svg' width='16' height='16'
                                                             halign='left' valign='center' margin='6,0,0,0'"/>
     <Class name="address_bar_sub_path_collapse" width="24" height="100%" border_round="6,6" valign="center"
-                                            normal_image="file='${PATH_ADDRESS_BAR}/more-horizontal.svg' width='14' height='14' 
+                                            normal_image="file='${PATH_ADDRESS_BAR}/more-horizontal.svg' width='14' height='14'
                                                           halign='center' valign='center' svg_replace_colors='#5d656b|border_svg_image'"
-                                            disabled_image="file='${PATH_ADDRESS_BAR}/more-horizontal.svg' width='14' height='14' 
+                                            disabled_image="file='${PATH_ADDRESS_BAR}/more-horizontal.svg' width='14' height='14'
                                                             halign='center' valign='center'
                                                             svg_replace_colors='#5d656b|border_svg_image_disabled'"
                                             hovered_color="bg_address_bar_btn_hovered"
                                             pressed_color="bg_address_bar_btn_pressed"/>
     <Class name="address_bar_reset_button" width="24" height="24" border_round="4,4" margin="0,0,4,0" valign="center"
-                                            normal_image="file='${PATH_ADDRESS_BAR}/reset.svg' width='14' height='14' 
+                                            normal_image="file='${PATH_ADDRESS_BAR}/reset.svg' width='14' height='14'
                                                           halign='center' valign='center' svg_replace_colors='#5d656b|border_svg_image'"
-                                            disabled_image="file='${PATH_ADDRESS_BAR}/reset.svg' width='14' height='14' 
+                                            disabled_image="file='${PATH_ADDRESS_BAR}/reset.svg' width='14' height='14'
                                                             halign='center' valign='center'
                                                             svg_replace_colors='#5d656b|border_svg_image_disabled'"
                                             hovered_color="bg_address_bar_btn_hovered"
                                             pressed_color="bg_address_bar_btn_pressed"/>
     <Class name="address_bar_history_button" width="24" height="24" border_round="4,4" margin="0,0,4,0" valign="center"
-                                            normal_image="file='${PATH_ADDRESS_BAR}/history.svg' width='14' height='14' 
+                                            normal_image="file='${PATH_ADDRESS_BAR}/history.svg' width='14' height='14'
                                                           halign='center' valign='center' svg_replace_colors='#5d656b|border_svg_image'"
-                                            disabled_image="file='${PATH_ADDRESS_BAR}/history.svg' width='14' height='14' 
+                                            disabled_image="file='${PATH_ADDRESS_BAR}/history.svg' width='14' height='14'
                                                             halign='center' valign='center'
                                                             svg_replace_colors='#5d656b|border_svg_image_disabled'"
                                             hovered_color="bg_address_bar_btn_hovered"
                                             pressed_color="bg_address_bar_btn_pressed"/>
     <Class name="address_bar_path_separator" width="12" height="100%" margin="0,0,0,0" mouse_enabled="false"
-                                             normal_image="file='${PATH_ADDRESS_BAR}/chevron-right.svg' width='12' height='12' 
+                                             normal_image="file='${PATH_ADDRESS_BAR}/chevron-right.svg' width='12' height='12'
                                                            halign='center' valign='center' svg_replace_colors='#5d656b|border_svg_image'"
-                                             disabled_image="file='${PATH_ADDRESS_BAR}/chevron-right.svg' width='12' height='12' 
+                                             disabled_image="file='${PATH_ADDRESS_BAR}/chevron-right.svg' width='12' height='12'
                                                              halign='center' valign='center'
                                                              svg_replace_colors='#5d656b|border_svg_image_disabled'"/>
 
     <!-- ===================== 十一、Property Grid 属性表格 ===================== -->
     <!-- Property Grid 属性表格的行列、网格线与单元格样式 -->
     <!-- Property Grid控件，部分属性在default/public/property_grid/property_grid.xml中定义-->
-    <Class name="property_grid" bkcolor="bg_property_grid" 
+    <Class name="property_grid" bkcolor="bg_property_grid"
                                 left_column_width="220"
                                 row_grid_line_width="1"
                                 row_grid_line_color="border_property_grid_line"
@@ -1437,7 +1431,7 @@
                                                   svg_replace_colors='#A0A0A0|bg_scrollbar_thumb_hovered'"
                              bk_hovered_image="file='${PATH_SCROLLBAR_SIMPLE}/vscrollbar/bk_hovered.svg' width='${SIZE_SCROLLBAR_WIDTH}'
                                                corner='0,8,0,8' svg_replace_colors='rgba(100,100,100,0.18)|bg_scrollbar_hovered'"
-                             show_button1="false" 
+                             show_button1="false"
                              show_button2="false" />
     <Class name="hscrollbar" class="scrollbar_base" height="${SIZE_SCROLLBAR_HEIGHT}"
                              thumb_normal_image="file='${PATH_SCROLLBAR_SIMPLE}/hscrollbar/thumb_normal.svg'
@@ -1448,9 +1442,9 @@
                                                   svg_replace_colors='#A0A0A0|bg_scrollbar_thumb_hovered'"
                              bk_hovered_image="file='${PATH_SCROLLBAR_SIMPLE}/hscrollbar/bk_hovered.svg' height='${SIZE_SCROLLBAR_HEIGHT}'
                                                corner='8,0,8,0' svg_replace_colors='rgba(100,100,100,0.18)|bg_scrollbar_hovered'"
-                             show_button1="false" 
+                             show_button1="false"
                              show_button2="false"/>
-    
+
     <!-- 滚动条：标准风格 -->
     <Class name="vscrollbar2" class="scrollbar_base" width="${SIZE_SCROLLBAR_WIDTH}"
                              thumb_normal_image="file='${PATH_SCROLLBAR_STANDARD}/vscrollbar/thumb_normal.svg'
@@ -1463,7 +1457,7 @@
                                               corner='0,8,0,8' svg_replace_colors='rgba(120,120,120,0.15)|bg_scrollbar_normal'"
                              bk_hovered_image="file='${PATH_SCROLLBAR_STANDARD}/vscrollbar/bk_hovered.svg' width='${SIZE_SCROLLBAR_WIDTH}'
                                                corner='0,8,0,8' svg_replace_colors='rgba(100,100,100,0.18)|bg_scrollbar_hovered'"
-                             show_button1="true" 
+                             show_button1="true"
                              button1_normal_image="file='${PATH_SCROLLBAR_STANDARD}/vscrollbar/btn_top_normal.svg'
                                                    width='${SIZE_SCROLLBAR_WIDTH}'
                                                    svg_replace_colors='rgba(220,220,220,0.3)|bg_scrollbar_btn_normal;rgba(120,120,120,0.8)|bg_scrollbar_btn_arrow_normal'"
@@ -1501,7 +1495,7 @@
                                               corner='8,0,8,0' svg_replace_colors='rgba(120,120,120,0.15)|bg_scrollbar_normal'"
                              bk_hovered_image="file='${PATH_SCROLLBAR_STANDARD}/hscrollbar/bk_hovered.svg' height='${SIZE_SCROLLBAR_HEIGHT}'
                                                corner='8,0,8,0' svg_replace_colors='rgba(100,100,100,0.18)|bg_scrollbar_hovered'"
-                             show_button1="true" 
+                             show_button1="true"
                              button1_normal_image="file='${PATH_SCROLLBAR_STANDARD}/hscrollbar/btn_left_normal.svg'
                                                    height='${SIZE_SCROLLBAR_HEIGHT}'
                                                    svg_replace_colors='rgba(220,220,220,0.3)|bg_scrollbar_btn_normal;rgba(120,120,120,0.8)|bg_scrollbar_btn_arrow_normal'"

@@ -107,10 +107,10 @@
 | P2 | 拼写风格不一致 | `richedit_base` 与 `rich_edit_*` | 统一为 `rich_edit_*`：`richedit_base` → `rich_edit_base`（旧名保留 Alias） | **已完成**（2026-11-29） |
 | P2 | 无意义数字后缀 | `option_1/2`、`checkbox_1/2`、`rich_edit_spin2` | `option_default` / `option_small`、`checkbox_fill` / `checkbox_outline`、`rich_edit_spin_border`（含 `*_btn_up_border` / `*_btn_down_border`），旧名保留 Alias | **已完成**（2026-11-29） |
 | P3 | 继承树不可见 | 按钮、下拉框分组 | 在分组摘要中写明继承链 | 待评估 |
-| P3 | 同类变体重复定义 | `progress_*`、`slider_*` | 让变体类继承默认类，只覆盖差异属性 | 待评估 |
+| P3 | 同类变体重复定义 | `progress_*`、`slider_*` | 让变体类继承默认类，只覆盖差异属性 | **已完成**（2026-11-29） |
 | P3 | 一次性样式混入通用区 | `btn_exit_fullscreen`、`btn_recycle` | 集中到分组末尾或单独小节 | 待评估 |
 | P3 | 窗口级 Class 与控件级混排 | `popup_window`、`menu_window` | 单列“窗口级样式”并标注作用对象 | 待评估 |
-| P4 | 双空格/行尾空白 | 多处 | 清理（唯一保留的格式类修改） | 待评估 |
+| P4 | 双空格/行尾空白 | 多处 | 清理（唯一保留的格式类修改） | **已完成**（2026-11-29） |
 
 ## 6. 建议执行顺序
 
@@ -196,3 +196,34 @@
 - `controls.exe`、`basic.exe`、`panel.exe`、`cef.exe` 启动冒烟通过；
 - 相关单元测试通过；
 - `Global.en.md` 按约定仍未修改。
+
+### 2026-11-29：P3 变体继承 + P4 空白清理
+
+P3：`progress_*`、`slider_*` 消除重复定义，图片皮肤变体改为继承默认（纯色）类：
+
+| 变体类 | 继承 | 只覆盖的差异属性 |
+| --- | --- | --- |
+| `progress_horizontal_image` | `progress_horizontal` | `progress_color=""`、`bkcolor=""`、`bkimage`、`progress_image` |
+| `progress_vertical_image` | `progress_vertical` | 同上（垂直方向图片） |
+| `slider_horizontal_image` | `slider_horizontal` | `progress_color=""`、`bkcolor=""`、`progress_image`、`bkimage` |
+| `slider_vertical_image` | `slider_vertical` | 同上（垂直方向图片） |
+
+说明：
+
+- 几何尺寸、`thumb_size`、`min/max`、`progress_bar_padding`、三态滑块缩略图全部由默认类继承，变体不再重复书写；
+- 变体以空串显式清空继承来的 `progress_color`/`bkcolor`，保证画面与改造前一致（`Control::SetBkColor` 允许空串，`PaintBkColor` 遇空直接跳过）；
+- 类名、别名与外部 XML/C++ 引用均未变化，无需同步其他文件。
+
+P4：清理 `global.xml` 中的格式噪声（唯一保留的格式类改动）：
+
+- 删除全部行尾空白与仅含空白的行；
+- 合并属性之间多余的空格（4 处：`btn_global_neutral_image`、`btn_global_color_red`、`checkbox_outline`、`tab_ctrl_item`）；
+- 保留原有缩进与“按类名对齐 + 同类连续排列”的写法，不改变属性顺序与内容。
+
+验证结果：
+
+- Debug x64（非 DLL）编译 71/71 通过；
+- 主题 XML lint：137 个文件，0 错误、6 个既有自定义控件警告；
+- `controls.exe`、`ColorTheme.exe` 启动冒烟通过（后者界面直接使用图片皮肤进度条/滑块，用于验证继承类解析）；
+- `git diff -w` 确认除 P3 重构外，其余差异仅为空白。
+
