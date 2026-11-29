@@ -901,12 +901,24 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
                 break;
             }
             m_nIgnoreFocusLostUntil = 0;
+            //新的焦点窗口：用于判断本次焦点转移是否属于"失去激活"
+            SDL_Window* pNewFocusWindow = SDL_GetKeyboardFocus();
+            //焦点转移给自己所拥有的弹出窗口(菜单、下拉框、浮层、Toast等)时，
+            //本窗口只是把焦点让给了自己的子窗口，不属于真正的"失去激活"
+            const bool bRealDeactivate = !IsOwnedWindow(pNewFocusWindow);
+            if (bRealDeactivate) {
+                //真正失活：通知Parent链上的窗口同步更新激活状态
+                NotifyParentChainDeactivated(pNewFocusWindow);
+            }
             if (!IsWindowNoActivate()) {
-                //上报窗口失去激活（与键盘焦点逻辑并行，互不替代）
-                bool bActivateHandled = false;
-                pOwner->OnNativeActivateMsg(false, NativeMsg(SDL_EVENT_WINDOW_FOCUS_LOST, 0, 0), bActivateHandled);
-                if (ownerFlag.expired()) {
-                    return true;
+                //真正的失活才上报；否则避免主窗口标题栏、边框等错误地切换为非激活外观
+                if (bRealDeactivate) {
+                    //上报窗口失去激活（与键盘焦点逻辑并行，互不替代）
+                    bool bActivateHandled = false;
+                    pOwner->OnNativeActivateMsg(false, NativeMsg(SDL_EVENT_WINDOW_FOCUS_LOST, 0, 0), bActivateHandled);
+                    if (ownerFlag.expired()) {
+                        return true;
+                    }
                 }
             }
             //失去焦点时结束输入法组合态，否则焦点切换后会一直停留在「组合中」，
@@ -3065,6 +3077,45 @@ void NativeWindow_SDL::CheckSetWindowFocus()
 bool NativeWindow_SDL::IsWindowNoActivate() const
 {
     return (m_createParam.m_dwExStyle & kWS_EX_NOACTIVATE) != 0;
+}
+
+bool NativeWindow_SDL::IsOwnedWindow(SDL_Window* pWindow) const
+{
+    if ((pWindow == nullptr) || (m_sdlWindow == nullptr)) {
+        return false;
+    }
+    //沿SDL窗口的Parent链向上查找，最大深度作为保护，避免异常数据导致死循环
+    const int32_t kMaxParentDepth = 64;
+    SDL_Window* pParent = pWindow;
+    for (int32_t nDepth = 0; (nDepth < kMaxParentDepth) && (pParent != nullptr); ++nDepth) {
+        pParent = SDL_GetWindowParent(pParent);
+        if (pParent == nullptr) {
+            return false;
+        }
+        if (pParent == m_sdlWindow) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void NativeWindow_SDL::NotifyParentChainDeactivated(SDL_Window* pNewFocusWindow)
+{
+    //沿SDL窗口的Parent链向上查找，最大深度作为保护，避免异常数据导致死循环
+    const int32_t kMaxParentDepth = 64;
+    SDL_Window* pParent = SDL_GetWindowParent(m_sdlWindow);
+    for (int32_t nDepth = 0; (nDepth < kMaxParentDepth) && (pParent != nullptr); ++nDepth) {
+        NativeWindow_SDL* pParentNative = GetWindowFromID(SDL_GetWindowID(pParent));
+        if ((pParentNative != nullptr) && (pParentNative->m_pOwner != nullptr)) {
+            //新焦点窗口属于该Parent(是其自身或被其拥有的窗口)时，该Parent保持激活；
+            //否则该Parent确实已不在前台，需要同步切换为非激活状态
+            if ((pNewFocusWindow != pParent) && !pParentNative->IsOwnedWindow(pNewFocusWindow)) {
+                bool bHandled = false;
+                pParentNative->m_pOwner->OnNativeActivateMsg(false, NativeMsg(SDL_EVENT_WINDOW_FOCUS_LOST, 0, 0), bHandled);
+            }
+        }
+        pParent = SDL_GetWindowParent(pParent);
+    }
 }
 
 LRESULT NativeWindow_SDL::PostMsg(UINT uMsg, WPARAM wParam, LPARAM lParam)

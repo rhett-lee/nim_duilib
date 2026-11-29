@@ -665,6 +665,21 @@ private:
     */
     HWND GetWindowOwner() const;
 
+    /** 判断指定窗口是否为本窗口所拥有的窗口（沿Owner链向上查找）
+    *   菜单、下拉框、浮层、Toast等弹出窗口以父窗口为Owner，
+    *   它们成为前台窗口时，父窗口只是把前台让给了自己的子窗口，不属于真正的失活
+    * @param [in] hWnd 待判断的窗口句柄
+    * @return true表示hWnd的Owner链中包含本窗口
+    */
+    bool IsOwnedWindow(HWND hWnd) const;
+
+    /** 窗口真正失活时，把失活状态同步给Owner链上的duilib窗口
+    *   弹出窗口(菜单、下拉框、浮层、Toast等)可能是系统当前激活的窗口，
+    *   主窗口此前因"把前台让给子窗口"而保持激活；若此时不传播，
+    *   切换到其它应用后主窗口会残留激活外观
+    */
+    void NotifyOwnerChainDeactivated();
+
     /** 获取指定窗口所在显示器的显示器矩形和工作区矩形
     * @param [in] hWnd 窗口句柄
     * @param [out] rcMonitor 显示器的矩形区域

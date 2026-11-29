@@ -790,6 +790,22 @@ private:
     */
     static uint32_t GetModifiers(SDL_Keymod keymod);
 
+    /** 判断指定窗口是否为本窗口所拥有的窗口（沿SDL窗口的Parent链向上查找）
+    *   菜单、下拉框、浮层、Toast等弹出窗口以父窗口为Parent，
+    *   它们获得焦点时，父窗口只是把焦点让给了自己的子窗口，不属于真正的失活
+    * @param [in] pWindow 待判断的SDL窗口
+    * @return true表示pWindow的Parent链中包含本窗口
+    */
+    bool IsOwnedWindow(SDL_Window* pWindow) const;
+
+    /** 窗口真正失活时，把失活状态同步给Parent链上的duilib窗口
+    *   弹出窗口(菜单、下拉框、浮层、Toast等)可能是当前持有焦点的窗口，
+    *   主窗口此前因"把焦点让给子窗口"而保持激活；若此时不传播，
+    *   切换到其它应用后主窗口会残留激活外观
+    * @param [in] pNewFocusWindow 新的焦点窗口（可以为nullptr）
+    */
+    void NotifyParentChainDeactivated(SDL_Window* pNewFocusWindow);
+
 private:
     /** @name 拖拽相关的接口
     * @{ */

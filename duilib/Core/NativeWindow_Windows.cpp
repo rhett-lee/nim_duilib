@@ -2431,10 +2431,23 @@ LRESULT NativeWindow_Windows::OnActivateMsg(UINT uMsg, WPARAM wParam, LPARAM lPa
     const bool bActive = (LOWORD(wParam) != WA_INACTIVE);
     //继续默认处理（保持系统原有的激活行为）
     bHandled = false;
-    if (m_pOwner != nullptr) {
-        return m_pOwner->OnNativeActivateMsg(bActive, NativeMsg(uMsg, wParam, lParam), bHandled);
+    if (m_pOwner == nullptr) {
+        return 0;
     }
-    return 0;
+    if (!bActive) {
+        //菜单、下拉框、浮层、Toast等弹出窗口是本窗口所拥有的窗口(Owner链上包含本窗口):
+        //它们成为前台窗口时，本窗口只是把前台让给了自己的子窗口，不属于真正的"失去激活"，
+        //忽略该通知，避免主窗口标题栏、边框等错误地切换为非激活外观。
+        //注意: 同时参考WM_ACTIVATE的lParam与GetForegroundWindow()，二者任一命中即视为子窗口，
+        //     以避免激活过程中前台窗口尚未更新时出现误判
+        const HWND hActiveFromMsg = reinterpret_cast<HWND>(lParam);
+        if (IsOwnedWindow(hActiveFromMsg) || IsOwnedWindow(::GetForegroundWindow())) {
+            return 0;
+        }
+        //真正的失活：通知Owner链上的窗口同步更新激活状态
+        NotifyOwnerChainDeactivated();
+    }
+    return m_pOwner->OnNativeActivateMsg(bActive, NativeMsg(uMsg, wParam, lParam), bHandled);
 }
 
 LRESULT NativeWindow_Windows::OnNcActivateMsg(UINT uMsg, WPARAM wParam, LPARAM /*lParam*/, bool& bHandled)
@@ -3416,6 +3429,50 @@ void NativeWindow_Windows::OnFinalMessage()
 HWND NativeWindow_Windows::GetWindowOwner() const
 {
     return ::GetWindow(m_hWnd, GW_OWNER);
+}
+
+bool NativeWindow_Windows::IsOwnedWindow(HWND hWnd) const
+{
+    if (!::IsWindow(hWnd) || !::IsWindow(m_hWnd)) {
+        return false;
+    }
+    //沿Owner链向上查找，Owner链的最大深度作为保护，避免异常数据导致死循环
+    const int32_t kMaxOwnerDepth = 64;
+    HWND hOwner = hWnd;
+    for (int32_t nDepth = 0; (nDepth < kMaxOwnerDepth) && ::IsWindow(hOwner); ++nDepth) {
+        hOwner = ::GetWindow(hOwner, GW_OWNER);
+        if (hOwner == nullptr) {
+            return false;
+        }
+        if (hOwner == m_hWnd) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void NativeWindow_Windows::NotifyOwnerChainDeactivated()
+{
+    const HWND hForeground = ::GetForegroundWindow();
+    HWND hOwner = ::GetWindow(m_hWnd, GW_OWNER);
+    //沿Owner链向上查找，Owner链的最大深度作为保护，避免异常数据导致死循环
+    const int32_t kMaxOwnerDepth = 64;
+    for (int32_t nDepth = 0; (nDepth < kMaxOwnerDepth) && ::IsWindow(hOwner); ++nDepth) {
+        NativeWindow_Windows* pOwnerWindow = reinterpret_cast<NativeWindow_Windows*>(::GetWindowLongPtr(hOwner, GWLP_USERDATA));
+        if ((pOwnerWindow != nullptr) &&
+            (::GetPropW(hOwner, sPropName2) == (HANDLE)(size_t)::GetCurrentProcessId()) &&
+            ((NativeWindow_Windows*)::GetPropW(hOwner, sPropName) == pOwnerWindow) &&
+            (pOwnerWindow->m_hWnd == hOwner) &&
+            (pOwnerWindow->m_pOwner != nullptr)) {
+            //前台窗口属于该Owner(是其自身或被其拥有的窗口)时，该Owner保持激活；
+            //否则该Owner确实已不在前台，需要同步切换为非激活状态
+            if ((hForeground != hOwner) && !pOwnerWindow->IsOwnedWindow(hForeground)) {
+                bool bHandled = false;
+                pOwnerWindow->m_pOwner->OnNativeActivateMsg(false, NativeMsg(WM_ACTIVATE, WA_INACTIVE, 0), bHandled);
+            }
+        }
+        hOwner = ::GetWindow(hOwner, GW_OWNER);
+    }
 }
 
 void NativeWindow_Windows::SetEnableSnapLayoutMenu(bool bEnable)
