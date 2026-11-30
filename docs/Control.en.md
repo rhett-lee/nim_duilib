@@ -2322,6 +2322,7 @@ Pasting in single-line mode: RichEdit2 replaces `\r\n`, `\r`, and `\n` in the cl
 | IME | Composition text and candidate window handled by the system RichEdit | Composition text drawn inline (underlined); candidate window position computed by the control |
 | Focused underline | Not drawn in read-only state | Also drawn in read-only state, inset by the border corner radius |
 | Password scrolling | Scrolling handled by the system edit control | Masked text goes through formatted drawing, supporting horizontal scrolling and clipping; `flash_password_char` briefly reveals only the last character |
+| Text overflow | No ellipsis is drawn by default (`EM_SETELLIPSISMODE` defaults to `ELLIPSIS_NONE`; it must be enabled explicitly and is only shown when the control is inactive); content beyond the display area is clipped | Same as native: no ellipsis is drawn, overflow is clipped, and hidden content can be viewed via horizontal scrolling |
 | Native-only attributes | `auto_vscroll`, `auto_hscroll`, `save_selection`, `allow_beep`, `rich_text`, `auto_detect_url` | The above attributes are ignored (no rich text, URL detection, auto scrolling, or system beep) |
 | Text limit event | No dedicated event (the system edit control truncates silently) | Fires `kEventTextLimit` (no parameters) when this modification is discarded because `limit_text` would be exceeded |
 | Accessibility | Exposes an IAccessible text interface | Not exposed (known limitation) |

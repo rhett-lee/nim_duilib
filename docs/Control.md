@@ -4494,6 +4494,10 @@ XML 中可直接配置并绑定内联事件：`<ListCtrl class="list_ctrl" selec
 | left_column_width |   | int | 左侧一列的宽度 |
 | property_font_normal |   | string | 设置属性值的字体Id（正常状态） |
 | property_font_modified |   | string | 设置属性值的字体Id（已修改状态） |
+| property_check_box_class | property_grid_check_box | string | 布尔属性的复选框 Class |
+| property_multi_line_edit_class | property_grid_property_multiline_edit | string | 多行文本属性的编辑框 Class |
+| show_description_tooltip | false | bool | 是否在悬停属性名称时显示属性描述 |
+| enable_filter_box | false | bool | 是否显示过滤框 |
 
 PropertyGrid 控件继承了 `VBox` 属性，更多可用属性请参考`VBox`的属性
 
@@ -4586,15 +4590,6 @@ pProperty->AttachValueChanged([](const ui::EventArgs& args) { return true; });
             tooltip_text_id="STRID_PUBLIC_PROPERTY_SEARCH_CLOSE"/>
 </HBox>
 ```
-
-PropertyGrid 新增的 XML 属性：
-
-| 属性名称 | 默认值 | 参数类型 | 用途 |
-| :--- | :--- | :--- | :--- |
-| property_check_box_class | property_grid_check_box | string | 布尔属性的复选框 Class |
-| property_multi_line_edit_class | property_grid_property_multiline_edit | string | 多行文本属性的编辑框 Class |
-| show_description_tooltip | false | bool | 是否在悬停属性名称时显示属性描述 |
-| enable_filter_box | false | bool | 是否显示过滤框 |
 
 ## ColorPicker 控件（继承 Window 属性）
 ColorPicker 是一个独立窗口（基于 `WindowImplBase` 实现），用于选择颜色。默认皮肤目录为 `public`，皮肤文件为 `public/color/color_picker.xml`。

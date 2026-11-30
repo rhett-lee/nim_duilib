@@ -939,12 +939,15 @@ The table lists only old names that were published on `main` and still have Alia
 | `btn_wnd_fullscreen_11` | `btn_window_fullscreen` |
 | `btn_wnd_settings_11` | `btn_window_settings` |
 | `btn_view_fullscreen_11` | `btn_page_fullscreen` |
+| `listitem` | `list_item` |
 | `btn_global_blue_80x30` | `btn_global_icon_primary` |
 | `btn_global_white_80x30` | `btn_global_icon_secondary` |
 | `btn_global_red_80x30` | `btn_global_icon_danger` |
 | `btn_global_gray_80x30` | `btn_global_icon_neutral` |
 | `progress_horizontal_blue` / `progress_vertical_blue` | `progress_horizontal_image` / `progress_vertical_image` |
+| `slider_horizontal_green` / `slider_vertical_green` | `slider_horizontal_image` / `slider_vertical_image` |
 | `rich_edit_spin2` | `rich_edit_spin_border` |
+| `rich_edit_spin_btn_up2` / `rich_edit_spin_btn_down2` | `rich_edit_spin_btn_up_border` / `rich_edit_spin_btn_down_border` |
 | `option_1` / `option_2` | `radio_default` / `radio_small` |
 | `checkbox_1` / `checkbox_2` | `checkbox_fill` / `checkbox_outline` |
 | `simple` / `simple_border` / `simple_border_bottom` / `prompt` | `rich_edit_simple` / `rich_edit_simple_border` / `rich_edit_simple_border_bottom` / `rich_edit_prompt` |

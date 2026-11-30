@@ -21,32 +21,32 @@
 
 ### 1. C++ 逻辑（examples/ChildWindow）
 
-- [MainForm.cpp](e:\develop\nim_duilib\examples\ChildWindow\MainForm.cpp)
+- [MainForm.cpp](../../examples/ChildWindow/MainForm.cpp)
   - `CreateChildWindows()`：检查 `CreateChildWindow()` 返回值，失败时 `delete` 事件对象并跳过；已创建过则直接返回，避免重复创建。
   - `CloseChildWindows()`：结束后置空 `m_pChildWindow`；删除无意义的 `pChildWindowEvents = nullptr;`。
   - `DoPaintNextChildWindow()`：用 `bFound` 标记修正「目标不在列表中」时的起始下标（应回绕到索引 0，而不是从 1 开始）；删除重复的空指针判断。
-- [MyChildWindowEvents.h](e:\develop\nim_duilib\examples\ChildWindow\MyChildWindowEvents.h) / [MyChildWindowEvents.cpp](e:\develop\nim_duilib\examples\ChildWindow\MyChildWindowEvents.cpp)
+- [MyChildWindowEvents.h](../../examples/ChildWindow/MyChildWindowEvents.h) / [MyChildWindowEvents.cpp](../../examples/ChildWindow/MyChildWindowEvents.cpp)
   - 构造函数对 `pChildWindow == nullptr` 直接返回；`AttachWindowExitFullscreenMsg` 传入以 `this` 为值的 `EventCallbackID`，析构时调用 `Window::DetachWindowEventCallbackByID()` 解绑。
   - `FPSCounter` 增加 `Reset()`，在「绘制」勾选时重置计数器与 `m_lastPaintTime`，避免恢复后长时间显示 0。
   - 构造 `ChildWindowPaint` 时传入子窗口序号，用于波形相位错开。
-- [ChildWindowPaint.h](e:\develop\nim_duilib\examples\ChildWindow\ChildWindowPaint.h)
+- [ChildWindowPaint.h](../../examples/ChildWindow/ChildWindowPaint.h)
   - 构造函数增加 `size_t nChildWindowIndex` 参数并保存。
-- [ChildWindowPaint_Win.cpp](e:\develop\nim_duilib\examples\ChildWindow\ChildWindowPaint_Win.cpp)
+- [ChildWindowPaint_Win.cpp](../../examples/ChildWindow/ChildWindowPaint_Win.cpp)
   - 删除随机图形/位图缓存实现（`CacheBitmap`、`CreateCacheBitmap`、`DrawFromCache`、`MAX_CACHE_BITMAP_COUNT`、`ShapeType`），改为 `PaintScene()` 程序化绘制。
   - 修复 `GetPaintDC()`：位图尺寸变化时先把原对象选回 DC、置空 `m_hOldObj`，再 `DeleteObject`，避免删除仍被选中的位图。
   - 静态状态改为绘制相位 0 的静止帧，移除纯蓝 `FillRect`。
   - 普通窗口与分层窗口都复用同一 `PaintScene()`。
-- [ChildWindowPaint_SDL.cpp](e:\develop\nim_duilib\examples\ChildWindow\ChildWindowPaint_SDL.cpp)
+- [ChildWindowPaint_SDL.cpp](../../examples/ChildWindow/ChildWindowPaint_SDL.cpp)
   - 删除随机图形与错误的 `RenderCircle`，改为与 Win 端一致的 `PaintScene()`；开启 `SDL_BLENDMODE_BLEND`，用 `SDL_RenderLine` 批量绘制波形，静态状态画相位 0 帧。
 
 ### 2. 界面皮肤（bin/resources）
 
-- [child_window.xml](e:\develop\nim_duilib\bin\resources\themes\default\child_window\child_window.xml)
+- [child_window.xml](../../bin/resources/themes/default/child_window/child_window.xml)
   - Window：`size="80%,85%"`、`min_size="720,480"`、`use_system_caption="false"`、`shadow_type="default"`，标题栏结构保持现有框架约定。
   - 本地新增 `panel_card` Class（`bg_window_card` + 1px `border_split_level1` + `border_round="10,10"`）。
   - 内容区改为 `padding="16,12,16,16"`、`child_margin="12"`，背景 `bg_window_main`；增加一行紧凑说明卡片（Logo + `system_bold_14` 标题 + `system_regular_12` 灰色说明）。
   - GridBox 改为 `bkcolor="bg_window_main"`、`child_margin="12"`，去掉无效的 `valign="center"`。
-- [child_window_item.xml](e:\develop\nim_duilib\bin\resources\themes\default\child_window\child_window_item.xml)
+- [child_window_item.xml](../../bin/resources/themes/default/child_window/child_window_item.xml)
   - 子窗口根节点加 `bkcolor="bg_window_card" border_size="1" border_color="border_split_level1" border_round="10,10"`，形成卡片外框。
   - 顶部信息区改为两行、总高 64（`child_window_margin="12,64,12,12"`）：
     - 第一行：`system_bold_14` 子窗口名 + 右侧 `text_muted` 的 FPS 文案 + `color_accent`、右对齐的 FPS 数值（宽度 42）。
@@ -55,7 +55,7 @@
 
 ### 3. 语言键
 
-- [zh_CN-examples.txt](e:\develop\nim_duilib\bin\resources\lang\zh_CN-examples.txt) / [en_US-examples.txt](e:\develop\nim_duilib\bin\resources\lang\en_US-examples.txt) 成对新增：
+- [zh_CN-examples.txt](../../bin/resources/lang/zh_CN-examples.txt) / [en_US-examples.txt](../../bin/resources/lang/en_US-examples.txt) 成对新增：
   - `STRID_CHILDWINDOW_HEADLINE`：子窗口绘制演示 / Child Window Rendering Demo
   - `STRID_CHILDWINDOW_DESC`：说明示例用途与勾选「绘制」查看刷帧性能 / 对应英文
 

@@ -253,7 +253,7 @@ Release : duilib-zlib.lib;duilib-cximage.lib;duilib-png.lib;duilib-webp.lib
 - 示例可执行程序链接：[cmake/duilib_bin_windows.cmake](../../cmake/duilib_bin_windows.cmake)
 - duilib 库输出目录/源码：[duilib/CMakeLists.txt](../../duilib/CMakeLists.txt)
 - VS 公共属性：[msvc/PropertySheets/CommonSettings.props](../../msvc/PropertySheets/CommonSettings.props)、[SkiaSettings.props](../../msvc/PropertySheets/SkiaSettings.props)、[SDLSettings.props](../../msvc/PropertySheets/SDLSettings.props)、[CEFSettings.props](../../msvc/PropertySheets/CEFSettings.props)、[JpegTurboSettings.props](../../msvc/PropertySheets/JpegTurboSettings.props)、[WebView2Settings.props](../../msvc/PropertySheets/WebView2Settings.props)、[BinOutSettings.props](../../msvc/PropertySheets/BinOutSettings.props)
-- 构建脚本：[build/msvc_build.bat](../../build/msvc_build.bat)、[build/build_duilib_all_in_one.bat](../../build/build_duilib_all_in_one.bat)、[build/build_duilib_all_in_one.sh](../../build/build_duilib_all_in_one.sh)
+- 构建脚本：`build/msvc_build.bat`、`build/build_duilib_all_in_one.bat`、`build/build_duilib_all_in_one.sh`（盘点时的脚本；当前仓库已改为 `build/build.py`）
 - 跟踪文档：[CMake-Improvement-Plan.md](CMake-Improvement-Plan.md)
 
 ---

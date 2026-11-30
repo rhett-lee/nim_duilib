@@ -1,6 +1,6 @@
 # global.xml 注释精简与 Global.md 重写计划
 
-> 状态：**已完成**（2026-11-30 收尾）。P1/P2/P3/P4 可读性改进、文件头命名速查、Class 分组重排、Class 属性排版统一、`docs/Global.md` 重写、`global.xml` 注释精简与 `docs/Global.en.md` 同步均已完成；Class 名称优化三组共 42 个类及复核补充 4 个类已落地，`main` 已发布的旧名保留 Alias，未发布别名已精简删除，短名 `list` / `menu` / `switch` 保持原名；全量 Class 引用一致性核对通过（0 不一致）；按 `global.main.xml` 精简后 Alias 62 条。
+> 状态：**已完成**（2026-11-30 收尾）。P1/P2/P3/P4 可读性改进、文件头命名速查、Class 分组重排、Class 属性排版统一、`docs/Global.md` 重写、`global.xml` 注释精简与 `docs/Global.en.md` 同步均已完成；Class 名称优化三组共 42 个类及复核补充 4 个类已落地，`main` 已发布的旧名保留 Alias，未发布别名已精简删除，短名 `list` / `menu` / `switch` 保持原名；全量 Class 引用一致性核对通过（0 不一致）；按 `global.main.xml` 精简后 Alias 62 条；全项目文档漂移检查通过（类名表、链接与中英结构一致）。
 >
 > 关联文件：
 > - `bin/resources/themes/default/global.xml`
@@ -531,7 +531,7 @@ XML 注释精简：
 
 配套文档：
 
-- `Global.md` / `Global.en.md` 迁移表移除 21 行失效别名项，并修正分割线、地址栏子路径两行；同时恢复因前缀匹配误删的 4 行类名表（`btn_switch_language`、`toolbar_checkbox`、`flyout_description`、`calendar_day_range_middle`）；
+- `Global.md` / `Global.en.md` 迁移表移除未发布别名项，修正分割线、地址栏子路径两行，并补充 `listitem`、`slider_horizontal_green` / `slider_vertical_green`、`rich_edit_spin_btn_up2` / `down2` 三行遗漏别名；同时恢复因前缀匹配误删的 4 行类名表（`btn_switch_language`、`toolbar_checkbox`、`flyout_description`、`calendar_day_range_middle`）；
 - `docs/misc/global.xml中Class名称优化.md` 更新兼容性说明与 Alias 数量。
 
 验证：
@@ -539,4 +539,16 @@ XML 注释精简：
 - Alias 62 条，无重名、无 Alias 链；所有 Class 别名目标均存在；
 - 137 个资源 XML 解析通过；
 - 本轮仅资源与文档变更，未重新编译。
+
+### 2026-12-01（复核）：全项目文档漂移检查
+
+对仓库内 Markdown 文档、`global.xml` 与资源 XML 做全量交叉核对，修复以下漂移：
+
+- **类名表**：`Global.md` / `Global.en.md` 与 `global.xml` 的 244 个 Class 完全一致；基类与 `control_name` 列 0 不一致。
+- **中英结构**：`Control.md` / `Control.en.md` 补齐英文 RichEdit 差异表中的 "Text overflow" 行；将中文 PropertyGrid 的 4 个新增属性（`property_check_box_class`、`property_multi_line_edit_class`、`show_description_tooltip`、`enable_filter_box`）并入主属性表并删除重复小表；当前中英文表格行数一致。
+- **迁移表**：补充 `listitem`、`slider_horizontal_green` / `slider_vertical_green`、`rich_edit_spin_btn_up2` / `down2` 三行遗漏别名。
+- **失效链接**：修复 `CMake-Improvement-Plan.md` 的 `duilib.cpp` 路径、`AddressBar-improvement/spec.md` 的已缺失源文档链接、`CM-5-Build-Artifacts-Inventory.md` 的旧构建脚本链接、窗口尺寸分析中的 `cascading_select.xml` 链接，以及 ChildWindow 方案中的绝对路径链接；当前文档本地链接检查为 0 失效。
+- **历史文档**：`docs/misc/specs`、进度记录与历史分析中保留的旧名属于历史快照，不做改写；当前参考文档中无已删除别名引用。
+
+本轮仅文档变更，未编译。
 

@@ -333,7 +333,7 @@
 - **动作**（已实施）：
   1. `duilib/CMakeLists.txt` 在平台判定之后新增 `option(DUILIB_ENABLE_CEF "Enable CEF" ON)`（非 Windows/Linux/macOS 即 `CEF_LIB_DIR` 为空时默认 `OFF`）；若外部强制 `ON` 但平台不支持，则降级为 `OFF` 并给出 `WARNING`；
   2. CEF include 路径、CEF 源文件收集、CEF 源文件追加三处均改由 `if(DUILIB_ENABLE_CEF)` 控制，原来各自的 `NOT FreeBSD` 判断随之简化；
-  3. 关闭时给 duilib 目标加 `DUILIB_NO_CEF=1` 编译宏，并在 [duilib.cpp:6](..//..//duilib.cpp#L6) 增加该宏的判断——否则核心文件 `duilib.cpp` 仍会无条件 `#include "duilib_cef.h"` 导致编译失败（实测发现，见下）；
+  3. 关闭时给 duilib 目标加 `DUILIB_NO_CEF=1` 编译宏，并在 [duilib.cpp:6](../../duilib/duilib.cpp#L6) 增加该宏的判断——否则核心文件 `duilib.cpp` 仍会无条件 `#include "duilib_cef.h"` 导致编译失败（实测发现，见下）；
   4. `examples` 侧保持原有语义：`examples/cef`、`examples/CefBrowser` 在各自的 `CMakeLists.txt` 中 `set(DUILIB_ENABLE_CEF ON)`，与库层开关联动。
 - **验收**：`-DDUILIB_ENABLE_CEF=OFF` 下 duilib 不编译 CEF 源、不依赖 libcef 头文件；`ON` 时行为与现状一致。
 - **实测结论**：
