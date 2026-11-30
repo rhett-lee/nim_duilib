@@ -42,6 +42,8 @@
       bottom/vjustify），避免写出不生效的对齐方式。
   R17 RichText 的文案（text 属性，或 text_id 对应的语言文件内容）不得使用
       全角空格（U+3000）作为词间分隔，避免重新引入"跨节点空格丢失"的变通写法。
+  R18 DropDown 的非激活下拉弹窗展开后必须把焦点还给编辑框，避免 FilterCombo
+      展开后无法输入文字。
 
 退出码：全部通过为 0，存在失败项为 1。
 """
@@ -750,6 +752,34 @@ def main():
 
     if rich_text_count == 0:
         add_failure("R17-FULLWIDTH-SPACE", "no RichText sample found")
+
+    # -----------------------------------------------------------------------
+    # R18：DropDown 下拉弹窗不得抢走编辑框焦点
+    # -----------------------------------------------------------------------
+    combo_source = source_root / "duilib" / "Control" / "Combo.cpp"
+    if not combo_source.is_file():
+        add_failure("R18-COMBO-FOCUS", "Combo.cpp not found")
+    else:
+        combo_text = read_text(combo_source)
+        match = re.search(
+            r"ShowWindow\(ui::kSW_SHOW_NA\);(?P<body>.*?)^    \}$",
+            combo_text,
+            re.S | re.M,
+        )
+        CHECKS += 1
+        if match is None:
+            add_failure("R18-COMBO-FOCUS",
+                        "Combo.cpp: non-activated popup branch not found; "
+                        "cannot verify that DropDown keeps edit focus")
+        else:
+            branch = match.group("body")
+            for token in ("kCombo_DropDown", "GetEditControl", "SetFocus"):
+                CHECKS += 1
+                if token not in branch:
+                    add_failure("R18-COMBO-FOCUS",
+                                "Combo.cpp: non-activated popup branch is missing "
+                                "'{}'; FilterCombo may lose keyboard focus when "
+                                "the list opens".format(token))
 
     # -----------------------------------------------------------------------
     # 汇总
