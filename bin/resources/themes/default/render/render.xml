@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Window size="85%,85%" use_system_caption="false" snap_layout_menu="true" sys_menu="true" sys_menu_rect="0,0,${SIZE_TITLEBAR_HEIGHT},${SIZE_TITLEBAR_HEIGHT}" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}" size_box="4,4,4,4" text_id="STRID_RENDER_WINDOW_TITLE">
+<Window size="85%,85%" min_size="1100,650" use_system_caption="false" snap_layout_menu="true" sys_menu="true" sys_menu_rect="0,0,${SIZE_TITLEBAR_HEIGHT},${SIZE_TITLEBAR_HEIGHT}" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}" size_box="4,4,4,4" text_id="STRID_RENDER_WINDOW_TITLE">
     <!-- 内容卡片样式：与 layout 示例保持一致 -->
     <Class name="render_card" bkcolor="bg_window_card" border_size="1" border_color="border_split_level1" border_round="8,8"/>
     <!-- 整个窗口中，所有控件都放在这个VBox容器中 -->
@@ -30,7 +30,7 @@
         <!-- 显示区域 -->
         <VBox bkcolor="bg_window_main" padding="10,10,10,10">
             <!-- 标签栏：底部指示条风格，与 layout 示例保持一致 -->
-            <TabCtrl class="tab_ctrl tab_ctrl_indicator" tab_box_name="main_view_tab" selected_id="0" margin="0,0,0,8">
+            <TabCtrl class="tab_ctrl tab_ctrl_indicator" tab_box_name="main_view_tab" selected_id="0" overflow_scroll="true" margin="0,0,0,8">
                 <TabCtrlItem class="tab_ctrl_item tab_ctrl_item_indicator" title_id="STRID_RENDER_TAB_IMAGE1" width="76" tab_box_item_index="0"/>
                 <TabCtrlItem class="tab_ctrl_item tab_ctrl_item_indicator" title_id="STRID_RENDER_TAB_IMAGE2" width="76" tab_box_item_index="1"/>
                 <TabCtrlItem class="tab_ctrl_item tab_ctrl_item_indicator" title_id="STRID_RENDER_TAB_IMAGE3" width="76" tab_box_item_index="2"/>

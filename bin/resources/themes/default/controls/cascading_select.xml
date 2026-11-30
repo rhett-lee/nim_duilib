@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Window size="860,840" text="CascadingSelect Test" use_system_caption="false" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}"
-        shadow_type="default" size_box="4,4,4,4" min_size="700,760">
+<Window size="80%,80%" text="CascadingSelect Test" use_system_caption="false" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}"
+        shadow_type="default" size_box="4,4,4,4" min_size="700,600">
     <VBox bkcolor="bg_window_main">
         <!-- 标题栏 -->
         <HBox class="window_title_bar">
@@ -16,8 +16,8 @@
                    text_align="left,vcenter" width="stretch" auto_tooltip="true"/>
         </HBox>
 
-        <!-- 内容区 -->
-        <VBox padding="12,8,12,12" width="stretch" height="stretch">
+        <!-- 内容区：内容超出窗口高度时允许纵向滚动 -->
+        <VScrollBox padding="12,8,12,12" width="stretch" height="stretch" vscrollbar="true" hscrollbar="false">
             <!-- 基础形态：三级级联，父项变更自动过滤并重置子项 -->
             <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="4,4"
                   padding="16,16,16,16" width="stretch" height="auto">
@@ -87,8 +87,6 @@
                 </HBox>
             </VBox>
 
-            <!-- 占位：把剩余空间留在底部，避免卡片被拉高产生大片空白 -->
-            <Control height="stretch" mouse_enabled="false"/>
-        </VBox>
+        </VScrollBox>
     </VBox>
 </Window>
