@@ -1,247 +1,598 @@
 English | [简体中文](Menu.md)
 
-> Last synced: 2026-11-22
+> Last synced: 2026-11-30
 
-## Menu
-The implementation of the menu is based on the window ([WindowImplBase](../duilib/Utils/WinImplBase.h)), and mainly consists of two classes: [Menu](../duilib/Control/Menu.h) and [MenuItem](../duilib/Control/Menu.h).
-1. Menu Preview
-This preview is the menu in the `examples/controls` example program.
-<img src="./Images/Menu.png"/>
-2. The menu implementation includes the basic functions of a system menu: supports icons, checkboxes, multi-level menus, menu item separators, dynamic modification of menu items, inserting non-menu controls into the menu, etc.
-3. Main Content of `settings_menu.xml`:
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<Window shadow_type="menu_round">
-    <MenuListBox class="menu" name="main_menu">
-        <!-- First-level menu -->
-        <MenuItem class="menu_element" name="first" width="180">
-          <Button name="button_01" width="auto" height="auto" bkimage="menu_settings.png" valign="center" mouse_enabled="false" keyboard_enabled="false"/>
-          <Label class="menu_text" text="First-level Menu Item 1" margin="30,0,0,0" mouse_enabled="false" keyboard_enabled="false"/>
-        </MenuItem>
-    
-        <MenuItem class="menu_element" name="second" width="180">
-          <Button name="button_02" width="auto" height="auto" bkimage="menu_proxy.png" valign="center" mouse_enabled="false" keyboard_enabled="false"/>
-          <Label class="menu_text" text="First-level Menu Item 2" margin="30,0,0,0" mouse_enabled="false" keyboard_enabled="false"/>
-        </MenuItem>
-        
-        <!-- Insert a normal control in the menu to implement a specific function -->
-        <HBox class="menu_split_box" height="36">
-            <Label class="menu_text" text="Volume" textpadding="0,0,6,0" mouse_enabled="false" keyboard_enabled="false"/>
-            <Control width="auto" height="auto" bkimage="menu_speaker.png" valign="center" mouse_enabled="false" keyboard_enabled="false"/>
-            <Slider class="slider_horizontal_green" value="70" tooltip_text="ui::Slider"/>
-        </HBox>
-        
-        <!-- Separator line between menu items -->
-        <Box class="menu_split_box">
-            <Control class="menu_split_line" />
-        </Box>
-        
-        <MenuItem class="menu_element" name="third" width="180">
-            <Button name="button_03" width="auto" height="auto" bkimage="menu_logs.png" valign="center" mouse_enabled="false" keyboard_enabled="false"/>
-            <Label class="menu_text" text="First-level Menu Item 3" margin="30,0,0,0" mouse_enabled="false" keyboard_enabled="false"/>
-        </MenuItem>
-        
-        <MenuItem class="menu_element" name="fourth" width="180">
-            <Button name="button_04" width="auto" height="auto" bkimage="menu_tree.png" valign="center" mouse_enabled="false" keyboard_enabled="false"/>
-            <Label class="menu_text" text="Second-level Menu" margin="30,0,0,0" mouse_enabled="false" keyboard_enabled="false"/>
-            <!-- Second-level menu: the first supported form (keeps compatibility with the old version) -->
-            <MenuItem class="menu_element" name="sub_menu0" width="180">
-                <Button name="button_44" width="auto" height="auto" bkimage="menu_tree.png" valign="center" mouse_enabled="false" keyboard_enabled="false"/>
-                <Label class="menu_text" text="Second-level Menu Item 0" margin="30,0,0,0" mouse_enabled="false" keyboard_enabled="false"/>
-            </MenuItem>
-            <!-- Second-level menu: the second supported form (new format, convenient for adding common controls in the sub-menu) -->
-            <SubMenu>
-                <MenuItem class="menu_element" name="sub_menu1" width="180">
-                    <Label class="menu_text" text="Second-level Menu Item 1" margin="30,0,0,0" mouse_enabled="false" keyboard_enabled="false"/>
-                </MenuItem>
-                <MenuItem class="menu_element" name="sub_menu2" width="180">
-                    <Label class="menu_text" text="Second-level Menu Item 2" margin="30,0,0,0" mouse_enabled="false" keyboard_enabled="false"/>
-                </MenuItem>
-                <MenuItem class="menu_element" name="sub_menu3" width="180">
-                    <Label class="menu_text" text="Second-level Menu Item 3" margin="30,0,0,0" mouse_enabled="false" keyboard_enabled="false"/>
-                </MenuItem>
-                <MenuItem class="menu_element" name="sub_menu4" width="180">
-                    <Button name="button_05" width="auto" height="auto" bkimage="menu_tree.png" valign="center" mouse_enabled="false" keyboard_enabled="false"/>
-                    <Label class="menu_text" text="Third-level Menu" margin="30,0,0,0" mouse_enabled="false" keyboard_enabled="false"/>
-                    <!-- Third-level menu -->
-                    <MenuItem class="menu_element" name="sub_sub_menu1" width="180">
-                        <Label class="menu_text" text="Third-level Menu Item 1" mouse_enabled="false" keyboard_enabled="false"/>
-                    </MenuItem>
-                    <MenuItem class="menu_element" name="sub_sub_menu2" width="180">
-                        <Label class="menu_text" text="Third-level Menu Item 2" mouse_enabled="false" keyboard_enabled="false"/>
-                    </MenuItem>
-                </MenuItem>
-            </SubMenu>
-        </MenuItem>
-        
-        <!-- Separator line between menu items -->
-        <Box class="menu_split_box">
-            <Control class="menu_split_line" />
-        </Box>
-        
-        <!-- Menu item with a checkbox -->
-        <MenuItem class="menu_element" name="menu_check_01" width="180">
-            <CheckBox class="menu_checkbox" name="menu_checkbox_01" text="Sort Order: Ascending" margin="0,5,0,10" selected="true" tooltiptext="ui::CheckBox" mouse_enabled="false" keyboard_enabled="false"/>
-        </MenuItem>
-        <MenuItem class="menu_element" name="menu_check_02" width="180">
-            <CheckBox class="menu_checkbox" name="menu_checkbox_02" text="Sort Order: Descending" margin="0,5,0,10" selected="false" tooltiptext="ui::CheckBox" mouse_enabled="false" keyboard_enabled="false"/>
-        </MenuItem>
-        
-        <!-- Separator line between menu items -->
-        <Box class="menu_split_box">
-            <Control class="menu_split_line" mouse_enabled="false" keyboard_enabled="false"/>
-        </Box>
-    
-        <MenuItem class="menu_element" name="about" width="auto">
-            <Button name="button_06" width="auto" height="auto" bkimage="menu_about.png" valign="center" mouse="false" mouse_enabled="false" keyboard_enabled="false"/>
-            <Label class="menu_text" text="About" margin="30,0,0,0" mouse_enabled="false" keyboard_enabled="false"/>
-        </MenuItem>
-  </MenuListBox>
-</Window>
-```
+# Menu Usage Guide
 
-4. Main Content of `submenu.xml`:
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<Window shadow_type="menu_round">
-  <MenuListBox class="menu" name="submenu">
-   
-  </MenuListBox>
-</Window>
-```
-`submenu.xml` is the configuration file of the sub-menu, and can be modified through the `Menu::SetSubMenuXml` interface:
+This guide explains how to use popup menus (`Menu`), menu items (`MenuItem`), and menu bars (`MenuBar`) in nim_duilib, including XML structure, C++ usage, event handling, submenus, context menus, and common issues.
+
+- Menu XML files are usually placed under the window resource directory, for example `menu/settings_menu.xml`.
+- Shared menu styles and the submenu template are usually placed under `public/menu`.
+- A menu is also a window, so it supports shadows, rounded corners, and intelligent screen-edge alignment.
+
+---
+
+## Table of Contents
+
+- [0. Quick Start](#0-quick-start)
+- [1. Menu Components](#1-menu-components)
+- [2. Menu XML](#2-menu-xml)
+- [3. C++ Usage](#3-c-usage)
+- [4. Skins and Resources](#4-skins-and-resources)
+- [5. FAQ](#5-faq)
+- [6. API Reference](#6-api-reference)
+- [7. Examples](#7-examples)
+
+---
+
+## 0. Quick Start
+
+### 0.1 Bind a Context Menu to a Control (Recommended)
+
+The simplest approach is `Control::AttachPopupMenu()`, which creates the menu, converts coordinates, and binds the callback in one call:
+
 ```cpp
-/** Set the XML template file and attributes for the multi-level sub-menu
-@param [in] submenuXml The XML template file name of the sub-menu; if not set, the internal default is "submenu.xml"
-@param [in] submenuNodeName The node name of the sub-menu item insertion position in the sub-menu XML file; if not set, the internal default is "submenu"
-*/
-void SetSubMenuXml(const std::wstring& submenuXml, const std::wstring& submenuNodeName);
-```
-5. Code Snippet for Displaying the Menu in the `examples/controls` Example Program    
-Display the menu, and add sub-menu items in the second-level menu:
-```cpp
-void ControlForm::ShowPopupMenu(const ui::UiPoint& point, ui::Control* pRelatedControl)
-{
-    ui::Menu* menu = new ui::Menu(this, pRelatedControl);//The parent window must be set, otherwise when the menu pops up, the program taskbar becomes inactive
-    menu->SetSkinFolder(GetResourcePath().ToString());
-    DString xml(_T("menu/settings_menu.xml"));
-    menu->ShowMenu(xml, point);
-
-    //Add a sub-menu item in the second-level menu
-    ui::MenuItem* menu_fourth = static_cast<ui::MenuItem*>(menu->FindControl(_T("fourth")));
-    if (menu_fourth != nullptr) {
-        ui::MenuItem* menu_item = new ui::MenuItem(menu);
-        menu_item->SetText(_T("Dynamically created"));
-        menu_item->SetClass(_T("menu_element"));
-        menu_item->SetFixedWidth(ui::UiFixedInt(180), true, true);
-        menu_item->SetFontId(_T("system_regular_14"));
-        menu_item->SetTextPadding({ 20, 0, 20, 0 }, true);
-        menu_fourth->AddSubMenuItemAt(menu_item, 1);//After adding, the resource is managed by the menu
-    }
-```
-
-Add the Associated Response Function for the Menu Item:
-```cpp
-    /* About menu */
-    ui::MenuItem* menu_about = static_cast<ui::MenuItem*>(menu->FindControl(_T("about")));
-    if (menu_about != nullptr) {
-        menu_about->AttachClick([this](const ui::EventArgs& args) {
-            AboutForm* about_form = new AboutForm();
-            ui::WindowCreateParam createParam;
-            createParam.m_dwStyle = ui::kWS_POPUP;
-            createParam.m_windowTitle = _T("AboutForm");
-            createParam.m_bCenterWindow = true;
-            about_form->CreateWnd(this, createParam);
-            about_form->ShowModalFake();
-            return true;
-            });
-    }
-}
-```
-
-> `kWS_EX_LAYERED` has been removed: the code that set the layered-window bit through `m_dwExStyle`
-> has been deleted. The layered window is derived internally from `layered_window`, shadow,
-> `opacity` and `alpha` settings.
-
-6. Convenient Right-click Context Menu Binding (One Line of Code)    
-In addition to the manual way above (create `Menu` + convert coordinates + bind callbacks), `Control` provides the convenience interface `AttachPopupMenu`: one line of code binds a context menu to any control. When the user right-clicks the control, the specified menu pops up automatically with the screen coordinates resolved, and the callback is triggered after a menu item is activated (mouse click or Enter key).
-```cpp
-// Bind during window initialization: right-clicking context_menu_btn pops up menu/settings_menu.xml
-ui::Button* pButton = dynamic_cast<ui::Button*>(FindControl(_T("context_menu_btn")));
+auto* pButton = dynamic_cast<ui::Button*>(FindControl(_T("btn_menu")));
 if (pButton != nullptr) {
-    pButton->AttachPopupMenu(_T("menu/settings_menu.xml"),
-        [this](const DString& itemName, size_t nItemIndex) {
-            // itemName: the "name" attribute of the activated menu item; nItemIndex: item index (from 0)
-            ui::ToastWnd::Show(this, ui::StringUtil::Printf(_T("Context menu item: %s"), itemName.c_str()),
-                               ui::ToastWnd::kTypeInfo, 1500, ui::ToastWnd::kPosTop, false);
+    pButton->AttachPopupMenu(
+        _T("menu/settings_menu.xml"),
+        [this](const DString& itemName, size_t itemIndex) {
+            if (itemName == _T("open")) {
+                // Handle "Open"
+            }
+            else if (itemName == _T("about")) {
+                // Handle "About"
+            }
+        },
+        [this](ui::Menu* pMenu, ui::Control* pSender) {
+            // The menu has been created; update checked/disabled states here
+            auto* pItem = pMenu->GetMenuItemByName(_T("open"));
+            if (pItem != nullptr) {
+                pItem->SetEnabled(true);
+            }
         });
 }
 ```
-Interface description:
-```cpp
-/** Conveniently binds a right-click context menu: when the user right-clicks this control,
-*   the menu specified by menuXml pops up automatically; after a menu item is activated
-*   (mouse click or Enter key), actionCallback is invoked.
-*   Calling this function again overwrites the previous binding (menu and callbacks).
-* @param [in] menuXml The menu XML resource file name (relative to the window resource path
-*              GetResourcePath(), e.g. "menu/settings_menu.xml")
-* @param [in] actionCallback The callback after a menu item is activated; may be null
-* @param [in] creatingCallback The callback after the menu pops up, for adjusting the menu
-*              contents dynamically; may be null
-* @return Returns true on success, otherwise false (menuXml is empty)
-*/
-bool AttachPopupMenu(const DString& menuXml,
-                     const ContextMenuActionEvent& actionCallback = nullptr,
-                     const ContextMenuCreatingEvent& creatingCallback = nullptr);
 
-/** Removes the right-click context menu bound by AttachPopupMenu (its counterpart).
-*   After calling it, this control no longer responds to the context menu; calling it
-*   when nothing is bound has no effect.
-*/
-void DetachPopupMenu();
-```
-The two callback types are defined as follows:
-```cpp
-//Callback prototype after a menu item is activated
-typedef std::function<void (const DString& itemName, size_t nItemIndex)> ContextMenuActionEvent;
-
-//Callback prototype after the menu pops up (add/remove menu items, set checked/enabled states, etc.)
-typedef std::function<void (Menu* pMenu, Control* pSender)> ContextMenuCreatingEvent;
-```
 Notes:
-1. `AttachPopupMenu` works on all platforms (Windows / Linux / macOS): the framework generates the context menu event uniformly, including the `Shift+F10` case.
-2. Calling `AttachPopupMenu` again overwrites the previous binding (both the menu XML and the two callbacks take the last values); it does not stack. Call `DetachPopupMenu()` to unbind, after which right-clicking no longer pops up the menu. `DetachPopupMenu()` only unregisters the callback registered by this interface and does not affect a `kEventContextMenu` callback registered separately via `AttachContextMenu`.
-3. To dynamically adjust the menu contents based on the right-click position (add/remove items, set checked/enabled states), use `creatingCallback`: at that moment the menu is already loaded, and menu items can be fetched via `pMenu->FindControl(name)`.
-4. The `examples/controls` sample already contains a demo control `context_menu_btn` in `test.xml`; see [TestForm.cpp](../examples/controls/TestForm.cpp).
 
-7. Menu bar (MenuBar)
-`MenuBar` ([MenuBar.h](../duilib/Control/MenuBar.h)) is a menu bar control inside a window (inherits `HBox`) used to display top-level menus. In XML, each `MenuBarItem` describes one top-level menu. Its menu content can be specified by `xml_path`, or defined inline with a `<Menu>` child node (see the "Menu Bar" section of `color_theme.xml`):
+- `menu/settings_menu.xml` is resolved relative to the window resource path (`Window::GetResourcePath()`).
+- A menu item's `name` is passed to the callback as `itemName`; use it as the command ID.
+- The third argument is optional; omit it when no dynamic adjustment is needed.
+- Calling `AttachPopupMenu()` again replaces the previous binding. Call `DetachPopupMenu()` to remove it.
+
+### 0.2 Create and Show a Menu Manually
+
+Create a menu manually when you need to control the menu object, use multi-level submenus, or show it at a custom position:
+
+```cpp
+// ptScreen must be in screen coordinates
+UiPoint ptScreen = clientPoint;
+ClientToScreen(ptScreen);
+
+auto* pMenu = new ui::Menu(this, pAnchorControl);
+pMenu->SetSkinFolder(GetResourcePath().ToString());
+pMenu->AttachMenuItemActivated(
+    [this](const DString& menuName, int32_t level,
+           const DString& itemName, size_t itemIndex) {
+        // menuName: name of the MenuListBox
+        // level: 0 for the first menu level
+        // itemName: name of the MenuItem
+        if (itemName == _T("open")) {
+            // Handle the command
+        }
+    });
+pMenu->ShowMenu(_T("menu/settings_menu.xml"), ptScreen,
+                ui::MenuPopupPosType::RIGHT_BOTTOM);
+```
+
+Notes:
+
+- The `point` parameter of `ShowMenu()` is in screen coordinates, not window client coordinates.
+- The framework destroys the menu after it closes; do not `delete pMenu` yourself.
+- If `SetSkinFolder()` is not called, the default is `"menu"`. If menu paths are relative to the window resource directory, set it to `GetResourcePath().ToString()`.
+
+### 0.3 Menu Bar
+
+Declare a menu bar in XML, then add top-level menus with `MenuBarItem` or from C++:
+
 ```xml
-<MenuBar name="menu_bar_test" class="menu_bar">
-    <MenuBarItem id="menu_file" text="File" class="menu_bar_button">
-        <Menu class="menu" bkcolor="bg_menu" height="auto" width="auto">
-            <MenuItem class="menu_element" text="New" height="28" width="auto"/>
-            <MenuItem class="menu_element" text="Open" height="28" width="auto"/>
+<MenuBar name="menu_bar" height="36" bkcolor="bg_menu_bar" padding="4,0,0,0">
+    <MenuBarItem id="file" text="File" xml_path="menu/file_menu.xml"/>
+    <MenuBarItem id="edit" text="Edit" xml_path="menu/edit_menu.xml"/>
+</MenuBar>
+```
+
+C++ event handling:
+
+```cpp
+auto* pMenuBar = dynamic_cast<ui::MenuBar*>(FindControl(_T("menu_bar")));
+if (pMenuBar != nullptr) {
+    pMenuBar->AttachMenuBarItemActivated(
+        [](const DString& menuItemId, const DString& menuName, int32_t level,
+           const DString& itemName, size_t itemIndex) {
+            // menuItemId: id of the MenuBarItem
+            // itemName: name of the activated MenuItem
+        });
+}
+```
+
+---
+
+## 1. Menu Components
+
+| Class/Node | Purpose |
+| :--- | :--- |
+| `Menu` | Popup menu window; loads menu XML, positions, shows, and closes the menu |
+| `MenuListBox` | Container for menu items in menu XML; its `name` becomes `menuName` in callbacks |
+| `MenuItem` | Menu item; its `name` is the command ID and it can contain text, icons, submenus, or normal controls |
+| `SubMenu` | Submenu container; recommended new format that supports normal controls inside submenus |
+| Nested `MenuItem` | Legacy-compatible format that nests `MenuItem` directly under a parent `MenuItem` |
+| `MenuBar` | Menu bar at the top of a window; manages multiple top-level menus |
+| `MenuBarItem` | Top-level menu item in a menu bar; binds a menu XML file or an inline `Menu` |
+
+Relationship between popup menus and menu bars:
+
+- Popup menus use `Menu` plus menu XML; suitable for context menus, dropdowns, and tray menus.
+- Menu bars use `MenuBar`; each top-level menu still opens a `Menu` window.
+- When a menu item is activated (mouse click or Enter key), the event is reported through `AttachMenuItemActivated()`.
+
+---
+
+## 2. Menu XML
+
+### 2.1 Root Node
+
+The root node of a menu XML is `Window`, with a `MenuListBox` inside:
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<Window class="menu_window">
+    <MenuListBox class="menu" name="main_menu" padding="0,4,0,4">
+        <!-- Menu items -->
+    </MenuListBox>
+</Window>
+```
+
+- `Window class="menu_window"`: menu window style, usually including shadows and rounded corners.
+- `MenuListBox class="menu"`: menu item container style.
+- `MenuListBox name`: becomes `menuName` in callbacks, useful for distinguishing menus.
+- `padding`: top/bottom padding of the menu content, usually `0,4,0,4`.
+
+### 2.2 Simple Text Menu Item
+
+If the theme's `menu_element` already defines text styling, `text` can be used directly:
+
+```xml
+<MenuItem class="menu_element" name="open" text="Open" width="180"/>
+<MenuItem class="menu_element" name="save" text="Save" width="180"/>
+```
+
+`name` is the command ID used by business code to identify the selected item.
+
+### 2.3 Icon and Text Menu Item
+
+Use child controls when the item needs an icon, shortcut text, or a custom layout:
+
+```xml
+<MenuItem class="menu_element" name="open" width="180">
+    <Button name="icon_open" width="auto" height="auto"
+            bkimage="file='menu_item.svg' valign='center' halign='center'"
+            valign="center"
+            mouse_enabled="false" keyboard_enabled="false"/>
+    <Label class="menu_text" text="Open" margin="30,0,0,0"
+           mouse_enabled="false" keyboard_enabled="false"/>
+</MenuItem>
+```
+
+Key points:
+
+- Child controls intercept mouse input by default, so the menu item may not receive clicks. Disable input on decorative controls with `mouse_enabled="false"` and `keyboard_enabled="false"`.
+- Use `margin` to control the gap between the icon and text.
+- For multilingual text, replace `text` with `text_id`.
+
+### 2.4 Submenus
+
+`SubMenu` is recommended because it supports normal controls inside the submenu:
+
+```xml
+<MenuItem class="menu_element" name="recent" width="180">
+    <Label class="menu_text" text="Recent files" margin="30,0,0,0"
+           mouse_enabled="false" keyboard_enabled="false"/>
+    <SubMenu>
+        <MenuItem class="menu_element" name="recent_1" text="File 1" width="220"/>
+        <MenuItem class="menu_element" name="recent_2" text="File 2" width="220"/>
+    </SubMenu>
+</MenuItem>
+```
+
+The legacy-compatible format nests `MenuItem` directly:
+
+```xml
+<MenuItem class="menu_element" name="recent" width="180">
+    <MenuItem class="menu_element" name="recent_1" text="File 1" width="220"/>
+    <MenuItem class="menu_element" name="recent_2" text="File 2" width="220"/>
+</MenuItem>
+```
+
+Differences:
+
+- `SubMenu` is the newer format and allows normal controls inside the submenu.
+- Directly nested `MenuItem` is the legacy format, kept for compatibility.
+- New projects should use `SubMenu`.
+
+Submenus use a separate template, `submenu.xml` by default. Change it with `SetSubMenuXml()`:
+
+```cpp
+pMenu->SetSubMenuXml(_T("submenu.xml"), _T("submenu"));
+```
+
+### 2.5 Separator
+
+```xml
+<Box class="menu_split_box">
+    <Control class="menu_split_line"
+             mouse_enabled="false" keyboard_enabled="false"/>
+</Box>
+```
+
+### 2.6 Checkable Menu Items
+
+A menu item can contain a `CheckBox`:
+
+```xml
+<MenuItem class="menu_element" name="sort_asc" width="180">
+    <CheckBox class="menu_checkbox" name="check_sort_asc"
+              text="Sort ascending" selected="true"
+              mouse_enabled="false" keyboard_enabled="false"/>
+</MenuItem>
+```
+
+Notes:
+
+- `mouse_enabled="false"` lets clicks reach the `MenuItem` and trigger the menu item callback.
+- Checked state is business state; read and update it in the callback. `CheckBox` does not persist it automatically.
+- If the check box should handle mouse input itself, keep `mouse_enabled="true"`, but the menu item callback may not fire; handle the `CheckBox` event instead.
+
+### 2.7 Inserting Normal Controls
+
+Menus can contain normal controls such as `HBox`, `Slider`, and `Label`, for example to implement volume or color controls:
+
+```xml
+<HBox class="menu_split_box" height="36">
+    <Label class="menu_text" text="Volume" textpadding="0,0,6,0"
+           mouse_enabled="false" keyboard_enabled="false"/>
+    <Control width="auto" height="auto"
+             bkimage="file='menu_speaker.svg' valign='center' halign='center'"
+             valign="center"
+             mouse_enabled="false" keyboard_enabled="false"/>
+    <Slider class="slider_horizontal_image" value="70"/>
+</HBox>
+```
+
+Notes:
+
+- Keep `mouse_enabled="true"` for interactive controls such as `Slider`.
+- Disable input for display-only controls so they do not interfere with menu item clicks.
+- Match the width and height of normal controls to the menu row height.
+
+### 2.8 Multilingual Text
+
+Menu text supports multilingual attributes:
+
+- `text_id`: multilingual resource ID for menu item text.
+- `MenuBarItem` uses `text_id` for the top-level menu text.
+- Icons and shortcut text can also use `text_id` on `Label` / `Button`.
+
+---
+
+## 3. C++ Usage
+
+### 3.1 Context Menu: AttachPopupMenu
+
+`Control::AttachPopupMenu()` is the recommended way to bind a context menu:
+
+```cpp
+pControl->AttachPopupMenu(
+    _T("menu/settings_menu.xml"),
+    [](const DString& itemName, size_t itemIndex) {
+        // A menu item was activated
+    },
+    [](ui::Menu* pMenu, ui::Control* pSender) {
+        // The menu was created; adjust items dynamically
+    });
+```
+
+Features:
+
+- Handles right-click coordinates, screen-edge alignment, and menu lifetime automatically.
+- Supports the keyboard context-menu key and `Shift+F10`.
+- Menu XML paths are relative to the window resource directory.
+- `pMenu` in `creatingCallback` is valid only during the callback; do not store it.
+
+Remove the binding with:
+
+```cpp
+pControl->DetachPopupMenu();
+```
+
+### 3.2 Create and Show Manually
+
+```cpp
+auto* pMenu = new ui::Menu(this, pAnchorControl);
+
+// Menu resource root; defaults to "menu" when not set
+pMenu->SetSkinFolder(GetResourcePath().ToString());
+
+// Submenu template; defaults to "submenu.xml" with insert node name "submenu"
+pMenu->SetSubMenuXml(_T("submenu.xml"), _T("submenu"));
+
+// Menu item activation callback
+pMenu->AttachMenuItemActivated(
+    [](const DString& menuName, int32_t level,
+       const DString& itemName, size_t itemIndex) {
+        // Handle the menu command
+    });
+
+// Show the menu; point is in screen coordinates
+pMenu->ShowMenu(_T("menu/settings_menu.xml"), screenPoint,
+                ui::MenuPopupPosType::RIGHT_BOTTOM);
+```
+
+After `ShowMenu()` returns, you can find menu items with `FindControl()` for further operations. The framework destroys the menu after it closes; do not `delete` it yourself.
+
+### 3.3 Menu Item Events
+
+Common callback:
+
+```cpp
+pMenu->AttachMenuItemActivated(
+    [](const DString& menuName, int32_t level,
+       const DString& itemName, size_t itemIndex) {
+        // menuName: name of the MenuListBox
+        // level: 0 for the first level, 1 for the second level, and so on
+        // itemName: name of the MenuItem
+        // itemIndex: index of the menu item
+    });
+```
+
+You can also bind a single menu item directly:
+
+```cpp
+auto* pItem = pMenu->GetMenuItemByName(_T("open"));
+if (pItem != nullptr) {
+    pItem->AttachClick([](const ui::EventArgs&) {
+        // Handle the click
+        return true;
+    });
+}
+```
+
+Prefer `AttachMenuItemActivated` for centralized command dispatch instead of binding every item individually.
+
+### 3.4 Adding and Removing Items Dynamically
+
+```cpp
+auto* pItem = new ui::MenuItem(pMenu);
+pItem->SetClass(_T("menu_element"));
+pItem->SetName(_T("dynamic_item"));
+pItem->SetText(_T("Dynamic item"));
+pMenu->AddMenuItem(pItem);
+pMenu->RefreshMenuLayout();
+```
+
+Common methods:
+
+- `Menu::AddMenuItem()` / `AddMenuItemAt()`: add menu items.
+- `Menu::RemoveMenuItem()` / `RemoveMenuItemAt()`: remove menu items.
+- `Menu::GetMenuItemByName()`: find an item by `name`.
+- `Menu::RefreshMenuLayout()`: refresh layout after dynamic changes.
+- `MenuItem::AddSubMenuItem()` / `RemoveSubMenuItem()`: add or remove submenu items.
+
+The menu owns its menu items; usually you do not need to delete items added through `AddMenuItem()`.
+
+### 3.5 Menu Bar
+
+XML approach:
+
+```xml
+<MenuBar name="menu_bar" height="36" bkcolor="bg_menu_bar" padding="4,0,0,0">
+    <MenuBarItem id="file" text="File" xml_path="menu/file_menu.xml"/>
+    <MenuBarItem id="edit" text="Edit" text_id="STRID_MENU_EDIT"
+                 xml_path="menu/edit_menu.xml"/>
+</MenuBar>
+```
+
+Inline menu:
+
+```xml
+<MenuBar name="menu_bar" height="36">
+    <MenuBarItem id="view" text="View">
+        <Menu>
+            <MenuItem class="menu_element" name="zoom_in" text="Zoom in" width="180"/>
+            <MenuItem class="menu_element" name="zoom_out" text="Zoom out" width="180"/>
         </Menu>
     </MenuBarItem>
 </MenuBar>
 ```
-The `MenuBarItem` node supports the following attributes: `id` (top-level menu item ID), `text` (display text), `text_id` (multi-language ID of the text), `xml_path` (menu XML resource path), `class` (style class of the top-level menu button, `menu_bar_button` by default), and `attributes` (extra attribute list for the top-level menu button). Clicking a top-level menu (or pressing Enter/Space while focused) opens its menu; while a menu is open, hovering another top-level menu switches to it.
 
-You can also add top-level menus in code and register the menu item activation callback:
+C++ approach:
+
 ```cpp
-ui::MenuBar* pMenuBar = dynamic_cast<ui::MenuBar*>(FindControl(_T("menu_bar_test")));
+auto* pMenuBar = dynamic_cast<ui::MenuBar*>(FindControl(_T("menu_bar")));
 if (pMenuBar != nullptr) {
-    pMenuBar->AddTopMenu(_T("1"), _T("File"), _T(""), _T("controls/menu/settings_menu.xml"));
-    pMenuBar->AddTopMenu(_T("2"), _T("Edit"), _T(""), _T("public/menu/rich_edit_menu.xml"));
-    pMenuBar->AttachMenuBarItemActivated([](const DString& menuItemId,
-                                            const DString& menuName, int32_t nMenuLevel,
-                                            const DString& itemName, size_t nItemIndex) {
-        // menuItemId: the id of the MenuBarItem; menuName: the name of the menu XML root node
-        // nMenuLevel: menu level (0 = top-level); itemName: name of the activated item; nItemIndex: item index
-    });
+    pMenuBar->AddTopMenu(_T("file"), _T("File"), _T(""),
+                         _T("menu/file_menu.xml"));
+    pMenuBar->AddTopMenu(_T("edit"), _T("Edit"), _T("STRID_MENU_EDIT"),
+                         _T("menu/edit_menu.xml"));
+
+    pMenuBar->AttachMenuBarItemActivated(
+        [](const DString& menuItemId, const DString& menuName, int32_t level,
+           const DString& itemName, size_t itemIndex) {
+            // menuItemId: id of the top-level menu
+            // itemName: name of the activated MenuItem
+        });
 }
 ```
-`AddTopMenu`/`InsertTopMenu` return the index of the top-level menu (-1 on failure). Other available interfaces include `GetTopMenu`, `RemoveTopMenu`, `SetActiveTopMenuIndex`, `GetActiveTopMenuIndex`, and `ClearMenuBarItemActivated`. The top-level menu button uses the `menu_bar_button` style in `global.xml` by default; the `menuTextButtonClass` and `menuTextButtonAttributes` parameters of `AddTopMenu` can override it.
 
-For a complete example, see the `examples/render` sample program ([RenderForm.cpp](../examples/render/RenderForm.cpp)).
+Menu bar features:
+
+- Click to open; hovering switches between top-level menus.
+- Keyboard `F10` / `Alt` activates the menu bar; arrow keys switch menus.
+- `AddTopMenu` / `InsertTopMenu` / `RemoveTopMenu` add or remove top-level menus dynamically.
+- `SetTopMenuText` / `SetTopMenuEnabled` / `SetTopMenuVisible` update top-level menu state.
+- `SetActiveTopMenuIndex` opens a specific top-level menu; `ClosePopupMenu` closes the popup.
+
+### 3.6 Popup Position and Focus
+
+`ShowMenu()` position types:
+
+| Value | Meaning |
+| :--- | :--- |
+| `RIGHT_BOTTOM` | Bottom-right of the point, with intelligent screen-edge avoidance |
+| `RIGHT_TOP` | Top-right of the point, with intelligent avoidance |
+| `LEFT_BOTTOM` | Bottom-left of the point, with intelligent avoidance |
+| `LEFT_TOP` | Top-left of the point, with intelligent avoidance |
+| `RIGHT_BOTTOM_N` | Bottom-right, non-intelligent alignment |
+| `RIGHT_TOP_N` | Top-right, non-intelligent alignment |
+| `LEFT_BOTTOM_N` | Bottom-left, non-intelligent alignment |
+| `LEFT_TOP_N` | Top-left, non-intelligent alignment |
+
+- Types ending in `_N` do not avoid screen edges and may go off-screen.
+- `point` is in screen coordinates; prefer `AttachPopupMenu()` for context menus.
+- With `noFocus=true`, the menu does not activate the window and does not steal focus, but keyboard operation may be limited. The default is `false`.
+
+---
+
+## 4. Skins and Resources
+
+- `Menu::SetSkinFolder()` sets the menu resource root; the default is `"menu"`.
+- Images, fonts, colors, and other resources referenced by menu XML are resolved relative to this root.
+- The submenu template defaults to `submenu.xml`, and the insertion node defaults to `submenu`.
+- Menu windows usually use the `menu_window` style, menu items use `menu_element`, and separators use `menu_split_box` / `menu_split_line`.
+- Shadows and rounded corners are controlled by the `menu_window` style; usually you do not need to configure a layered window manually.
+
+Common resource locations:
+
+- `bin/resources/themes/default/public/menu/`: shared menu styles and `submenu.xml`.
+- `bin/resources/themes/default/controls/menu/`: example menu XML files.
+- `bin/resources/themes/default/controls/menu/settings_menu.xml`: complete menu example.
+
+---
+
+## 5. FAQ
+
+### 5.1 The context menu does not appear
+
+- Check that `AttachPopupMenu()` is called on the control and `menuXml` is not empty.
+- Check that the menu XML exists relative to the window resource directory.
+- Check that the control's `enabled` / `mouse_enabled` are `true`.
+- Check whether the parent container has `mouse_child="false"`.
+
+### 5.2 Clicking a menu item does not trigger the callback
+
+- Check that the menu item has a `name`; `name` is the command ID passed to the callback.
+- Check whether child controls intercept mouse input; decorative controls should use `mouse_enabled="false"`.
+- Check that you are using the right callback: the action callback of `AttachPopupMenu` for context menus, or `AttachMenuItemActivated()` for manually created menus.
+- Check whether the menu item is disabled.
+
+### 5.3 A submenu does not appear
+
+- Use `<SubMenu>` for the new format or directly nested `<MenuItem>` for the legacy format; do not mix the hierarchy incorrectly.
+- Check that the submenu template `submenu.xml` exists.
+- When using `SetSubMenuXml()`, make sure the file name and insertion node name are correct.
+
+### 5.4 Checked state does not update
+
+- `CheckBox` state is not synchronized to business data automatically; read and store it in the callback.
+- When the menu opens again, set `selected` in the `creatingCallback` of `AttachPopupMenu` or after creating the `Menu`.
+- If the `CheckBox` handles mouse input itself, the menu item callback may not fire; decide which layer should handle the click.
+
+### 5.5 The menu position is wrong
+
+- `ShowMenu()` uses screen coordinates, not client coordinates.
+- Convert client coordinates with `ClientToScreen()` first.
+- Prefer `AttachPopupMenu()` for context menus; it handles coordinates and screen edges automatically.
+
+### 5.6 The menu bar does not show menus
+
+- Each `MenuBarItem` must have `text` or `text_id`, and must have `xml_path` or a child `<Menu>`.
+- When adding menus from C++, check the `menuXmlPath` passed to `AddTopMenu()`.
+- Check the `MenuBar` height and whether its parent allocates space for it.
+
+### 5.7 Dynamically added items do not appear
+
+- Call `RefreshMenuLayout()` after modifying menu items.
+- Make sure new menu items have `class` and a size.
+- Items added in the `creatingCallback` of `AttachPopupMenu` apply to the current popup; do not store `pMenu` after the callback returns.
+
+### 5.8 Menu item text is clipped
+
+- Set a sufficient `width`, or use `width="auto"`.
+- Check the `margin`, font, and `textpadding` of `menu_text`.
+- Reserve more space for English and other languages.
+
+---
+
+## 6. API Reference
+
+### Menu
+
+| Method | Purpose |
+| :--- | :--- |
+| `Menu(Window*, Control*, MenuBar*)` | Create a menu with a parent window, related control, and menu bar |
+| `SetSkinFolder()` | Set the menu resource root |
+| `SetSubMenuXml()` | Set the submenu template and insertion node name |
+| `ShowMenu()` | Load and show the menu; coordinates are in screen space |
+| `CloseMenu()` | Close the menu |
+| `AttachMenuItemActivated()` | Menu item activation callback |
+| `AddMenuItem()` / `AddMenuItemAt()` | Add menu items |
+| `RemoveMenuItem()` / `RemoveMenuItemAt()` | Remove menu items |
+| `GetMenuItemByName()` | Find a menu item by name |
+| `RefreshMenuLayout()` | Refresh the menu layout |
+
+### MenuItem
+
+| Method | Purpose |
+| :--- | :--- |
+| `AddSubMenuItem()` / `AddSubMenuItemAt()` | Add submenu items |
+| `RemoveSubMenuItem()` / `RemoveSubMenuItemAt()` | Remove submenu items |
+| `GetSubMenuItemByName()` | Find a submenu item by name |
+| `Activate()` | Activate the menu item |
+
+### MenuBar
+
+| Method | Purpose |
+| :--- | :--- |
+| `AddTopMenu()` / `InsertTopMenu()` | Add or insert a top-level menu |
+| `RemoveTopMenu()` | Remove a top-level menu |
+| `GetTopMenu()` | Get top-level menu information |
+| `SetTopMenuText()` | Change top-level menu text |
+| `SetTopMenuEnabled()` / `SetTopMenuVisible()` | Change top-level menu state |
+| `SetActiveTopMenuIndex()` | Open a specific top-level menu |
+| `ClosePopupMenu()` | Close the current popup menu |
+| `AttachMenuBarItemActivated()` | Menu item activation callback |
+| `AttachMenuBarActiveChanged()` | Active top-level menu change callback |
+
+### Control
+
+| Method | Purpose |
+| :--- | :--- |
+| `AttachPopupMenu()` | Bind a context menu to a control |
+| `DetachPopupMenu()` | Remove the context menu binding |
+
+---
+
+## 7. Examples
+
+- [examples/controls/TestForm.cpp](../examples/controls/TestForm.cpp): context menu and `AttachPopupMenu` examples.
+- [examples/render/RenderForm.cpp](../examples/render/RenderForm.cpp): `MenuBar` example.
+- [settings_menu.xml](../bin/resources/themes/default/controls/menu/settings_menu.xml): complete menu example with icons, submenus, separators, checkable items, and normal controls.
+- [submenu.xml](../bin/resources/themes/default/public/menu/submenu.xml): default submenu template.
+
+Related documents:
+
+- [Control.en.md](Control.en.md): common control attributes, events, and C++ operations.
+- [Box.en.md](Box.en.md): common containers and layout used in menu XML.
+- [XmlNode.en.md](XmlNode.en.md): XML node names and control classes.
+- [Theme.en.md](Theme.en.md): menu styles and `Class` configuration.
