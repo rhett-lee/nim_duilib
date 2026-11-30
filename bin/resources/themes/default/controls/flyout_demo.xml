@@ -2,7 +2,7 @@
 <!-- Flyout 浮层演示内容：固定宽度 240，窗口高度按内容估算；根容器即阴影内边缘，padding 由框架阴影自动注入 -->
 <Window class="popup_window" size="240,210"
         icon="public/caption/logo.ico">
-    <VBox class="flyout" width="240" height="auto">
+    <VBox class="flyout" width="240" height="auto" border_size="0">
         <!-- 标题 -->
         <Label class="flyout_title" name="flyout_title" text_id="STRID_FLYOUT_DEMO_TITLE"/>
         <!-- 辅助说明 -->
