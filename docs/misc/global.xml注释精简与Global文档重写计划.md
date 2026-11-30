@@ -1,6 +1,6 @@
 # global.xml 注释精简与 Global.md 重写计划
 
-> 状态：**已完成**（2026-11-30 收尾）。P1/P2/P3/P4 可读性改进、文件头命名速查、Class 分组重排、Class 属性排版统一、`docs/Global.md` 重写、`global.xml` 注释精简与 `docs/Global.en.md` 同步均已完成；Class 名称优化三组共 42 个类及复核补充 4 个类已落地并保留 Alias，短名 `list` / `menu` / `switch` 评估后保持原名。
+> 状态：**已完成**（2026-11-30 收尾）。P1/P2/P3/P4 可读性改进、文件头命名速查、Class 分组重排、Class 属性排版统一、`docs/Global.md` 重写、`global.xml` 注释精简与 `docs/Global.en.md` 同步均已完成；Class 名称优化三组共 42 个类及复核补充 4 个类已落地并保留 Alias，短名 `list` / `menu` / `switch` 评估后保持原名；全量 Class 引用一致性核对通过（0 不一致）。
 >
 > 关联文件：
 > - `bin/resources/themes/default/global.xml`
@@ -483,4 +483,29 @@ XML 注释精简：
 - 137 个资源 XML 解析通过；
 - Windows Debug x64 与 SDL Debug x64 的 `duilib` 目标均编译通过（非 DLL 模式）；
 - 未执行 `git commit`。
+
+### 2026-11-30（复核）：Class 引用全量一致性核对
+
+对 `global.xml`、全部示例/窗口 XML 与 C++ 代码进行全量 Class 名称一致性核对，结论为 **未发现不一致，本轮无需修改**。
+
+核对范围与结果：
+
+| 检查项 | 结果 |
+| --- | --- |
+| 资源 XML（137 个，按 `Include` 递归解析） | 未解析 Class **0** |
+| 全局 Class / Alias | 265 / 98（其中 `global.xml` 244 个，`property_grid.xml` 21 个） |
+| 示例/窗口直接引用 Alias | **0** |
+| 局部 Class 遮蔽全局 Class | **0** |
+| 同一窗口内重复定义局部 Class | **0** |
+| Global 资源内部 `class` / `*_class` 引用 | 未解析 **0** |
+| C++ `SetClass` / `SetWindowClass` / 成员默认类名 / `GetClass` 比较 | 未知类名 **0**、Alias **0** |
+| C++ 内嵌 XML 的 `class="..."` | 未知类名 **0**、Alias **0** |
+
+确认有效的疑似项：
+
+- `property_grid_header`、`property_grid_group` 等 6 个类定义在 `public/property_grid/property_grid.xml`（`<Global>`），`PropertyGrid` 通过 `FillBoxWithCache` 加载后由 `ParseGlobalAttributes` 注册到全局；
+- `page_vbox.xml` 使用的 `page_hbox` 由 `layout.xml` 在 Include 顺序中先加载 `page_hbox.xml`、再加载 `page_vbox.xml`，运行时可用；
+- `menu_language_select_class` / `menu_theme_select_class` 是 `lang_menu.xml` / `theme_menu.xml` 的局部 Class，`WinImplBase` 加载对应菜单后创建 CheckBox 使用，引用一致。
+
+本轮未修改文件。
 
