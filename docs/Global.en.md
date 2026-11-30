@@ -648,11 +648,11 @@ Used only in the `class` of a `Window` node, never on regular controls.
 | `menu_split_line` | Menu separator line | - | - | - |
 | `menu_checkbox` | Menu check mark | - | - | Check icon |
 | `menu_mark_dot` | Menu selection mark (dot) | - | - | - |
-| `menu_selected_square` | Menu selection mark (square) | - | - | - |
+| `menu_mark_square` | Menu selection mark (square) | - | - | - |
 | `menu_mark_ring` | Menu selection mark (circle dot) | - | - | - |
 | `menu_mark_check` | Menu selection mark (check) | - | - | - |
 | `menu_bar` | Menu bar container | - | - | - |
-| `menu_bar_button` | Menu bar button | - | - | Focus rectangle |
+| `menu_bar_btn` | Menu bar button | - | - | Focus rectangle |
 
 #### 7.5.11 Splitters and group boxes
 
@@ -712,8 +712,8 @@ Used only in the `class` of a `Window` node, never on regular controls.
 | `address_bar` | Address bar | - | - | History, reset, collapse |
 | `address_bar_edit` | Address bar input | `rich_edit_base` | - | - |
 | `address_bar_sub_path_hbox` | Path segment container | - | - | - |
-| `address_bar_sub_path_button` | Path segment button | - | - | - |
-| `address_bar_sub_path_button_current` | Current path segment | - | - | Accent text |
+| `address_bar_sub_path_btn` | Path segment button | - | - | - |
+| `address_bar_sub_path_btn_current` | Current path segment | - | - | Accent text |
 | `address_bar_sub_path_root` | Root segment | - | - | Folder icon |
 | `address_bar_sub_path_drive` | Drive segment | - | - | Drive icon |
 | `address_bar_sub_path_computer` | Computer segment | - | - | Computer icon |
@@ -970,6 +970,9 @@ GlobalManager::Instance().ClearGlobalRenderBackendType();
 | `flyout_desc` | `flyout_description` |
 | `avatar_square_large` | `avatar_large_square` |
 | `btn_common_base` | `btn_base` |
+| `menu_selected_square` | `menu_mark_square` |
+| `menu_bar_button` | `menu_bar_btn` |
+| `address_bar_sub_path_button` / `address_bar_sub_path_button_current` | `address_bar_sub_path_btn` / `address_bar_sub_path_btn_current` |
 
 ### 11.4 Missing colors
 

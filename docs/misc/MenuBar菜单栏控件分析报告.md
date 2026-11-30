@@ -27,7 +27,7 @@
 | 编号 | 内容（对应第三节） | 状态 | 说明 |
 | --- | --- | --- | --- |
 | E1 | 键盘可访问性（第三节 3） | 已实施 | `F10` / `Alt` 聚焦菜单栏，再按一次取消焦点（开关式）；`Alt` 不依赖 `kFirstPress` 标志，改为跟踪按键状态以过滤自动重复。聚焦后回车/空格切换、向下键展开、左右键在按钮间切换焦点；弹层内 `←/→` 切换顶级菜单、`Esc` 收起并把焦点还给顶级菜单按钮 |
-| E2 | 键盘焦点视觉（第三节 3、第五节 5） | 已实施 | `menu_bar_button` 开启 `show_focused_rect`；由 `Window` 统一记录最近输入来源，仅键盘操作后绘制焦点框，鼠标点击不显示。焦点框使用通用默认实现（强调色圆角描边，对齐 Windows 原生风格），仅在窗口激活时绘制 |
+| E2 | 键盘焦点视觉（第三节 3、第五节 5） | 已实施 | `menu_bar_btn` 开启 `show_focused_rect`；由 `Window` 统一记录最近输入来源，仅键盘操作后绘制焦点框，鼠标点击不显示。焦点框使用通用默认实现（强调色圆角描边，对齐 Windows 原生风格），仅在窗口激活时绘制 |
 | E3 | 激活项强调色指示条（第五节 3） | 已实施 | `MenuBar::Paint()` 在激活按钮下方绘制 2px（DPI 缩放）强调色条，颜色取 `color_accent`，为空时回退 `text_menu_bar` |
 | E4 | 悬停策略（第三节 4） | 已实施 | 已展开菜单时，悬停切换延迟 150ms，避免快速划过反复重建弹层；菜单栏隐藏/禁用时取消待执行的切换，控件销毁后回调因弱引用失效而不再执行 |
 | E5 | 运行时维护接口（第三节 2） | 已实施 | 新增 `SetTopMenuText`、`SetTopMenuEnabled`、`SetTopMenuVisible`、`ClosePopupMenu`；禁用/隐藏时先关闭其弹层 |
@@ -52,7 +52,7 @@
 3. 键盘聚焦顶级按钮后回车/空格无法打开菜单；
 4. XML 中的 `class` 等样式属性此前被静默忽略（现已修复，`class`/`attributes` 均已生效）；
 5. 顶级菜单项与子控件的索引/ID 隐式耦合，增删和插入容易错位；
-6. 主题只有 `menu_bar_button`，缺少菜单栏容器样式与状态文字颜色，浅色主题的悬浮反馈偏弱。
+6. 主题只有 `menu_bar_btn`，缺少菜单栏容器样式与状态文字颜色，浅色主题的悬浮反馈偏弱。
 
 ## 二、错误与设计缺陷（按严重程度）
 
@@ -176,7 +176,7 @@ void MenuBar::OnMenuMouseButtonDown(MenuBarButton* pButton, const EventArgs&) {
 
 ```xml
 <MenuBarItem id="menu_file" text="File"
-             class="menu_bar_button"
+             class="menu_bar_btn"
              attributes="text_padding='10,4,10,4'"/>
 ```
 
@@ -228,7 +228,7 @@ void MenuBar::OnMenuMouseButtonDown(MenuBarButton* pButton, const EventArgs&) {
 
 ## 五、界面美观度改进建议
 
-当前样式只有 `menu_bar_button`（`bin/resources/themes/default/global.xml#L613-L618`），且只设置了 `normal_text_color`，没有 `menu_bar` 容器样式。
+当前样式只有 `menu_bar_btn`（`bin/resources/themes/default/global.xml#L613-L618`），且只设置了 `normal_text_color`，没有 `menu_bar` 容器样式。
 
 1. 补充 `menu_bar` 容器样式类（`global.xml#L613` 附近）：
 
@@ -239,10 +239,10 @@ void MenuBar::OnMenuMouseButtonDown(MenuBarButton* pButton, const EventArgs&) {
 
 这样 `RenderForm`、`page_control_test.xml` 中手写的 `height/bkcolor/margin/padding/border_round` 可以统一，浅色、深色及中英文布局一致。
 
-2. 完善 `menu_bar_button` 的状态样式：目前悬浮/按下只改变背景色，文字颜色不变，且浅色主题的 `bg_menu_bar_hovered`（`#E5E5E5`，底色 `#F4F4F4`）对比偏弱。建议补充：
+2. 完善 `menu_bar_btn` 的状态样式：目前悬浮/按下只改变背景色，文字颜色不变，且浅色主题的 `bg_menu_bar_hovered`（`#E5E5E5`，底色 `#F4F4F4`）对比偏弱。建议补充：
 
 ```xml
-<Class name="menu_bar_button" height="26" width="auto" border_round="4,4" valign="center"
+<Class name="menu_bar_btn" height="26" width="auto" border_round="4,4" valign="center"
        text_align="vcenter" text_padding="10,4,10,4"
        normal_text_color="text_menu_bar"
        hovered_text_color="text_default"
@@ -262,7 +262,7 @@ void MenuBar::OnMenuMouseButtonDown(MenuBarButton* pButton, const EventArgs&) {
    - 给按下状态增加强调色（如 `pressed_border_color="color_accent"` + `border_size="1"`），或
    - 在激活项下方绘制 2px 强调色下划线（需要 `MenuBar` 侧增加激活指示控件/绘制逻辑）。
 
-4. 统一命中区域和间距：目前 `menu_bar_button` 为 `width="auto" height="auto"`，悬浮背景高度只有“文字 + 上下 4px”，在 36px 高的菜单栏里偏小。建议给按钮设置 `height` 或 `min_height`（如 26~28），并给 `MenuBar` 设置 `child_margin`，中英文下命中区域一致。
+4. 统一命中区域和间距：目前 `menu_bar_btn` 为 `width="auto" height="auto"`，悬浮背景高度只有“文字 + 上下 4px”，在 36px 高的菜单栏里偏小。建议给按钮设置 `height` 或 `min_height`（如 26~28），并给 `MenuBar` 设置 `child_margin`，中英文下命中区域一致。
 
 5. 补充键盘焦点视觉：顶级按钮默认可 Tab 聚焦，但主题里没有任何焦点态样式，用户看不出焦点在哪个菜单上。建议增加焦点描边（可复用 `border_focus_ring` 之类的主题色）或至少改变文字颜色。
 
@@ -277,7 +277,7 @@ void MenuBar::OnMenuMouseButtonDown(MenuBarButton* pButton, const EventArgs&) {
 
 1. P0（行为正确性）：修正键盘左右索引；用真实弹层状态替代 `m_bActiveState`；修复 Enter/Space 打开；移除激活菜单时关闭弹层；`ShowPopupMenu` 增加可用性校验。
 2. P1（结构健壮性）：`TopMenuData` 改为保存按钮控件指针；同一项不重复重建；菜单加载失败处理；`AddItemAt` 失败释放资源。
-3. P2（XML/主题）：`MenuBarItem` 的 `class`/`attributes` 已支持；新增 `menu_bar` 样式类；完善 `menu_bar_button` 状态颜色与焦点样式；调整浅色主题悬浮对比度。
+3. P2（XML/主题）：`MenuBarItem` 的 `class`/`attributes` 已支持；新增 `menu_bar` 样式类；完善 `menu_bar_btn` 状态颜色与焦点样式；调整浅色主题悬浮对比度。
 4. P3（功能增强）：激活状态事件、运行时更新/禁用 API、Alt/F10/方向键导航、悬停延迟、溢出折叠、菜单窗口复用与缓存、窗口移动/隐藏时自动关闭弹层。
 
 ## 七、验证建议

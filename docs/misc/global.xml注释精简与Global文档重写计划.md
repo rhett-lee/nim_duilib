@@ -1,6 +1,6 @@
 # global.xml 注释精简与 Global.md 重写计划
 
-> 状态：**已完成**。P1/P2/P3/P4 可读性改进、文件头命名速查、Class 分组重排、Class 属性排版统一、`docs/Global.md` 重写、`global.xml` 注释精简与 `docs/Global.en.md` 同步均已完成。
+> 状态：**已完成**（2026-11-30 收尾）。P1/P2/P3/P4 可读性改进、文件头命名速查、Class 分组重排、Class 属性排版统一、`docs/Global.md` 重写、`global.xml` 注释精简与 `docs/Global.en.md` 同步均已完成；Class 名称优化三组共 42 个类及复核补充 4 个类已落地并保留 Alias，短名 `list` / `menu` / `switch` 评估后保持原名。
 >
 > 关联文件：
 > - `bin/resources/themes/default/global.xml`
@@ -75,7 +75,7 @@
    - 状态图、`svg_replace_colors`、图片内联属性写法
 7. 通用样式（Class）
    - 7.1 基本用法：`class` 必须写在最前、实例属性覆盖规则
-   - 7.2 继承：`class` 引用另一个 Class（如 `btn_common_base → btn_window_base → btn_window_*`）
+   - 7.2 继承：`class` 引用另一个 Class（如 `btn_base → btn_window_base → btn_window_*`）
    - 7.3 `control_name`：与 `name` 等价；Class 的 `name` 表示类名，控件名用 `control_name`
    - 7.4 命名规范：前缀、`_base`、变体后缀、禁止魔法数字/尺寸/颜色入名
    - 7.5 内置 Class 目录：按控件族列出类名、用途、继承关系、`control_name`
@@ -92,7 +92,7 @@
 - 属性表统一列：`属性 | 默认值 | 类型 | 取值示例 | 说明`（现有表格缺少“取值示例”列，重写时补齐）；
 - 每个标签给出“最小可用片段 + 实际项目示例”；
 - 内置 Class 目录使用表格：`类名 | 用途 | 继承 | control_name | 备注`；
-- 所有示例优先引用仓库中真实存在的类（如 `window_title_bar`、`btn_global_primary_image`）。
+- 所有示例优先引用仓库中真实存在的类（如 `window_title_bar`、`btn_global_icon_primary`）。
 
 ### 4.3 与 global.xml 的分工
 
@@ -106,13 +106,15 @@
 | 优先级 | 项目 | 位置 | 处理方案 | 状态 |
 | --- | --- | --- | --- | --- |
 | P1 | 文件头补全命名规范 | `global.xml` 文件头 | 补充前缀、`_base`、变体后缀、`control_name`、`wndinactive_*` 的完整速查 | **已完成**（2026-11-29） |
-| P1 | `btn_global_base` 名不副实 | `btn_global_base` / `btn_global` | 改名为 `btn_common_base`（旧名保留 Alias） | **已完成**（2026-11-29） |
+| P1 | `btn_global_base` 名不副实 | `btn_global_base` / `btn_global` | 改名为 `btn_common_base`（旧名保留 Alias；2026-11-30 进一步改为 `btn_base`，旧名均保留 Alias） | **已完成**（2026-11-29） |
 | P1 | `control_name` 取值不统一 | `btn_wnd_settings_11` | 类名改为 `btn_window_settings`，`control_name` 由 `settings` 改为 `btn_window_settings`，同步 `ControlForm.cpp` 查找 | **已完成**（2026-11-29） |
 | P2 | `_11` 后缀含义不明且不统一 | `btn_wnd_*_11` | 删除 `_11` 后缀，`btn_wnd_*` 统一改为 `btn_window_*` | **已完成**（2026-11-29） |
 | P2 | 两种“全屏”易混淆 | `btn_wnd_fullscreen_11` / `btn_view_fullscreen_11` | 窗口全屏改为 `btn_window_fullscreen`；页面全屏改为 `btn_page_fullscreen`（`control_name` 仍为 `btn_view_fullscreen`） | **已完成**（2026-11-29） |
-| P2 | 类名写死颜色/尺寸 | `btn_global_*_80x30`、`progress_horizontal_blue`、`slider_*_blue` | 图片按钮改为语义角色：`btn_global_primary_image` / `secondary_image` / `danger_image` / `neutral_image`；图片皮肤进度条与滑块改为 `progress_*_image`、`slider_*_image`（旧名保留 Alias） | **已完成**（2026-11-29） |
+| P2 | 类名写死颜色/尺寸 | `btn_global_*_80x30`、`progress_horizontal_blue`、`slider_*_blue` | 图片按钮改为语义角色：`btn_global_primary_image` / `secondary_image` / `danger_image` / `neutral_image`；图片皮肤进度条与滑块改为 `progress_*_image`、`slider_*_image`（旧名保留 Alias；2026-11-30 图片按钮进一步改为 `btn_global_icon_primary` 等，旧名均保留 Alias） | **已完成**（2026-11-29） |
 | P2 | 拼写风格不一致 | `richedit_base` 与 `rich_edit_*` | 统一为 `rich_edit_*`：`richedit_base` → `rich_edit_base`（旧名保留 Alias） | **已完成**（2026-11-29） |
 | P2 | 无意义数字后缀 | `option_1/2`、`checkbox_1/2`、`rich_edit_spin2` | `radio_default` / `radio_small`、`checkbox_fill` / `checkbox_outline`、`rich_edit_spin_border`（含 `*_btn_up_border` / `*_btn_down_border`），旧名保留 Alias | **已完成**（2026-11-29） |
+| P2 | 同类命名规则不统一 | `global.xml` Class 名称 | 按 `docs/misc/global.xml中Class名称优化.md` 分三组重命名 42 个类（语义化、按钮后缀 `_btn`、词序/缩写统一），复核阶段另补充 4 个遗漏类名，旧名全部保留 Alias | **已完成**（2026-11-30） |
+| P2 | 短名 `list` / `menu` / `switch` 风险 | 30+ 资源 XML | 评估后保持原名；`switch` / `switch_ios` 补充注释说明用途与建议，避免误用 | **已完成（评估后保留）**（2026-11-30） |
 | P3 | 继承树不可见 | 按钮、下拉框分组 | 在分组摘要中写明继承链 | **已完成**（2026-11-29） |
 | P3 | 同类变体重复定义 | `progress_*`、`slider_*` | 让变体类继承默认类，只覆盖差异属性 | **已完成**（2026-11-29） |
 | P3 | 一次性样式混入通用区 | `btn_exit_fullscreen`、`btn_recycle` | 集中到分组末尾或单独小节 | **已完成**（2026-11-29） |
@@ -133,6 +135,8 @@
 - **已完成**：`Global.en.md` 已与重写后的 `Global.md` 同步，章节结构、表格列与示例类名保持一致。
 
 ## 8. 执行记录
+
+> 说明：以下执行记录保留当时的类名。后续 2026-11-30 的第三组优化已将其中部分类名进一步调整（如 `btn_common_base` → `btn_base`、图片按钮 → `btn_global_icon_*`、`toolbar_button` → `toolbar_btn`），旧名均保留 Alias；当前规范名以本文件 2026-11-30 记录与 `docs/Global.md` §7.5 为准。
 
 ### 2026-11-29：P1/P2 命名改进
 
@@ -240,8 +244,8 @@ P4：清理 `global.xml` 中的格式噪声（唯一保留的格式类改动）�
 
 | 分组 | 摘要中写明的继承链 |
 | --- | --- |
-| 一、按钮与窗口标题栏 | `btn_common_base → btn_window_base → btn_window_*`（含 `btn_page_fullscreen`） |
-| 二、工具条与状态类控件 | `btn_global → toolbar_button / toolbar_check` |
+| 一、按钮与窗口标题栏 | `btn_common_base → btn_window_base → btn_window_*`（含 `btn_page_fullscreen`；2026-11-30 后基类现名 `btn_base`） |
+| 二、工具条与状态类控件 | `btn_global → toolbar_btn / toolbar_checkbox`（2026-11-30 由 `toolbar_button` / `toolbar_check` 改名） |
 | 三、复选框与下拉框 | `combo_visual → combo_base → combo → filter_combo`；`check_combo` 直接继承 `combo_visual`；`check_combo_item → combo_list_item`；`combo_button` 独立 |
 
 布局调整：
@@ -262,7 +266,7 @@ P4：清理 `global.xml` 中的格式噪声（唯一保留的格式类改动）�
 
 `global.xml` 文件头新增“命名速查”：
 
-- 常用控件前缀：`btn_`、`toolbar_`、`combo_`、`filter_`、`check_combo_`、`list_ctrl_`、`tab_ctrl_`、`rich_edit_`、`rich_text_`、`option_`、`checkbox_`、`switch_`、`progress_`、`slider_`、`range_slider_`、`stepper_`、`rating_`、`menu_`、`menu_bar_`、`split_`、`splitline_`、`window_`、`title_bar_` 等；
+- 常用控件前缀：`btn_`、`toolbar_`、`combo_`、`filter_`、`check_combo_`、`list_ctrl_`、`tab_ctrl_`、`rich_edit_`、`rich_text_`、`radio_`、`checkbox_`、`switch_`、`progress_`、`slider_`、`range_slider_`、`stepper_`、`rating_`、`menu_`、`menu_bar_`、`split_`、`split_line_`、`window_`、`title_bar_` 等；
 - `_base` 结尾表示基类（下拉框的基类为 `combo_visual`），派生类用 `class="基类名"` 继承，只写差异属性；
 - `name` 在 Class 定义中表示类名；控件实例的 `name` 与 `control_name` 等价；
 - `wndinactive_` 前缀表示窗口非激活状态下的同名属性；
@@ -394,4 +398,89 @@ XML 注释精简：
 - Debug x64 编译无错误（仅注释/文档改动，`ninja: no work to do`）；
 - `controls.exe`、`ColorTheme.exe`、`basic.exe` 启动冒烟通过；
 - 中英文文档章节数、表格列结构与内置类目数量一致（各 18 个分组、244 个类）。
+
+### 2026-11-30：Class 名称优化（三组，共 42 个类）
+
+依据 `docs/misc/global.xml中Class名称优化.md`，按“先低风险、后中风险”的顺序分三组实施。旧类名均已在 `global.xml` 兼容别名区增加 `<Alias>`；同时把 `btn_global_base`、`btn_global_*_80x30` 等既有别名的目标直接改为最终新名，避免 Alias 链式解析。
+
+第一组：语义不清（19 个）
+
+| 旧类名 | 新类名 |
+| --- | --- |
+| `simple` / `simple_border` / `simple_border_bottom` / `prompt` | `rich_edit_simple` / `rich_edit_simple_border` / `rich_edit_simple_border_bottom` / `rich_edit_prompt` |
+| `option_default` / `option_small` | `radio_default` / `radio_small` |
+| `checkbox_toggle_1` / `checkbox_toggle_2` | `checkbox_toggle_default` / `checkbox_toggle_accent` |
+| `vscrollbar2` / `hscrollbar2` | `vscrollbar_with_button` / `hscrollbar_with_button` |
+| `rich_edit_clear_btn_class` / `rich_edit_show_password_btn_class` | `rich_edit_clear_btn_icon` / `rich_edit_show_password_btn_icon` |
+| `calendar_day_range` | `calendar_day_range_middle` |
+| `menu_selected_dot` / `menu_selected_circle_dot` / `menu_selected_check_line` | `menu_mark_dot` / `menu_mark_ring` / `menu_mark_check` |
+| `combo_basic` | `combo_visual` |
+| `cascading_select` / `cascading_select_popup` | `cascader_inline` / `cascader_popup` |
+
+第二组：按钮命名两套体系（10 个）
+
+| 旧类名 | 新类名 |
+| --- | --- |
+| `toolbar_button` / `toolbar_check` | `toolbar_btn` / `toolbar_checkbox` |
+| `pagination_button` / `pagination_nav_button` | `pagination_page` / `pagination_nav_btn` |
+| `address_bar_reset_button` / `address_bar_history_button` | `address_bar_reset_btn` / `address_bar_history_btn` |
+| `popconfirm_cancel` | `popconfirm_btn_cancel` |
+| `popconfirm_ok_default` / `_primary` / `_danger` | `popconfirm_btn_ok_default` / `_primary` / `_danger` |
+
+第三组：词序与缩写统一（13 个）
+
+| 旧类名 | 新类名 |
+| --- | --- |
+| `btn_primary_global` | `btn_global_primary` |
+| `btn_global_primary_image` / `secondary_image` / `danger_image` / `neutral_image` | `btn_global_icon_primary` / `secondary` / `danger` / `neutral` |
+| `splitline_hor_level1` / `hor_level2` / `ver_level1` / `ver_level2` | `split_line_horizontal_level1` / `horizontal_level2` / `vertical_level1` / `vertical_level2` |
+| `btn_switch_lang` | `btn_switch_language` |
+| `flyout_desc` | `flyout_description` |
+| `avatar_square_large` | `avatar_large_square` |
+| `btn_common_base` | `btn_base` |
+
+保留项：
+
+- `switch` / `switch_ios` 属性相同且均为 iOS 风格，保持原名，仅在 `global.xml` 注释中说明用途与建议（新代码建议 `switch_ios`）；
+- `list` / `menu` 被 30+ XML 引用且分析文档未给出明确新名，评估后保持原名，避免无收益的中高风险改动；
+- 保留 `popconfirm_cancel` 事件名与 `popconfirm_ok_*` 控件实例名不变，仅重命名皮肤 Class；
+- 文档口径：`docs/misc/specs` 属历史设计记录，保留旧类名（旧名均有 Alias）；`.trae/documents` 计划文档已同步当前类名，当前命名以 `docs/Global.md` §7.5 与本记录为准。
+
+配套改动：
+
+- `global.xml`：Class 定义、继承引用、文件头命名速查（`radio_`、`split_line_`）与 Alias 区同步；
+- C++ 默认类名：`AddressBar.cpp`、`Pagination.cpp/.h`、`CalendarFlyout.cpp`、`DirectoryTree.cpp`、`Popconfirm.cpp/.h`、`MessageBoxWnd.cpp`、`Dialog.cpp`，以及 `examples/ColorTheme/MainForm.cpp`；
+- 47 个主题 XML（含 `color_theme.xml` 全量预览）；
+- `docs/Global.md` / `Global.en.md`（类名表、迁移表新增 12 行）、`Control.md` / `Control.en.md`、`TitleBar.md` / `TitleBar.en.md`、`Theme.md` / `Theme.en.md`，以及 `.trae` / `.workbuddy` / `.claude` 三套 skills 文档。
+
+验证结果：
+
+- 137 个资源 XML 全部解析通过；Class 244 个、Alias 94 条，无重名与 Class/Alias 冲突；
+- 旧类名在代码与资源中零残留（仅 Alias 行及保留的控件/事件名）；
+- Windows Debug x64 与 SDL Debug x64 的 `duilib` 目标均编译通过（非 DLL 模式）；
+- 未执行 `git commit`。
+
+### 2026-11-30（补充）：Class 命名遗漏修复
+
+复核 244 个 Class 后补充修复 4 个类名，旧名均新增 Alias：
+
+| 旧类名 | 新类名 |
+| --- | --- |
+| `menu_selected_square` | `menu_mark_square` |
+| `menu_bar_button` | `menu_bar_btn` |
+| `address_bar_sub_path_button` | `address_bar_sub_path_btn` |
+| `address_bar_sub_path_button_current` | `address_bar_sub_path_btn_current` |
+
+同步范围：
+
+- C++ 默认类名与注释：`AddressBar.cpp`、`MenuBar.cpp`、`MenuBar.h`；
+- 资源：`global.xml`、`color_theme.xml`；`menu_selected_square.svg` 文件名保持不变；
+- 文档：`Global.md` / `Global.en.md`（类名表、迁移表）、`Control.md` / `Control.en.md`、`MenuBar菜单栏控件分析报告.md`、`.trae/documents` 两份计划。
+
+验证结果：
+
+- Class 244 个、Alias 98 条，无重名与 Class/Alias 冲突，Alias 链 0；
+- 137 个资源 XML 解析通过；
+- Windows Debug x64 与 SDL Debug x64 的 `duilib` 目标均编译通过（非 DLL 模式）；
+- 未执行 `git commit`。
 

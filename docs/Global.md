@@ -648,11 +648,11 @@ btn_base → btn_window_base → btn_window_min / max / restore / close / fullsc
 | `menu_split_line` | 菜单分隔线 | - | - | - |
 | `menu_checkbox` | 菜单复选标记 | - | - | 勾选图标 |
 | `menu_mark_dot` | 菜单选中标记（圆点） | - | - | - |
-| `menu_selected_square` | 菜单选中标记（方块） | - | - | - |
+| `menu_mark_square` | 菜单选中标记（方块） | - | - | - |
 | `menu_mark_ring` | 菜单选中标记（圆圈点） | - | - | - |
 | `menu_mark_check` | 菜单选中标记（对勾） | - | - | - |
 | `menu_bar` | 菜单栏容器 | - | - | - |
-| `menu_bar_button` | 菜单栏按钮 | - | - | 含焦点框 |
+| `menu_bar_btn` | 菜单栏按钮 | - | - | 含焦点框 |
 
 #### 7.5.11 分割线与分组框
 
@@ -712,8 +712,8 @@ btn_base → btn_window_base → btn_window_min / max / restore / close / fullsc
 | `address_bar` | 地址栏 | - | - | 历史、重置、折叠 |
 | `address_bar_edit` | 地址栏输入区 | `rich_edit_base` | - | - |
 | `address_bar_sub_path_hbox` | 路径片段容器 | - | - | - |
-| `address_bar_sub_path_button` | 路径片段按钮 | - | - | - |
-| `address_bar_sub_path_button_current` | 当前路径片段 | - | - | 强调色文字 |
+| `address_bar_sub_path_btn` | 路径片段按钮 | - | - | - |
+| `address_bar_sub_path_btn_current` | 当前路径片段 | - | - | 强调色文字 |
 | `address_bar_sub_path_root` | 根目录片段 | - | - | 文件夹图标 |
 | `address_bar_sub_path_drive` | 磁盘片段 | - | - | 磁盘图标 |
 | `address_bar_sub_path_computer` | 计算机片段 | - | - | 计算机图标 |
@@ -970,6 +970,9 @@ GlobalManager::Instance().ClearGlobalRenderBackendType();
 | `flyout_desc` | `flyout_description` |
 | `avatar_square_large` | `avatar_large_square` |
 | `btn_common_base` | `btn_base` |
+| `menu_selected_square` | `menu_mark_square` |
+| `menu_bar_button` | `menu_bar_btn` |
+| `address_bar_sub_path_button` / `address_bar_sub_path_button_current` | `address_bar_sub_path_btn` / `address_bar_sub_path_btn_current` |
 
 ### 11.4 颜色缺失
 

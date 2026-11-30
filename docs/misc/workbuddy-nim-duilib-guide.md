@@ -26,7 +26,7 @@ XML 布局里引用的控件、类名、语义色、字体 ID 全部命中源码
 支持 Windows 7/10/11、Linux、macOS 12+、FreeBSD，采用 **XML 描述界面 + C++ 写逻辑** 的模式：
 
 ```xml
-<Button class="btn_global_primary_image" name="btn_ok" text="确定" width="80" height="32"/>
+<Button class="btn_global_icon_primary" name="btn_ok" text="确定" width="80" height="32"/>
 ```
 
 ```cpp
@@ -265,7 +265,7 @@ void HelloForm::OnInitWindow()
                 <Label name="label_tip" text="点一下下面的按钮" font="system_regular_14"
                        normal_text_color="text_default" text_align="hcenter"/>
                 <HBox height="auto" halign="center" margin="0,20,0,0">
-                    <Button class="btn_global_primary_image" name="btn_click" text="点我" width="80" height="32"/>
+                    <Button class="btn_global_icon_primary" name="btn_click" text="点我" width="80" height="32"/>
                 </HBox>
             </VBox>
         </Box>

@@ -16,6 +16,7 @@
           btn_ / toolbar_：按钮（含窗口按钮、图片按钮、工具条按钮）
           combo_ / filter_ / check_combo_：下拉框、过滤下拉框与可勾选下拉框
           list_ctrl_：ListCtrl（视图、表头、列表项）
+          pagination_ / address_bar_ / avatar_ / popover_ / popconfirm_ / flyout_ / calendar_：分页器、地址栏、头像、浮层、气泡确认、浮出说明与日历
           tab_ctrl_：TabCtrl（标签项、关闭按钮、指示条）
           rich_edit_ / rich_text_：富文本框、富文本段落
           radio_ / checkbox_ / switch_：单选、复选、滑块开关
@@ -26,6 +27,7 @@
           popup_window / menu_window：窗口级样式（只用于 Window 节点）
         类名约定：
           _base 结尾表示基类；派生类用 class="基类名" 继承，只写差异属性（下拉框的基类为 combo_visual）。
+          _btn 结尾表示按钮类名，例如 toolbar_btn、pagination_nav_btn、popconfirm_btn_ok_primary。
           name 在 Class 定义中表示“类名”；控件实例用 name 或 control_name 指定控件名，两者等价。
           wndinactive_ 前缀表示窗口非激活状态下的同名属性，例如 wndinactive_bkcolor。
           详细说明见 docs/Global.md 的“通用样式（Class）”章节。
@@ -283,6 +285,12 @@
     <Alias name="flyout_desc" value="flyout_description"/>
     <Alias name="avatar_square_large" value="avatar_large_square"/>
     <Alias name="btn_common_base" value="btn_base"/>
+
+    <!-- 复核补充：菜单选中标记、菜单栏按钮与地址栏子路径按钮 -->
+    <Alias name="menu_selected_square" value="menu_mark_square"/>
+    <Alias name="menu_bar_button" value="menu_bar_btn"/>
+    <Alias name="address_bar_sub_path_button" value="address_bar_sub_path_btn"/>
+    <Alias name="address_bar_sub_path_button_current" value="address_bar_sub_path_btn_current"/>
 
     <!-- ===================== 控件样式类 ===================== -->
 
@@ -1810,7 +1818,7 @@
         selected_normal_image="file='${PATH_MENU}/menu_selected_dot.svg' valign='center' margin='0,1,0,0'"
         selected_disabled_image="file='${PATH_MENU}/menu_selected_dot.svg' valign='center' margin='0,1,0,0'
                                  fade='80'"/>
-    <Class name="menu_selected_square"
+    <Class name="menu_mark_square"
         height="auto"
         valign="center"
         text_padding="20,0,0,0"
@@ -1845,7 +1853,7 @@
         child_margin="2,0,2,0"
         valign="center"
         bkcolor="bg_menu_bar"/>
-    <Class name="menu_bar_button"
+    <Class name="menu_bar_btn"
         width="auto"
         height="auto"
         min_height="26"
@@ -2269,10 +2277,10 @@
         rich_edit_class="address_bar_edit"
         reset_button_class="address_bar_reset_btn"
         sub_path_hbox_class="address_bar_sub_path_hbox"
-        sub_path_button_class="address_bar_sub_path_button"
+        sub_path_button_class="address_bar_sub_path_btn"
         sub_path_root_class="address_bar_sub_path_root"
         sub_path_drive_class="address_bar_sub_path_drive"
-        sub_path_current_class="address_bar_sub_path_button_current"
+        sub_path_current_class="address_bar_sub_path_btn_current"
         collapse_button_class="address_bar_sub_path_collapse"
         path_separator_class="address_bar_path_separator"
         history_enabled="true"
@@ -2292,7 +2300,7 @@
         bkcolor="bg_address_bar"
         default_context_menu="true"/>
     <Class name="address_bar_sub_path_hbox" width="auto" height="100%"/>
-    <Class name="address_bar_sub_path_button"
+    <Class name="address_bar_sub_path_btn"
         width="auto"
         height="100%"
         text_align="hcenter,vcenter"
@@ -2302,7 +2310,7 @@
         disabled_text_color="text_disabled"
         hovered_color="bg_address_bar_btn_hovered"
         pressed_color="bg_address_bar_btn_pressed"/>
-    <Class name="address_bar_sub_path_button_current"
+    <Class name="address_bar_sub_path_btn_current"
         text_align="hcenter,vcenter"
         text_padding="6,2,6,2"
         border_round="6,6"

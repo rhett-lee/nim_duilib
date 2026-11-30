@@ -24,7 +24,7 @@
 - 二级入口页：[TestForm.cpp](file:///e:/develop/nim_duilib/examples/controls/TestForm.cpp) → `test.xml`（本质是第三级页面的按钮导航）
 - 现有专用测试页：switch、button_checkbox、progress、tabctrl、rangeslider、stepper、rating、carousel、tree_grid、breadcrumb、cascader_inline、popover、popconfirm、avatar、chart、marquee、timeline、statusbar、toolbar、navigation、animation、message_box_test、toast_test 等。
 - 主题资源：`bin/resources/themes/default/controls/*.xml`，本地文件方式加载，**改 XML 无需重新编译**。
-- 颜色/样式：`global.xml` 提供 `btn_global`、`btn_primary_global`、`btn_global_color_*`、`panel_card` 参考写法、`bg_window_card`、`border_window`、`color_accent/success/warning/error` 等。
+- 颜色/样式：`global.xml` 提供 `btn_global`、`btn_global_primary`、`btn_global_color_*`、`panel_card` 参考写法、`bg_window_card`、`border_window`、`color_accent/success/warning/error` 等。
 - 渐变背景：`bkcolor2` + `bkcolor2_direction`（1 横 / 2 纵 / 3 左上→右下 / 4 右上→左下），见 `render/page_property_grid.xml`。
 - CMake 使用 `aux_source_directory` 自动收集 `.cpp`（`cmake/duilib_bin.cmake:61`），新增源文件需重新执行 CMake 配置；VS 工程 `controls.vcxproj(.filters)` 需同步登记。
 - 多语言：XML 用 `text_id`，词条在 `bin/resources/lang/zh_CN-examples.txt`、`en_US-examples.txt`。
@@ -106,7 +106,7 @@
 
 所有 `controls/*.xml` 二级页统一：
 
-- 自定义标题栏：logo + 标题（`text_id`）+ `btn_switch_theme` + `btn_switch_lang` + `btn_window_close`；移除 `use_system_caption="true"`（test.xml 当前例外）。
+- 自定义标题栏：logo + 标题（`text_id`）+ `btn_switch_theme` + `btn_switch_language` + `btn_window_close`；移除 `use_system_caption="true"`（test.xml 当前例外）。
 - 顶部一行灰色提示（`text_muted`，`auto_tooltip="true"`）。
 - 主体 `VScrollBox` + 分区卡片（`bg_window_card` / `border_window` / 圆角 8）。
 - 分区标题使用 `system_bold_15`，说明使用 `system_regular_12`。

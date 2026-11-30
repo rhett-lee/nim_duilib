@@ -5,7 +5,7 @@
 `examples/ColorTheme` 的主题预览页此前只直接引用了部分 Class；`global.xml` 中还有 112 个"内部子样式"（由控件在运行时自动应用的子控件样式），页面中没有显式出现。用户要求补充这 112 个内部子样式的显式演示，同时保证 Debug 版本运行不再触发断言。
 
 上一阶段已修复 `MainForm.cpp` 中 Alias 色块误用 Class 名作为颜色导致的断言，并移除了 `Control.cpp` 中的临时诊断代码。本阶段只做两件事：
-1. 在 `bin/resources/themes/default/color_theme/color_theme.xml` 新增 Section 32，显式实例化全部 112 个内部子样式（另含 2 个基类 `btn_common_base`/`btn_window_base`，合计 114 个）。
+1. 在 `bin/resources/themes/default/color_theme/color_theme.xml` 新增 Section 32，显式实例化全部 112 个内部子样式（另含 2 个基类 `btn_base`/`btn_window_base`，合计 114 个）。
 2. 通过 Debug 构建 + 实际滚动预览验证无 CRT 断言。
 
 ## 关键事实（已核实）
@@ -36,16 +36,16 @@
 子分组与宿主映射（共 114 个，含 2 个基类）：
 
 1. **Base / ToolBar（5）**
-   - `<Button class="btn_common_base" width="120" height="28" text="..."/>`
+   - `<Button class="btn_base" width="120" height="28" text="..."/>`
    - `<Button class="btn_window_base" .../>`
-   - `<Button class="toolbar_button" text="toolbar_button"/>`
-   - `<CheckBox class="toolbar_check" text="toolbar_check" selected="true"/>`
+   - `<Button class="toolbar_btn" text="toolbar_btn"/>`
+   - `<CheckBox class="toolbar_checkbox" text="toolbar_checkbox" selected="true"/>`
    - `<Line class="toolbar_separator"/>`
 
 2. **Combo 基类（2）**：两个 `<Combo class="combo_visual|combo_base" combo_type="drop_list" dropbox_size="0,120" width="180" height="30">`，内含 `<TreeNode class="tree_node" text="..."/>`。
 
 3. **AddressBar（11）**
-   - 独立按钮：`address_bar_reset_button`、`address_bar_history_button`、`address_bar_path_separator`、`address_bar_sub_path_collapse`、`address_bar_sub_path_button`、`address_bar_sub_path_button_current`、`address_bar_sub_path_root`、`address_bar_sub_path_drive`、`address_bar_sub_path_computer`（全部 `<Button>`）。
+   - 独立按钮：`address_bar_reset_btn`、`address_bar_history_btn`、`address_bar_path_separator`、`address_bar_sub_path_collapse`、`address_bar_sub_path_btn`、`address_bar_sub_path_btn_current`、`address_bar_sub_path_root`、`address_bar_sub_path_drive`、`address_bar_sub_path_computer`（全部 `<Button>`）。
    - `address_bar_sub_path_hbox` → `<HBox>` 内放一个 Label。
    - `address_bar_edit` → `<RichEdit class="address_bar_edit" .../>`。
    - 另加一个真实 `<AddressBar class="address_bar" address_path="C:\Users\Public\Documents" .../>`，显式写出 `rich_edit_class/reset_button_class/sub_path_hbox_class/sub_path_button_class/sub_path_root_class/sub_path_drive_class/sub_path_current_class/collapse_button_class/path_separator_class`。
@@ -68,13 +68,13 @@
 
 8. **Mask（1）**：`<Box width="240" height="80" bkcolor="bg_window_card"><Label text="Under Mask"/><Mask class="mask"/></Box>`。
 
-9. **Pagination（3）**：`<Pagination total_count="95" page_size="10" show_page_size="true" show_first_last="true" page_size_class="pagination_page_size" button_class="pagination_button" page_size_options="10,20,50"/>`（`pagination_nav_button` 由上一页/下一页/首末页按钮自动应用）。
+9. **Pagination（3）**：`<Pagination total_count="95" page_size="10" show_page_size="true" show_first_last="true" page_size_class="pagination_page_size" button_class="pagination_page" page_size_options="10,20,50"/>`（`pagination_nav_btn` 由上一页/下一页/首末页按钮自动应用）。
 
 10. **Popover / Popconfirm（19）**
     - `<Popover class="popover_trigger" trigger="hover" placement="top" text="popover_trigger"/>`
     - `<VBox class="popover_card"><Label class="popover_title"/><Label class="popover_content"/></VBox>`
     - `<Control class="popover_arrow_up|down|left|right"/>`
-    - `<Button class="popconfirm_btn|popconfirm_cancel|popconfirm_ok_default|popconfirm_ok_primary|popconfirm_ok_danger"/>`
+    - `<Button class="popconfirm_btn|popconfirm_btn_cancel|popconfirm_btn_ok_default|popconfirm_btn_ok_primary|popconfirm_btn_ok_danger"/>`
     - `<Control class="popconfirm_icon_warning|info|success|error"/>`
     - `<Label class="popconfirm_title"/>`、`<Label class="popconfirm_description"/>`
 

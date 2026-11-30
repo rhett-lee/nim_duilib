@@ -144,7 +144,7 @@ examples/simple_button/
                        font="system_regular_14"
                        normal_text_color="text_default"
                        text_align="hcenter,vcenter"/>
-                <Button class="btn_global_primary_image" name="btn_click" text="Click Me" width="120" height="36"/>
+                <Button class="btn_global_icon_primary" name="btn_click" text="Click Me" width="120" height="36"/>
             </VBox>
         </Box>
     </VBox>
@@ -236,10 +236,10 @@ cl.exe -nologo -std:c++20 -utf-8 -EHsc -Zs -W3 \
 
 ```xml
 <!-- 正确：class 在最前 -->
-<Button class="btn_global_primary_image" name="ok" text="确定"/>
+<Button class="btn_global_icon_primary" name="ok" text="确定"/>
 
 <!-- 错误：class 在后面，整个 class 的样式被忽略 -->
-<Button name="ok" text="确定" class="btn_global_primary_image"/>
+<Button name="ok" text="确定" class="btn_global_icon_primary"/>
 ```
 
 原因：框架的 XML 解析器在遇到 `class` 属性时立刻应用样式，后面的属性会覆盖 class 里的同名项。如果 `class` 写在后面，先设的属性又被 class 覆盖回去，等于白写。

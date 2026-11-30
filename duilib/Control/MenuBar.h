@@ -17,7 +17,7 @@ struct MenuBarItem
     DString m_menuTextId;               //菜单文本ID，用于支持多语言版
     DString m_menuXmlPath;              //菜单资源XML路径(在资源目录的相对路径)
 
-    DString m_menuTextButtonClass;      //菜单文本显示控件Button的属性Class名称，若为空表示使用默认风格(global.xml中的"menu_bar_button"属性)
+    DString m_menuTextButtonClass;      //菜单文本显示控件Button的属性Class名称，若为空表示使用默认风格(global.xml中的"menu_bar_btn"属性)
     DString m_menuTextButtonAttributes; //菜单文本显示控件Button的属性附加属性列表，可以为空    
 };
 

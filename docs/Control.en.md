@@ -1211,14 +1211,14 @@ The `MenuBarItem` node in XML can only be a child of `MenuBar`. Its supported at
 | text | | string | Text displayed by the top-level menu item |
 | text_id | | string | Multi-language ID for the top-level menu text (used when `text` is empty) |
 | xml_path | | string | Resource path of the menu XML for this top-level menu |
-| class | menu_bar_button | string | Style class name of the top-level menu button (a `Class` in `global.xml`) |
+| class | menu_bar_btn | string | Style class name of the top-level menu button (a `Class` in `global.xml`) |
 | attributes | | string | Extra attribute list for the top-level menu button (e.g. `text_padding='10,4,10,4'`) |
 
 A `MenuBarItem` node can also define its menu content inline with a child `<Menu>` node (in that case `xml_path` is not needed). Example:
 
 ```xml
 <MenuBar name="menu_bar_test" class="menu_bar">
-    <MenuBarItem id="menu_file" text="File" class="menu_bar_button">
+    <MenuBarItem id="menu_file" text="File" class="menu_bar_btn">
         <Menu class="menu" bkcolor="bg_menu" height="auto" width="auto">
             <MenuItem class="menu_element" text="New" height="28" width="auto" />
             <MenuItem class="menu_element" text="Open" height="28" width="auto" />
@@ -1227,7 +1227,7 @@ A `MenuBarItem` node can also define its menu content inline with a child `<Menu
 </MenuBar>
 ```
 
-Top-level menu text uses the `menu_bar_button` style in `global.xml` by default; the C++ interface also allows specifying a style class and extra attributes for each top-level menu.
+Top-level menu text uses the `menu_bar_btn` style in `global.xml` by default; the C++ interface also allows specifying a style class and extra attributes for each top-level menu.
 
 Common C++ interfaces:
 
@@ -4730,10 +4730,10 @@ The BitmapControl control inherits the `Box` attributes. For more available attr
 | rich_edit_class | "address_bar_edit" | string | Set the Class of the edit box |
 | reset_button_class | "address_bar_reset_btn" | string | Set the Class of the "restore current path" button on the right side of the edit box |
 | sub_path_hbox_class | "address_bar_sub_path_hbox"| string | Set the Class of the container (HBox) for the address bar path; each sub-path has one HBox container |
-| sub_path_button_class | "address_bar_sub_path_button"| string | Set the Class of the address bar sub-path button |
+| sub_path_button_class | "address_bar_sub_path_btn"| string | Set the Class of the address bar sub-path button |
 | sub_path_root_class | "address_bar_sub_path_root" | string | Set the Class of the address bar root path ("/" path) |
 | sub_path_drive_class | "address_bar_sub_path_drive" | string | Set the Class of the drive path |
-| sub_path_current_class | "address_bar_sub_path_button_current" | string | Set the Class of the current path button |
+| sub_path_current_class | "address_bar_sub_path_btn_current" | string | Set the Class of the current path button |
 | collapse_button_class | "address_bar_sub_path_collapse" | string | Set the Class of the path collapse button |
 | path_separator_class | "address_bar_path_separator" | string | Set the Class of the address bar path separator |
 | right_padding | 16 | int | Set the right padding |

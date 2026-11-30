@@ -103,10 +103,10 @@ AddressBar::AddressBar(Window* pWindow):
     m_editClass(_T("address_bar_edit")),
     m_resetBtnClass(_T("address_bar_reset_btn")),
     m_subPathHBoxClass(_T("address_bar_sub_path_hbox")),
-    m_subPathBtnClass(_T("address_bar_sub_path_button")),
+    m_subPathBtnClass(_T("address_bar_sub_path_btn")),
     m_subPathRootClass(_T("address_bar_sub_path_root")),
     m_subPathDriveClass(_T("address_bar_sub_path_drive")),
-    m_subPathCurrentClass(_T("address_bar_sub_path_button_current")),
+    m_subPathCurrentClass(_T("address_bar_sub_path_btn_current")),
     m_collapseBtnClass(_T("address_bar_sub_path_collapse")),
     m_pathSeparatorClass(_T("address_bar_path_separator"))
 {

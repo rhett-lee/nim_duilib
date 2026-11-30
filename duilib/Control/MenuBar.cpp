@@ -182,7 +182,7 @@ bool MenuBar::AddTopMenuToUI(TopMenuData& menuData, size_t nInsertItem)
     }
     else {
         //使用默认值
-        pNewItem->SetClass(_T("menu_bar_button"));
+        pNewItem->SetClass(_T("menu_bar_btn"));
     }
     if (!menuData.m_menuTextButtonAttributes.empty()) {
         pNewItem->ApplyAttributeList(menuData.m_menuTextButtonAttributes.c_str());

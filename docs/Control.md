@@ -1211,14 +1211,14 @@ XML 中的 `MenuBarItem` 节点只能作为 `MenuBar` 的子节点，支持的�
 | text | | string | 顶级菜单项显示的文本 |
 | text_id | | string | 顶级菜单项文本的多语言ID（`text` 为空时使用） |
 | xml_path | | string | 该顶级菜单对应的菜单XML资源路径 |
-| class | menu_bar_button | string | 顶级菜单按钮的样式类名称（对应 `global.xml` 中的 `Class`） |
+| class | menu_bar_btn | string | 顶级菜单按钮的样式类名称（对应 `global.xml` 中的 `Class`） |
 | attributes | | string | 顶级菜单按钮的附加属性列表（如 `text_padding='10,4,10,4'`） |
 
 `MenuBarItem` 节点也可以用内嵌的 `<Menu>` 节点直接定义菜单内容（此时无需设置 `xml_path`）。示例：
 
 ```xml
 <MenuBar name="menu_bar_test" class="menu_bar">
-    <MenuBarItem id="menu_file" text="File" class="menu_bar_button">
+    <MenuBarItem id="menu_file" text="File" class="menu_bar_btn">
         <Menu class="menu" bkcolor="bg_menu" height="auto" width="auto">
             <MenuItem class="menu_element" text="New" height="28" width="auto" />
             <MenuItem class="menu_element" text="Open" height="28" width="auto" />
@@ -1227,7 +1227,7 @@ XML 中的 `MenuBarItem` 节点只能作为 `MenuBar` 的子节点，支持的�
 </MenuBar>
 ```
 
-顶级菜单文本默认使用 `global.xml` 中的 `menu_bar_button` 样式，也可以在 C++ 接口中为每个顶级菜单指定样式类和附加属性。
+顶级菜单文本默认使用 `global.xml` 中的 `menu_bar_btn` 样式，也可以在 C++ 接口中为每个顶级菜单指定样式类和附加属性。
 
 C++ 常用接口：
 
@@ -4728,10 +4728,10 @@ BitmapControl 控件继承了 `Box` 属性，更多可用属性请参考`Box`的
 | rich_edit_class | "address_bar_edit" | string | 设置编辑框的Class |
 | reset_button_class | "address_bar_reset_btn" | string | 设置编辑框右侧“恢复当前路径”按钮的Class |
 | sub_path_hbox_class | "address_bar_sub_path_hbox"| string | 设置地址栏路径的容器（HBox）Class，每个子路径一个HBox容器 |
-| sub_path_button_class | "address_bar_sub_path_button"| string | 设置地址栏子路径按钮的Class |
+| sub_path_button_class | "address_bar_sub_path_btn"| string | 设置地址栏子路径按钮的Class |
 | sub_path_root_class | "address_bar_sub_path_root" | string | 设置地址栏根路径的Class（"/"路径） |
 | sub_path_drive_class | "address_bar_sub_path_drive" | string | 设置驱动器路径的Class |
-| sub_path_current_class | "address_bar_sub_path_button_current" | string | 设置当前路径按钮的Class |
+| sub_path_current_class | "address_bar_sub_path_btn_current" | string | 设置当前路径按钮的Class |
 | collapse_button_class | "address_bar_sub_path_collapse" | string | 设置路径折叠按钮的Class |
 | path_separator_class | "address_bar_path_separator" | string | 设置地址栏路径分隔符的Class |
 | right_padding | 16 | int | 设置右侧内边距 |

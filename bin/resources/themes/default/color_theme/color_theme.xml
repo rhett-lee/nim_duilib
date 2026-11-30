@@ -863,7 +863,7 @@
                                         <Option class="menu_mark_dot" group="menu_style_dot" text="Dot Selected" selected="true" mouse_enabled="false" keyboard_enabled="false"/>
                                     </MenuItem>
                                     <MenuItem class="menu_element" height="28" width="240" padding="10,4,10,4" mouse_enabled="false" keyboard_enabled="false">
-                                        <Option class="menu_selected_square" group="menu_style_square" text="Square Selected" selected="true" mouse_enabled="false" keyboard_enabled="false"/>
+                                        <Option class="menu_mark_square" group="menu_style_square" text="Square Selected" selected="true" mouse_enabled="false" keyboard_enabled="false"/>
                                     </MenuItem>
                                     <MenuItem class="menu_element" height="28" width="240" padding="10,4,10,4" mouse_enabled="false" keyboard_enabled="false">
                                         <Option class="menu_mark_ring" group="menu_style_circle" text="Circle Dot Selected" selected="true" mouse_enabled="false" keyboard_enabled="false"/>
@@ -873,14 +873,14 @@
                                     </MenuItem>
                                 </Menu>
                             </MenuBarItem>
-                            <MenuBarItem class="menu_bar_button" id="menu_edit" text="Edit">
+                            <MenuBarItem class="menu_bar_btn" id="menu_edit" text="Edit">
                                 <Menu class="menu" bkcolor="bg_menu" height="auto" width="auto" padding="2,2,2,2">
                                     <MenuItem class="menu_element" text="Cut" height="28" width="auto" padding="10,4,10,4"/>
                                     <MenuItem class="menu_element" text="Copy" height="28" width="auto" padding="10,4,10,4"/>
                                     <MenuItem class="menu_element" text="Paste" height="28" width="auto" padding="10,4,10,4"/>
                                 </Menu>
                             </MenuBarItem>
-                            <MenuBarItem class="menu_bar_button" id="menu_view" text="View">
+                            <MenuBarItem class="menu_bar_btn" id="menu_view" text="View">
                                 <Menu class="menu" bkcolor="bg_menu" height="auto" width="auto" padding="2,2,2,2">
                                     <MenuItem class="menu_element" text="Zoom In" height="28" width="auto" padding="10,4,10,4"/>
                                     <MenuItem class="menu_element" text="Zoom Out" height="28" width="auto" padding="10,4,10,4"/>
@@ -1293,14 +1293,14 @@
                     </HBox>
 
                     <!-- 32.3 AddressBar: 11 classes -->
-                    <Label text="AddressBar: address_bar_edit, address_bar_history_btn, address_bar_path_separator, address_bar_reset_btn, address_bar_sub_path_button, address_bar_sub_path_button_current, address_bar_sub_path_collapse, address_bar_sub_path_computer, address_bar_sub_path_drive, address_bar_sub_path_hbox, address_bar_sub_path_root" height="auto" margin="0,8,0,0" multi_line="true"/>
+                    <Label text="AddressBar: address_bar_edit, address_bar_history_btn, address_bar_path_separator, address_bar_reset_btn, address_bar_sub_path_btn, address_bar_sub_path_btn_current, address_bar_sub_path_collapse, address_bar_sub_path_computer, address_bar_sub_path_drive, address_bar_sub_path_hbox, address_bar_sub_path_root" height="auto" margin="0,8,0,0" multi_line="true"/>
                     <HBox height="auto" child_margin="6" valign="center">
                         <Button class="address_bar_reset_btn"/>
                         <Button class="address_bar_history_btn"/>
                         <Button class="address_bar_path_separator" height="28" width="12"/>
                         <Button class="address_bar_sub_path_collapse" height="28"/>
-                        <Button class="address_bar_sub_path_button" height="28" text="sub_path_button"/>
-                        <Button class="address_bar_sub_path_button_current" height="28" text="current"/>
+                        <Button class="address_bar_sub_path_btn" height="28" text="sub_path_button"/>
+                        <Button class="address_bar_sub_path_btn_current" height="28" text="current"/>
                         <Button class="address_bar_sub_path_root" height="28" text="root"/>
                         <Button class="address_bar_sub_path_drive" height="28" text="drive"/>
                         <Button class="address_bar_sub_path_computer" height="28" text="computer"/>
@@ -1314,10 +1314,10 @@
                                 rich_edit_class="address_bar_edit"
                                 reset_button_class="address_bar_reset_btn"
                                 sub_path_hbox_class="address_bar_sub_path_hbox"
-                                sub_path_button_class="address_bar_sub_path_button"
+                                sub_path_button_class="address_bar_sub_path_btn"
                                 sub_path_root_class="address_bar_sub_path_root"
                                 sub_path_drive_class="address_bar_sub_path_drive"
-                                sub_path_current_class="address_bar_sub_path_button_current"
+                                sub_path_current_class="address_bar_sub_path_btn_current"
                                 collapse_button_class="address_bar_sub_path_collapse"
                                 path_separator_class="address_bar_path_separator"/>
 
