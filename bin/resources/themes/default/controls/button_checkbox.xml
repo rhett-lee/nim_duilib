@@ -8,7 +8,7 @@
             <Label class="title_bar_title" text_id="STRID_BCB_WINDOW_TITLE"/>
             <Control/>
             <Button class="btn_switch_theme" margin="0,2,0,2"/>
-            <Button class="btn_switch_lang" margin="0,2,0,2"/>
+            <Button class="btn_switch_language" margin="0,2,0,2"/>
             <Button class="btn_window_close" margin="0"/>
         </HBox>
 
@@ -29,15 +29,15 @@
                         <Label text_id="STRID_BCB_BTN_TYPE_DESC" text_color="text_muted" margin="0,4,0,0" auto_tooltip="true"/>
 
                         <HBox height="38" margin="0,10,0,0">
-                            <Button class="btn_primary_global" text_id="STRID_BCB_BTN_PRIMARY" text_align="hcenter,vcenter"
+                            <Button class="btn_global_primary" text_id="STRID_BCB_BTN_PRIMARY" text_align="hcenter,vcenter"
                                     width="84" height="32" border_round="4,4" margin="0,0,8,0"/>
                             <Button class="btn_global" text_id="STRID_BCB_BTN_SECONDARY" text_align="hcenter,vcenter"
                                     width="84" height="32" border_round="4,4" margin="0,0,8,0"/>
-                            <Button class="btn_global_secondary_image" text_id="STRID_BCB_BTN_IMAGE" text_align="hcenter,vcenter"
+                            <Button class="btn_global_icon_secondary" text_id="STRID_BCB_BTN_IMAGE" text_align="hcenter,vcenter"
                                     margin="0,0,8,0"/>
-                            <Button class="btn_global_danger_image" text_id="STRID_BCB_BTN_DANGER" text_align="hcenter,vcenter"
+                            <Button class="btn_global_icon_danger" text_id="STRID_BCB_BTN_DANGER" text_align="hcenter,vcenter"
                                     margin="0,0,8,0"/>
-                            <Button class="btn_global_neutral_image" text_id="STRID_BCB_BTN_GRAY" text_align="hcenter,vcenter"/>
+                            <Button class="btn_global_icon_neutral" text_id="STRID_BCB_BTN_GRAY" text_align="hcenter,vcenter"/>
                             <Control/>
                         </HBox>
 
@@ -56,7 +56,7 @@
                                     normal_text_color="color_accent" hovered_text_color="color_accent"
                                     pressed_text_color="color_accent" disabled_text_color="text_disabled"
                                     margin="0,0,8,0"/>
-                            <Button class="btn_primary_global" text_id="STRID_BCB_BTN_DISABLED" text_align="hcenter,vcenter"
+                            <Button class="btn_global_primary" text_id="STRID_BCB_BTN_DISABLED" text_align="hcenter,vcenter"
                                     width="84" height="32" border_round="4,4" enabled="false" margin="0,0,8,0"/>
                             <Button class="btn_global" text_id="STRID_BCB_BTN_DISABLED" text_align="hcenter,vcenter"
                                     width="84" height="32" border_round="4,4" enabled="false"/>
@@ -86,7 +86,7 @@
                                     width="140" height="32" border_round="4,4" margin="0,0,8,0"
                                     text_align="left,vcenter" text_padding="34,0,0,0"
                                     normal_image="file='${PATH_BUTTON}/icon_download.svg' width='16' height='16' valign='center' halign='left' margin='12,0,0,0' svg_replace_colors='#333333|border_svg_image'"/>
-                            <Button class="btn_primary_global" text_id="STRID_BCB_BTN_DOWNLOAD"
+                            <Button class="btn_global_primary" text_id="STRID_BCB_BTN_DOWNLOAD"
                                     width="140" height="32" border_round="4,4"
                                     text_align="left,vcenter" text_padding="34,0,0,0"
                                     normal_image="file='${PATH_BUTTON}/icon_download.svg' width='16' height='16' valign='center' halign='left' margin='12,0,0,0' svg_replace_colors='#333333|color_white'"/>
@@ -257,7 +257,7 @@
                         </HBox>
 
                         <HBox height="30" margin="0,10,0,0">
-                            <Button class="btn_primary_global" name="form_save" text_id="STRID_BCB_FORM_SAVE"
+                            <Button class="btn_global_primary" name="form_save" text_id="STRID_BCB_FORM_SAVE"
                                     text_align="hcenter,vcenter" width="88" height="30" border_round="3,3" margin="0,0,8,0"/>
                             <Button class="btn_global" name="form_cancel" text_id="STRID_BCB_FORM_CANCEL"
                                     text_align="hcenter,vcenter" width="88" height="30" border_round="3,3"/>

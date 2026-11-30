@@ -45,7 +45,7 @@
             <Label text_id="STRID_TOOLBAR_DYNAMIC_HINT" text_color="text_muted" valign="center" margin="0,0,8,0"/>
             <ToolBar name="dynamic_toolbar" width="stretch" height="30" bkcolor="bg_window_card"
                      padding="8,0,8,0" child_margin_x="4"
-                     tool_class="toolbar_button" tool_checkbox_class="toolbar_check"
+                     tool_class="toolbar_btn" tool_checkbox_class="toolbar_checkbox"
                      tool_separator_class="toolbar_separator"
                      overflow_button_class="btn_global" overflow_button_width="28" overflow_button_text="&#187;"/>
         </HBox>

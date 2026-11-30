@@ -40,7 +40,7 @@ struct PaginationValue
  *  - prev_text / next_text：上一页 / 下一页文本，默认 ‹ / ›
  *  - first_text / last_text：首页 / 末页文本，默认 « / »
  *  - ellipsis_text：省略号文本，默认 …
- *  - button_class：页码按钮引用的皮肤 Class，默认 pagination_button
+ *  - button_class：页码按钮引用的皮肤 Class，默认 pagination_page
  *  - button_width / button_height：页码按钮尺寸（像素，DPI 缩放），默认 32 / 32，0 = 自适应
  */
 class DUILIB_API Pagination : public HBox

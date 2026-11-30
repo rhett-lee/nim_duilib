@@ -1009,13 +1009,13 @@ void MainForm::InitPreviewControls()
     //ToolBar 动态工具项
     ui::ToolBar* pToolBar = dynamic_cast<ui::ToolBar*>(FindControl(_T("preview_toolbar")));
     if (pToolBar != nullptr) {
-        pToolBar->AddToolButton(_T("preview_tb_new"), _T("New"), _T("toolbar_button"));
-        pToolBar->AddToolButton(_T("preview_tb_open"), _T("Open"), _T("toolbar_button"));
-        pToolBar->AddToolButton(_T("preview_tb_save"), _T("Save"), _T("toolbar_button"));
+        pToolBar->AddToolButton(_T("preview_tb_new"), _T("New"), _T("toolbar_btn"));
+        pToolBar->AddToolButton(_T("preview_tb_open"), _T("Open"), _T("toolbar_btn"));
+        pToolBar->AddToolButton(_T("preview_tb_save"), _T("Save"), _T("toolbar_btn"));
         pToolBar->AddToolSeparator(_T("preview_tb_sep1"), _T("toolbar_separator"));
-        pToolBar->AddToolCheckBox(_T("preview_tb_check"), _T("Check"), true, _T("toolbar_check"));
+        pToolBar->AddToolCheckBox(_T("preview_tb_check"), _T("Check"), true, _T("toolbar_checkbox"));
         pToolBar->AddToolSeparator(_T("preview_tb_sep2"), _T("toolbar_separator"));
-        pToolBar->AddToolButton(_T("preview_tb_help"), _T("Help"), _T("toolbar_button"));
+        pToolBar->AddToolButton(_T("preview_tb_help"), _T("Help"), _T("toolbar_btn"));
     }
 
     //TreeGrid 数据

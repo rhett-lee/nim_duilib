@@ -262,11 +262,11 @@ void MessageBoxWnd::InitButtons()
         }        
         if (item.result == nDefaultResult) {
             //默认按钮使用蓝色高亮样式
-            pButton->SetClass(_T("btn_global_primary_image"));
+            pButton->SetClass(_T("btn_global_icon_primary"));
             pDefaultButton = pButton;
         }
         else {
-            pButton->SetClass(_T("btn_global_secondary_image"));
+            pButton->SetClass(_T("btn_global_icon_secondary"));
         }
 
         //注意：item 内的指针指向 InitButtons 的栈变量，不能把 item 本身捕获到异步回调中；

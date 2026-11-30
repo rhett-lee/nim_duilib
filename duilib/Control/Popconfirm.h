@@ -53,7 +53,7 @@ enum class PopconfirmOkType : uint8_t
  *
  *  皮肤类（global.xml 中定义）：popconfirm_icon_warning / popconfirm_icon_info /
  *  popconfirm_icon_success / popconfirm_icon_error / popconfirm_title / popconfirm_description /
- *  popconfirm_btn / popconfirm_cancel / popconfirm_ok_default / popconfirm_ok_primary / popconfirm_ok_danger
+ *  popconfirm_btn / popconfirm_btn_cancel / popconfirm_btn_ok_default / popconfirm_btn_ok_primary / popconfirm_btn_ok_danger
  *
  *  说明：不使用继承来的 content / content_id / content_xml（卡片内容由本控件生成），
  *        描述文本请使用 description / description_id。

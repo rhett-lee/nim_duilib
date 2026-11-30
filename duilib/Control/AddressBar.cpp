@@ -101,7 +101,7 @@ AddressBar::AddressBar(Window* pWindow):
     m_nHistorySaveTimerId(0),
     m_bHistoryDirty(false),
     m_editClass(_T("address_bar_edit")),
-    m_resetBtnClass(_T("address_bar_reset_button")),
+    m_resetBtnClass(_T("address_bar_reset_btn")),
     m_subPathHBoxClass(_T("address_bar_sub_path_hbox")),
     m_subPathBtnClass(_T("address_bar_sub_path_button")),
     m_subPathRootClass(_T("address_bar_sub_path_root")),
@@ -866,7 +866,7 @@ void AddressBar::OnInit()
     if (m_pHistoryBtn == nullptr) {
         m_pHistoryBtn = new Button(GetWindow());
         AddItem(m_pHistoryBtn);
-        m_pHistoryBtn->SetClass(_T("address_bar_history_button"));
+        m_pHistoryBtn->SetClass(_T("address_bar_history_btn"));
         m_pHistoryBtn->SetFixedWidth(UiFixedInt(24), true, false);
         m_pHistoryBtn->SetNoFocus();
         m_pHistoryBtn->SetVisible(false);

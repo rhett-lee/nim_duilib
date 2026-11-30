@@ -193,10 +193,10 @@ bkimage="file='../public/shadow/shadow_big.svg' corner='64,64,68,70'"
 
 | Class名 | 说明 |
 |---------|------|
-| btn_global_primary_image | 蓝色按钮(图片) |
-| btn_global_secondary_image | 白色按钮(图片) |
-| btn_global_danger_image | 红色按钮(图片) |
-| btn_global_neutral_image | 灰色按钮(图片) |
+| btn_global_icon_primary | 蓝色按钮(图片) |
+| btn_global_icon_secondary | 白色按钮(图片) |
+| btn_global_icon_danger | 红色按钮(图片) |
+| btn_global_icon_neutral | 灰色按钮(图片) |
 | btn_global_color_blue | 蓝色按钮(纯色) |
 | btn_global_color_white | 白色按钮(纯色) |
 | btn_global_color_red | 红色按钮(纯色) |
@@ -268,10 +268,10 @@ bkimage="file='../public/shadow/shadow_big.svg' corner='64,64,68,70'"
 | vscrollbar_with_button / hscrollbar_with_button | 滚动条样式2（带按钮） |
 | rich_text | 富文本 |
 | hyper_link | 超链接 |
-| splitline_hor_level1 | 水平分割线（一级） |
-| splitline_hor_level2 | 水平分割线（二级） |
-| splitline_ver_level1 | 垂直分割线（一级） |
-| splitline_ver_level2 | 垂直分割线（二级） |
+| split_line_horizontal_level1 | 水平分割线（一级） |
+| split_line_horizontal_level2 | 水平分割线（二级） |
+| split_line_vertical_level1 | 垂直分割线（一级） |
+| split_line_vertical_level2 | 垂直分割线（二级） |
 
 > Class 名核对方式：`grep -o '<Class name="[^"]*"' bin/resources/themes/default/global.xml`。
 > 写 XML 前先查一遍，避免引用不存在的 Class（`class` 引用失败时控件会没有任何样式且不报错）。

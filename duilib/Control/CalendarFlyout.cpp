@@ -348,7 +348,7 @@ DString CalendarFlyout::BuildXml() const
     xml += _T("      <Control/>\n");
     if (m_bTimeMode) {
         xml += _T("      <Button name=\"cal_cancel\" text_id=\"STRID_PUBLIC_STRING_CANCEL\" width=\"60\" height=\"28\" font=\"system_regular_12\" text_color=\"text_muted\" border_size=\"1\" border_round=\"4,4\" normal_border_color=\"border_control_normal\" hovered_border_color=\"border_btn_hovered\" hovered_color=\"bg_btn_hovered\" pressed_color=\"bg_btn_pressed\"/>\n"
-                  "      <Button class=\"btn_primary_global\" name=\"cal_ok\" text_id=\"STRID_PUBLIC_STRING_OK\" width=\"60\" height=\"28\" font=\"system_regular_12\"/>\n");
+                  "      <Button class=\"btn_global_primary\" name=\"cal_ok\" text_id=\"STRID_PUBLIC_STRING_OK\" width=\"60\" height=\"28\" font=\"system_regular_12\"/>\n");
     }
     else {
         xml += _T("      <Button name=\"cal_clear\" text_id=\"STRID_PUBLIC_CALENDAR_CLEAR\" width=\"60\" height=\"28\" font=\"system_regular_12\" text_color=\"text_muted\" border_size=\"1\" border_round=\"4,4\" normal_border_color=\"border_control_normal\" hovered_border_color=\"border_btn_hovered\" hovered_color=\"bg_btn_hovered\" pressed_color=\"bg_btn_pressed\"/>\n");

@@ -255,7 +255,7 @@ bool DirectoryTree::InsertLineBeforeNode(TreeNode* pNode, const DString& lineCla
             pLineControl->SetClass(lineClassName);
         }
         else {
-            pLineControl->SetClass(_T("splitline_hor_level1"));
+            pLineControl->SetClass(_T("split_line_horizontal_level1"));
             pLineControl->SetMargin(UiMargin(12, 8, 12, 8), true);
         }
         bRet = InsertControlBeforeNode(pNode, pLineControl);

@@ -66,7 +66,7 @@
             <!-- 右侧：窗口按钮（按需增减，不要改变已有按钮种类；控件名由类提供） -->
             <HBox margin="0,0,0,0" valign="center" width="auto" height="${SIZE_TITLEBAR_HEIGHT}">
                 <Button class="btn_switch_theme" margin="0,2,0,2"/>
-                <Button class="btn_switch_lang" margin="0,2,0,2"/>
+                <Button class="btn_switch_language" margin="0,2,0,2"/>
                 <Button class="btn_window_min" margin="0,2,0,2"/>
                 <!-- 最大化/还原：两个按钮叠放在同一位置，由框架切换显示 -->
                 <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
@@ -98,7 +98,7 @@
 | `btn_window_fullscreen` | `btn_window_fullscreen` | 全屏 | 40×32 |
 | `btn_window_close` | `btn_window_close` | 关闭 | 40×`stretch` |
 | `btn_switch_theme` | `btn_window_theme` | 切换主题（框架自动绑定菜单） | 40×32 |
-| `btn_switch_lang` | `btn_window_language` | 切换语言（框架自动绑定菜单） | 40×32 |
+| `btn_switch_language` | `btn_window_language` | 切换语言（框架自动绑定菜单） | 40×32 |
 | `btn_window_settings` | `settings` | 设置入口 | 40×32 |
 | `btn_page_fullscreen` | `btn_view_fullscreen` | 页面全屏（非窗口全屏） | 40×32 |
 

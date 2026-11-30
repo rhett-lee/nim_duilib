@@ -128,7 +128,7 @@
             </VBox>
         </HFlowScrollBox>
 
-        <Line class="splitline_hor_level1" margin="4,4,4,4"/>
+        <Line class="split_line_horizontal_level1" margin="4,4,4,4"/>
 
         <Label class="page_image3_text" text_id="STRID_RENDER_IMAGE_TITLE_02" width="100%" margin="0,4,0,0"  font="system_bold_14"/>
         <HFlowScrollBox width="auto" height="auto" child_margin_x="2" child_margin_y="2" padding="2,2,2,2">
@@ -348,7 +348,7 @@
             </VBox>
         </HFlowScrollBox>
 
-        <Line class="splitline_hor_level1" margin="4,4,4,4"/>
+        <Line class="split_line_horizontal_level1" margin="4,4,4,4"/>
 
         <Label class="page_image3_text" text_id="STRID_RENDER_IMAGE_TITLE_03" width="100%" margin="0,4,0,0"  font="system_bold_14"/>
         <HFlowScrollBox width="auto" height="auto" child_margin_x="2" child_margin_y="2" padding="2,2,2,2">
@@ -404,7 +404,7 @@
             </VBox>
         </HFlowScrollBox>
 
-        <Line class="splitline_hor_level1" margin="4,4,4,4"/>
+        <Line class="split_line_horizontal_level1" margin="4,4,4,4"/>
 
         <Label class="page_image3_text" text_id="STRID_RENDER_IMAGE_TITLE_04" width="100%" margin="0,4,0,0"  font="system_bold_14"/>
         <HFlowScrollBox width="auto" height="auto" child_margin_x="2" child_margin_y="2" padding="2,2,2,2" bkcolor='bg_container'>

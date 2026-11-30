@@ -17,9 +17,9 @@ Debug 版更严重：`WindowBuilder` 会断言 `class` 必须是节点的第一�
 
 ```xml
 <!-- ❌ 错：class 在后面，样式失效 -->
-<Button name="ok" text="确定" class="btn_global_primary_image"/>
+<Button name="ok" text="确定" class="btn_global_icon_primary"/>
 <!-- ✅ 对 -->
-<Button class="btn_global_primary_image" name="ok" text="确定"/>
+<Button class="btn_global_icon_primary" name="ok" text="确定"/>
 ```
 
 ### 2. 引用不存在的 Class / 颜色 / 字体 → 无样式，不报错

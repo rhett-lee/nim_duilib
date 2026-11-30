@@ -25,8 +25,8 @@
                 <Label text="Hello nim_duilib" font="system_regular_14"
                        normal_text_color="text_default" text_align="hcenter,vcenter"/>
                 <HBox height="auto" halign="right" child_margin_x="10" margin="0,20,0,0">
-                    <Button class="btn_global_secondary_image" name="btn_cancel" text="取消" width="80" height="32"/>
-                    <Button class="btn_global_primary_image" name="btn_ok" text="确定" width="80" height="32"/>
+                    <Button class="btn_global_icon_secondary" name="btn_cancel" text="取消" width="80" height="32"/>
+                    <Button class="btn_global_icon_primary" name="btn_ok" text="确定" width="80" height="32"/>
                 </HBox>
             </VBox>
         </Box>

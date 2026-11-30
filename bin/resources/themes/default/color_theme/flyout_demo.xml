@@ -6,7 +6,7 @@
         <!-- 标题 -->
         <Label class="flyout_title" name="flyout_title" text_id="STRID_COLORTHEME_FLYOUT_TITLE"/>
         <!-- 辅助说明 -->
-        <Label class="flyout_desc" text_id="STRID_COLORTHEME_FLYOUT_DESC" margin="0,6,0,10"/>
+        <Label class="flyout_description" text_id="STRID_COLORTHEME_FLYOUT_DESC" margin="0,6,0,10"/>
         <!-- 底部关闭按钮 -->
         <HBox width="auto" height="auto" halign="right" margin="0,10,0,0">
             <Button class="btn_global" name="flyout_close" text_id="STRID_COLORTHEME_FLYOUT_CLOSE"

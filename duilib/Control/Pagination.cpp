@@ -24,7 +24,7 @@ Pagination::Pagination(Window* pWindow) :
     m_strFirstText(_T("«")),
     m_strLastText(_T("»")),
     m_strEllipsisText(_T("…")),
-    m_strButtonClass(_T("pagination_button")),
+    m_strButtonClass(_T("pagination_page")),
     m_nButtonWidth(32),
     m_nButtonHeight(32),
     m_bRebuildPending(false),
@@ -573,7 +573,7 @@ Control* Pagination::CreateTextButton(const DString& strText)
     }
     Button* pButton = new Button(pWindow);
     //导航 / 省略按钮是普通 Button，不能用页码按钮类（其含 selected_* 等 CheckBox 专有属性，Button 不认识会触发断言）
-    pButton->SetClass(_T("pagination_nav_button"));
+    pButton->SetClass(_T("pagination_nav_btn"));
     pButton->SetText(strText);
     if (m_nButtonWidth > 0) {
         pButton->SetFixedWidth(UiFixedInt(m_nButtonWidth), false, true);

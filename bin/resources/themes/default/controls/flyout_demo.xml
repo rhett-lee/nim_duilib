@@ -6,9 +6,9 @@
         <!-- 标题 -->
         <Label class="flyout_title" name="flyout_title" text_id="STRID_FLYOUT_DEMO_TITLE"/>
         <!-- 辅助说明 -->
-        <Label class="flyout_desc" text_id="STRID_FLYOUT_DEMO_DESC" margin="0,6,0,10"/>
+        <Label class="flyout_description" text_id="STRID_FLYOUT_DEMO_DESC" margin="0,6,0,10"/>
         <!-- 操作区：主按钮 + 次按钮 -->
-        <Button class="btn_primary_global" name="flyout_action1" text_id="STRID_FLYOUT_DEMO_ACTION1"
+        <Button class="btn_global_primary" name="flyout_action1" text_id="STRID_FLYOUT_DEMO_ACTION1"
                 width="stretch" height="30" border_round="4,4" margin="0,2,0,0"/>
         <Button class="btn_global" name="flyout_action2" text_id="STRID_FLYOUT_DEMO_ACTION2"
                 width="stretch" height="30" border_round="4,4" margin="0,8,0,0"/>

@@ -6,7 +6,7 @@
             <Label class="title_bar_title" text_id="STRID_THREADS_TITLE" height="32" text_align="vcenter"/>
             <Control mouse_enabled="false"/>
             <Button class="btn_switch_theme" margin="0,2,0,2"/>
-            <Button class="btn_switch_lang" margin="0,2,0,2"/>
+            <Button class="btn_switch_language" margin="0,2,0,2"/>
             <Button class="btn_window_fullscreen" margin="0,2,0,2"/>
             <Button class="btn_window_min" margin="0,2,0,2"/>
             <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
@@ -24,7 +24,7 @@
                   border_round="6,6" padding="12,0,12,0" valign="center">
                 <Label text_id="STRID_THREADS_POOL_SIZE" width="auto" height="100%" text_align="left,vcenter"/>
                 <RichEdit class="rich_edit_simple rich_edit_simple_border rich_edit_spin" name="pool_size" text="4" width="66" height="26" valign="center" margin="8,0,0,0"/>
-                <Button class="btn_primary_global" name="start_threads" text_id="STRID_THREADS_START" width="96" height="28" valign="center" margin="12,0,0,0"/>
+                <Button class="btn_global_primary" name="start_threads" text_id="STRID_THREADS_START" width="96" height="28" valign="center" margin="12,0,0,0"/>
                 <Button class="btn_global" name="stop_threads" text_id="STRID_THREADS_STOP" width="96" height="28" valign="center" margin="8,0,0,0"/>
                 <Control width="stretch" mouse_enabled="false"/>
                 <Label text_id="STRID_THREADS_RUNNING_TIME" width="auto" height="100%" text_align="right,vcenter" text_color="color_gray"/>

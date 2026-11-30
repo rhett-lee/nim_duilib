@@ -256,7 +256,7 @@ If the app supports theme switching, reference `ThemeColor` names instead of raw
 
 ```xml
 <Class name="window_title_bar" height="${SIZE_TITLEBAR_HEIGHT}" .../>
-<Class name="btn_global_primary_image"
+<Class name="btn_global_icon_primary"
        normal_image="file='${PATH_BUTTON}/btn_global_blue_80x30_normal.svg'"/>
 ```
 
@@ -374,7 +374,7 @@ Nine-patch (`corner`): corners are not stretched, edges stretch along one axis, 
 ### 7.1 Basic usage
 
 ```xml
-<Class name="btn_global_primary_image"
+<Class name="btn_global_icon_primary"
        font="system_bold_14"
        normal_text_color="color_white"
        normal_image="file='${PATH_BUTTON}/btn_global_blue_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'"
@@ -383,11 +383,11 @@ Nine-patch (`corner`): corners are not stretched, edges stretch along one axis, 
 ```
 
 ```xml
-<Button class="btn_global_primary_image" text="OK" tooltip_text="ui::Button"/>
+<Button class="btn_global_icon_primary" text="OK" tooltip_text="ui::Button"/>
 ```
 
 - **`class` must come first**: Class attributes are applied first, so instance attributes after it can override them;
-- Override only the differences, e.g. `class="btn_global_primary_image" font="system_bold_12"`;
+- Override only the differences, e.g. `class="btn_global_icon_primary" font="system_bold_12"`;
 - Double quotes cannot be nested inside the outer double quotes; use single quotes or braces (`padding='1,1,1,1'`, `padding={1,0,0,0}`).
 
 ### 7.2 Inheritance (a Class referencing another Class)
@@ -395,8 +395,8 @@ Nine-patch (`corner`): corners are not stretched, edges stretch along one axis, 
 Inside a `Class` definition, `class="base"` inherits the base class and only differences need to be written. Built-in button inheritance:
 
 ```text
-btn_common_base → btn_window_base → btn_window_min / max / restore / close / fullscreen / settings
-                                   → btn_page_fullscreen / btn_switch_theme / btn_switch_lang
+btn_base → btn_window_base → btn_window_min / max / restore / close / fullscreen / settings
+                                   → btn_page_fullscreen / btn_switch_theme / btn_switch_language
 ```
 
 ```xml
@@ -435,9 +435,9 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 | Rule | Description | Example |
 | --- | --- | --- |
 | Control prefix | Class names start with the control family for easy lookup | `btn_`, `combo_`, `list_ctrl_`, `tab_ctrl_`, `rich_edit_` |
-| `_base` | Marks a base class for inheritance | `btn_common_base`, `combo_base`, `rich_edit_base` |
+| `_base` | Marks a base class for inheritance | `btn_base`, `combo_base`, `rich_edit_base` |
 | Variant suffix | Describes form or semantics, not concrete values | `_image` (image skin), `_round` (rounded), `_collapsible` |
-| Semantic roles | Buttons use semantic names, not colors/sizes | `btn_global_primary_image`, `btn_global_danger_image` |
+| Semantic roles | Buttons use semantic names, not colors/sizes | `btn_global_icon_primary`, `btn_global_icon_danger` |
 | No magic numbers | Avoid `80x30`, `_11` in class names | Express size with `SIZE_BTN_GLOBAL_DEFAULT` |
 | Inactive attributes | Always use the `wndinactive_` prefix | `wndinactive_bkcolor`, `wndinactive_normal_image` |
 
@@ -461,8 +461,8 @@ Used only in the `class` of a `Window` node, never on regular controls.
 | `window_title_bar` | Title bar container | - | `window_title_bar` | Shared height, background, inactive background |
 | `title_bar_logo` | Title bar logo | - | - | - |
 | `title_bar_title` | Title bar text | - | `title_bar_title` | Shared font and left margin |
-| `btn_common_base` | Button base class | - | - | Root of all window buttons |
-| `btn_window_base` | Window button base | `btn_common_base` | - | Defines shared width/height |
+| `btn_base` | Button base class | - | - | Root of all window buttons |
+| `btn_window_base` | Window button base | `btn_base` | - | Defines shared width/height |
 | `btn_window_min` | Minimize button | `btn_window_base` | `btn_window_min` | - |
 | `btn_window_max` | Maximize button | `btn_window_base` | `btn_window_max` | - |
 | `btn_window_restore` | Restore button | `btn_window_base` | `btn_window_restore` | - |
@@ -471,21 +471,21 @@ Used only in the `class` of a `Window` node, never on regular controls.
 | `btn_window_settings` | Settings button | `btn_window_base` | `btn_window_settings` | - |
 | `btn_page_fullscreen` | Page fullscreen button | `btn_window_base` | `btn_view_fullscreen` | Keeps the legacy control name |
 | `btn_switch_theme` | Theme switch button | `btn_window_base` | `btn_window_theme` | - |
-| `btn_switch_lang` | Language switch button | `btn_window_base` | `btn_window_language` | - |
+| `btn_switch_language` | Language switch button | `btn_window_base` | `btn_window_language` | - |
 
 #### 7.5.3 Buttons
 
 | Class | Purpose | Inherits | control_name | Notes |
 | --- | --- | --- | --- | --- |
 | `btn_global` | Themed solid-color button | - | - | Colors follow the theme |
-| `btn_primary_global` | Primary solid button | - | - | Accent background |
-| `toolbar_button` | Toolbar button | `btn_global` | - | 64×28 |
-| `toolbar_check` | Toolbar check button | `btn_global` | - | Includes selected state |
+| `btn_global_primary` | Primary solid button | - | - | Accent background |
+| `toolbar_btn` | Toolbar button | `btn_global` | - | 64×28 |
+| `toolbar_checkbox` | Toolbar check button | `btn_global` | - | Includes selected state |
 | `toolbar_separator` | Toolbar separator | - | - | Vertical 1px line |
-| `btn_global_primary_image` | Primary image button | - | - | Blue image skin |
-| `btn_global_secondary_image` | Secondary image button | - | - | White image skin |
-| `btn_global_danger_image` | Danger image button | - | - | Red image skin |
-| `btn_global_neutral_image` | Neutral image button | - | - | Gray image skin |
+| `btn_global_icon_primary` | Primary image button | - | - | Blue image skin |
+| `btn_global_icon_secondary` | Secondary image button | - | - | White image skin |
+| `btn_global_icon_danger` | Danger image button | - | - | Red image skin |
+| `btn_global_icon_neutral` | Neutral image button | - | - | Gray image skin |
 | `btn_global_color_gray` | Fixed gray button | - | - | Does not follow the theme |
 | `btn_global_color_white` | Fixed white button | - | - | Does not follow the theme |
 | `btn_global_color_blue` | Fixed blue button | - | - | Does not follow the theme |
@@ -658,10 +658,10 @@ Used only in the `class` of a `Window` node, never on regular controls.
 
 | Class | Purpose | Inherits | control_name | Notes |
 | --- | --- | --- | --- | --- |
-| `splitline_hor_level1` | Level-1 horizontal line | - | - | 1px |
-| `splitline_hor_level2` | Level-2 horizontal line | - | - | 1px |
-| `splitline_ver_level1` | Level-1 vertical line | - | - | 1px |
-| `splitline_ver_level2` | Level-2 vertical line | - | - | 1px |
+| `split_line_horizontal_level1` | Level-1 horizontal line | - | - | 1px |
+| `split_line_horizontal_level2` | Level-2 horizontal line | - | - | 1px |
+| `split_line_vertical_level1` | Level-1 vertical line | - | - | 1px |
+| `split_line_vertical_level2` | Level-2 vertical line | - | - | 1px |
 | `split_vertical` | Vertical drag splitter | - | - | 5px wide, three states |
 | `split_horizontal` | Horizontal drag splitter | - | - | 5px high, three states |
 | `group_box` | Group box | - | - | Square corners |
@@ -705,8 +705,8 @@ Used only in the `class` of a `Window` node, never on regular controls.
 
 | Class | Purpose | Inherits | control_name | Notes |
 | --- | --- | --- | --- | --- |
-| `pagination_button` | Pagination page button | - | - | Includes selected state |
-| `pagination_nav_button` | Pagination nav/ellipsis button | - | - | - |
+| `pagination_page` | Pagination page button | - | - | Includes selected state |
+| `pagination_nav_btn` | Pagination nav/ellipsis button | - | - | - |
 | `pagination_page_size` | Page-size selector | `combo` | - | Rounded outline |
 | `breadcrumb` | Breadcrumb | - | - | Link hierarchy + pill feedback |
 | `address_bar` | Address bar | - | - | History, reset, collapse |
@@ -718,8 +718,8 @@ Used only in the `class` of a `Window` node, never on regular controls.
 | `address_bar_sub_path_drive` | Drive segment | - | - | Drive icon |
 | `address_bar_sub_path_computer` | Computer segment | - | - | Computer icon |
 | `address_bar_sub_path_collapse` | Path collapse button | - | - | Ellipsis icon |
-| `address_bar_reset_button` | Address bar reset button | - | - | - |
-| `address_bar_history_button` | Address bar history button | - | - | - |
+| `address_bar_reset_btn` | Address bar reset button | - | - | - |
+| `address_bar_history_btn` | Address bar history button | - | - | - |
 | `address_bar_path_separator` | Path separator | - | - | Chevron icon |
 
 #### 7.5.16 Overlays and masks
@@ -728,7 +728,7 @@ Used only in the `class` of a `Window` node, never on regular controls.
 | --- | --- | --- | --- | --- |
 | `flyout` | Flyout content container | - | - | Window properties come from `popup_window` |
 | `flyout_title` | Flyout title | - | - | - |
-| `flyout_desc` | Flyout description | - | - | Wraps |
+| `flyout_description` | Flyout description | - | - | Wraps |
 | `popover_trigger` | Popover text anchor | - | - | Link appearance |
 | `popover_anchor` | Popover button anchor | - | - | 96×28 |
 | `popover_anchor_primary` | Popover primary anchor | `popover_anchor` | - | 112 wide |
@@ -746,10 +746,10 @@ Used only in the `class` of a `Window` node, never on regular controls.
 | `popconfirm_title` | Popconfirm title | `popover_title` | - | Long titles wrap |
 | `popconfirm_description` | Popconfirm description | `popover_content` | - | - |
 | `popconfirm_btn` | Popconfirm button base | - | - | Auto width |
-| `popconfirm_cancel` | Popconfirm cancel button | `btn_global` | - | - |
-| `popconfirm_ok_default` | Popconfirm OK (default) | `popconfirm_cancel` | - | - |
-| `popconfirm_ok_primary` | Popconfirm OK (primary) | `btn_primary_global` | - | - |
-| `popconfirm_ok_danger` | Popconfirm OK (danger) | `popconfirm_btn` | - | Danger semantic colors |
+| `popconfirm_btn_cancel` | Popconfirm cancel button | `btn_global` | - | - |
+| `popconfirm_btn_ok_default` | Popconfirm OK (default) | `popconfirm_btn_cancel` | - | - |
+| `popconfirm_btn_ok_primary` | Popconfirm OK (primary) | `btn_global_primary` | - | - |
+| `popconfirm_btn_ok_danger` | Popconfirm OK (danger) | `popconfirm_btn` | - | Danger semantic colors |
 | `mask` | Mask/overlay layer | - | - | Can highlight a control |
 
 #### 7.5.17 Property grid
@@ -767,7 +767,7 @@ Used only in the `class` of a `Window` node, never on regular controls.
 | `avatar_large` | Large avatar (40×40) | `avatar` | - | - |
 | `avatar_xlarge` | Extra-large avatar (64×64) | `avatar` | - | - |
 | `avatar_square` | Rounded-square avatar | `avatar` | - | Corner 8 |
-| `avatar_square_large` | Large rounded-square avatar | `avatar_square` | - | - |
+| `avatar_large_square` | Large rounded-square avatar | `avatar_square` | - | - |
 | `avatar_user` | Built-in user icon avatar | `avatar` | - | SVG recoloring |
 | `avatar_user_large` | Large built-in user icon avatar | `avatar_large` | - | - |
 | `avatar_photo` | Photo avatar | `avatar_large` | - | Cover fill + shape clip |
@@ -933,16 +933,16 @@ GlobalManager::Instance().ClearGlobalRenderBackendType();
 
 | Old class | New class |
 | --- | --- |
-| `btn_global_base` | `btn_common_base` |
+| `btn_global_base` | `btn_base` |
 | `btn_wnd_base` | `btn_window_base` |
 | `btn_wnd_min_11` / `max` / `restore` / `close` | `btn_window_min` / `max` / `restore` / `close` |
 | `btn_wnd_fullscreen_11` | `btn_window_fullscreen` |
 | `btn_wnd_settings_11` | `btn_window_settings` |
 | `btn_view_fullscreen_11` | `btn_page_fullscreen` |
-| `btn_global_blue_80x30` | `btn_global_primary_image` |
-| `btn_global_white_80x30` | `btn_global_secondary_image` |
-| `btn_global_red_80x30` | `btn_global_danger_image` |
-| `btn_global_gray_80x30` | `btn_global_neutral_image` |
+| `btn_global_blue_80x30` | `btn_global_icon_primary` |
+| `btn_global_white_80x30` | `btn_global_icon_secondary` |
+| `btn_global_red_80x30` | `btn_global_icon_danger` |
+| `btn_global_gray_80x30` | `btn_global_icon_neutral` |
 | `progress_horizontal_blue` / `progress_vertical_blue` | `progress_horizontal_image` / `progress_vertical_image` |
 | `slider_horizontal_blue` / `slider_vertical_blue` | `slider_horizontal_image` / `slider_vertical_image` |
 | `richedit_base` | `rich_edit_base` |
@@ -958,6 +958,18 @@ GlobalManager::Instance().ClearGlobalRenderBackendType();
 | `menu_selected_dot` / `menu_selected_circle_dot` / `menu_selected_check_line` | `menu_mark_dot` / `menu_mark_ring` / `menu_mark_check` |
 | `combo_basic` | `combo_visual` |
 | `cascading_select` / `cascading_select_popup` | `cascader_inline` / `cascader_popup` |
+| `toolbar_button` / `toolbar_check` | `toolbar_btn` / `toolbar_checkbox` |
+| `pagination_button` / `pagination_nav_button` | `pagination_page` / `pagination_nav_btn` |
+| `address_bar_reset_button` / `address_bar_history_button` | `address_bar_reset_btn` / `address_bar_history_btn` |
+| `popconfirm_cancel` | `popconfirm_btn_cancel` |
+| `popconfirm_ok_default` / `_primary` / `_danger` | `popconfirm_btn_ok_default` / `_primary` / `_danger` |
+| `btn_primary_global` | `btn_global_primary` |
+| `btn_global_primary_image` / `secondary_image` / `danger_image` / `neutral_image` | `btn_global_icon_primary` / `secondary` / `danger` / `neutral` |
+| `splitline_hor_level1` / `hor_level2` / `ver_level1` / `ver_level2` | `split_line_horizontal_level1` / `horizontal_level2` / `vertical_level1` / `vertical_level2` |
+| `btn_switch_lang` | `btn_switch_language` |
+| `flyout_desc` | `flyout_description` |
+| `avatar_square_large` | `avatar_large_square` |
+| `btn_common_base` | `btn_base` |
 
 ### 11.4 Missing colors
 

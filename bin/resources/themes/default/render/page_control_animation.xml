@@ -93,10 +93,10 @@
                 <Label halign="center" text_id="STRID_RENDER_CTRL_ANI_HOT_STATE_ANIM" tooltip_text="fade_hovered='true'"/>
                 <HBox>
                     <VBox child_margin_y="8" padding="10,6,10,6">
-                        <Button class="btn_global_primary_image" text="blue"/>
-                        <Button class="btn_global_danger_image" text="red"/>
-                        <Button class="btn_global_secondary_image" text="white"/>
-                        <Button class="btn_global_neutral_image" text="gray"/>
+                        <Button class="btn_global_icon_primary" text="blue"/>
+                        <Button class="btn_global_icon_danger" text="red"/>
+                        <Button class="btn_global_icon_secondary" text="white"/>
+                        <Button class="btn_global_icon_neutral" text="gray"/>
                     </VBox>
                     <VBox child_margin_y="8" padding="10,6,10,6">
                         <Button class="btn_global_color_blue" width="80" height="30" text="blue"/>

@@ -7,7 +7,7 @@
             <Label class="title_bar_title" text_id="STRID_MOVECONTROL_APP_LIST"/>
             <Control mouse_enabled="false"/>
             <Button class="btn_switch_theme" margin="0,2,0,2"/>
-            <Button class="btn_switch_lang" margin="0,2,0,2"/>
+            <Button class="btn_switch_language" margin="0,2,0,2"/>
             <Button class="btn_window_fullscreen" margin="0,2,0,2"/>
             <Button class="btn_window_min" margin="0,2,0,2"/>
             <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
@@ -16,7 +16,7 @@
             </Box>
             <Button class="btn_window_close" margin="0"/>
         </HBox>
-        <Control class="splitline_hor_level1"/>
+        <Control class="split_line_horizontal_level1"/>
 
         <!-- 常用应用：固定容纳 2 行图标（28 + 2 * 90 = 208）。
              不能用 height="auto"：VTileBox 的高度估算取的是"子控件高度的最大值"，不会按行数累加，
@@ -26,7 +26,7 @@
                    margin="10,0,10,0" text_align="left,vcenter" text_color="color_gray" mouse_enabled="false"/>
             <VTileBox name="frequent_app" width="stretch" height="stretch" child_halign="left" drop_in_id="1" drag_out_id="1" bkcolor="bg_container"/>
         </VBox>
-        <Control class="splitline_hor_level1"/>
+        <Control class="split_line_horizontal_level1"/>
 
         <!-- 我的应用：占用剩余空间。两个分区都要能容纳 2 行图标，
              所以窗口最小高度按 36+1+208+1+28+180+1+30 = 485 计算，低于此值第二行会被裁切 -->
@@ -37,7 +37,7 @@
         </VBox>
 
         <!-- 底部操作提示：说明本示例的交互方式 -->
-        <Control class="splitline_hor_level1"/>
+        <Control class="split_line_horizontal_level1"/>
         <Label text_id="STRID_MOVECONTROL_HINT_DRAG" font="system_regular_12" height="30" bkcolor="bg_container"
                margin="10,0,10,0" text_align="left,vcenter" text_color="color_gray" mouse_enabled="false"/>
     </VBox>

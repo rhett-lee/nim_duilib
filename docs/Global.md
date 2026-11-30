@@ -256,7 +256,7 @@
 
 ```xml
 <Class name="window_title_bar" height="${SIZE_TITLEBAR_HEIGHT}" .../>
-<Class name="btn_global_primary_image"
+<Class name="btn_global_icon_primary"
        normal_image="file='${PATH_BUTTON}/btn_global_blue_80x30_normal.svg'"/>
 ```
 
@@ -374,7 +374,7 @@
 ### 7.1 基本用法
 
 ```xml
-<Class name="btn_global_primary_image"
+<Class name="btn_global_icon_primary"
        font="system_bold_14"
        normal_text_color="color_white"
        normal_image="file='${PATH_BUTTON}/btn_global_blue_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'"
@@ -383,11 +383,11 @@
 ```
 
 ```xml
-<Button class="btn_global_primary_image" text="确定" tooltip_text="ui::Button"/>
+<Button class="btn_global_icon_primary" text="确定" tooltip_text="ui::Button"/>
 ```
 
 - **`class` 必须写在最前面**：解析时先应用 Class 中的属性，后面的实例属性才能覆盖它；
-- 实例只需覆盖差异属性，例如 `class="btn_global_primary_image" font="system_bold_12"`；
+- 实例只需覆盖差异属性，例如 `class="btn_global_icon_primary" font="system_bold_12"`；
 - 属性值外层双引号内不能再写双引号，可改用单引号或花括号（`padding='1,1,1,1'`、`padding={1,0,0,0}`）。
 
 ### 7.2 继承（Class 引用另一个 Class）
@@ -395,8 +395,8 @@
 在 `Class` 定义中写 `class="基类名"` 即可继承基类，只写差异属性。内置按钮的继承链：
 
 ```text
-btn_common_base → btn_window_base → btn_window_min / max / restore / close / fullscreen / settings
-                                   → btn_page_fullscreen / btn_switch_theme / btn_switch_lang
+btn_base → btn_window_base → btn_window_min / max / restore / close / fullscreen / settings
+                                   → btn_page_fullscreen / btn_switch_theme / btn_switch_language
 ```
 
 ```xml
@@ -435,9 +435,9 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 | 规则 | 说明 | 示例 |
 | --- | --- | --- |
 | 控件前缀 | 类名以控件族开头，便于查找 | `btn_`、`combo_`、`list_ctrl_`、`tab_ctrl_`、`rich_edit_` |
-| `_base` | 表示基类，供派生类继承 | `btn_common_base`、`combo_base`、`rich_edit_base` |
+| `_base` | 表示基类，供派生类继承 | `btn_base`、`combo_base`、`rich_edit_base` |
 | 变体后缀 | 描述形态或语义，而不是具体数值 | `_image`（图片皮肤）、`_round`（圆角）、`_collapsible`（可折叠） |
-| 语义角色 | 按钮用语义命名，不写颜色/尺寸 | `btn_global_primary_image`、`btn_global_danger_image` |
+| 语义角色 | 按钮用语义命名，不写颜色/尺寸 | `btn_global_icon_primary`、`btn_global_icon_danger` |
 | 禁止魔法数字 | 类名不写 `80x30`、`_11` 等实现细节 | 用 `SIZE_BTN_GLOBAL_DEFAULT` 变量表达尺寸 |
 | 非激活属性 | 统一使用 `wndinactive_` 前缀 | `wndinactive_bkcolor`、`wndinactive_normal_image` |
 
@@ -461,8 +461,8 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 | `window_title_bar` | 标题栏容器 | - | `window_title_bar` | 统一高度、背景与非激活背景 |
 | `title_bar_logo` | 标题栏左上角 Logo | - | - | - |
 | `title_bar_title` | 标题栏标题文本 | - | `title_bar_title` | 统一字体与左边距 |
-| `btn_common_base` | 按钮基类 | - | - | 所有窗口按钮的根基类 |
-| `btn_window_base` | 窗口按钮基类 | `btn_common_base` | - | 统一定义宽高 |
+| `btn_base` | 按钮基类 | - | - | 所有窗口按钮的根基类 |
+| `btn_window_base` | 窗口按钮基类 | `btn_base` | - | 统一定义宽高 |
 | `btn_window_min` | 最小化按钮 | `btn_window_base` | `btn_window_min` | - |
 | `btn_window_max` | 最大化按钮 | `btn_window_base` | `btn_window_max` | - |
 | `btn_window_restore` | 还原按钮 | `btn_window_base` | `btn_window_restore` | - |
@@ -471,21 +471,21 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 | `btn_window_settings` | 设置按钮 | `btn_window_base` | `btn_window_settings` | - |
 | `btn_page_fullscreen` | 页面全屏按钮 | `btn_window_base` | `btn_view_fullscreen` | 保持旧控件名以兼容示例 |
 | `btn_switch_theme` | 切换主题按钮 | `btn_window_base` | `btn_window_theme` | - |
-| `btn_switch_lang` | 切换语言按钮 | `btn_window_base` | `btn_window_language` | - |
+| `btn_switch_language` | 切换语言按钮 | `btn_window_base` | `btn_window_language` | - |
 
 #### 7.5.3 按钮
 
 | 类名 | 用途 | 继承 | control_name | 备注 |
 | --- | --- | --- | --- | --- |
 | `btn_global` | 主题色纯色按钮 | - | - | 颜色随主题变化 |
-| `btn_primary_global` | 主色实心按钮 | - | - | 强调色背景 |
-| `toolbar_button` | 工具条按钮 | `btn_global` | - | 64×28 |
-| `toolbar_check` | 工具条复选按钮 | `btn_global` | - | 含选中态颜色 |
+| `btn_global_primary` | 主色实心按钮 | - | - | 强调色背景 |
+| `toolbar_btn` | 工具条按钮 | `btn_global` | - | 64×28 |
+| `toolbar_checkbox` | 工具条复选按钮 | `btn_global` | - | 含选中态颜色 |
 | `toolbar_separator` | 工具条分隔条 | - | - | 垂直 1px 线 |
-| `btn_global_primary_image` | 主操作图片按钮 | - | - | 蓝色图片皮肤 |
-| `btn_global_secondary_image` | 次要操作图片按钮 | - | - | 白色图片皮肤 |
-| `btn_global_danger_image` | 危险操作图片按钮 | - | - | 红色图片皮肤 |
-| `btn_global_neutral_image` | 中性操作图片按钮 | - | - | 灰色图片皮肤 |
+| `btn_global_icon_primary` | 主操作图片按钮 | - | - | 蓝色图片皮肤 |
+| `btn_global_icon_secondary` | 次要操作图片按钮 | - | - | 白色图片皮肤 |
+| `btn_global_icon_danger` | 危险操作图片按钮 | - | - | 红色图片皮肤 |
+| `btn_global_icon_neutral` | 中性操作图片按钮 | - | - | 灰色图片皮肤 |
 | `btn_global_color_gray` | 固定灰色按钮 | - | - | 颜色不随主题变化 |
 | `btn_global_color_white` | 固定白色按钮 | - | - | 颜色不随主题变化 |
 | `btn_global_color_blue` | 固定蓝色按钮 | - | - | 颜色不随主题变化 |
@@ -658,10 +658,10 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 
 | 类名 | 用途 | 继承 | control_name | 备注 |
 | --- | --- | --- | --- | --- |
-| `splitline_hor_level1` | 一级水平分割线 | - | - | 1px |
-| `splitline_hor_level2` | 二级水平分割线 | - | - | 1px |
-| `splitline_ver_level1` | 一级垂直分割线 | - | - | 1px |
-| `splitline_ver_level2` | 二级垂直分割线 | - | - | 1px |
+| `split_line_horizontal_level1` | 一级水平分割线 | - | - | 1px |
+| `split_line_horizontal_level2` | 二级水平分割线 | - | - | 1px |
+| `split_line_vertical_level1` | 一级垂直分割线 | - | - | 1px |
+| `split_line_vertical_level2` | 二级垂直分割线 | - | - | 1px |
 | `split_vertical` | 垂直拖动分割条 | - | - | 5px 宽，三态 |
 | `split_horizontal` | 水平拖动分割条 | - | - | 5px 高，三态 |
 | `group_box` | 分组框 | - | - | 直角 |
@@ -705,8 +705,8 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 
 | 类名 | 用途 | 继承 | control_name | 备注 |
 | --- | --- | --- | --- | --- |
-| `pagination_button` | 分页页码按钮 | - | - | 含选中态 |
-| `pagination_nav_button` | 分页导航/省略按钮 | - | - | - |
+| `pagination_page` | 分页页码按钮 | - | - | 含选中态 |
+| `pagination_nav_btn` | 分页导航/省略按钮 | - | - | - |
 | `pagination_page_size` | 每页条数选择器 | `combo` | - | 圆角描边 |
 | `breadcrumb` | 面包屑导航 | - | - | 链接层级 + 胶囊反馈 |
 | `address_bar` | 地址栏 | - | - | 历史、重置、折叠 |
@@ -718,8 +718,8 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 | `address_bar_sub_path_drive` | 磁盘片段 | - | - | 磁盘图标 |
 | `address_bar_sub_path_computer` | 计算机片段 | - | - | 计算机图标 |
 | `address_bar_sub_path_collapse` | 路径折叠按钮 | - | - | 省略号图标 |
-| `address_bar_reset_button` | 地址栏重置按钮 | - | - | - |
-| `address_bar_history_button` | 地址栏历史按钮 | - | - | - |
+| `address_bar_reset_btn` | 地址栏重置按钮 | - | - | - |
+| `address_bar_history_btn` | 地址栏历史按钮 | - | - | - |
 | `address_bar_path_separator` | 路径分隔符 | - | - | 右箭头图标 |
 
 #### 7.5.16 浮层组件与遮罩
@@ -728,7 +728,7 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 | --- | --- | --- | --- | --- |
 | `flyout` | Flyout 浮层内容容器 | - | - | 窗口属性由 `popup_window` 提供 |
 | `flyout_title` | Flyout 标题 | - | - | - |
-| `flyout_desc` | Flyout 说明文字 | - | - | 自动换行 |
+| `flyout_description` | Flyout 说明文字 | - | - | 自动换行 |
 | `popover_trigger` | Popover 文本锚点 | - | - | 链接外观 |
 | `popover_anchor` | Popover 按钮锚点 | - | - | 96×28 |
 | `popover_anchor_primary` | Popover 主色锚点 | `popover_anchor` | - | 112 宽 |
@@ -746,10 +746,10 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 | `popconfirm_title` | Popconfirm 标题 | `popover_title` | - | 超长自动换行 |
 | `popconfirm_description` | Popconfirm 描述 | `popover_content` | - | - |
 | `popconfirm_btn` | Popconfirm 按钮基类 | - | - | 宽度自适应 |
-| `popconfirm_cancel` | Popconfirm 取消按钮 | `btn_global` | - | - |
-| `popconfirm_ok_default` | Popconfirm 确认（默认） | `popconfirm_cancel` | - | - |
-| `popconfirm_ok_primary` | Popconfirm 确认（主色） | `btn_primary_global` | - | - |
-| `popconfirm_ok_danger` | Popconfirm 确认（危险） | `popconfirm_btn` | - | danger 语义色 |
+| `popconfirm_btn_cancel` | Popconfirm 取消按钮 | `btn_global` | - | - |
+| `popconfirm_btn_ok_default` | Popconfirm 确认（默认） | `popconfirm_btn_cancel` | - | - |
+| `popconfirm_btn_ok_primary` | Popconfirm 确认（主色） | `btn_global_primary` | - | - |
+| `popconfirm_btn_ok_danger` | Popconfirm 确认（危险） | `popconfirm_btn` | - | danger 语义色 |
 | `mask` | 遮罩/蒙版层 | - | - | 可镂空高亮控件 |
 
 #### 7.5.17 属性表格
@@ -767,7 +767,7 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 | `avatar_large` | 大头像（40×40） | `avatar` | - | - |
 | `avatar_xlarge` | 超大头像（64×64） | `avatar` | - | - |
 | `avatar_square` | 圆角方形头像 | `avatar` | - | 圆角 8 |
-| `avatar_square_large` | 圆角方形大头像 | `avatar_square` | - | - |
+| `avatar_large_square` | 圆角方形大头像 | `avatar_square` | - | - |
 | `avatar_user` | 内置用户图标头像 | `avatar` | - | SVG 换色 |
 | `avatar_user_large` | 内置用户图标大头像 | `avatar_large` | - | - |
 | `avatar_photo` | 图片头像 | `avatar_large` | - | cover 填充 + 形状裁剪 |
@@ -933,16 +933,16 @@ GlobalManager::Instance().ClearGlobalRenderBackendType();
 
 | 旧类名 | 新类名 |
 | --- | --- |
-| `btn_global_base` | `btn_common_base` |
+| `btn_global_base` | `btn_base` |
 | `btn_wnd_base` | `btn_window_base` |
 | `btn_wnd_min_11` / `max` / `restore` / `close` | `btn_window_min` / `max` / `restore` / `close` |
 | `btn_wnd_fullscreen_11` | `btn_window_fullscreen` |
 | `btn_wnd_settings_11` | `btn_window_settings` |
 | `btn_view_fullscreen_11` | `btn_page_fullscreen` |
-| `btn_global_blue_80x30` | `btn_global_primary_image` |
-| `btn_global_white_80x30` | `btn_global_secondary_image` |
-| `btn_global_red_80x30` | `btn_global_danger_image` |
-| `btn_global_gray_80x30` | `btn_global_neutral_image` |
+| `btn_global_blue_80x30` | `btn_global_icon_primary` |
+| `btn_global_white_80x30` | `btn_global_icon_secondary` |
+| `btn_global_red_80x30` | `btn_global_icon_danger` |
+| `btn_global_gray_80x30` | `btn_global_icon_neutral` |
 | `progress_horizontal_blue` / `progress_vertical_blue` | `progress_horizontal_image` / `progress_vertical_image` |
 | `slider_horizontal_blue` / `slider_vertical_blue` | `slider_horizontal_image` / `slider_vertical_image` |
 | `richedit_base` | `rich_edit_base` |
@@ -958,6 +958,18 @@ GlobalManager::Instance().ClearGlobalRenderBackendType();
 | `menu_selected_dot` / `menu_selected_circle_dot` / `menu_selected_check_line` | `menu_mark_dot` / `menu_mark_ring` / `menu_mark_check` |
 | `combo_basic` | `combo_visual` |
 | `cascading_select` / `cascading_select_popup` | `cascader_inline` / `cascader_popup` |
+| `toolbar_button` / `toolbar_check` | `toolbar_btn` / `toolbar_checkbox` |
+| `pagination_button` / `pagination_nav_button` | `pagination_page` / `pagination_nav_btn` |
+| `address_bar_reset_button` / `address_bar_history_button` | `address_bar_reset_btn` / `address_bar_history_btn` |
+| `popconfirm_cancel` | `popconfirm_btn_cancel` |
+| `popconfirm_ok_default` / `_primary` / `_danger` | `popconfirm_btn_ok_default` / `_primary` / `_danger` |
+| `btn_primary_global` | `btn_global_primary` |
+| `btn_global_primary_image` / `secondary_image` / `danger_image` / `neutral_image` | `btn_global_icon_primary` / `secondary` / `danger` / `neutral` |
+| `splitline_hor_level1` / `hor_level2` / `ver_level1` / `ver_level2` | `split_line_horizontal_level1` / `horizontal_level2` / `vertical_level1` / `vertical_level2` |
+| `btn_switch_lang` | `btn_switch_language` |
+| `flyout_desc` | `flyout_description` |
+| `avatar_square_large` | `avatar_large_square` |
+| `btn_common_base` | `btn_base` |
 
 ### 11.4 颜色缺失
 

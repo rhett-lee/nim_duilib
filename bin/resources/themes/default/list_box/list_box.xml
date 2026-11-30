@@ -8,7 +8,7 @@
             <Label class="title_bar_title" text_id="STRID_LISTBOX_TITLE" width="stretch" margin="8,0,8,0" auto_tooltip="true"/>
             <HBox width="auto">
                 <Button class="btn_switch_theme" margin="0,2,0,2"/>
-                <Button class="btn_switch_lang" margin="0,2,0,2"/>
+                <Button class="btn_switch_language" margin="0,2,0,2"/>
                 <Button class="btn_window_min" margin="0,2,0,2"/>
                 <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
                     <Button class="btn_window_max" margin="0"/>
@@ -17,7 +17,7 @@
                 <Button class="btn_window_close" margin="0"/>
             </HBox>
         </HBox>
-        <Control class="splitline_hor_level1" width="stretch"/>
+        <Control class="split_line_horizontal_level1" width="stretch"/>
 
         <!-- 状态栏：当前容器类型、项数、已选数量、多选开关、日志区显示开关 -->
         <HBox height="34" bkcolor="bg_container" padding="12,0,12,0">
@@ -31,7 +31,7 @@
             <CheckBox class="checkbox_fill" name="chk_multi" text_id="STRID_LISTBOX_MULTI" width="auto" height="28" valign="center" margin="0,0,16,0"/>
             <CheckBox class="checkbox_fill" name="chk_log" text_id="STRID_LISTBOX_SHOW_LOG" width="auto" height="28" valign="center"/>
         </HBox>
-        <Control class="splitline_hor_level1" width="stretch"/>
+        <Control class="split_line_horizontal_level1" width="stretch"/>
 
         <Box height="stretch">
             <VListBox bkcolor="bg_container" vscrollbar="true" hscrollbar="false" multi_select="false" scroll_select="false" name="list" padding="4,0,4,0"/>
@@ -39,7 +39,7 @@
 
         <!-- 事件日志：默认隐藏，勾选状态栏的"显示日志"后显示 -->
         <VBox name="log_panel" height="150" bkcolor="bg_container" padding="12,0,12,10" visible="false">
-            <Control class="splitline_hor_level1" width="stretch"/>
+            <Control class="split_line_horizontal_level1" width="stretch"/>
             <HBox height="30">
                 <Label text_id="STRID_LISTBOX_LOG_TITLE" width="auto" height="100%" text_align="left,vcenter" mouse_enabled="false"/>
                 <Control width="stretch" mouse_enabled="false"/>

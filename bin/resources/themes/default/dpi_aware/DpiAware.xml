@@ -5,7 +5,7 @@
         <HBox class="window_title_bar">
             <Label class="title_bar_title" width="100%" height="100%" text_padding="10,0,0,0" text_align="vcenter" margin="0"/>
             <Button class="btn_switch_theme" margin="0,2,0,2"/>
-            <Button class="btn_switch_lang" margin="0,2,0,2"/>
+            <Button class="btn_switch_language" margin="0,2,0,2"/>
             <Button class="btn_window_fullscreen" margin="0,2,0,2"/>
             <Button class="btn_window_min" margin="0,2,0,2"/>
             <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
@@ -121,10 +121,10 @@
                 <RichEdit class="rich_edit_simple rich_edit_simple_border" name="display_scale_factor" text="" number="true"
                           height="32" width="72" max_char="4" min_number="0" max_number="500"
                           text_align="hcenter,vcenter" margin="8,0,0,0"/>
-                <Button class="btn_global_primary_image" height="32" width="110" name="set_display_scale_factor"
+                <Button class="btn_global_icon_primary" height="32" width="110" name="set_display_scale_factor"
                         text_id="STRID_DPIAWARE_MODIFY_DPI_BTN" margin="8,0,0,0"/>
                 <Control width="stretch" height="1" mouse_enabled="false"/>
-                <Button class="btn_global_secondary_image" height="32" width="110" name="NewWindow"
+                <Button class="btn_global_icon_secondary" height="32" width="110" name="NewWindow"
                         text_id="STRID_DPIAWARE_NEW_WINDOW"/>
             </HBox>
         </VBox>

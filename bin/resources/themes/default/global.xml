@@ -21,7 +21,7 @@
           radio_ / checkbox_ / switch_：单选、复选、滑块开关
           progress_ / slider_ / range_slider_ / stepper_ / rating_：进度与选择类控件
           menu_ / menu_bar_：菜单、菜单栏与菜单项
-          split_ / splitline_：分割条与分割线
+          split_ / split_line_：分割条与分割线
           window_ / title_bar_：窗口标题栏及其子控件
           popup_window / menu_window：窗口级样式（只用于 Window 节点）
         类名约定：
@@ -208,7 +208,7 @@
     <Alias name="slider_vertical_green" value="slider_vertical_image"/>
 
     <!-- Class 名称兼容别名（旧类名 → 新类名，保证旧版 XML 继续可用） -->
-    <Alias name="btn_global_base" value="btn_common_base"/>
+    <Alias name="btn_global_base" value="btn_base"/>
     <Alias name="btn_wnd_base" value="btn_window_base"/>
     <Alias name="btn_wnd_min_11" value="btn_window_min"/>
     <Alias name="btn_wnd_max_11" value="btn_window_max"/>
@@ -219,10 +219,10 @@
     <Alias name="btn_view_fullscreen_11" value="btn_page_fullscreen"/>
 
     <!-- 语义化命名：图片按钮、图片皮肤进度条/滑块、编辑框、选项与复选框 -->
-    <Alias name="btn_global_blue_80x30" value="btn_global_primary_image"/>
-    <Alias name="btn_global_white_80x30" value="btn_global_secondary_image"/>
-    <Alias name="btn_global_red_80x30" value="btn_global_danger_image"/>
-    <Alias name="btn_global_gray_80x30" value="btn_global_neutral_image"/>
+    <Alias name="btn_global_blue_80x30" value="btn_global_icon_primary"/>
+    <Alias name="btn_global_white_80x30" value="btn_global_icon_secondary"/>
+    <Alias name="btn_global_red_80x30" value="btn_global_icon_danger"/>
+    <Alias name="btn_global_gray_80x30" value="btn_global_icon_neutral"/>
     <Alias name="progress_horizontal_blue" value="progress_horizontal_image"/>
     <Alias name="progress_vertical_blue" value="progress_vertical_image"/>
     <Alias name="slider_horizontal_blue" value="slider_horizontal_image"/>
@@ -257,6 +257,33 @@
     <Alias name="cascading_select" value="cascader_inline"/>
     <Alias name="cascading_select_popup" value="cascader_popup"/>
 
+    <!-- 第二组：按钮后缀统一为 _btn，工具条复选按钮对齐 checkbox 家族 -->
+    <Alias name="toolbar_button" value="toolbar_btn"/>
+    <Alias name="toolbar_check" value="toolbar_checkbox"/>
+    <Alias name="pagination_button" value="pagination_page"/>
+    <Alias name="pagination_nav_button" value="pagination_nav_btn"/>
+    <Alias name="address_bar_reset_button" value="address_bar_reset_btn"/>
+    <Alias name="address_bar_history_button" value="address_bar_history_btn"/>
+    <Alias name="popconfirm_cancel" value="popconfirm_btn_cancel"/>
+    <Alias name="popconfirm_ok_default" value="popconfirm_btn_ok_default"/>
+    <Alias name="popconfirm_ok_primary" value="popconfirm_btn_ok_primary"/>
+    <Alias name="popconfirm_ok_danger" value="popconfirm_btn_ok_danger"/>
+
+    <!-- 第三组：词序与缩写统一（旧类名 → 新类名） -->
+    <Alias name="btn_primary_global" value="btn_global_primary"/>
+    <Alias name="btn_global_primary_image" value="btn_global_icon_primary"/>
+    <Alias name="btn_global_secondary_image" value="btn_global_icon_secondary"/>
+    <Alias name="btn_global_danger_image" value="btn_global_icon_danger"/>
+    <Alias name="btn_global_neutral_image" value="btn_global_icon_neutral"/>
+    <Alias name="splitline_hor_level1" value="split_line_horizontal_level1"/>
+    <Alias name="splitline_hor_level2" value="split_line_horizontal_level2"/>
+    <Alias name="splitline_ver_level1" value="split_line_vertical_level1"/>
+    <Alias name="splitline_ver_level2" value="split_line_vertical_level2"/>
+    <Alias name="btn_switch_lang" value="btn_switch_language"/>
+    <Alias name="flyout_desc" value="flyout_description"/>
+    <Alias name="avatar_square_large" value="avatar_large_square"/>
+    <Alias name="btn_common_base" value="btn_base"/>
+
     <!-- ===================== 控件样式类 ===================== -->
 
     <!-- ===================== 一、窗口级样式 ===================== -->
@@ -285,7 +312,7 @@
         shadow_snap="false"/>
 
     <!-- ===================== 二、窗口标题栏与窗口按钮 ===================== -->
-    <!-- 标题栏容器/图标/标题与窗口按钮；继承链：btn_common_base → btn_window_base → btn_window_* -->
+    <!-- 标题栏容器/图标/标题与窗口按钮；继承链：btn_base → btn_window_base → btn_window_* -->
 
     <!-- 窗口标题栏容器：统一控件名、宽高、背景色与非激活背景色 -->
     <Class name="window_title_bar"
@@ -314,11 +341,11 @@
         wndinactive_text_color="text_default_inactive"/>
 
     <!-- 按钮基类 -->
-    <Class name="btn_common_base" fade_hovered="true"/>
+    <Class name="btn_base" fade_hovered="true"/>
 
     <!-- 窗口按钮基类：统一宽高，窗口 XML 只需引用 Class -->
     <Class name="btn_window_base"
-        class="btn_common_base"
+        class="btn_base"
         width="${SIZE_WND_BTN_WIDTH}"
         height="${SIZE_WND_BTN_HEIGHT}"
         hovered_color="bg_btn_window_hovered"
@@ -421,7 +448,7 @@
                                   valign='center' halign='center' svg_replace_colors='${SVG_COLOR_INACTIVE}'"
         disabled_image="file='${PATH_BUTTON}/switch_theme.svg' width='${SIZE_WND_ICON}' height='${SIZE_WND_ICON}'
                         valign='center' halign='center' svg_replace_colors='${SVG_COLOR_BORDER}' fade='128'"/>
-    <Class name="btn_switch_lang"
+    <Class name="btn_switch_language"
         class="btn_window_base"
         control_name="btn_window_language"
         tooltip_text_id="STRID_PUBLIC_TIP_BTN_LANGUAGE"
@@ -433,7 +460,7 @@
                         valign='center' halign='center' svg_replace_colors='${SVG_COLOR_BORDER}' fade='128'"/>
 
     <!-- ===================== 三、按钮 ===================== -->
-    <!-- 通用按钮、工具条按钮、图片按钮、固定色按钮与专用按钮；toolbar_button/toolbar_check 继承 btn_global -->
+    <!-- 通用按钮、工具条按钮、图片按钮、固定色按钮与专用按钮；toolbar_btn/toolbar_checkbox 继承 btn_global -->
 
     <!-- 全局纯色按钮，颜色跟随主题变化 -->
     <Class name="btn_global"
@@ -449,7 +476,7 @@
         hovered_border_color="border_btn_hovered"
         pressed_border_color="border_btn_pressed"
         disabled_border_color="border_btn_disabled"/>
-    <Class name="btn_primary_global"
+    <Class name="btn_global_primary"
         text_align="hcenter,vcenter"
         border_size="${SIZE_PRIMARY_BTN_BORDER}"
         normal_text_color="text_primary_btn_normal"
@@ -464,12 +491,12 @@
         disabled_border_color="border_primary_btn_disabled"/>
 
     <!-- 工具条动态工具项的推荐样式（ToolBar::AddToolButton / AddToolCheckBox / AddToolSeparator） -->
-    <Class name="toolbar_button"
+    <Class name="toolbar_btn"
         class="btn_global"
         width="64"
         height="28"
         border_round="3,3"/>
-    <Class name="toolbar_check"
+    <Class name="toolbar_checkbox"
         class="btn_global"
         width="64"
         height="28"
@@ -487,28 +514,28 @@
         line_color="border_window"/>
 
     <!-- 全局图片按钮 -->
-    <Class name="btn_global_primary_image"
+    <Class name="btn_global_icon_primary"
         normal_text_color="color_white"
         normal_image="file='${PATH_BUTTON}/btn_global_blue_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'"
         hovered_image="file='${PATH_BUTTON}/btn_global_blue_${SIZE_BTN_GLOBAL_DEFAULT}_hovered.svg'"
         pressed_image="file='${PATH_BUTTON}/btn_global_blue_${SIZE_BTN_GLOBAL_DEFAULT}_pressed.svg'"
         disabled_image="file='${PATH_BUTTON}/btn_global_blue_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'
                         fade='80'"/>
-    <Class name="btn_global_secondary_image"
+    <Class name="btn_global_icon_secondary"
         normal_text_color="color_black"
         normal_image="file='${PATH_BUTTON}/btn_global_white_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'"
         hovered_image="file='${PATH_BUTTON}/btn_global_white_${SIZE_BTN_GLOBAL_DEFAULT}_hovered.svg'"
         pressed_image="file='${PATH_BUTTON}/btn_global_white_${SIZE_BTN_GLOBAL_DEFAULT}_pressed.svg'"
         disabled_image="file='${PATH_BUTTON}/btn_global_white_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'
                         fade='128'"/>
-    <Class name="btn_global_danger_image"
+    <Class name="btn_global_icon_danger"
         normal_text_color="color_white"
         normal_image="file='${PATH_BUTTON}/btn_global_red_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'"
         hovered_image="file='${PATH_BUTTON}/btn_global_red_${SIZE_BTN_GLOBAL_DEFAULT}_hovered.svg'"
         pressed_image="file='${PATH_BUTTON}/btn_global_red_${SIZE_BTN_GLOBAL_DEFAULT}_pressed.svg'"
         disabled_image="file='${PATH_BUTTON}/btn_global_red_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'
                         fade='80'"/>
-    <Class name="btn_global_neutral_image"
+    <Class name="btn_global_icon_neutral"
         normal_text_color="color_black"
         normal_image="file='${PATH_BUTTON}/btn_global_gray_${SIZE_BTN_GLOBAL_DEFAULT}_normal.svg'"
         hovered_image="file='${PATH_BUTTON}/btn_global_gray_${SIZE_BTN_GLOBAL_DEFAULT}_hovered.svg'"
@@ -1060,6 +1087,7 @@
 
     <!-- 滑块开关（Switch）：三套默认皮肤，轨道语义色自绘/图片均支持深浅色主题 -->
     <!-- iOS 风格：51x31，白色大滑块带柔和投影，轨道颜色随主题色 -->
+    <!-- 注意：switch 与 switch_ios 均为 iOS 风格且属性相同；switch 为历史通用名（引用最广），switch_ios 为显式同类名，新代码建议统一使用 switch_ios，避免与其它风格混淆 -->
     <Class name="switch"
         height="31"
         width="51"
@@ -1840,10 +1868,10 @@
     <!-- Split 分割条、分割线与分组框（含可折叠变体） -->
 
     <!-- 分割线 -->
-    <Class name="splitline_hor_level1" height="1" bkcolor="border_split_level1"/>
-    <Class name="splitline_hor_level2" height="1" bkcolor="border_split_level2"/>
-    <Class name="splitline_ver_level1" width="1" bkcolor="border_split_level1"/>
-    <Class name="splitline_ver_level2" width="1" bkcolor="border_split_level2"/>
+    <Class name="split_line_horizontal_level1" height="1" bkcolor="border_split_level1"/>
+    <Class name="split_line_horizontal_level2" height="1" bkcolor="border_split_level2"/>
+    <Class name="split_line_vertical_level1" width="1" bkcolor="border_split_level1"/>
+    <Class name="split_line_vertical_level2" width="1" bkcolor="border_split_level2"/>
 
     <!-- Split 分割线 -->
     <Class name="split_vertical"
@@ -2156,7 +2184,7 @@
     <!-- 分页器、面包屑与地址栏及其路径片段按钮 -->
 
     <!-- 分页器（Pagination）页码按钮（CheckBox）：常态 / 悬停 / 按下 / 禁用 + 选中态，颜色走语义色 -->
-    <Class name="pagination_button"
+    <Class name="pagination_page"
         height="32"
         width="32"
         text_align="center"
@@ -2174,7 +2202,7 @@
         disabled_color=""/>
 
     <!-- 分页器（Pagination）导航 / 省略按钮（Button）：仅含 Button 支持的状态，颜色走语义色 -->
-    <Class name="pagination_nav_button"
+    <Class name="pagination_nav_btn"
         height="32"
         width="32"
         text_align="center"
@@ -2239,7 +2267,7 @@
         bkcolor="bg_address_bar"
         disabled_color="bg_address_bar_disabled"
         rich_edit_class="address_bar_edit"
-        reset_button_class="address_bar_reset_button"
+        reset_button_class="address_bar_reset_btn"
         sub_path_hbox_class="address_bar_sub_path_hbox"
         sub_path_button_class="address_bar_sub_path_button"
         sub_path_root_class="address_bar_sub_path_root"
@@ -2342,7 +2370,7 @@
         disabled_image="file='${PATH_ADDRESS_BAR}/more-horizontal.svg' width='14' height='14'
                         halign='center' valign='center'
                         svg_replace_colors='#5d656b|border_svg_image_disabled'"/>
-    <Class name="address_bar_reset_button"
+    <Class name="address_bar_reset_btn"
         width="24"
         height="24"
         border_round="4,4"
@@ -2355,7 +2383,7 @@
         disabled_image="file='${PATH_ADDRESS_BAR}/reset.svg' width='14' height='14'
                         halign='center' valign='center'
                         svg_replace_colors='#5d656b|border_svg_image_disabled'"/>
-    <Class name="address_bar_history_button"
+    <Class name="address_bar_history_btn"
         width="24"
         height="24"
         border_round="4,4"
@@ -2403,7 +2431,7 @@
         normal_text_color="text_default"/>
 
     <!-- Flyout辅助说明文本 -->
-    <Class name="flyout_desc"
+    <Class name="flyout_description"
         width="stretch"
         height="auto"
         text_align="left,vcenter"
@@ -2576,7 +2604,7 @@
         border_round="6,6"
         cursor_type="hand"
         font="system_regular_13"/>
-    <Class name="popconfirm_cancel"
+    <Class name="popconfirm_btn_cancel"
         class="btn_global"
         width="auto"
         min_width="64"
@@ -2585,9 +2613,9 @@
         border_round="6,6"
         cursor_type="hand"
         font="system_regular_13"/>
-    <Class name="popconfirm_ok_default" class="popconfirm_cancel"/>
-    <Class name="popconfirm_ok_primary"
-        class="btn_primary_global"
+    <Class name="popconfirm_btn_ok_default" class="popconfirm_btn_cancel"/>
+    <Class name="popconfirm_btn_ok_primary"
+        class="btn_global_primary"
         width="auto"
         min_width="64"
         height="28"
@@ -2597,7 +2625,7 @@
         font="system_regular_13"/>
 
     <!-- 危险操作按钮：使用 danger 语义色（bg_btn_danger_*），颜色随主题切换 -->
-    <Class name="popconfirm_ok_danger"
+    <Class name="popconfirm_btn_ok_danger"
         class="popconfirm_btn"
         border_size="0"
         normal_text_color="color_white"
@@ -2677,7 +2705,7 @@
         corner="8"/>
 
     <!-- Avatar头像：圆角方形大尺寸 -->
-    <Class name="avatar_square_large"
+    <Class name="avatar_large_square"
         class="avatar_square"
         size="40"
         width="40"

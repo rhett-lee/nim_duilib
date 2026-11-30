@@ -41,7 +41,7 @@ nim_duilib 是一个 XML 驱动皮肤 + C++ 逻辑的跨平台桌面 UI 框架�
 
 1. **`class` 属性必须写在所有属性最前面。** 写在后面则整个 class 的样式被忽略；
    Debug 版会触发 `WindowBuilder` 断言，常表现为 `0xC0000005` 崩溃，动态拼接的 XML 同样适用。
-   `<Button class="btn_global_primary_image" name="ok" text="确定"/>` 正确；反过来则控件无任何样式。
+   `<Button class="btn_global_icon_primary" name="ok" text="确定"/>` 正确；反过来则控件无任何样式。
 
 2. **标题栏与按钮直接引用公共 Class。** 容器 `class="window_title_bar"`，按钮
    `btn_window_min` / `btn_window_max` / `btn_window_restore` / `btn_window_close` /

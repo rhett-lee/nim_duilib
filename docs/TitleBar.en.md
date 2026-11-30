@@ -71,7 +71,7 @@ needs a different inactive look. See the "Inactive window attributes" section in
             <!-- Right: window buttons (add/remove as needed; do not change existing button types) -->
             <HBox margin="0,0,0,0" valign="center" width="auto" height="${SIZE_TITLEBAR_HEIGHT}">
                 <Button class="btn_switch_theme" margin="0,2,0,2"/>
-                <Button class="btn_switch_lang" margin="0,2,0,2"/>
+                <Button class="btn_switch_language" margin="0,2,0,2"/>
                 <Button class="btn_window_min" margin="0,2,0,2"/>
                 <!-- Maximize/Restore: stacked in the same cell; the framework toggles visibility -->
                 <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
@@ -104,7 +104,7 @@ and layout attributes; it no longer writes `name`.
 | `btn_window_fullscreen` | `btn_window_fullscreen` | Full screen | 40×32 |
 | `btn_window_close` | `btn_window_close` | Close | 40×`stretch` |
 | `btn_switch_theme` | `btn_window_theme` | Switch theme (framework binds the menu) | 40×32 |
-| `btn_switch_lang` | `btn_window_language` | Switch language (framework binds the menu) | 40×32 |
+| `btn_switch_language` | `btn_window_language` | Switch language (framework binds the menu) | 40×32 |
 | `btn_window_settings` | `settings` | Settings entry | 40×32 |
 | `btn_page_fullscreen` | `btn_view_fullscreen` | Page full screen (not window full screen) | 40×32 |
 

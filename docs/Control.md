@@ -1749,7 +1749,7 @@ pCarousel->AttachCarouselChanged([](const ui::EventArgs& msg) {
 | prev_text / next_text | ‹ / › | string | 上一页 / 下一页文本 |
 | first_text / last_text | « / » | string | 首页 / 末页文本 |
 | ellipsis_text | … | string | 省略号文本 |
-| button_class | pagination_button | string | 页码按钮引用的皮肤 Class（含常态 / 悬停 / 选中态） |
+| button_class | pagination_page | string | 页码按钮引用的皮肤 Class（含常态 / 悬停 / 选中态） |
 | button_width / button_height | 32 / 32 | int | 页码按钮尺寸（像素，自动 DPI 缩放；0 = 自适应） |
 
 Pagination 控件继承了 `HBox` 的全部布局属性（如 `child_margin` / `padding` / `halign`）；页面按钮由控件内部按数据动态创建。
@@ -3068,8 +3068,8 @@ Flyout是通用浮层（弹出卡片）窗口，继承自WindowImplBase，对应
         shadow_type="default" size_box="0,0,0,0">
     <VBox class="flyout" width="240" height="auto">
         <Label class="flyout_title" text="浮层标题"/>
-        <Label class="flyout_desc" text="说明文字……" margin="0,6,0,10"/>
-        <Button class="btn_primary_global" name="flyout_action" text="主要操作"
+        <Label class="flyout_description" text="说明文字……" margin="0,6,0,10"/>
+        <Button class="btn_global_primary" name="flyout_action" text="主要操作"
                 width="stretch" height="30" border_round="4,4"/>
     </VBox>
 </Window>
@@ -3078,7 +3078,7 @@ Flyout是通用浮层（弹出卡片）窗口，继承自WindowImplBase，对应
 说明：
 - 窗口尺寸按未缩放逻辑像素填写，高度需要保证内容完整（内容超出时会绘制到阴影区域）；
 - 内容中需要交互的控件通过`name`命名，在`ShowAt`成功后用`FindControl`查找并绑定事件；
-- 默认皮肤在global.xml中提供3个Class：`flyout`（240宽卡片，`bg_window_card`底色、`border_window`边框、圆角8）、`flyout_title`（14号粗体标题）、`flyout_desc`（12号`text_muted`多行说明文字）。
+- 默认皮肤在global.xml中提供3个Class：`flyout`（240宽卡片，`bg_window_card`底色、`border_window`边框、圆角8）、`flyout_title`（14号粗体标题）、`flyout_description`（12号`text_muted`多行说明文字）。
 
 ### 使用示例
 
@@ -3414,10 +3414,10 @@ if (pConfirm != nullptr) {
 | `popconfirm_title` | 标题（继承`popover_title`：14号粗体、`text_default`；超长标题自动换行，不会截断成省略号） |
 | `popconfirm_description` | 描述（继承`popover_content`，字号12、`text_muted`、多行自动换行） |
 | `popconfirm_btn` | 按钮尺寸基类（高度28、圆角6、13号字、手型光标；宽度按文案自适应，`min_width=64`） |
-| `popconfirm_cancel` | "取消"按钮（次要按钮配色，继承`btn_global`；宽度自适应，`min_width=64`） |
-| `popconfirm_ok_default` | "确定"按钮（次要按钮外观，与"取消"一致） |
-| `popconfirm_ok_primary` | "确定"按钮（主色外观，继承`btn_primary_global`；宽度自适应，`min_width=64`） |
-| `popconfirm_ok_danger` | "确定"按钮（危险操作外观，红色固定配色，与`btn_global_color_red`的约定一致） |
+| `popconfirm_btn_cancel` | "取消"按钮（次要按钮配色，继承`btn_global`；宽度自适应，`min_width=64`） |
+| `popconfirm_btn_ok_default` | "确定"按钮（次要按钮外观，与"取消"一致） |
+| `popconfirm_btn_ok_primary` | "确定"按钮（主色外观，继承`btn_global_primary`；宽度自适应，`min_width=64`） |
+| `popconfirm_btn_ok_danger` | "确定"按钮（危险操作外观，红色固定配色，与`btn_global_color_red`的约定一致） |
 
 图标资源位于`public/popconfirm/`（`popconfirm_icon_{warning,info,success,error}.svg`），
 颜色通过`svg_replace_colors`映射到语义色（圆形填充→`color_warning`/`color_accent`/`color_success`/`color_error`，字形→`color_white`），深浅色主题自动适配。
@@ -3456,7 +3456,7 @@ if (pConfirm != nullptr) {
 注意事项：
 - `Popconfirm`不使用继承来的`content_xml`（卡片内容由控件生成）；需要富内容请改用`Popover`，或在业务侧派生`Popconfirm`并重写`BuildCardBodyXml()`；
 - 图标、`show_cancel`、`ok_type`、`close_on_ok`在卡片打开时生成，运行期修改对下一次打开生效；
-- 按钮宽度按文案自适应（`width="auto"` + `padding="10,0,10,0"` + `min_width="64"`），短文案时保持 64 的最小宽度，长文案（如外语的"Delete"/"确定"）不会被截断；如需固定宽度请自定义主题Class（`popconfirm_cancel` / `popconfirm_ok_*`）；
+- 按钮宽度按文案自适应（`width="auto"` + `padding="10,0,10,0"` + `min_width="64"`），短文案时保持 64 的最小宽度，长文案（如外语的"Delete"/"确定"）不会被截断；如需固定宽度请自定义主题Class（`popconfirm_btn_cancel` / `popconfirm_btn_ok_*`）；
 - 卡片窗口不抢焦点，因此"确定"/"取消"只响应鼠标点击，不支持键盘回车/Esc选择（Esc按`Popover`的语义关闭卡片，原因为`kEscape`）。
 
 <a name="avatar"></a>
@@ -3528,7 +3528,7 @@ Avatar只负责"固定正方形区域内的头像渲染"，自身不派发专用
 | `avatar_large` | 大尺寸（40×40） |
 | `avatar_xlarge` | 超大尺寸（64×64） |
 | `avatar_square` | 圆角方形（圆角8） |
-| `avatar_square_large` | 圆角方形大尺寸（40×40） |
+| `avatar_large_square` | 圆角方形大尺寸（40×40） |
 | `avatar_user` | 内置用户图标（SVG字形颜色映射到`text_avatar`，随主题切换） |
 | `avatar_user_large` | 内置用户图标大尺寸（40×40） |
 | `avatar_photo` | 内置示例图片（演示`image`形态的cover填充与形状裁剪） |
@@ -3623,7 +3623,7 @@ Mask 本质是容器，可以在其上继续放置任意子控件。作为浮动
     <VBox bkcolor="bg_window_card" border_round="6,6" float="true" halign="center" valign="center"
           width="300" height="170" padding="20,20,20,20">
         <Label text_id="STRID_MASK_MODAL_TITLE" width="stretch" height="auto" font="system_bold_14"/>
-        <Button class="btn_global_primary_image" name="mask_modal_close" text_id="STRID_MASK_CLOSE"
+        <Button class="btn_global_icon_primary" name="mask_modal_close" text_id="STRID_MASK_CLOSE"
                 float="true" halign="center" valign="bottom" width="90" height="30" border_round="3,3"/>
     </VBox>
 </Mask>
@@ -4726,7 +4726,7 @@ BitmapControl 控件继承了 `Box` 属性，更多可用属性请参考`Box`的
 | esc_update_ui | true | bool | 设置按ESC时自动更新显示控件 |
 | kill_focus_update_ui | true | bool | 设置失去焦点时自动更新显示控件 |
 | rich_edit_class | "address_bar_edit" | string | 设置编辑框的Class |
-| reset_button_class | "address_bar_reset_button" | string | 设置编辑框右侧“恢复当前路径”按钮的Class |
+| reset_button_class | "address_bar_reset_btn" | string | 设置编辑框右侧“恢复当前路径”按钮的Class |
 | sub_path_hbox_class | "address_bar_sub_path_hbox"| string | 设置地址栏路径的容器（HBox）Class，每个子路径一个HBox容器 |
 | sub_path_button_class | "address_bar_sub_path_button"| string | 设置地址栏子路径按钮的Class |
 | sub_path_root_class | "address_bar_sub_path_root" | string | 设置地址栏根路径的Class（"/"路径） |
@@ -4878,7 +4878,7 @@ XML 示例：
 动态创建示例：
 ```xml
 <ToolBar name="dynamic_toolbar" width="stretch" height="30"
-         tool_class="toolbar_button" tool_checkbox_class="toolbar_check"
+         tool_class="toolbar_btn" tool_checkbox_class="toolbar_checkbox"
          tool_separator_class="toolbar_separator"/>
 ```
 

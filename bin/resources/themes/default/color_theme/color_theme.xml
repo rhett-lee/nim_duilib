@@ -9,7 +9,7 @@
             <Control width="stretch" mouse_enabled="false"/>
             <HBox margin="0,0,0,0" valign="center" width="auto" height="${SIZE_TITLEBAR_HEIGHT}">
                 <Button class="btn_switch_theme" margin="0,2,0,2"/>
-                <Button class="btn_switch_lang" margin="0,2,0,2"/>
+                <Button class="btn_switch_language" margin="0,2,0,2"/>
                 <Button class="btn_window_fullscreen" margin="0,2,0,2"/>
                 <Button class="btn_window_min" margin="0,2,0,2"/>
                 <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
@@ -20,9 +20,9 @@
             </HBox>
         </HBox>
         <GroupHBox class="group_box_round" text="Color Theme Test" height="auto" padding="10,20,6,10" control_padding="false" margin="4,4,4,4">
-            <Button class="btn_primary_global" name="open_theme_manager" text_id="STRID_COLORTHEME_BTN_OPEN_THEME_MGR" height="32" width="auto" margin="4,0,4,0" text_padding="10,0,10,0" border_round="4,4"/>
-            <Button class="btn_primary_global" name="open_new_window_as_dark" text_id="STRID_COLORTHEME_BTN_OPEN_WND_AS_DARK" height="32" width="auto" margin="4,0,4,0" text_padding="10,0,10,0" border_round="4,4"/>
-            <Button class="btn_primary_global" name="open_new_window_as_light" text_id="STRID_COLORTHEME_BTN_OPEN_WND_AS_LIGHT" height="32" width="auto" margin="4,0,4,0" text_padding="10,0,10,0" border_round="4,4"/>
+            <Button class="btn_global_primary" name="open_theme_manager" text_id="STRID_COLORTHEME_BTN_OPEN_THEME_MGR" height="32" width="auto" margin="4,0,4,0" text_padding="10,0,10,0" border_round="4,4"/>
+            <Button class="btn_global_primary" name="open_new_window_as_dark" text_id="STRID_COLORTHEME_BTN_OPEN_WND_AS_DARK" height="32" width="auto" margin="4,0,4,0" text_padding="10,0,10,0" border_round="4,4"/>
+            <Button class="btn_global_primary" name="open_new_window_as_light" text_id="STRID_COLORTHEME_BTN_OPEN_WND_AS_LIGHT" height="32" width="auto" margin="4,0,4,0" text_padding="10,0,10,0" border_round="4,4"/>
             <CheckBox class="checkbox_fill" name="gen_color_checkbox" text_id="STRID_COLORTHEME_ENABLE_GEN_THEME" margin="20,0,0,0" selected="true"/>
             <CheckBox class="checkbox_fill" text_id="STRID_COLORTHEME_SHOW_ALL_COLORS" margin="20,0,0,0" selected="true">
                 <Event type="select" receiver="all_colors" apply_attribute="visible='true'" />
@@ -54,9 +54,9 @@
                         </HBox>
                     </VBox>
                     <CheckBox class="checkbox_fill" name="gen_color_neutral_mode" text_id="STRID_COLORTHEME_GEN_NEUTRAL_MODE" margin="10,0,0,0" valign="center"/>
-                    <Button class="btn_primary_global" name="btn_copty_xml_data" text_id="STRID_COLORTHEME_COPY_XML" height="32" width="auto" margin="4,0,4,0" text_padding="10,0,10,0" border_round="4,4"/>
-                    <Button class="btn_primary_global" name="btn_save_xml_data" text="Save XML" height="32" width="auto" margin="4,0,4,0" text_padding="10,0,10,0" border_round="4,4"/>
-                    <Button class="btn_primary_global" name="btn_reset_gen_params" text="Reset" height="32" width="auto" margin="4,0,4,0" text_padding="10,0,10,0" border_round="4,4"/>
+                    <Button class="btn_global_primary" name="btn_copty_xml_data" text_id="STRID_COLORTHEME_COPY_XML" height="32" width="auto" margin="4,0,4,0" text_padding="10,0,10,0" border_round="4,4"/>
+                    <Button class="btn_global_primary" name="btn_save_xml_data" text="Save XML" height="32" width="auto" margin="4,0,4,0" text_padding="10,0,10,0" border_round="4,4"/>
+                    <Button class="btn_global_primary" name="btn_reset_gen_params" text="Reset" height="32" width="auto" margin="4,0,4,0" text_padding="10,0,10,0" border_round="4,4"/>
                 </HBox>
                 <HBox height="auto" child_margin="10">
                     <VBox height="auto" width="240" child_margin="4">
@@ -152,7 +152,7 @@
                     <VBox child_margin="2" height="auto">
                         <HBox child_margin="10" height="auto" width="auto">
                             <Label text="Normal  :" valign="center" height="auto"/>
-                            <Button class="btn_switch_lang" height="32" width="40"/>
+                            <Button class="btn_switch_language" height="32" width="40"/>
                             <Button class="btn_switch_theme" height="32" width="40"/>
                             <Button class="btn_window_settings" height="32" width="40"/>
                             <Button class="btn_page_fullscreen" height="32" width="40"/>
@@ -165,7 +165,7 @@
                         </HBox>
                         <HBox child_margin="10" height="auto" width="auto" enabled="false">
                             <Label text="Disabled:" valign="center" height="auto"/>
-                            <Button class="btn_switch_lang" height="32" width="40"/>
+                            <Button class="btn_switch_language" height="32" width="40"/>
                             <Button class="btn_switch_theme" height="32" width="40"/>
                             <Button class="btn_window_settings" height="32" width="40"/>
                             <Button class="btn_page_fullscreen" height="32" width="40"/>
@@ -188,22 +188,22 @@
                         </VBox>
                         <VBox width="auto" height="auto" child_margin="4" margin="0,0,8,0">
                             <Label text="Primary Button States:" valign="center" margin="0,5" height="auto"/>
-                            <Button class="btn_primary_global" text="Primary Normal" width="140" height="30"/>
-                            <Button class="btn_primary_global" text="Primary Disabled" width="140" height="30" enabled="false"/>
+                            <Button class="btn_global_primary" text="Primary Normal" width="140" height="30"/>
+                            <Button class="btn_global_primary" text="Primary Disabled" width="140" height="30" enabled="false"/>
                         </VBox>
                         <VBox width="auto" height="auto" child_margin="4" margin="0,0,8,0">
                             <Label text="Image Buttons:" valign="center" margin="0,5" height="auto"/>
-                            <Button class="btn_global_primary_image" text="Blue"/>
-                            <Button class="btn_global_secondary_image" text="White"/>
-                            <Button class="btn_global_danger_image" text="Red"/>
-                            <Button class="btn_global_neutral_image" text="Gray"/>
+                            <Button class="btn_global_icon_primary" text="Blue"/>
+                            <Button class="btn_global_icon_secondary" text="White"/>
+                            <Button class="btn_global_icon_danger" text="Red"/>
+                            <Button class="btn_global_icon_neutral" text="Gray"/>
                         </VBox>
                         <VBox width="auto" height="auto" child_margin="4" margin="0,0,8,0">
                             <Label text="Image Buttons Disabled:" valign="center" margin="0,5" height="auto"/>
-                            <Button class="btn_global_primary_image" text="Blue" enabled="false"/>
-                            <Button class="btn_global_secondary_image" text="White" enabled="false"/>
-                            <Button class="btn_global_danger_image" text="Red" enabled="false"/>
-                            <Button class="btn_global_neutral_image" text="Gray" enabled="false"/>
+                            <Button class="btn_global_icon_primary" text="Blue" enabled="false"/>
+                            <Button class="btn_global_icon_secondary" text="White" enabled="false"/>
+                            <Button class="btn_global_icon_danger" text="Red" enabled="false"/>
+                            <Button class="btn_global_icon_neutral" text="Gray" enabled="false"/>
                         </VBox>
                         <VBox width="auto" height="auto" child_margin="4" margin="0,0,8,0">
                             <Label text="Color Buttons:" valign="center" margin="0,5" height="auto"/>
@@ -749,15 +749,15 @@
                     <HBox child_margin="16" height="auto">
                         <VBox width="auto" height="auto" child_margin="10">
                             <Label text="Horizontal Split Line(Level 1):" valign="center" width="auto" height="auto"/>
-                            <Control class="splitline_hor_level1" margin="0,5,0,0"/>
+                            <Control class="split_line_horizontal_level1" margin="0,5,0,0"/>
                             <Label text="Horizontal Split Line(Level 2):" valign="center" width="auto" height="auto"/>
-                            <Control class="splitline_hor_level2" margin="0,5,0,0"/>
+                            <Control class="split_line_horizontal_level2" margin="0,5,0,0"/>
                         </VBox>
                         <HBox width="auto" height="auto" child_margin="10">
                             <Label text="Vertical Split Line(Level 1):" vertical_text="true" valign="center" width="auto" height="auto"/>
-                            <Control class="splitline_ver_level1" margin="5,0,0,0"/>
+                            <Control class="split_line_vertical_level1" margin="5,0,0,0"/>
                             <Label text="Vertical Split Line(Level 2):" vertical_text="true" valign="center" width="auto" height="auto"/>
-                            <Control class="splitline_ver_level2" margin="5,0,0,0"/>
+                            <Control class="split_line_vertical_level2" margin="5,0,0,0"/>
                         </HBox>
                         <VBox width="200" height="auto">
                             <Label text="Draggable Split Lines:" valign="center" height="auto"/>
@@ -1087,7 +1087,7 @@
                         <Avatar class="avatar_xlarge" text="D"/>
                         <Avatar class="avatar_large" shape="square" text="E"/>
                         <Avatar class="avatar_square" text="F"/>
-                        <Avatar class="avatar_square_large" text="G"/>
+                        <Avatar class="avatar_large_square" text="G"/>
                         <Avatar class="avatar_user"/>
                         <Avatar class="avatar_user_large"/>
                         <Avatar class="avatar_photo"/>
@@ -1134,7 +1134,7 @@
                     <VBox width="stretch" height="auto" child_margin="8">
                         <Label text="ToolBar:" height="auto"/>
                         <ToolBar name="preview_toolbar" width="stretch" height="36" bkcolor="bg_titlebar" padding="8,0,8,0" child_margin_x="4"
-                                 tool_class="toolbar_button" tool_checkbox_class="toolbar_check" tool_separator_class="toolbar_separator"
+                                 tool_class="toolbar_btn" tool_checkbox_class="toolbar_checkbox" tool_separator_class="toolbar_separator"
                                  overflow_button_class="btn_global" overflow_button_width="28" overflow_button_text="&#187;"/>
                         <Label text="StatusBar:" height="auto" margin="0,8,0,0"/>
                         <StatusBar name="preview_status_bar" width="stretch" height="30" bkcolor="bg_window_card" border_size="0,1,0,0" border_color="border_window">
@@ -1271,13 +1271,13 @@
                 <GroupVBox class="group_box_round" text="Internal Sub-Styles - Explicit Demo (112)" height="auto" margin="0,4,0,0" padding="10,24,6,10" control_padding="false">
                     <Label text_id="STRID_COLOR_THEME_SUBSTYLE_DESC" height="auto" multi_line="true"/>
 
-                    <!-- 32.1 Base &amp; ToolBar: btn_common_base, btn_window_base, toolbar_button, toolbar_check, toolbar_separator -->
-                    <Label text="Base / ToolBar: btn_common_base, btn_window_base, toolbar_button, toolbar_check, toolbar_separator" height="auto" margin="0,8,0,0"/>
+                    <!-- 32.1 Base &amp; ToolBar: btn_base, btn_window_base, toolbar_btn, toolbar_checkbox, toolbar_separator -->
+                    <Label text="Base / ToolBar: btn_base, btn_window_base, toolbar_btn, toolbar_checkbox, toolbar_separator" height="auto" margin="0,8,0,0"/>
                     <HBox height="40" child_margin="10" valign="center">
-                        <Button class="btn_common_base" width="130" height="28" text="btn_common_base"/>
+                        <Button class="btn_base" width="130" height="28" text="btn_base"/>
                         <Button class="btn_window_base" width="130" height="28" text="btn_window_base"/>
-                        <Button class="toolbar_button" text="toolbar_button"/>
-                        <CheckBox class="toolbar_check" text="toolbar_check" selected="true"/>
+                        <Button class="toolbar_btn" text="toolbar_btn"/>
+                        <CheckBox class="toolbar_checkbox" text="toolbar_checkbox" selected="true"/>
                         <Line class="toolbar_separator"/>
                     </HBox>
 
@@ -1293,10 +1293,10 @@
                     </HBox>
 
                     <!-- 32.3 AddressBar: 11 classes -->
-                    <Label text="AddressBar: address_bar_edit, address_bar_history_button, address_bar_path_separator, address_bar_reset_button, address_bar_sub_path_button, address_bar_sub_path_button_current, address_bar_sub_path_collapse, address_bar_sub_path_computer, address_bar_sub_path_drive, address_bar_sub_path_hbox, address_bar_sub_path_root" height="auto" margin="0,8,0,0" multi_line="true"/>
+                    <Label text="AddressBar: address_bar_edit, address_bar_history_btn, address_bar_path_separator, address_bar_reset_btn, address_bar_sub_path_button, address_bar_sub_path_button_current, address_bar_sub_path_collapse, address_bar_sub_path_computer, address_bar_sub_path_drive, address_bar_sub_path_hbox, address_bar_sub_path_root" height="auto" margin="0,8,0,0" multi_line="true"/>
                     <HBox height="auto" child_margin="6" valign="center">
-                        <Button class="address_bar_reset_button"/>
-                        <Button class="address_bar_history_button"/>
+                        <Button class="address_bar_reset_btn"/>
+                        <Button class="address_bar_history_btn"/>
                         <Button class="address_bar_path_separator" height="28" width="12"/>
                         <Button class="address_bar_sub_path_collapse" height="28"/>
                         <Button class="address_bar_sub_path_button" height="28" text="sub_path_button"/>
@@ -1312,7 +1312,7 @@
                     <AddressBar class="address_bar" name="preview_address_bar_styles" width="stretch" height="30" margin="0,6,0,0"
                                 address_path="C:\Users\Public\Documents"
                                 rich_edit_class="address_bar_edit"
-                                reset_button_class="address_bar_reset_button"
+                                reset_button_class="address_bar_reset_btn"
                                 sub_path_hbox_class="address_bar_sub_path_hbox"
                                 sub_path_button_class="address_bar_sub_path_button"
                                 sub_path_root_class="address_bar_sub_path_root"
@@ -1448,23 +1448,23 @@
                         <Mask class="mask"/>
                     </Box>
 
-                    <!-- 32.9 Pagination: pagination_button, pagination_nav_button, pagination_page_size -->
-                    <Label text="Pagination: pagination_button, pagination_nav_button, pagination_page_size" height="auto" margin="0,8,0,0"/>
+                    <!-- 32.9 Pagination: pagination_page, pagination_nav_btn, pagination_page_size -->
+                    <Label text="Pagination: pagination_page, pagination_nav_btn, pagination_page_size" height="auto" margin="0,8,0,0"/>
                     <Pagination name="preview_pagination_styles" width="stretch" height="40" total_count="95" page_size="10"
                                 show_page_size="true" show_first_last="true" page_size_options="10,20,50"
-                                page_size_class="pagination_page_size" button_class="pagination_button"/>
+                                page_size_class="pagination_page_size" button_class="pagination_page"/>
 
                     <!-- 32.10 Popover &amp; Popconfirm: 19 classes -->
                     <Label text="Popover: popover_arrow_up, popover_arrow_down, popover_arrow_left, popover_arrow_right, popover_card, popover_content, popover_title, popover_trigger" height="auto" margin="0,8,0,0" multi_line="true"/>
-                    <Label text="Popconfirm: popconfirm_btn, popconfirm_cancel, popconfirm_description, popconfirm_icon_error, popconfirm_icon_info, popconfirm_icon_success, popconfirm_icon_warning, popconfirm_ok_danger, popconfirm_ok_default, popconfirm_ok_primary, popconfirm_title" height="auto" multi_line="true"/>
+                    <Label text="Popconfirm: popconfirm_btn, popconfirm_btn_cancel, popconfirm_description, popconfirm_icon_error, popconfirm_icon_info, popconfirm_icon_success, popconfirm_icon_warning, popconfirm_btn_ok_danger, popconfirm_btn_ok_default, popconfirm_btn_ok_primary, popconfirm_title" height="auto" multi_line="true"/>
                     <HBox height="auto" child_margin="10" valign="center" margin="0,6,0,0">
                         <Popover class="popover_trigger" name="preview_popover_trigger_styles" trigger="hover" placement="top" valign="center"
                                  text="popover_trigger" title="Popover" content_id="STRID_COLOR_THEME_POPOVER_CONTENT"/>
                         <Button class="popconfirm_btn" text="popconfirm_btn"/>
-                        <Button class="popconfirm_cancel" text="cancel"/>
-                        <Button class="popconfirm_ok_default" text="ok_default"/>
-                        <Button class="popconfirm_ok_primary" text="ok_primary"/>
-                        <Button class="popconfirm_ok_danger" text="ok_danger"/>
+                        <Button class="popconfirm_btn_cancel" text="cancel"/>
+                        <Button class="popconfirm_btn_ok_default" text="ok_default"/>
+                        <Button class="popconfirm_btn_ok_primary" text="ok_primary"/>
+                        <Button class="popconfirm_btn_ok_danger" text="ok_danger"/>
                         <Control class="popconfirm_icon_warning"/>
                         <Control class="popconfirm_icon_info"/>
                         <Control class="popconfirm_icon_success"/>

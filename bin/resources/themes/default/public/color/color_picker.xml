@@ -33,7 +33,7 @@
             <Label class="title_bar_title" text_id="STRID_PUBLIC_COLORPICKER_CHOOSE_COLOR"/>
             <Control mouse_enabled="false"/>
             <Button class="btn_switch_theme" margin="0,2,0,2"/>
-            <Button class="btn_switch_lang" margin="0,2,0,2"/>
+            <Button class="btn_switch_language" margin="0,2,0,2"/>
             <Button class="btn_window_min" margin="0,2,0,2"/>
             <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
                 <Button class="btn_window_max" margin="0"/>

@@ -87,7 +87,7 @@ After defining the theme colors, reference them in XML **by color name** through
 <Window>
     <VBox bkcolor="bg_window_main">
         <Label text="Hello" normal_text_color="text_default" font="system_bold"/>
-        <Button class="btn_primary_global" text="Primary Button"/>
+        <Button class="btn_global_primary" text="Primary Button"/>
     </VBox>
 </Window>
 ```
@@ -460,12 +460,12 @@ ui::GlobalManager::Instance().Startup(resParam);
         <HBox bkcolor="bg_titlebar" height="36" width="stretch">
             <Label text="Title" normal_text_color="text_default" font="system_bold"/>
         </HBox>
-        <Button class="btn_global_primary_image" text="OK" normal_text_color="text_link_normal"/>
+        <Button class="btn_global_icon_primary" text="OK" normal_text_color="text_link_normal"/>
     </VBox>
 </Window>
 ```
 
-The Class style for `btn_global_primary_image` can be defined in `default/global.xml` or `color_light/global.xml`, and theme colors such as `bkcolor="color_blue"` can be used to achieve "color change with the theme".
+The Class style for `btn_global_icon_primary` can be defined in `default/global.xml` or `color_light/global.xml`, and theme colors such as `bkcolor="color_blue"` can be used to achieve "color change with the theme".
 
 ### 10.3 Switching Themes with a Button
 

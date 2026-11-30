@@ -247,7 +247,7 @@ NavigationViewItem（继承 Control）属性：
 | TreeGrid | VBox | 树表格（同一控件内呈现"可展开/收起的层级行 + 多列表格"；表头固定不滚动、列表体自带纵向滚动条，表头与行复用同一列宽天然对齐；`column_title`/`column_width`/`column_align`/`tree_column`/`indent`；`multi_select` 多选、`check_mode`+`check_cascade` 行首复选框父子三态级联；节点名 `TreeGrid`），`duilib/Control/TreeGrid.h` |
 | CircleProgress | Progress | 环形进度条（渐变/指示图标/逆时针/indeterminate 转圈，`duilib/Control/CircleProgress.h`），XML 节点名 `CircleProgress` |
 | Popover | Label | 气泡卡片（控件自身即锚点：click/hover/focus/manual 四种触发；`placement` 12 方位、越界自动翻转；标题 `title(_id)` + 正文 `content(_id)` 或 `content_xml` 富内容；`card_width`/`gap`/`hover_delay`/`close_delay`/`auto_dismiss`；`Show`/`Hide`/`Toggle`/`IsOpen`/`GetCardWindow`/`FindCardControl`/`AttachOpenChanged`（`kEventPopoverOpenChanged`：wParam=1/0、lParam=关闭原因）；锚点皮肤 `popover_trigger`(链接) / `popover_anchor`(按钮) / `popover_anchor_primary`(主色按钮)；节点名 `Popover`），`duilib/Control/Popover.h` |
-| Popconfirm | Popover | 确认气泡卡片（继承 Popover；卡片由控件生成"图标 + 标题 + 描述 + 取消/确定"按钮行；`description(_id)`（`content(_id)` 为兼容别名）/`icon`(warning/info/success/error/none)/`ok_text(_id)`/`cancel_text(_id)`/`show_cancel`/`ok_type`(primary/default/danger)/`close_on_ok`；`Confirm()`/`Cancel()`、`AttachConfirm`/`AttachCancel`（`kEventPopconfirmConfirm`/`kEventPopconfirmCancel`）；皮肤 `popconfirm_icon_*`/`popconfirm_title`/`popconfirm_description`/`popconfirm_btn`/`popconfirm_cancel`/`popconfirm_ok_*`；节点名 `Popconfirm`），`duilib/Control/Popconfirm.h` |
+| Popconfirm | Popover | 确认气泡卡片（继承 Popover；卡片由控件生成"图标 + 标题 + 描述 + 取消/确定"按钮行；`description(_id)`（`content(_id)` 为兼容别名）/`icon`(warning/info/success/error/none)/`ok_text(_id)`/`cancel_text(_id)`/`show_cancel`/`ok_type`(primary/default/danger)/`close_on_ok`；`Confirm()`/`Cancel()`、`AttachConfirm`/`AttachCancel`（`kEventPopconfirmConfirm`/`kEventPopconfirmCancel`）；皮肤 `popconfirm_icon_*`/`popconfirm_title`/`popconfirm_description`/`popconfirm_btn`/`popconfirm_btn_cancel`/`popconfirm_btn_ok_*`；节点名 `Popconfirm`），`duilib/Control/Popconfirm.h` |
 | Chart | Control | 轻量图表（折线/柱状/饼图自绘；多系列/坐标轴/负值/堆叠/曲线/面积/环形；悬停Tooltip/点击选中/缩放平移；圆角/渐变/发光/动画，`duilib/Control/Chart.h`），XML 节点名 `Chart` |
 | Timeline | Control | 垂直时间轴（节点+连接线+内容，数据驱动、4态配色、正序/倒序、多语言 `item_*_id` 绑定、节点点击事件、空/加载状态、滚动条 hover 显隐可拖动，`duilib/Control/Timeline.h`），XML 节点名 `Timeline` |
 | DateTime | HBox | 日期时间选择器（`LabelTemplate<HBox>`） |
@@ -514,7 +514,7 @@ C++ 接口（无 XML 控件属性）：
 `enum class Placement {Bottom,BottomEnd,Top,TopEnd,Right,RightEnd,Left,LeftEnd,BottomCenter,TopCenter,RightCenter,LeftCenter}`（12 方位，前 8 个为旧值保持不变、后 4 个为居中方位；空间不足时由 `FlipPlacement()` 自动翻转到对侧并夹持工作区）；
 `enum class CloseReason {kManual,kClickOutside,kEscape,kAnchorLost}`（父窗口销毁/隐藏/最小化、锚点失效、跨屏 DPI 变化→kAnchorLost）。
 
-内容 XML 默认皮肤类（global.xml）：`flyout`（240 宽卡片，`bg_window_card`/`border_window`/圆角 8/padding 12）、`flyout_title`（system_bold_14 + text_default）、`flyout_desc`（system_regular_12 + text_muted，多行）。
+内容 XML 默认皮肤类（global.xml）：`flyout`（240 宽卡片，`bg_window_card`/`border_window`/圆角 8/padding 12）、`flyout_title`（system_bold_14 + text_default）、`flyout_description`（system_regular_12 + text_muted，多行）。
 
 ```cpp
 ui::Flyout* p = new ui::Flyout(this);
@@ -751,7 +751,7 @@ C++ 接口：`GetCurrentIndex/SetCurrentIndex/SetCurrentIndexNoEvent`、`GetItem
 | prev_text / next_text | ‹ / › | string | 上一页 / 下一页文本 |
 | first_text / last_text | « / » | string | 首页 / 末页文本 |
 | ellipsis_text | … | string | 省略号文本 |
-| button_class | pagination_button | string | 页码按钮引用的皮肤 Class（含常态/悬停/选中态） |
+| button_class | pagination_page | string | 页码按钮引用的皮肤 Class（含常态/悬停/选中态） |
 | button_width / button_height | 32 / 32 | int | 页码按钮尺寸（像素，DPI 自适应；0 = 自适应） |
 
 分页器（报表/表格/列表页码导航）：继承 HBox 全部布局属性；页面按钮由控件内部按数据动态创建（延迟定时器重建，规避子控件自删的 use-after-free）；当前页按钮选中高亮，页码超出上限以 `…` 收纳并保留首尾与当前页附近；颜色走 button_class 引用的皮肤语义色，C++ 无写死色值。
@@ -858,7 +858,7 @@ C++ 接口：`SetTitle/GetTitle`、`SetTitleId/GetTitleId`、`SetContent/GetCont
 C++ 接口：`SetDescription/GetDescription`、`SetDescriptionId/GetDescriptionId`、`SetIcon/GetIcon`、`SetOkText/GetOkText`、`SetOkTextId/GetOkTextId`、`SetCancelText/GetCancelText`、`SetCancelTextId/GetCancelTextId`、`SetShowCancel/IsShowCancel`、`SetOkType/GetOkType`、`SetCloseOnOk/IsCloseOnOk`、`Confirm()`（等同点击确定）、`Cancel()`（等同点击取消）、`AttachConfirm(cb, id = 0)` / `AttachCancel(cb, id = 0)`。
 枚举：`PopconfirmIcon{kWarning,kInfo,kSuccess,kError,kNone}`、`PopconfirmOkType{kPrimary,kDefault,kDanger}`。
 事件：`kEventPopconfirmConfirm`（点击确定或 `Confirm()`）、`kEventPopconfirmCancel`（点击取消或 `Cancel()`）；顺序为**先**按钮事件**再** `kEventPopoverOpenChanged(wParam=0, lParam=kConfirm/kCancel)`，因此按钮回调里 `IsOpen()` 仍为 `true`。
-默认皮肤类（global.xml）：`popconfirm_icon_warning`/`_info`/`_success`/`_error`（16×16，图片在 `public/popconfirm/`，`svg_replace_colors` 圆形→`color_warning`/`color_accent`/`color_success`/`color_error`、字形→`color_white`）、`popconfirm_title`（继承 `popover_title`，`multi_line` 超长标题自动换行不截断）、`popconfirm_description`（继承 `popover_content`，12 号字）、`popconfirm_btn`（高 28/圆角 6/13 号字/手型，`width="auto"` + `padding="10,0,10,0"` + `min_width="64"` 按文案自适应宽度）、`popconfirm_cancel`（继承 `btn_global` 并覆盖尺寸，宽度自适应）、`popconfirm_ok_default`（继承 `popconfirm_cancel`）、`popconfirm_ok_primary`（继承 `btn_primary_global` 并覆盖尺寸，宽度自适应）、`popconfirm_ok_danger`（红底固定配色，与 `btn_global_color_red` 约定一致）。
+默认皮肤类（global.xml）：`popconfirm_icon_warning`/`_info`/`_success`/`_error`（16×16，图片在 `public/popconfirm/`，`svg_replace_colors` 圆形→`color_warning`/`color_accent`/`color_success`/`color_error`、字形→`color_white`）、`popconfirm_title`（继承 `popover_title`，`multi_line` 超长标题自动换行不截断）、`popconfirm_description`（继承 `popover_content`，12 号字）、`popconfirm_btn`（高 28/圆角 6/13 号字/手型，`width="auto"` + `padding="10,0,10,0"` + `min_width="64"` 按文案自适应宽度）、`popconfirm_btn_cancel`（继承 `btn_global` 并覆盖尺寸，宽度自适应）、`popconfirm_btn_ok_default`（继承 `popconfirm_btn_cancel`）、`popconfirm_btn_ok_primary`（继承 `btn_global_primary` 并覆盖尺寸，宽度自适应）、`popconfirm_btn_ok_danger`（红底固定配色，与 `btn_global_color_red` 约定一致）。
 注意：不使用继承来的 `content_xml`（卡片内容由 `BuildCardBodyXml()` 生成，派生类可重写）；图标/`show_cancel`/`ok_type`/`close_on_ok` 在卡片打开时生成，运行期修改对下次打开生效；卡片不抢焦点，"确定"/"取消"只响应鼠标点击（Esc 按 Popover 语义关闭，原因为 `kEscape`）。
 
 ### Avatar 属性(继承 Control)
@@ -883,7 +883,7 @@ C++ 接口：`SetDescription/GetDescription`、`SetDescriptionId/GetDescriptionI
 C++ 接口：`SetSize/GetSize`、`SetShape/GetShape`、`SetCorner/GetCorner`、`SetImage/GetImage`、`SetIcon/GetIcon`、`SetIconScale/GetIconScale`、`SetText/GetText/SetTextId/GetTextId`、`SetFontId/GetFontId`、`SetTextColor/GetTextColor`、`SetTextScale/GetTextScale`、`SetColor/GetColor`、`SetAutoPalette/IsAutoPalette`、`ClearImageCache()`。
 枚举：`AvatarShape{kCircle,kSquare}`。
 内容优先级：`image` > `icon` > `text`/`text_id` > 空；底色优先级：`color` > `bkcolor` > 自动调色板 > `bg_avatar`。
-默认皮肤类（global.xml）：`avatar`（32×32、圆形、圆角 8、14 号字、`text_avatar`）、`avatar_small`(24)、`avatar_large`(40)、`avatar_xlarge`(64)、`avatar_square`/`avatar_square_large`（圆角方形）、`avatar_user`/`avatar_user_large`（内置用户图标，图片在 `public/avatar/`）、`avatar_photo`（示例图片）、`avatar_text`（粗体文字）。语义色：`bg_avatar`/`bg_avatar_1..6`/`text_avatar`（定义在 `color_light` 与 `color_dark`）。
+默认皮肤类（global.xml）：`avatar`（32×32、圆形、圆角 8、14 号字、`text_avatar`）、`avatar_small`(24)、`avatar_large`(40)、`avatar_xlarge`(64)、`avatar_square`/`avatar_large_square`（圆角方形）、`avatar_user`/`avatar_user_large`（内置用户图标，图片在 `public/avatar/`）、`avatar_photo`（示例图片）、`avatar_text`（粗体文字）。语义色：`bg_avatar`/`bg_avatar_1..6`/`text_avatar`（定义在 `color_light` 与 `color_dark`）。
 注意：头像按正方形固定宽高布局，不要设置 `width="stretch"`/`height="stretch"`（需要椭圆头像时显式设置 `width`/`height`）；主题 Class 不要加 `bkcolor`（会压过自动调色板）；运行期 `SetSize` 会同步固定宽高并触发父容器重排；不支持 `Avatar.Group`、`srcSet`、远程 URL、`fallback`；`text_id` 随语言切换自动刷新重绘。
 
 ### TreeGrid 属性(继承 VBox)

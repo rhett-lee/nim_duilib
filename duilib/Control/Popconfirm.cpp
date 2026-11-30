@@ -257,11 +257,11 @@ DString Popconfirm::GetOkClassName() const
 {
     switch (m_okType) {
     case PopconfirmOkType::kDefault:
-        return _T("popconfirm_ok_default");
+        return _T("popconfirm_btn_ok_default");
     case PopconfirmOkType::kDanger:
-        return _T("popconfirm_ok_danger");
+        return _T("popconfirm_btn_ok_danger");
     default:
-        return _T("popconfirm_ok_primary");
+        return _T("popconfirm_btn_ok_primary");
     }
 }
 
@@ -305,7 +305,7 @@ DString Popconfirm::BuildCardBodyXml() const
     //按钮行：右对齐；取消按钮在前，确定按钮在后（与 Ant Design 一致）
     xml += _T("<HBox width=\"auto\" height=\"auto\" halign=\"right\" margin=\"0,12,0,0\">");
     if (m_bShowCancel) {
-        xml += _T("<Button class=\"popconfirm_cancel\" name=\"popconfirm_cancel\"");
+        xml += _T("<Button class=\"popconfirm_btn_cancel\" name=\"popconfirm_cancel\"");
         AppendTextAttribute(xml, GetCancelTextId(), GetCancelText());
         xml += _T("/>");
     }

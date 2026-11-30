@@ -18,7 +18,7 @@ trigger: 当用户要求添加按钮、输入框、列表、复选框等控件�
 **按钮 Button:**
 ```xml
 <Button name="btn_submit" text="提交" width="80" height="32"
-        class="btn_global_primary_image" tooltip_text="点击提交"/>
+        class="btn_global_icon_primary" tooltip_text="点击提交"/>
 ```
 
 **文本标签 Label:**
