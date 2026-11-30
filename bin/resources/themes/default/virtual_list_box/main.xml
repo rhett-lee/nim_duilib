@@ -96,7 +96,7 @@
 
                     <VBox height="auto" child_margin="4">
                         <Label font="system_bold_14" text_id="STRID_VIRTUALLISTBOX_DATA_DELETE" text_color="text_default" height="20" valign="center"/>
-                        <HBox height="28" child_margin="8">
+                        <HBox height="32" child_margin="8">
                             <RichEdit class="rich_edit_simple" name="edit_delete" number_only="true" min_number="0" bkcolor="bg_richedit" font="system_regular_14" width="stretch" height="26" valign="center" text_align="vcenter" text_padding="4,0,4,0" multi_line="false" prompt_mode="true" prompt_text_id="STRID_VIRTUALLISTBOX_INPUT_INDEX" prompt_color="text_richedit_prompt" auto_hscroll="true" border_size="1" border_color="border_richedit_normal" border_round="4,4"/>
                             <Button class="btn_global_icon_danger" name="btn_delete" text_id="STRID_VIRTUALLISTBOX_BTN_DELETE" width="96" height="30" border_round="4,4"/>
                         </HBox>
