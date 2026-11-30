@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Window size="900,640" text="NavigationView Test" use_system_caption="false" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}" shadow_type="default">
+<Window size="900,640" min_size="720,480" text="NavigationView Test" use_system_caption="false" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}" shadow_type="default">
     <VBox bkcolor="bg_window_main">
         <!-- 标题栏 -->
         <HBox class="window_title_bar">
