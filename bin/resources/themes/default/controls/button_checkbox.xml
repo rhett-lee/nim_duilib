@@ -186,11 +186,11 @@
 
                         <!-- 开关样式 -->
                         <HBox height="26" margin="0,8,0,0" child_margin="10">
-                            <CheckBox class="checkbox_toggle_1" name="check_toggle_1"/>
+                            <CheckBox class="checkbox_toggle_default" name="check_toggle_1"/>
                             <Label text_id="STRID_BCB_CHECK_TOGGLE_1" text_color="text_muted" valign="center" margin="0,0,10,0"/>
-                            <CheckBox class="checkbox_toggle_1" name="check_toggle_2" selected="true"/>
+                            <CheckBox class="checkbox_toggle_default" name="check_toggle_2" selected="true"/>
                             <Label text_id="STRID_BCB_CHECK_TOGGLE_1" text_color="text_muted" valign="center" margin="0,0,10,0"/>
-                            <CheckBox class="checkbox_toggle_2" name="check_toggle_3"/>
+                            <CheckBox class="checkbox_toggle_accent" name="check_toggle_3"/>
                             <Label text_id="STRID_BCB_CHECK_TOGGLE_2" text_color="text_muted" valign="center"/>
                             <Control/>
                         </HBox>
@@ -205,27 +205,27 @@
                         <Label text_id="STRID_BCB_OPTION_DESC" text_color="text_muted" margin="0,4,0,0" auto_tooltip="true"/>
 
                         <HBox height="24" margin="0,10,0,0" child_margin="16">
-                            <Option class="option_default" name="option_a" group="bcb_opt_1"
+                            <Option class="radio_default" name="option_a" group="bcb_opt_1"
                                     text_id="STRID_BCB_OPTION_A" selected="true"/>
-                            <Option class="option_default" name="option_b" group="bcb_opt_1"
+                            <Option class="radio_default" name="option_b" group="bcb_opt_1"
                                     text_id="STRID_BCB_OPTION_B"/>
-                            <Option class="option_default" name="option_c" group="bcb_opt_1"
+                            <Option class="radio_default" name="option_c" group="bcb_opt_1"
                                     text_id="STRID_BCB_OPTION_C"/>
                             <Control/>
                         </HBox>
 
                         <HBox height="22" margin="0,8,0,0" child_margin="16">
-                            <Option class="option_small" name="option_x" group="bcb_opt_2"
+                            <Option class="radio_small" name="option_x" group="bcb_opt_2"
                                     text_id="STRID_BCB_OPTION_X" selected="true"/>
-                            <Option class="option_small" name="option_y" group="bcb_opt_2"
+                            <Option class="radio_small" name="option_y" group="bcb_opt_2"
                                     text_id="STRID_BCB_OPTION_Y"/>
-                            <Option class="option_small" name="option_z" group="bcb_opt_2"
+                            <Option class="radio_small" name="option_z" group="bcb_opt_2"
                                     text_id="STRID_BCB_OPTION_Z"/>
                             <Control/>
                         </HBox>
 
                         <HBox height="24" margin="0,8,0,0" child_margin="16">
-                            <Option class="option_default" name="option_disabled" group="bcb_opt_3"
+                            <Option class="radio_default" name="option_disabled" group="bcb_opt_3"
                                     text_id="STRID_BCB_OPTION_DISABLED" enabled="false"/>
                             <Control/>
                         </HBox>
@@ -237,7 +237,7 @@
                         <Label text_id="STRID_BCB_FORM_DESC" text_color="text_muted" margin="0,4,0,0" auto_tooltip="true"/>
 
                         <HBox height="26" margin="0,10,0,0">
-                            <CheckBox class="checkbox_toggle_1" name="form_notify" valign="center"/>
+                            <CheckBox class="checkbox_toggle_default" name="form_notify" valign="center"/>
                             <Label text_id="STRID_BCB_FORM_NOTIFY" valign="center" margin="10,0,0,0"/>
                             <Control/>
                         </HBox>
@@ -249,9 +249,9 @@
 
                         <Label text_id="STRID_BCB_FORM_CHANNEL" text_color="text_muted" margin="0,8,0,0"/>
                         <HBox height="22" margin="0,4,0,0" child_margin="16">
-                            <Option class="option_small" name="form_channel_stable" group="bcb_channel"
+                            <Option class="radio_small" name="form_channel_stable" group="bcb_channel"
                                     text_id="STRID_BCB_FORM_STABLE" selected="true"/>
-                            <Option class="option_small" name="form_channel_beta" group="bcb_channel"
+                            <Option class="radio_small" name="form_channel_beta" group="bcb_channel"
                                     text_id="STRID_BCB_FORM_BETA"/>
                             <Control/>
                         </HBox>

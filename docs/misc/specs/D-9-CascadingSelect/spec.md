@@ -117,7 +117,7 @@ struct CascadingSelectValue
 `bin/resources/themes/default/global.xml` 新增：
 
 ```xml
-<Class name="cascading_select" font="system_regular_14" row_height="28" text_padding="10"
+<Class name="cascader_inline" font="system_regular_14" row_height="28" text_padding="10"
        item_color="text_default" selected_color="color_accent" disabled_color="text_disabled"
        hover_bg_color="bg_list_item_hovered" selected_bg_color="bg_list_item_selected"
        divider_color="border_split_level1" chevron_color="color_gray" scrollbar_color="color_gray"/>
@@ -127,7 +127,7 @@ struct CascadingSelectValue
 
 1. `examples/controls/CascadingSelectForm.h/.cpp`：两个控件（基础三级 + 自定义分隔符/禁用/固定列宽），
    事件回显 + 选中 / 清空 / 追加路径 / 禁用上海 / 恢复可用 / 读取选择 六个按钮。
-2. `bin/resources/themes/default/controls/cascading_select.xml`：标准标题栏 + 提示 + 两张卡片。
+2. `bin/resources/themes/default/controls/cascader_inline.xml`：标准标题栏 + 提示 + 两张卡片。
 3. `bin/resources/themes/default/controls/test.xml`：新增 `GroupHBox text="CascadingSelect"` 与入口按钮。
 4. `examples/controls/TestForm.h/.cpp`：`ShowCascadingSelectWindow()` + 绑定入口。
 5. `examples/controls/controls.vcxproj` / `.filters`：登记新文件。
@@ -166,7 +166,7 @@ python3 .trae/skills/nim-duilib/scripts/verify_docs.py --repo . --extra docs exa
 
 ## 6. 验收标准
 
-- [ ] XML `<CascadingSelect class="cascading_select" items="..."/>` 可创建，`FindControl` 可取到。
+- [ ] XML `<CascadingSelect class="cascader_inline" items="..."/>` 可创建，`FindControl` 可取到。
 - [ ] 父列换选后，子列内容立即过滤、深层选择被清空。
 - [ ] 点击叶子后 `AttachSelectionChanged` 只派发一次，`pEventData` 的 indexes/text/path 正确。
 - [ ] `items_id` 在中/英切换后文本刷新，选择与滚动保持不变。

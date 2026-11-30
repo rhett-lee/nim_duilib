@@ -62,22 +62,22 @@
                         <HFlowBox width="stretch" height="auto" child_halign="left" child_valign="center" child_margin_y="6" margin="0,0,0,6">
                             <HBox width="auto" height="auto" margin="0,0,16,0">
                                 <Label text_id="STRID_LISTCTRL_HEADER_CONTROL" height="20" valign="center" margin="0,0,10,0"/>
-                                <Option class="option_small" group="show" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_HIDE"
+                                <Option class="radio_small" group="show" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_HIDE"
                                         padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center">
                                     <Event type="select" receiver="list_ctrl" apply_attribute="show_header={false}" />
                                 </Option>
-                                <Option class="option_small" group="show" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_SHOW"
+                                <Option class="radio_small" group="show" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_SHOW"
                                         padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center">
                                     <Event type="select" receiver="list_ctrl" apply_attribute="show_header={true}" />
                                 </Option>
                             </HBox>
                             <HBox width="auto" height="auto">
                                 <Label text_id="STRID_LISTCTRL_DRAG_HEADER_REORDER" height="20" valign="center" margin="0,0,10,0"/>
-                                <Option class="option_small" group="drag_order" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_DISABLE"
+                                <Option class="radio_small" group="drag_order" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_DISABLE"
                                         padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center">
                                     <Event type="select" receiver="list_ctrl" apply_attribute="enable_header_drag_order={false}" />
                                 </Option>
-                                <Option class="option_small" group="drag_order" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_ENABLE"
+                                <Option class="radio_small" group="drag_order" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_ENABLE"
                                         padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center">
                                     <Event type="select" receiver="list_ctrl" apply_attribute="enable_header_drag_order={true}" />
                                 </Option>
@@ -85,7 +85,7 @@
                         </HFlowBox>
                         <HBox width="stretch" height="auto" child_valign="center">
                             <Label text_id="STRID_LISTCTRL_HEADER_HEIGHT" height="20" valign="center" margin="0,0,10,0"/>
-                            <RichEdit class="simple simple_border rich_edit_spin" name="header_height_edit" min_number="0" max_number="512" limit_text="3" text="0" margin="0,0,0,0"/>
+                            <RichEdit class="rich_edit_simple rich_edit_simple_border rich_edit_spin" name="header_height_edit" min_number="0" max_number="512" limit_text="3" text="0" margin="0,0,0,0"/>
                         </HBox>
                     </GroupVBox>
 
@@ -106,15 +106,15 @@
                         </HFlowBox>
                         <HBox width="stretch" height="auto" child_valign="center" margin="0,0,0,6">
                             <Label text_id="STRID_LISTCTRL_HEADER_TEXT" height="20" valign="center" margin="0,0,10,0"/>
-                            <Option class="option_small" name="header_text_align_left" group="header_text_align" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_ALIGN_LEFT" padding="8,2,8,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
-                            <Option class="option_small" name="header_text_align_center" group="header_text_align" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_ALIGN_CENTER" padding="8,2,8,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
-                            <Option class="option_small" name="header_text_align_right" group="header_text_align" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_ALIGN_RIGHT" padding="8,2,8,2" border_round="2,2" margin="0,0,0,0" valign="center"/>
+                            <Option class="radio_small" name="header_text_align_left" group="header_text_align" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_ALIGN_LEFT" padding="8,2,8,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
+                            <Option class="radio_small" name="header_text_align_center" group="header_text_align" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_ALIGN_CENTER" padding="8,2,8,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
+                            <Option class="radio_small" name="header_text_align_right" group="header_text_align" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_ALIGN_RIGHT" padding="8,2,8,2" border_round="2,2" margin="0,0,0,0" valign="center"/>
                         </HBox>
                         <HBox width="stretch" height="auto" child_valign="center">
                             <Label text_id="STRID_LISTCTRL_TABLE_TEXT" height="20" valign="center" margin="0,0,10,0"/>
-                            <Option class="option_small" name="column_text_align_left" group="column_text_align" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_ALIGN_LEFT" padding="8,2,8,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
-                            <Option class="option_small" name="column_text_align_center" group="column_text_align" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_ALIGN_CENTER" padding="8,2,8,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
-                            <Option class="option_small" name="column_text_align_right" group="column_text_align" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_ALIGN_RIGHT" padding="8,2,8,2" border_round="2,2" margin="0,0,0,0" valign="center"/>
+                            <Option class="radio_small" name="column_text_align_left" group="column_text_align" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_ALIGN_LEFT" padding="8,2,8,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
+                            <Option class="radio_small" name="column_text_align_center" group="column_text_align" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_ALIGN_CENTER" padding="8,2,8,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
+                            <Option class="radio_small" name="column_text_align_right" group="column_text_align" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_ALIGN_RIGHT" padding="8,2,8,2" border_round="2,2" margin="0,0,0,0" valign="center"/>
                         </HBox>
                     </GroupVBox>
 
@@ -155,47 +155,47 @@
                             <HBox width="auto" height="auto" margin="0,0,16,0">
                                 <Label text_id="STRID_LISTCTRL_TABLE_PROPERTIES" height="20" valign="center" margin="0,0,10,0"/>
                                 <Label text_id="STRID_LISTCTRL_HORIZONTAL_GRID" height="20" valign="center" margin="0,0,10,0"/>
-                                <Option class="option_small" group="grid_line_row" selected="false" width="64" height="32" text_id="STRID_LISTCTRL_HIDE" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center">
+                                <Option class="radio_small" group="grid_line_row" selected="false" width="64" height="32" text_id="STRID_LISTCTRL_HIDE" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center">
                                     <Event type="select" receiver="list_ctrl" apply_attribute="row_grid_line_width={0}" />
                                 </Option>
-                                <Option class="option_small" group="grid_line_row" selected="true" width="64" height="32" text_id="STRID_LISTCTRL_SHOW" padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center">
+                                <Option class="radio_small" group="grid_line_row" selected="true" width="64" height="32" text_id="STRID_LISTCTRL_SHOW" padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center">
                                     <Event type="select" receiver="list_ctrl" apply_attribute="row_grid_line_width={1}" />
                                 </Option>
                             </HBox>
                             <HBox width="auto" height="auto">
                                 <Label text_id="STRID_LISTCTRL_VERTICAL_GRID" height="20" valign="center" margin="0,0,10,0"/>
-                                <Option class="option_small" group="grid_line_column" selected="false" width="64" height="32" text_id="STRID_LISTCTRL_HIDE" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center">
+                                <Option class="radio_small" group="grid_line_column" selected="false" width="64" height="32" text_id="STRID_LISTCTRL_HIDE" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center">
                                     <Event type="select" receiver="list_ctrl" apply_attribute="column_grid_line_width={0}" />
                                 </Option>
-                                <Option class="option_small" group="grid_line_column" selected="true" width="64" height="32" text_id="STRID_LISTCTRL_SHOW" padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center">
+                                <Option class="radio_small" group="grid_line_column" selected="true" width="64" height="32" text_id="STRID_LISTCTRL_SHOW" padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center">
                                     <Event type="select" receiver="list_ctrl" apply_attribute="column_grid_line_width={1}" />
                                 </Option>
                             </HBox>
                         </HFlowBox>
                         <HBox width="stretch" height="auto" child_valign="center" margin="0,0,0,6">
                             <Label text_id="STRID_LISTCTRL_ROW_HEIGHT" height="20" valign="center" margin="0,0,10,0"/>
-                            <RichEdit class="simple simple_border rich_edit_spin" name="list_item_height_edit" min_number="0" max_number="512" limit_text="3" text="0" margin="0,0,0,0"/>
+                            <RichEdit class="rich_edit_simple rich_edit_simple_border rich_edit_spin" name="list_item_height_edit" min_number="0" max_number="512" limit_text="3" text="0" margin="0,0,0,0"/>
                         </HBox>
                         <HFlowBox width="stretch" height="auto" child_halign="left" child_valign="center" child_margin_y="6" margin="0,0,0,6">
                             <HBox width="auto" height="auto" margin="0,0,16,0">
                                 <Label text_id="STRID_LISTCTRL_FROZEN_COLUMN" height="20" valign="center" margin="0,0,10,0" tooltip_text_id="STRID_LISTCTRL_FROZEN_COLUMN_TIPS"/>
-                                <Option class="option_small" group="frozen_column" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_DISABLE" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center">
+                                <Option class="radio_small" group="frozen_column" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_DISABLE" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center">
                                     <Event type="select" receiver="list_ctrl" apply_attribute="frozen_column_count={0}" />
                                 </Option>
-                                <Option class="option_small" group="frozen_column" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_ENABLE" padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center">
+                                <Option class="radio_small" group="frozen_column" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_ENABLE" padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center">
                                     <Event type="select" receiver="list_ctrl" apply_attribute="frozen_column_count={1}" />
                                 </Option>
                             </HBox>
                             <HBox width="auto" height="auto">
                                 <Label text_id="STRID_LISTCTRL_COLUMN_VISIBLE_API" height="20" valign="center" margin="0,0,10,0" tooltip_text_id="STRID_LISTCTRL_COLUMN_VISIBLE_API_TIPS"/>
-                                <Option class="option_small" name="column_visible_hide" group="column_visible_api" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_HIDE" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
-                                <Option class="option_small" name="column_visible_show" group="column_visible_api" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_SHOW" padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center"/>
+                                <Option class="radio_small" name="column_visible_hide" group="column_visible_api" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_HIDE" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
+                                <Option class="radio_small" name="column_visible_show" group="column_visible_api" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_SHOW" padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center"/>
                             </HBox>
                         </HFlowBox>
                         <HBox width="stretch" height="auto" child_valign="center">
                             <Label text_id="STRID_LISTCTRL_CELL_WORD_WRAP" height="20" valign="center" margin="0,0,10,0" tooltip_text_id="STRID_LISTCTRL_CELL_WORD_WRAP_TIPS"/>
-                            <Option class="option_small" name="cell_single_line" group="cell_wrap" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_SINGLE_LINE" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
-                            <Option class="option_small" name="cell_word_wrap" group="cell_wrap" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_WORD_WRAP" padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center"/>
+                            <Option class="radio_small" name="cell_single_line" group="cell_wrap" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_SINGLE_LINE" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
+                            <Option class="radio_small" name="cell_word_wrap" group="cell_wrap" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_WORD_WRAP" padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center"/>
                         </HBox>
                     </GroupVBox>
 
@@ -204,10 +204,10 @@
                                padding="10,26,10,8" control_padding="false" text_id="STRID_LISTCTRL_SELECTION_GROUP">
                         <HBox width="stretch" height="auto" child_valign="center" margin="0,0,0,6">
                             <Label text_id="STRID_LISTCTRL_SELECTION_MODE" height="20" valign="center" margin="0,0,10,0" tooltip_text_id="STRID_LISTCTRL_SELECTION_MODE_TIPS"/>
-                            <Option class="option_small" name="selection_mode_row" group="selection_mode" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_SELECTION_ROW" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center">
+                            <Option class="radio_small" name="selection_mode_row" group="selection_mode" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_SELECTION_ROW" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center">
                                 <Event type="select" receiver="list_ctrl" apply_attribute="selection_mode='row'" />
                             </Option>
-                            <Option class="option_small" name="selection_mode_cell" group="selection_mode" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_SELECTION_CELL" padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center">
+                            <Option class="radio_small" name="selection_mode_cell" group="selection_mode" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_SELECTION_CELL" padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center">
                                 <Event type="select" receiver="list_ctrl" apply_attribute="selection_mode='cell'" />
                             </Option>
                         </HBox>
@@ -271,10 +271,10 @@
                         <HFlowBox width="stretch" height="auto" child_halign="left" child_valign="center" child_margin_y="6" margin="0,0,0,6">
                             <HBox width="auto" height="auto">
                                 <Label text_id="STRID_LISTCTRL_EDITOR_TYPE" height="20" valign="center" margin="0,0,10,0"/>
-                                <Option class="option_small" name="editor_type_text" group="editor_type" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_EDITOR_TEXT" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
-                                <Option class="option_small" name="editor_type_number" group="editor_type" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_EDITOR_NUMBER" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
-                                <Option class="option_small" name="editor_type_date" group="editor_type" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_EDITOR_DATE" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
-                                <Option class="option_small" name="editor_type_combo" group="editor_type" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_EDITOR_COMBO" padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center"/>
+                                <Option class="radio_small" name="editor_type_text" group="editor_type" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_EDITOR_TEXT" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
+                                <Option class="radio_small" name="editor_type_number" group="editor_type" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_EDITOR_NUMBER" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
+                                <Option class="radio_small" name="editor_type_date" group="editor_type" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_EDITOR_DATE" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
+                                <Option class="radio_small" name="editor_type_combo" group="editor_type" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_EDITOR_COMBO" padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center"/>
                             </HBox>
                         </HFlowBox>
                         <HFlowBox width="stretch" height="auto" child_halign="left" child_valign="center" child_margin_y="6">
@@ -289,18 +289,18 @@
                         <HFlowBox width="stretch" height="auto" child_halign="left" child_valign="center" child_margin_y="6" margin="0,0,0,6">
                             <HBox width="auto" height="auto">
                                 <Label text_id="STRID_LISTCTRL_PROGRESS_TEXT_POS" height="20" valign="center" margin="0,0,10,0"/>
-                                <Option class="option_small" name="progress_pos_center" group="progress_pos" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_POS_CENTER" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
-                                <Option class="option_small" name="progress_pos_left" group="progress_pos" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_POS_LEFT" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
-                                <Option class="option_small" name="progress_pos_right" group="progress_pos" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_POS_RIGHT" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
-                                <Option class="option_small" name="progress_pos_outside" group="progress_pos" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_POS_OUTSIDE" padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center"/>
+                                <Option class="radio_small" name="progress_pos_center" group="progress_pos" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_POS_CENTER" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
+                                <Option class="radio_small" name="progress_pos_left" group="progress_pos" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_POS_LEFT" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
+                                <Option class="radio_small" name="progress_pos_right" group="progress_pos" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_POS_RIGHT" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
+                                <Option class="radio_small" name="progress_pos_outside" group="progress_pos" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_POS_OUTSIDE" padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center"/>
                             </HBox>
                         </HFlowBox>
                         <HFlowBox width="stretch" height="auto" child_halign="left" child_valign="center" child_margin_y="6">
                             <HBox width="auto" height="auto" margin="0,0,16,0">
                                 <Label text_id="STRID_LISTCTRL_PROGRESS_COLOR" height="20" valign="center" margin="0,0,10,0"/>
-                                <Option class="option_small" name="progress_color_default" group="progress_color" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_COLOR_DEFAULT" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
-                                <Option class="option_small" name="progress_color_green" group="progress_color" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_COLOR_GREEN" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
-                                <Option class="option_small" name="progress_color_red" group="progress_color" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_COLOR_RED" padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center"/>
+                                <Option class="radio_small" name="progress_color_default" group="progress_color" selected="true" width="auto" height="32" text_id="STRID_LISTCTRL_COLOR_DEFAULT" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
+                                <Option class="radio_small" name="progress_color_green" group="progress_color" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_COLOR_GREEN" padding="2,2,2,2" border_round="2,2" margin="0,0,4,0" valign="center"/>
+                                <Option class="radio_small" name="progress_color_red" group="progress_color" selected="false" width="auto" height="32" text_id="STRID_LISTCTRL_COLOR_RED" padding="2,2,2,2" border_round="2,2" margin="0,0,0,0" valign="center"/>
                             </HBox>
                             <Button class="btn_global" name="cell_progress_btn" text_id="STRID_LISTCTRL_SET_CELL_PROGRESS" width="auto" height="28" border_round="3,3" padding="10,0,10,0" margin="0,0,0,0"/>
                         </HFlowBox>

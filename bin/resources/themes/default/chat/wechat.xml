@@ -96,7 +96,7 @@
                         <Button class="btn_chat_tool" name="btn_search_icon" width="16" height="16"
                                 margin="12,0,0,0" valign="center" no_focus="true"
                                 normal_image="file='glass_icon_search.svg' width='16' height='16' valign='center' halign='center' svg_replace_colors='#51657E|border_svg_image'"/>
-                        <RichEdit2 class="simple prompt" name="search_edit" width="stretch" height="stretch"
+                        <RichEdit2 class="rich_edit_simple rich_edit_prompt" name="search_edit" width="stretch" height="stretch"
                                   font="system_regular_14" text_padding="8,0,10,0" valign="center"
                                   prompt_text_id="STRID_CHAT_SEARCH_PLACEHOLDER"/>
                     </Box>
@@ -292,7 +292,7 @@
                     </HBox>
                     <!-- 输入框 + 发送按钮 -->
                     <HBox width="stretch" height="stretch" padding="12,0,12,12">
-                        <RichEdit2 class="simple" name="input_edit" width="stretch" height="stretch"
+                        <RichEdit2 class="rich_edit_simple" name="input_edit" width="stretch" height="stretch"
                                   font="system_regular_14" text_padding="6,4,6,4" border_round="6,6,6,6"
                                   multi_line="true" auto_vscroll="true" vscrollbar="false"
                                   want_ctrl_return="true" default_context_menu="true"

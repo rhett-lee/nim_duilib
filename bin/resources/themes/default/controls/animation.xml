@@ -36,7 +36,7 @@
                 <CheckBox class="checkbox_fill" name="auto_play_check" text_id="STRID_CONTROLS_ANI_AUTO_PLAY"
                           selected="true" valign="center"/>
                 <Label text_id="STRID_CONTROLS_ANI_PLAY_COUNT" width="auto" valign="center"/>
-                <RichEdit class="simple simple_border rich_edit_spin" name="play_count_edit" number="true"
+                <RichEdit class="rich_edit_simple rich_edit_simple_border rich_edit_spin" name="play_count_edit" number="true"
                           min_number="-1" max_number="100" width="64" valign="center"
                           text_align="vcenter" text="-1"/>
                 <Control/>
@@ -54,7 +54,7 @@
                         width="90" height="30" border_round="3,3" valign="center"/>
                 <Button class="btn_global" name="goto_frame_btn" text_id="STRID_CONTROLS_ANI_GOTO"
                         width="56" height="30" border_round="3,3" valign="center"/>
-                <RichEdit class="simple simple_border rich_edit_spin" name="goto_frame_number" number="true"
+                <RichEdit class="rich_edit_simple rich_edit_simple_border rich_edit_spin" name="goto_frame_number" number="true"
                           width="72" min_number="0" max_number="10000" valign="center"
                           text_align="vcenter" text="0"/>
                 <Label text_id="STRID_CONTROLS_ANI_FRAME" width="auto" valign="center"/>

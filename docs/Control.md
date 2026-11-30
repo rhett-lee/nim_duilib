@@ -30,7 +30,7 @@
 <VBox width="stretch" height="auto" child_margin_y="8">
     <HBox width="stretch" height="auto" child_margin_x="8" child_margin_y="8">
         <Label text="Name:" width="auto" height="28" valign="center"/>
-        <RichEdit class="simple simple_border" name="edit_name" width="stretch" height="28"/>
+        <RichEdit class="rich_edit_simple rich_edit_simple_border" name="edit_name" width="stretch" height="28"/>
         <Button name="btn_ok" text="OK" width="88" height="32"/>
     </HBox>
     <Label name="label_result" width="stretch" height="auto"/>
@@ -214,7 +214,7 @@ if (pButton != nullptr) {
 ```xml
 <HBox width="stretch" height="auto" child_margin_x="8" child_margin_y="8">
     <Label text="User name:" width="auto" height="28" valign="center"/>
-    <RichEdit class="simple simple_border" name="edit_user" width="stretch" height="28"/>
+    <RichEdit class="rich_edit_simple rich_edit_simple_border" name="edit_user" width="stretch" height="28"/>
 </HBox>
 ```
 
@@ -1901,7 +1901,7 @@ CascadingSelect 是级联选择控件，继承自 `Control`，纯自绘（不创
 | expand_on_hover | false | bool | 鼠标悬停在父项上时自动展开子列（仅展开，不提交） |
 | popup_width | 0 | int | 浮层宽度（像素）；0 表示按“列数 × 列宽”自动计算，显式值不足时自动放宽到可容纳全部列 |
 | popup_max_rows | 8 | int | 浮层最多可见行数，超出时列内滚动 |
-| popup_class | cascading_select_popup | string | 浮层内级联列表使用的样式 Class |
+| popup_class | cascader_popup | string | 浮层内级联列表使用的样式 Class |
 | text_color | text_default | string | 已选择时的文本颜色 |
 | placeholder_color | text_muted | string | 提示文本颜色 |
 | disabled_text_color | text_disabled | string | 控件禁用时的文本颜色 |
@@ -1917,11 +1917,11 @@ XML 示例（`class` 属性必须写在所有属性最前面）：
 
 ```xml
 <!-- 基础用法：三级级联 + 多语言路径（相同前缀自动合并） -->
-<CascadingSelect class="cascading_select" name="cascading_basic" width="stretch" height="174"
+<CascadingSelect class="cascader_inline" name="cascading_basic" width="stretch" height="174"
                  items_id="STRID_CS_EAST/STRID_CS_SHANGHAI/STRID_CS_PUDONG|STRID_CS_EAST/STRID_CS_SHANGHAI/STRID_CS_XUHUI|STRID_CS_SOUTH/STRID_CS_SHENZHEN/STRID_CS_NANSHAN"/>
 
 <!-- 自定义路径分隔符 + 固定列宽 + 禁用路径（含 ID 路径） -->
-<CascadingSelect class="cascading_select" path_separator="&gt;" column_width="150"
+<CascadingSelect class="cascader_inline" path_separator="&gt;" column_width="150"
                  disabled_paths="STRID_CS_SYSTEM&gt;STRID_CS_NETWORK&gt;STRID_CS_DNS"
                  items_id="STRID_CS_SYSTEM&gt;STRID_CS_NETWORK&gt;STRID_CS_PROXY|STRID_CS_SYSTEM&gt;STRID_CS_DISPLAY&gt;STRID_CS_THEME"/>
 
@@ -1990,7 +1990,7 @@ DString GetSelectionText() const;                       //默认显示文本（v
 - 选择框文本可用 `AttachDisplayText` 自定义（如“已选择：华东 / 上海 / 浦东”），返回空串时回退默认 `value_separator` 文本；浮层内的选项文本不受影响。
 - 浮层尺寸按“列数 × 列宽（或 `popup_width`）”与 `popup_max_rows` 估算，超出可见行数的列可滚轮滚动。
 - 本控件暂不支持键盘导航；需要键盘操作时由业务侧转发方向键 / 回车到 `SetSelection`。
-- 默认皮肤在 global.xml 中定义 `cascading_select`（内嵌形态）与 `cascader`（下拉形态）、`cascading_select_popup`（浮层列表）Class（仅颜色、字体与尺寸，无图片资源），自动适配深浅色主题。
+- 默认皮肤在 global.xml 中定义 `cascader_inline`（内嵌形态）与 `cascader`（下拉形态）、`cascader_popup`（浮层列表）Class（仅颜色、字体与尺寸，无图片资源），自动适配深浅色主题。
 
 ## TreeGrid 控件（树表格）
 
@@ -2323,9 +2323,9 @@ SpinBox是数字输入框控件，继承自RichEdit，默认开启`number_only`�
 使用示例（参考 rich_edit 示例程序）：    
 
 ```xml
-<SpinBox class="simple simple_border rich_edit_spin" min_number="0" max_number="100" step="5" value="50"/>
+<SpinBox class="rich_edit_simple rich_edit_simple_border rich_edit_spin" min_number="0" max_number="100" step="5" value="50"/>
 <!-- 小数 + 千分位 + 前后缀：显示为 "$ 1,234.50 kg" -->
-<SpinBox class="simple simple_border rich_edit_spin" min_number="-10000" max_number="10000"
+<SpinBox class="rich_edit_simple rich_edit_simple_border rich_edit_spin" min_number="-10000" max_number="10000"
          step="0.25" decimals="2" value="1234.5" group_separator=","
          prefix="$ " suffix=" kg"/>
 ```

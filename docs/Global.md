@@ -435,7 +435,7 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 | 规则 | 说明 | 示例 |
 | --- | --- | --- |
 | 控件前缀 | 类名以控件族开头，便于查找 | `btn_`、`combo_`、`list_ctrl_`、`tab_ctrl_`、`rich_edit_` |
-| `_base` | 表示基类，供派生类继承 | `btn_common_base`、`combo_basic`、`rich_edit_base` |
+| `_base` | 表示基类，供派生类继承 | `btn_common_base`、`combo_base`、`rich_edit_base` |
 | 变体后缀 | 描述形态或语义，而不是具体数值 | `_image`（图片皮肤）、`_round`（圆角）、`_collapsible`（可折叠） |
 | 语义角色 | 按钮用语义命名，不写颜色/尺寸 | `btn_global_primary_image`、`btn_global_danger_image` |
 | 禁止魔法数字 | 类名不写 `80x30`、`_11` 等实现细节 | 用 `SIZE_BTN_GLOBAL_DEFAULT` 变量表达尺寸 |
@@ -498,10 +498,10 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 | 类名 | 用途 | 继承 | control_name | 备注 |
 | --- | --- | --- | --- | --- |
 | `rich_edit_base` | 编辑框基类 | - | - | 单行、文字与光标颜色 |
-| `simple` | 无边框编辑框 | `rich_edit_base` | - | - |
-| `simple_border` | 全边框编辑框 | - | - | 悬停/聚焦边框 |
-| `simple_border_bottom` | 仅底部边框编辑框 | - | - | 聚焦时底边加粗 |
-| `prompt` | 占位提示编辑框 | - | - | 显示 `prompt_color` 提示文字 |
+| `rich_edit_simple` | 无边框编辑框 | `rich_edit_base` | - | - |
+| `rich_edit_simple_border` | 全边框编辑框 | - | - | 悬停/聚焦边框 |
+| `rich_edit_simple_border_bottom` | 仅底部边框编辑框 | - | - | 聚焦时底边加粗 |
+| `rich_edit_prompt` | 占位提示编辑框 | - | - | 显示 `prompt_color` 提示文字 |
 | `rich_edit_spin` | 数字步进编辑框 | - | - | 引用 Spin 子控件类 |
 | `rich_edit_spin_box` | 步进按钮容器 | - | - | 右对齐 |
 | `rich_edit_spin_btn_up` | 步进上按钮 | - | - | 箭头 SVG |
@@ -510,9 +510,9 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 | `rich_edit_spin_btn_up_border` | 全边框步进上按钮 | - | - | - |
 | `rich_edit_spin_btn_down_border` | 全边框步进下按钮 | - | - | - |
 | `rich_edit_clear_btn` | 带清除按钮的编辑框 | - | - | 引用清除按钮样式 |
-| `rich_edit_clear_btn_class` | 清除按钮本体 | - | - | 22×24，右侧对齐 |
+| `rich_edit_clear_btn_icon` | 清除按钮本体 | - | - | 22×24，右侧对齐 |
 | `rich_edit_show_password_btn` | 带显示密码按钮的编辑框 | - | - | 密码模式 |
-| `rich_edit_show_password_btn_class` | 显示密码按钮本体 | - | - | 眼睛图标 |
+| `rich_edit_show_password_btn_icon` | 显示密码按钮本体 | - | - | 眼睛图标 |
 | `search_box` | 搜索框 | - | - | 图标 + 输入 + 清除 |
 | `search_box_icon` | 搜索框图标 | - | - | - |
 | `search_box_edit` | 搜索框输入区 | `rich_edit_base` | - | - |
@@ -545,12 +545,12 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 
 | 类名 | 用途 | 继承 | control_name | 备注 |
 | --- | --- | --- | --- | --- |
-| `checkbox_toggle_1` | 复选框（切换样式 1） | - | - | 图标皮肤 |
-| `checkbox_toggle_2` | 复选框（切换样式 2） | - | - | 图标皮肤 |
+| `checkbox_toggle_default` | 复选框（切换样式 1） | - | - | 图标皮肤 |
+| `checkbox_toggle_accent` | 复选框（切换样式 2） | - | - | 图标皮肤 |
 | `checkbox_fill` | 实心图标复选框 | - | - | - |
 | `checkbox_outline` | 描边图标复选框 | - | - | - |
-| `option_default` | 默认尺寸单选 | - | - | 20px 圆形 |
-| `option_small` | 小号单选 | - | - | 16px 圆形 |
+| `radio_default` | 默认尺寸单选 | - | - | 20px 圆形 |
+| `radio_small` | 小号单选 | - | - | 16px 圆形 |
 | `switch` | 滑块开关（iOS 默认） | - | - | 51×31 |
 | `switch_ios` | iOS 风格开关 | - | - | 白色大滑块 + 投影 |
 | `switch_small` | 小号开关 | - | - | 20×40 |
@@ -563,15 +563,15 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 | --- | --- | --- | --- | --- |
 | `combo_list_item` | 下拉列表项 | - | - | 悬停/选中 4px 圆角胶囊 |
 | `check_combo_item` | 多选下拉列表项 | `combo_list_item` | - | 叠加复选框 |
-| `combo_basic` | 下拉框基类 | - | - | 继承链起点 |
-| `combo_base` | 下拉框基类 | `combo_basic` | - | - |
+| `combo_visual` | 下拉框基类 | - | - | 继承链起点 |
+| `combo_base` | 下拉框基类 | `combo_visual` | - | - |
 | `combo` | 标准下拉框 | `combo_base` | - | - |
 | `filter_combo` | 可过滤下拉框 | `combo` | - | - |
-| `check_combo` | 可勾选下拉框 | `combo_basic` | - | - |
+| `check_combo` | 可勾选下拉框 | `combo_visual` | - | - |
 | `combo_button` | 下拉框右侧箭头按钮 | - | - | 被 `combo` 等引用 |
-| `cascading_select` | 级联选择器（内嵌多列） | - | - | 父项变更过滤子项 |
+| `cascader_inline` | 级联选择器（内嵌多列） | - | - | 父项变更过滤子项 |
 | `cascader` | 级联选择器（下拉形态） | - | - | 选择框 + 弹出多列 |
-| `cascading_select_popup` | 级联下拉浮层内的多列列表 | - | - | - |
+| `cascader_popup` | 级联下拉浮层内的多列列表 | - | - | - |
 
 #### 7.5.7 列表、树与树表
 
@@ -611,8 +611,8 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 | `list_ctrl_list_view_item` | 列表视图项 | - | - | - |
 | `list_ctrl_list_view_item_image` | 列表视图图片 | - | - | 垂直居中 |
 | `list_ctrl_list_view_item_label` | 列表视图文字 | - | - | - |
-| `list_ctrl_richedit` | 单元格编辑框 | `simple_border` | - | - |
-| `list_ctrl_datetime` | 单元格日期编辑框 | `simple_border` | - | - |
+| `list_ctrl_richedit` | 单元格编辑框 | `rich_edit_simple_border` | - | - |
+| `list_ctrl_datetime` | 单元格日期编辑框 | `rich_edit_simple_border` | - | - |
 | `list_ctrl_combo_flyout` | 单元格下拉候选浮层 | - | - | `kEditCombo` 使用 |
 | `list_ctrl_combo_list` | 单元格下拉候选列表 | - | - | - |
 | `list_ctrl_combo_item` | 单元格下拉候选项 | - | - | - |
@@ -647,10 +647,10 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 | `menu_split_box` | 菜单分隔容器 | - | - | - |
 | `menu_split_line` | 菜单分隔线 | - | - | - |
 | `menu_checkbox` | 菜单复选标记 | - | - | 勾选图标 |
-| `menu_selected_dot` | 菜单选中标记（圆点） | - | - | - |
+| `menu_mark_dot` | 菜单选中标记（圆点） | - | - | - |
 | `menu_selected_square` | 菜单选中标记（方块） | - | - | - |
-| `menu_selected_circle_dot` | 菜单选中标记（圆圈点） | - | - | - |
-| `menu_selected_check_line` | 菜单选中标记（对勾） | - | - | - |
+| `menu_mark_ring` | 菜单选中标记（圆圈点） | - | - | - |
+| `menu_mark_check` | 菜单选中标记（对勾） | - | - | - |
 | `menu_bar` | 菜单栏容器 | - | - | - |
 | `menu_bar_button` | 菜单栏按钮 | - | - | 含焦点框 |
 
@@ -675,8 +675,8 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 | `scrollbar_base` | 滚动条基类 | - | - | 关闭淡入淡出 |
 | `vscrollbar` | 垂直滚动条（简约） | `scrollbar_base` | - | 无上下按钮 |
 | `hscrollbar` | 水平滚动条（简约） | `scrollbar_base` | - | 无左右按钮 |
-| `vscrollbar2` | 垂直滚动条（标准） | `scrollbar_base` | - | 含上下按钮 |
-| `hscrollbar2` | 水平滚动条（标准） | `scrollbar_base` | - | 含左右按钮 |
+| `vscrollbar_with_button` | 垂直滚动条（标准） | `scrollbar_base` | - | 含上下按钮 |
+| `hscrollbar_with_button` | 水平滚动条（标准） | `scrollbar_base` | - | 含左右按钮 |
 
 #### 7.5.13 进度条与滑块
 
@@ -778,7 +778,7 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 | `calendar_day_muted` | 非当月日期格 | - | - | 灰色文字 |
 | `calendar_day_today` | 今天日期格 | - | - | 强调色文字 |
 | `calendar_day_selected` | 选中日期格 | - | - | 强调色背景 |
-| `calendar_day_range` | 范围中间日期格 | - | - | 浅色背景 |
+| `calendar_day_range_middle` | 范围中间日期格 | - | - | 浅色背景 |
 | `calendar_day_hovered` | 悬停日期格 | - | - | - |
 
 ### 7.6 组合用法
@@ -947,8 +947,17 @@ GlobalManager::Instance().ClearGlobalRenderBackendType();
 | `slider_horizontal_blue` / `slider_vertical_blue` | `slider_horizontal_image` / `slider_vertical_image` |
 | `richedit_base` | `rich_edit_base` |
 | `rich_edit_spin2` | `rich_edit_spin_border` |
-| `option_1` / `option_2` | `option_default` / `option_small` |
+| `option_1` / `option_2` | `radio_default` / `radio_small` |
 | `checkbox_1` / `checkbox_2` | `checkbox_fill` / `checkbox_outline` |
+| `simple` / `simple_border` / `simple_border_bottom` / `prompt` | `rich_edit_simple` / `rich_edit_simple_border` / `rich_edit_simple_border_bottom` / `rich_edit_prompt` |
+| `option_default` / `option_small` | `radio_default` / `radio_small` |
+| `checkbox_toggle_1` / `checkbox_toggle_2` | `checkbox_toggle_default` / `checkbox_toggle_accent` |
+| `vscrollbar2` / `hscrollbar2` | `vscrollbar_with_button` / `hscrollbar_with_button` |
+| `rich_edit_clear_btn_class` / `rich_edit_show_password_btn_class` | `rich_edit_clear_btn_icon` / `rich_edit_show_password_btn_icon` |
+| `calendar_day_range` | `calendar_day_range_middle` |
+| `menu_selected_dot` / `menu_selected_circle_dot` / `menu_selected_check_line` | `menu_mark_dot` / `menu_mark_ring` / `menu_mark_check` |
+| `combo_basic` | `combo_visual` |
+| `cascading_select` / `cascading_select_popup` | `cascader_inline` / `cascader_popup` |
 
 ### 11.4 颜色缺失
 

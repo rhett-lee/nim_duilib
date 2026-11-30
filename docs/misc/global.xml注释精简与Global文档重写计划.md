@@ -112,7 +112,7 @@
 | P2 | 两种“全屏”易混淆 | `btn_wnd_fullscreen_11` / `btn_view_fullscreen_11` | 窗口全屏改为 `btn_window_fullscreen`；页面全屏改为 `btn_page_fullscreen`（`control_name` 仍为 `btn_view_fullscreen`） | **已完成**（2026-11-29） |
 | P2 | 类名写死颜色/尺寸 | `btn_global_*_80x30`、`progress_horizontal_blue`、`slider_*_blue` | 图片按钮改为语义角色：`btn_global_primary_image` / `secondary_image` / `danger_image` / `neutral_image`；图片皮肤进度条与滑块改为 `progress_*_image`、`slider_*_image`（旧名保留 Alias） | **已完成**（2026-11-29） |
 | P2 | 拼写风格不一致 | `richedit_base` 与 `rich_edit_*` | 统一为 `rich_edit_*`：`richedit_base` → `rich_edit_base`（旧名保留 Alias） | **已完成**（2026-11-29） |
-| P2 | 无意义数字后缀 | `option_1/2`、`checkbox_1/2`、`rich_edit_spin2` | `option_default` / `option_small`、`checkbox_fill` / `checkbox_outline`、`rich_edit_spin_border`（含 `*_btn_up_border` / `*_btn_down_border`），旧名保留 Alias | **已完成**（2026-11-29） |
+| P2 | 无意义数字后缀 | `option_1/2`、`checkbox_1/2`、`rich_edit_spin2` | `radio_default` / `radio_small`、`checkbox_fill` / `checkbox_outline`、`rich_edit_spin_border`（含 `*_btn_up_border` / `*_btn_down_border`），旧名保留 Alias | **已完成**（2026-11-29） |
 | P3 | 继承树不可见 | 按钮、下拉框分组 | 在分组摘要中写明继承链 | **已完成**（2026-11-29） |
 | P3 | 同类变体重复定义 | `progress_*`、`slider_*` | 让变体类继承默认类，只覆盖差异属性 | **已完成**（2026-11-29） |
 | P3 | 一次性样式混入通用区 | `btn_exit_fullscreen`、`btn_recycle` | 集中到分组末尾或单独小节 | **已完成**（2026-11-29） |
@@ -183,8 +183,8 @@
 | `rich_edit_spin2` | `rich_edit_spin_border` | 全边框 Spin 变体 |
 | `rich_edit_spin_btn_up2` | `rich_edit_spin_btn_up_border` | 全边框 Spin 上按钮 |
 | `rich_edit_spin_btn_down2` | `rich_edit_spin_btn_down_border` | 全边框 Spin 下按钮 |
-| `option_1` | `option_default` | 默认尺寸单选（20px 圆形图标） |
-| `option_2` | `option_small` | 小号单选（16px 图标） |
+| `option_1` | `radio_default` | 默认尺寸单选（20px 圆形图标） |
+| `option_2` | `radio_small` | 小号单选（16px 图标） |
 | `checkbox_1` | `checkbox_fill` | 实心图标复选框 |
 | `checkbox_2` | `checkbox_outline` | 描边图标复选框 |
 
@@ -242,7 +242,7 @@ P4：清理 `global.xml` 中的格式噪声（唯一保留的格式类改动）�
 | --- | --- |
 | 一、按钮与窗口标题栏 | `btn_common_base → btn_window_base → btn_window_*`（含 `btn_page_fullscreen`） |
 | 二、工具条与状态类控件 | `btn_global → toolbar_button / toolbar_check` |
-| 三、复选框与下拉框 | `combo_basic → combo_base → combo → filter_combo`；`check_combo` 直接继承 `combo_basic`；`check_combo_item → combo_list_item`；`combo_button` 独立 |
+| 三、复选框与下拉框 | `combo_visual → combo_base → combo → filter_combo`；`check_combo` 直接继承 `combo_visual`；`check_combo_item → combo_list_item`；`combo_button` 独立 |
 
 布局调整：
 
@@ -263,7 +263,7 @@ P4：清理 `global.xml` 中的格式噪声（唯一保留的格式类改动）�
 `global.xml` 文件头新增“命名速查”：
 
 - 常用控件前缀：`btn_`、`toolbar_`、`combo_`、`filter_`、`check_combo_`、`list_ctrl_`、`tab_ctrl_`、`rich_edit_`、`rich_text_`、`option_`、`checkbox_`、`switch_`、`progress_`、`slider_`、`range_slider_`、`stepper_`、`rating_`、`menu_`、`menu_bar_`、`split_`、`splitline_`、`window_`、`title_bar_` 等；
-- `_base` 结尾表示基类（下拉框的基类为 `combo_basic`），派生类用 `class="基类名"` 继承，只写差异属性；
+- `_base` 结尾表示基类（下拉框的基类为 `combo_visual`），派生类用 `class="基类名"` 继承，只写差异属性；
 - `name` 在 Class 定义中表示类名；控件实例的 `name` 与 `control_name` 等价；
 - `wndinactive_` 前缀表示窗口非激活状态下的同名属性；
 - 指向 `docs/Global.md` 的“通用样式（Class）”章节。
@@ -328,7 +328,7 @@ P4：清理 `global.xml` 中的格式噪声（唯一保留的格式类改动）�
 - 窗口级样式（`popup_window`、`menu_window`）放在最前，避免与控件级样式混排；
 - 同一控件的类保持连续：例如 `list_ctrl_*` 统一在 ListCtrl 分组，`list_ctrl_combo_*` 从编辑框分组移入；
 - 跨控件复用的样式归入所属控件：`badge` 与 TabCtrl 同组，`mask` 归入浮层组件；
-- 基类排在派生类之前（如 `combo_basic → combo_base → combo → filter_combo`）；
+- 基类排在派生类之前（如 `combo_visual → combo_base → combo → filter_combo`）；
 - Class 内容逐字未改，仅调整位置与分组横幅。
 
 ### 2026-11-29：Class 定义按控件族重排
@@ -338,7 +338,7 @@ P4：清理 `global.xml` 中的格式噪声（唯一保留的格式类改动）�
   - `btn_*`、`toolbar_*` 集中到“按钮”分组；
   - `checkbox_*`、`option_*`、`switch_*` 集中到“选择类控件”；
   - `list_ctrl_combo_*` 从编辑框分组移入“ListCtrl 列表控件”；
-  - `cascading_select*` 从进度分组移入“下拉框与级联选择”；
+  - `cascader_inline*` 从进度分组移入“下拉框与级联选择”；
   - `pagination_*`、`breadcrumb` 与 `address_bar_*` 集中到“导航类控件”；
   - `badge` 与 TabCtrl 同组，`mask` 归入浮层组件；
 - 统一每组横幅为“序号 + 分组名 + 一句话摘要”，并保留原有类注释；

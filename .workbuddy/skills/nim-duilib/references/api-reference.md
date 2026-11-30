@@ -804,7 +804,7 @@ C++ 接口：`AddItem/InsertItem/RemoveItemAt/ClearItems/SetItems/GetItemCount/G
 | expand_on_hover | false | bool | 悬停父项时自动展开子列（只展开，不提交） |
 | popup_width | 0 | int | 浮层宽度（像素）；0 = 按列数 × 列宽自动计算，显式值不足时自动放宽到可容纳全部列 |
 | popup_max_rows | 8 | int | 浮层最多可见行数，超出时列内滚动 |
-| popup_class | cascading_select_popup | string | 浮层内级联列表使用的样式 Class |
+| popup_class | cascader_popup | string | 浮层内级联列表使用的样式 Class |
 | text_color / placeholder_color / disabled_text_color | text_default / text_muted / text_disabled | string | 选择框已选 / 提示 / 禁用文本颜色 |
 | bg_color / border_color / hover_border_color | bg_window_card / border_control_normal / border_btn_hovered | string | 选择框背景、边框、悬停（或展开）边框颜色 |
 | clear_color / clear_hover_color | color_gray / text_default | string | 清空按钮颜色 / 悬停颜色 |
@@ -813,7 +813,7 @@ C++ 接口：`AddItem/InsertItem/RemoveItemAt/ClearItems/SetItems/GetItemCount/G
 级联选择（地区、分类、组织层级等）：支持内嵌多列与下拉列表框两种形态。内嵌形态纯自绘，列数 = 数据最大深度；点击某列后子列内容立即过滤为该节点子集，深层旧选择立即重置。未选满前缀的列留空；有子项的节点行右侧绘制矢量箭头。禁用优先于选中/悬停；列溢出时在该列滚轮可滚动（每格 3 行），右缘绘制比例滚动条。下拉形态点击选择框用 `Flyout` 弹出同一套列表，支持提示文本、悬停清空、移入展开、自定义显示文本与浮层尺寸估算；暂不支持键盘导航。
 C++ 接口：`SetItems/SetItemIds/AddPath/ClearItems/GetDepth/GetItemCount/GetItemText`、`GetSelection/SetSelection/SetSelectionByText/ClearSelection/GetSelectionText/GetSelectionPath`、`SetDisabledPaths/GetDisabledPaths/IsItemDisabled`、`SetPathSeparator/GetPathSeparator`、`SetValueSeparator/GetValueSeparator`、`SetColumnWidth/GetColumnWidth`、`SetRowHeight/GetRowHeight`、`SetTextPadding/GetTextPadding`、各颜色 Set/Get、`SetFont/GetFont`；下拉形态另有 `SetDropdown/IsDropdown`、`SetPlaceholder/SetPlaceholderId/GetPlaceholder`、`SetExpandOnHover/IsExpandOnHover`、`SetAllowClear/IsAllowClear`、`SetPopupWidth/GetPopupWidth`、`SetPopupMaxRows/GetPopupMaxRows`、`SetPopupClass/GetPopupClass`、`AttachDisplayText/GetDisplayText` 及选择框样式 Set/Get。
 事件：`AttachSelectionChanged`——选择实际变化时触发一次，事件编码 `kEventValueChanged`（`wParam=4`），`indexes`/`text`/`path` 由 `EventArgs::pEventData`（指向 `ui::CascadingSelectValue`）携带，仅在回调派发期间有效；`SetSelection(..., false)` / `ClearSelection(false)` 不派发。
-默认皮肤 `cascading_select`（内嵌）/ `cascader`（下拉）/ `cascading_select_popup`（浮层列表）类只定义颜色、字体与尺寸，无图片资源。
+默认皮肤 `cascader_inline`（内嵌）/ `cascader`（下拉）/ `cascader_popup`（浮层列表）类只定义颜色、字体与尺寸，无图片资源。
 
 ### Popover 属性(继承 Label)
 

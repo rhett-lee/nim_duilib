@@ -49,7 +49,7 @@ CascadingSelect::CascadingSelect(Window* pWindow) :
     m_strScrollbarColor = _T("color_gray");
 
     //下拉列表框形态的默认样式
-    m_strPopupClass = _T("cascading_select_popup");
+    m_strPopupClass = _T("cascader_popup");
     m_strTextColor = _T("text_default");
     m_strPlaceholderColor = _T("text_muted");
     m_strDisabledTextColor = _T("text_disabled");
@@ -817,7 +817,7 @@ void CascadingSelect::SetPopupMaxRows(int32_t nRows)
 
 void CascadingSelect::SetPopupClass(const DString& strClass)
 {
-    m_strPopupClass = strClass.empty() ? _T("cascading_select_popup") : strClass;
+    m_strPopupClass = strClass.empty() ? _T("cascader_popup") : strClass;
     Invalidate();
 }
 
@@ -1465,7 +1465,7 @@ void CascadingSelect::ClosePopup()
 
 DString CascadingSelect::BuildPopupXml(int32_t nWidth, int32_t nHeight) const
 {
-    const DString strClass = m_strPopupClass.empty() ? _T("cascading_select_popup") : m_strPopupClass;
+    const DString strClass = m_strPopupClass.empty() ? _T("cascader_popup") : m_strPopupClass;
     return StringUtil::Printf(
         _T("<Window class=\"popup_window\" size=\"%d,%d\">")
         _T("<VBox bkcolor=\"bg_window_card\" width=\"%d\" height=\"%d\" padding=\"4,4,4,4\" border_round=\"6,6\">")

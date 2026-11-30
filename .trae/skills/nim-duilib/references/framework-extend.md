@@ -459,7 +459,7 @@ if ((nIndex != Box::InvalidIndex) && ((nIndex + 1) != GetItemCount())) {
 
 - 直接使用 D-3 的 `SpinBox`（`min_number`/`max_number`/`step`/`value`），不要在浮层里再弹 ComboBox；
 - XML 属性顺序仍是 `min_number`/`max_number` 在 `value` 之前；
-- 类名用全局已有的 `simple simple_border rich_edit_spin`，不要引用具体窗口的局部 Class；
+- 类名用全局已有的 `rich_edit_simple rich_edit_simple_border rich_edit_spin`，不要引用具体窗口的局部 Class；
 - `SetValue` 有 `int64_t` 与 `double` 重载，传 `int` 会二义，必须显式 `static_cast<int64_t>`。
 
 ### 8.4 提交语义要显式区分

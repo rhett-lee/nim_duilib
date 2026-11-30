@@ -435,7 +435,7 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 | Rule | Description | Example |
 | --- | --- | --- |
 | Control prefix | Class names start with the control family for easy lookup | `btn_`, `combo_`, `list_ctrl_`, `tab_ctrl_`, `rich_edit_` |
-| `_base` | Marks a base class for inheritance | `btn_common_base`, `combo_basic`, `rich_edit_base` |
+| `_base` | Marks a base class for inheritance | `btn_common_base`, `combo_base`, `rich_edit_base` |
 | Variant suffix | Describes form or semantics, not concrete values | `_image` (image skin), `_round` (rounded), `_collapsible` |
 | Semantic roles | Buttons use semantic names, not colors/sizes | `btn_global_primary_image`, `btn_global_danger_image` |
 | No magic numbers | Avoid `80x30`, `_11` in class names | Express size with `SIZE_BTN_GLOBAL_DEFAULT` |
@@ -498,10 +498,10 @@ Used only in the `class` of a `Window` node, never on regular controls.
 | Class | Purpose | Inherits | control_name | Notes |
 | --- | --- | --- | --- | --- |
 | `rich_edit_base` | Edit base class | - | - | Single line, text and caret colors |
-| `simple` | Borderless edit | `rich_edit_base` | - | - |
-| `simple_border` | Full-border edit | - | - | Hover/focus border |
-| `simple_border_bottom` | Bottom-border edit | - | - | Bottom border thickens on focus |
-| `prompt` | Placeholder edit | - | - | Shows `prompt_color` text |
+| `rich_edit_simple` | Borderless edit | `rich_edit_base` | - | - |
+| `rich_edit_simple_border` | Full-border edit | - | - | Hover/focus border |
+| `rich_edit_simple_border_bottom` | Bottom-border edit | - | - | Bottom border thickens on focus |
+| `rich_edit_prompt` | Placeholder edit | - | - | Shows `prompt_color` text |
 | `rich_edit_spin` | Numeric spinner edit | - | - | References spin child classes |
 | `rich_edit_spin_box` | Spinner button container | - | - | Right aligned |
 | `rich_edit_spin_btn_up` | Spinner up button | - | - | Arrow SVG |
@@ -510,9 +510,9 @@ Used only in the `class` of a `Window` node, never on regular controls.
 | `rich_edit_spin_btn_up_border` | Full-border spinner up button | - | - | - |
 | `rich_edit_spin_btn_down_border` | Full-border spinner down button | - | - | - |
 | `rich_edit_clear_btn` | Edit with clear button | - | - | References clear-button style |
-| `rich_edit_clear_btn_class` | Clear button | - | - | 22×24, right aligned |
+| `rich_edit_clear_btn_icon` | Clear button | - | - | 22×24, right aligned |
 | `rich_edit_show_password_btn` | Edit with show-password button | - | - | Password mode |
-| `rich_edit_show_password_btn_class` | Show-password button | - | - | Eye icon |
+| `rich_edit_show_password_btn_icon` | Show-password button | - | - | Eye icon |
 | `search_box` | Search box | - | - | Icon + input + clear |
 | `search_box_icon` | Search icon | - | - | - |
 | `search_box_edit` | Search input area | `rich_edit_base` | - | - |
@@ -545,12 +545,12 @@ Used only in the `class` of a `Window` node, never on regular controls.
 
 | Class | Purpose | Inherits | control_name | Notes |
 | --- | --- | --- | --- | --- |
-| `checkbox_toggle_1` | Checkbox (toggle style 1) | - | - | Icon skin |
-| `checkbox_toggle_2` | Checkbox (toggle style 2) | - | - | Icon skin |
+| `checkbox_toggle_default` | Checkbox (toggle style 1) | - | - | Icon skin |
+| `checkbox_toggle_accent` | Checkbox (toggle style 2) | - | - | Icon skin |
 | `checkbox_fill` | Filled-icon checkbox | - | - | - |
 | `checkbox_outline` | Outline-icon checkbox | - | - | - |
-| `option_default` | Default-size radio | - | - | 20px circle |
-| `option_small` | Small radio | - | - | 16px circle |
+| `radio_default` | Default-size radio | - | - | 20px circle |
+| `radio_small` | Small radio | - | - | 16px circle |
 | `switch` | Switch (iOS default) | - | - | 51×31 |
 | `switch_ios` | iOS-style switch | - | - | Large white thumb with shadow |
 | `switch_small` | Small switch | - | - | 20×40 |
@@ -563,15 +563,15 @@ Used only in the `class` of a `Window` node, never on regular controls.
 | --- | --- | --- | --- | --- |
 | `combo_list_item` | Drop-down list item | - | - | 4px pill on hover/selection |
 | `check_combo_item` | Checkable drop-down item | `combo_list_item` | - | Adds a checkbox |
-| `combo_basic` | Combo base class | - | - | Root of the inheritance chain |
-| `combo_base` | Combo base class | `combo_basic` | - | - |
+| `combo_visual` | Combo base class | - | - | Root of the inheritance chain |
+| `combo_base` | Combo base class | `combo_visual` | - | - |
 | `combo` | Standard combo box | `combo_base` | - | - |
 | `filter_combo` | Filterable combo box | `combo` | - | - |
-| `check_combo` | Checkable combo box | `combo_basic` | - | - |
+| `check_combo` | Checkable combo box | `combo_visual` | - | - |
 | `combo_button` | Combo drop-down arrow button | - | - | Referenced by `combo` etc. |
-| `cascading_select` | Cascader (embedded columns) | - | - | Child columns reset when parent changes |
+| `cascader_inline` | Cascader (embedded columns) | - | - | Child columns reset when parent changes |
 | `cascader` | Cascader (drop-down form) | - | - | Select box + popup columns |
-| `cascading_select_popup` | Cascader popup columns | - | - | - |
+| `cascader_popup` | Cascader popup columns | - | - | - |
 
 #### 7.5.7 Lists, trees, and tree grids
 
@@ -611,8 +611,8 @@ Used only in the `class` of a `Window` node, never on regular controls.
 | `list_ctrl_list_view_item` | List view item | - | - | - |
 | `list_ctrl_list_view_item_image` | List view image | - | - | Vertically centered |
 | `list_ctrl_list_view_item_label` | List view label | - | - | - |
-| `list_ctrl_richedit` | Cell editor | `simple_border` | - | - |
-| `list_ctrl_datetime` | Cell date editor | `simple_border` | - | - |
+| `list_ctrl_richedit` | Cell editor | `rich_edit_simple_border` | - | - |
+| `list_ctrl_datetime` | Cell date editor | `rich_edit_simple_border` | - | - |
 | `list_ctrl_combo_flyout` | Cell combo flyout | - | - | Used by `kEditCombo` |
 | `list_ctrl_combo_list` | Cell combo list | - | - | - |
 | `list_ctrl_combo_item` | Cell combo item | - | - | - |
@@ -647,10 +647,10 @@ Used only in the `class` of a `Window` node, never on regular controls.
 | `menu_split_box` | Menu separator container | - | - | - |
 | `menu_split_line` | Menu separator line | - | - | - |
 | `menu_checkbox` | Menu check mark | - | - | Check icon |
-| `menu_selected_dot` | Menu selection mark (dot) | - | - | - |
+| `menu_mark_dot` | Menu selection mark (dot) | - | - | - |
 | `menu_selected_square` | Menu selection mark (square) | - | - | - |
-| `menu_selected_circle_dot` | Menu selection mark (circle dot) | - | - | - |
-| `menu_selected_check_line` | Menu selection mark (check) | - | - | - |
+| `menu_mark_ring` | Menu selection mark (circle dot) | - | - | - |
+| `menu_mark_check` | Menu selection mark (check) | - | - | - |
 | `menu_bar` | Menu bar container | - | - | - |
 | `menu_bar_button` | Menu bar button | - | - | Focus rectangle |
 
@@ -675,8 +675,8 @@ Used only in the `class` of a `Window` node, never on regular controls.
 | `scrollbar_base` | Scroll bar base | - | - | Fade disabled |
 | `vscrollbar` | Vertical scroll bar (simple) | `scrollbar_base` | - | No buttons |
 | `hscrollbar` | Horizontal scroll bar (simple) | `scrollbar_base` | - | No buttons |
-| `vscrollbar2` | Vertical scroll bar (standard) | `scrollbar_base` | - | With up/down buttons |
-| `hscrollbar2` | Horizontal scroll bar (standard) | `scrollbar_base` | - | With left/right buttons |
+| `vscrollbar_with_button` | Vertical scroll bar (standard) | `scrollbar_base` | - | With up/down buttons |
+| `hscrollbar_with_button` | Horizontal scroll bar (standard) | `scrollbar_base` | - | With left/right buttons |
 
 #### 7.5.13 Progress bars and sliders
 
@@ -778,7 +778,7 @@ Used only in the `class` of a `Window` node, never on regular controls.
 | `calendar_day_muted` | Adjacent-month day cell | - | - | Muted text |
 | `calendar_day_today` | Today cell | - | - | Accent text |
 | `calendar_day_selected` | Selected day cell | - | - | Accent background |
-| `calendar_day_range` | Range-middle day cell | - | - | Light background |
+| `calendar_day_range_middle` | Range-middle day cell | - | - | Light background |
 | `calendar_day_hovered` | Hovered day cell | - | - | - |
 
 ### 7.6 Combining styles
@@ -947,8 +947,17 @@ GlobalManager::Instance().ClearGlobalRenderBackendType();
 | `slider_horizontal_blue` / `slider_vertical_blue` | `slider_horizontal_image` / `slider_vertical_image` |
 | `richedit_base` | `rich_edit_base` |
 | `rich_edit_spin2` | `rich_edit_spin_border` |
-| `option_1` / `option_2` | `option_default` / `option_small` |
+| `option_1` / `option_2` | `radio_default` / `radio_small` |
 | `checkbox_1` / `checkbox_2` | `checkbox_fill` / `checkbox_outline` |
+| `simple` / `simple_border` / `simple_border_bottom` / `prompt` | `rich_edit_simple` / `rich_edit_simple_border` / `rich_edit_simple_border_bottom` / `rich_edit_prompt` |
+| `option_default` / `option_small` | `radio_default` / `radio_small` |
+| `checkbox_toggle_1` / `checkbox_toggle_2` | `checkbox_toggle_default` / `checkbox_toggle_accent` |
+| `vscrollbar2` / `hscrollbar2` | `vscrollbar_with_button` / `hscrollbar_with_button` |
+| `rich_edit_clear_btn_class` / `rich_edit_show_password_btn_class` | `rich_edit_clear_btn_icon` / `rich_edit_show_password_btn_icon` |
+| `calendar_day_range` | `calendar_day_range_middle` |
+| `menu_selected_dot` / `menu_selected_circle_dot` / `menu_selected_check_line` | `menu_mark_dot` / `menu_mark_ring` / `menu_mark_check` |
+| `combo_basic` | `combo_visual` |
+| `cascading_select` / `cascading_select_popup` | `cascader_inline` / `cascader_popup` |
 
 ### 11.4 Missing colors
 

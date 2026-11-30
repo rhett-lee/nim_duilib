@@ -34,7 +34,7 @@ namespace ui
  *    calendar_day_muted    上月/下月日期（灰色）
  *    calendar_day_today    今天（主题色边框/圆点）
  *    calendar_day_selected 选中日期（主题色背景）
- *    calendar_day_range    范围中间日期（浅色背景）
+ *    calendar_day_range_middle 范围中间日期（浅色背景）
  *    calendar_day_hovered  悬停日期（hover 背景）
  */
 class DUILIB_API Calendar : public Control

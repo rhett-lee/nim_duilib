@@ -54,13 +54,13 @@ XML 事件适合“点击后修改另一个控件的属性”这类简单场景�
 ```xml
 <HBox height="28">            
     <Label text="容器内容水平对齐方式：" valign="center"/>
-    <Option class="option_default" group="gridbox_group_halign" text="靠左对齐(left)" height="28" valign="center" margin="8,0,0,0" selected="false">
+    <Option class="radio_default" group="gridbox_group_halign" text="靠左对齐(left)" height="28" valign="center" margin="8,0,0,0" selected="false">
         <Event type="select" receiver="gridbox_test" apply_attribute="child_halign='left'" />
     </Option>
-    <Option class="option_default" group="gridbox_group_halign" text="居中对齐(center)" height="28" valign="center" margin="8,0,0,0" selected="true">
+    <Option class="radio_default" group="gridbox_group_halign" text="居中对齐(center)" height="28" valign="center" margin="8,0,0,0" selected="true">
         <Event type="select" receiver="gridbox_test" apply_attribute="child_halign='center'" />
     </Option>
-    <Option class="option_default" group="gridbox_group_halign" text="靠右对齐(right)" height="28" valign="center" margin="8,0,0,0" selected="false">
+    <Option class="radio_default" group="gridbox_group_halign" text="靠右对齐(right)" height="28" valign="center" margin="8,0,0,0" selected="false">
         <Event type="select" receiver="gridbox_test" apply_attribute="child_halign='right'" />
     </Option>
 </HBox>

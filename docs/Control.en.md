@@ -32,7 +32,7 @@ A typical form fragment:
 <VBox width="stretch" height="auto" child_margin_y="8">
     <HBox width="stretch" height="auto" child_margin_x="8" child_margin_y="8">
         <Label text="Name:" width="auto" height="28" valign="center"/>
-        <RichEdit class="simple simple_border" name="edit_name" width="stretch" height="28"/>
+        <RichEdit class="rich_edit_simple rich_edit_simple_border" name="edit_name" width="stretch" height="28"/>
         <Button name="btn_ok" text="OK" width="88" height="32"/>
     </HBox>
     <Label name="label_result" width="stretch" height="auto"/>
@@ -216,7 +216,7 @@ For container selection, see [Box.en.md](Box.en.md).
 ```xml
 <HBox width="stretch" height="auto" child_margin_x="8" child_margin_y="8">
     <Label text="User name:" width="auto" height="28" valign="center"/>
-    <RichEdit class="simple simple_border" name="edit_user" width="stretch" height="28"/>
+    <RichEdit class="rich_edit_simple rich_edit_simple_border" name="edit_user" width="stretch" height="28"/>
 </HBox>
 ```
 
@@ -1899,7 +1899,7 @@ Extra attributes of the dropdown form (`dropdown="true"`):
 | expand_on_hover | false | bool | Expand the child column when hovering a parent item (expand only, does not commit) |
 | popup_width | 0 | int | Flyout width (pixels); 0 = computed from "columns × column width", and an explicit value that is too small is widened to fit all columns |
 | popup_max_rows | 8 | int | Maximum visible rows in the flyout; extra rows scroll within the column |
-| popup_class | cascading_select_popup | string | Style class used by the cascading list inside the flyout |
+| popup_class | cascader_popup | string | Style class used by the cascading list inside the flyout |
 | text_color | text_default | string | Text color when a value is selected |
 | placeholder_color | text_muted | string | Placeholder text color |
 | disabled_text_color | text_disabled | string | Text color when the control is disabled |
@@ -1915,11 +1915,11 @@ XML example (`class` must be the first attribute):
 
 ```xml
 <!-- Basic usage: three levels + localized paths (common prefixes are merged automatically) -->
-<CascadingSelect class="cascading_select" name="cascading_basic" width="stretch" height="174"
+<CascadingSelect class="cascader_inline" name="cascading_basic" width="stretch" height="174"
                  items_id="STRID_CS_EAST/STRID_CS_SHANGHAI/STRID_CS_PUDONG|STRID_CS_EAST/STRID_CS_SHANGHAI/STRID_CS_XUHUI|STRID_CS_SOUTH/STRID_CS_SHENZHEN/STRID_CS_NANSHAN"/>
 
 <!-- Custom path separator + fixed column width + disabled path (ID path) -->
-<CascadingSelect class="cascading_select" path_separator="&gt;" column_width="150"
+<CascadingSelect class="cascader_inline" path_separator="&gt;" column_width="150"
                  disabled_paths="STRID_CS_SYSTEM&gt;STRID_CS_NETWORK&gt;STRID_CS_DNS"
                  items_id="STRID_CS_SYSTEM&gt;STRID_CS_NETWORK&gt;STRID_CS_PROXY|STRID_CS_SYSTEM&gt;STRID_CS_DISPLAY&gt;STRID_CS_THEME"/>
 
@@ -1988,7 +1988,7 @@ Behavior notes:
 - The trigger text can be customized with `AttachDisplayText` (e.g. "Selected: East / Shanghai / Pudong"); returning an empty string falls back to the default `value_separator` text. Option texts inside the flyout are unaffected.
 - The flyout size is estimated from "columns × column width (or `popup_width`)" and `popup_max_rows`; columns with more rows scroll with the wheel.
 - Keyboard navigation is not implemented; the business side can forward arrow keys / Enter to `SetSelection` if needed.
-- The default skin defines `cascading_select` (inline), `cascader` (dropdown) and `cascading_select_popup` (flyout list) classes in global.xml (colors, font and sizes only, no image resources), adapting automatically to light/dark themes.
+- The default skin defines `cascader_inline` (inline), `cascader` (dropdown) and `cascader_popup` (flyout list) classes in global.xml (colors, font and sizes only, no image resources), adapting automatically to light/dark themes.
 
 ## Attributes of TreeGrid (tree grid)
 
@@ -2320,9 +2320,9 @@ The `kEventTextChanged` event is fired when the value changes (same as RichEdit)
 Example (see the rich_edit example program):    
 
 ```xml
-<SpinBox class="simple simple_border rich_edit_spin" min_number="0" max_number="100" step="5" value="50"/>
+<SpinBox class="rich_edit_simple rich_edit_simple_border rich_edit_spin" min_number="0" max_number="100" step="5" value="50"/>
 <!-- Decimal + grouping + prefix/suffix: displays "$ 1,234.50 kg" -->
-<SpinBox class="simple simple_border rich_edit_spin" min_number="-10000" max_number="10000"
+<SpinBox class="rich_edit_simple rich_edit_simple_border rich_edit_spin" min_number="-10000" max_number="10000"
          step="0.25" decimals="2" value="1234.5" group_separator=","
          prefix="$ " suffix=" kg"/>
 ```

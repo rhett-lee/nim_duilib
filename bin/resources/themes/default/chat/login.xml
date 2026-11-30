@@ -46,7 +46,7 @@
                   border_size="1" border_color="border_control_normal" padding="12,0,12,0">
                 <Control width="16" height="16" valign="center" mouse_enabled="false"
                          bkimage="file='icon_user.svg' width='16' height='16' valign='center' halign='center'"/>
-                <RichEdit2 class="simple prompt" name="username" width="stretch" height="stretch"
+                <RichEdit2 class="rich_edit_simple rich_edit_prompt" name="username" width="stretch" height="stretch"
                           font="system_regular_14" text_padding="10,0,0,0" valign="center"
                           prompt_text_id="STRID_CHAT_ACCOUNT"/>
             </HBox>
@@ -55,7 +55,7 @@
                   border_size="1" border_color="border_control_normal" padding="12,0,12,0">
                 <Control width="16" height="16" valign="center" mouse_enabled="false"
                          bkimage="file='icon_password.svg' width='16' height='16' valign='center' halign='center'"/>
-                <RichEdit2 class="simple prompt" name="password" width="stretch" height="stretch"
+                <RichEdit2 class="rich_edit_simple rich_edit_prompt" name="password" width="stretch" height="stretch"
                           font="system_regular_14" text_padding="10,0,0,0" valign="center"
                           password="true" prompt_text_id="STRID_CHAT_PASSWORD"/>
             </HBox>

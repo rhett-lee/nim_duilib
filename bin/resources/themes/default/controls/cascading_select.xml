@@ -23,7 +23,7 @@
                   padding="16,16,16,16" width="stretch" height="auto">
                 <Label text_id="STRID_CASCADING_SELECT_BASIC_TITLE" font="system_bold_15" text_color="text_default"
                        valign="center" margin="0,0,0,12"/>
-                <CascadingSelect class="cascading_select" name="cascading_basic" width="stretch" height="174"
+                <CascadingSelect class="cascader_inline" name="cascading_basic" width="stretch" height="174"
                                  items_id="STRID_CS_EAST/STRID_CS_SHANGHAI/STRID_CS_PUDONG|STRID_CS_EAST/STRID_CS_SHANGHAI/STRID_CS_XUHUI|STRID_CS_EAST/STRID_CS_HANGZHOU/STRID_CS_XIHU|STRID_CS_SOUTH/STRID_CS_GUANGZHOU/STRID_CS_TIANHE|STRID_CS_SOUTH/STRID_CS_SHENZHEN/STRID_CS_NANSHAN|STRID_CS_NORTH/STRID_CS_BEIJING/STRID_CS_HAIDIAN"/>
             </VBox>
 
@@ -48,7 +48,7 @@
                   padding="16,16,16,16" width="stretch" height="auto" margin="0,10,0,0">
                 <Label text_id="STRID_CASCADING_SELECT_CUSTOM_TITLE" font="system_bold_15" text_color="text_default"
                        valign="center" margin="0,0,0,12"/>
-                <CascadingSelect class="cascading_select" name="cascading_custom" width="stretch" height="116"
+                <CascadingSelect class="cascader_inline" name="cascading_custom" width="stretch" height="116"
                                  path_separator="&gt;" column_width="150"
                                  disabled_paths="STRID_CS_SYSTEM&gt;STRID_CS_NETWORK&gt;STRID_CS_DNS"
                                  items_id="STRID_CS_SYSTEM&gt;STRID_CS_NETWORK&gt;STRID_CS_PROXY|STRID_CS_SYSTEM&gt;STRID_CS_NETWORK&gt;STRID_CS_DNS|STRID_CS_SYSTEM&gt;STRID_CS_DISPLAY&gt;STRID_CS_THEME|STRID_CS_SYSTEM&gt;STRID_CS_DISPLAY&gt;STRID_CS_DPI"/>

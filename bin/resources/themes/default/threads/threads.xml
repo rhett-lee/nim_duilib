@@ -23,7 +23,7 @@
             <HBox height="46" bkcolor="bg_window_card" border_size="1" border_color="border_control_normal"
                   border_round="6,6" padding="12,0,12,0" valign="center">
                 <Label text_id="STRID_THREADS_POOL_SIZE" width="auto" height="100%" text_align="left,vcenter"/>
-                <RichEdit class="simple simple_border rich_edit_spin" name="pool_size" text="4" width="66" height="26" valign="center" margin="8,0,0,0"/>
+                <RichEdit class="rich_edit_simple rich_edit_simple_border rich_edit_spin" name="pool_size" text="4" width="66" height="26" valign="center" margin="8,0,0,0"/>
                 <Button class="btn_primary_global" name="start_threads" text_id="STRID_THREADS_START" width="96" height="28" valign="center" margin="12,0,0,0"/>
                 <Button class="btn_global" name="stop_threads" text_id="STRID_THREADS_STOP" width="96" height="28" valign="center" margin="8,0,0,0"/>
                 <Control width="stretch" mouse_enabled="false"/>
@@ -134,9 +134,9 @@
                         <Label text_id="STRID_THREADS_TIMER_GROUP" height="22" text_align="left,vcenter"/>
                         <HBox height="28" margin="0,6,0,0" valign="center">
                             <Label text_id="STRID_THREADS_TIMER_INTERVAL" width="auto" height="100%" text_align="left,vcenter"/>
-                            <RichEdit class="simple simple_border rich_edit_spin" name="timer_interval" text="1000" width="70" height="26" valign="center" margin="8,0,0,0"/>
+                            <RichEdit class="rich_edit_simple rich_edit_simple_border rich_edit_spin" name="timer_interval" text="1000" width="70" height="26" valign="center" margin="8,0,0,0"/>
                             <Label text_id="STRID_THREADS_TIMER_TIMES" width="auto" height="100%" text_align="left,vcenter" margin="14,0,0,0"/>
-                            <RichEdit class="simple simple_border rich_edit_spin" name="timer_times" text="5" width="70" height="26" valign="center" margin="8,0,0,0"/>
+                            <RichEdit class="rich_edit_simple rich_edit_simple_border rich_edit_spin" name="timer_times" text="5" width="70" height="26" valign="center" margin="8,0,0,0"/>
                             <Control width="stretch" mouse_enabled="false"/>
                         </HBox>
                         <HBox height="28" margin="0,6,0,0">
@@ -155,7 +155,7 @@
                         <Control width="stretch" mouse_enabled="false"/>
                         <Button class="btn_global" name="clear_log" text_id="STRID_THREADS_LOG_CLEAR" width="72" height="26"/>
                     </HBox>
-                    <RichEdit class="simple simple_border" name="log_view" text_align="left,top" width="stretch" height="stretch"
+                    <RichEdit class="rich_edit_simple rich_edit_simple_border" name="log_view" text_align="left,top" width="stretch" height="stretch"
                                 hide_selection="true" multi_line="true" vscrollbar="true" auto_vscroll="true" hscrollbar="false" word_wrap="true"
                                 want_return_msg="true" rich_text="false" default_context_menu="true" margin="0,6,0,0"/>
                 </VBox>

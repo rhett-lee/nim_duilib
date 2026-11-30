@@ -1020,7 +1020,7 @@ STRID_BCB_TRISTATE_NONE_TEXT = 状态：未选
 STRID_BCB_CHECK_TOGGLE_1 = 开关样式一
 STRID_BCB_CHECK_TOGGLE_2 = 开关样式二
 STRID_BCB_GROUP_OPTION = Option 单选
-STRID_BCB_OPTION_DESC = option_default / option_small 两种样式；同组互斥，不同组互不影响
+STRID_BCB_OPTION_DESC = radio_default / radio_small 两种样式；同组互斥，不同组互不影响
 STRID_BCB_OPTION_A = 选项 A
 STRID_BCB_OPTION_B = 选项 B
 STRID_BCB_OPTION_C = 选项 C
@@ -2827,7 +2827,7 @@ STRID_CHAT_AVATAR_PLACEHOLDER     = 张
 
 # 其他示例的补充文案（color_theme / ListBox / controls / Progress）
 STRID_COLOR_THEME_SUBSTYLE_DESC = 以下为 global.xml 中供控件内部使用的子样式（页面此前未直接引用），按控件族显式实例化演示，用于验证配色是否完整。
-STRID_COLOR_THEME_SCROLLBAR_DESC = ScrollBar: scrollbar_base (基类，需由 vscrollbar/hscrollbar 派生显示), vscrollbar, vscrollbar2, hscrollbar, hscrollbar2
+STRID_COLOR_THEME_SCROLLBAR_DESC = ScrollBar: scrollbar_base (基类，需由 vscrollbar/hscrollbar 派生显示), vscrollbar, vscrollbar_with_button, hscrollbar, hscrollbar_with_button
 STRID_COLOR_THEME_TREEVIEW_DESC = TreeView: tree_node_checkbox, tree_node_expand；TreeGrid: tree_grid_expand, tree_grid_check, tree_grid_header_cell, tree_grid_cell, tree_grid_row（见上方 Section 25 的显式属性）
 STRID_COLOR_THEME_POPOVER_CONTENT = popover_trigger 演示
 STRID_LISTBOX_TASK_FMT = 任务 [%02d]

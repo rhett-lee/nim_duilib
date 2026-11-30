@@ -54,9 +54,9 @@
                         <Label text_id="STRID_PANEL_DESC_COLLAPSIBLE" text_color="text_muted" width="stretch" valign="center" multi_line="true"/>
                     </HBox>
                     <VBox height="auto">
-                        <Option class="option_default" group="panel_option_group" text_id="STRID_PANEL_OPTION_A" selected="true" margin="0,2,0,2"/>
-                        <Option class="option_default" group="panel_option_group" text_id="STRID_PANEL_OPTION_B" margin="0,2,0,2"/>
-                        <Option class="option_default" group="panel_option_group" text_id="STRID_PANEL_OPTION_C" margin="0,2,0,2"/>
+                        <Option class="radio_default" group="panel_option_group" text_id="STRID_PANEL_OPTION_A" selected="true" margin="0,2,0,2"/>
+                        <Option class="radio_default" group="panel_option_group" text_id="STRID_PANEL_OPTION_B" margin="0,2,0,2"/>
+                        <Option class="radio_default" group="panel_option_group" text_id="STRID_PANEL_OPTION_C" margin="0,2,0,2"/>
                     </VBox>
                 </PanelVBox>
 

@@ -13,14 +13,14 @@
             <VBox class="panel_card" padding="16,16,16,14" height="auto">
                 <HBox height="34">
                     <Label text_id="STRID_RICHEDIT_FIND_CONTENT" width="96" text_align="right,vcenter" valign="center"/>
-                    <RichEdit class="simple simple_border" name="btn_find_text" width="stretch" height="30" prompt_text_id="STRID_RICHEDIT_FIND_PROMPT" text_padding="4,0,4,0" text_align="vcenter" margin="10,2,8,2"/>
+                    <RichEdit class="rich_edit_simple rich_edit_simple_border" name="btn_find_text" width="stretch" height="30" prompt_text_id="STRID_RICHEDIT_FIND_PROMPT" text_padding="4,0,4,0" text_align="vcenter" margin="10,2,8,2"/>
                     <Button class="btn_global" name="btn_find_next" text_id="STRID_RICHEDIT_FIND_NEXT" width="96" height="28" padding="0,0,0,0" border_round="4,4" valign="center" margin="0,2,0,2"/>
                 </HBox>
                 <VBox width="stretch" height="auto" margin="0,14,0,0">
                     <Label text_id="STRID_RICHEDIT_FIND_SEARCH_DIRECTION" height="20" valign="center" margin="2,0,0,6" font="system_regular_12"/>
                     <HBox width="stretch" height="auto" padding="14,9,14,9" border_size="1" border_color="border_group_box" border_round="6,6">
-                        <Option class="option_default" group="option_direction_group" text_id="STRID_RICHEDIT_FIND_SEARCH_UP" name="option_direction_up"/>
-                        <Option class="option_default" group="option_direction_group" text_id="STRID_RICHEDIT_FIND_SEARCH_DOWN" name="option_direction_down" margin="24,0,0,0" selected="true"/>
+                        <Option class="radio_default" group="option_direction_group" text_id="STRID_RICHEDIT_FIND_SEARCH_UP" name="option_direction_up"/>
+                        <Option class="radio_default" group="option_direction_group" text_id="STRID_RICHEDIT_FIND_SEARCH_DOWN" name="option_direction_down" margin="24,0,0,0" selected="true"/>
                     </HBox>
                 </VBox>
                 <HBox height="auto" margin="0,14,0,0">

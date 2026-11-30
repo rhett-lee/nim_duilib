@@ -211,9 +211,9 @@ bkimage="file='../public/shadow/shadow_big.svg' corner='64,64,68,70'"
 
 | Class名 | 说明 |
 |---------|------|
-| simple | 简单输入框（无边框） |
-| simple_border | 带边框输入框 |
-| simple_border_bottom | 底部边框输入框（聚焦高亮） |
+| rich_edit_simple | 简单输入框（无边框） |
+| rich_edit_simple_border | 带边框输入框 |
+| rich_edit_simple_border_bottom | 底部边框输入框（聚焦高亮） |
 | combo | 下拉组合框 |
 | filter_combo | 可过滤下拉框 |
 | check_combo | 多选下拉框 |
@@ -226,10 +226,10 @@ bkimage="file='../public/shadow/shadow_big.svg' corner='64,64,68,70'"
 |---------|------|
 | checkbox_fill | 复选框样式1 |
 | checkbox_outline | 复选框样式2 |
-| checkbox_toggle_1 | 开关样式1 |
-| checkbox_toggle_2 | 开关样式2 |
-| option_default | 单选按钮样式1 |
-| option_small | 单选按钮样式2 |
+| checkbox_toggle_default | 开关样式1 |
+| checkbox_toggle_accent | 开关样式2 |
+| radio_default | 单选按钮样式1 |
+| radio_small | 单选按钮样式2 |
 
 ### 列表/树样式
 
@@ -265,7 +265,7 @@ bkimage="file='../public/shadow/shadow_big.svg' corner='64,64,68,70'"
 |---------|------|
 | tab_ctrl / tab_ctrl_item | 标签页 |
 | vscrollbar / hscrollbar | 滚动条样式1（简洁） |
-| vscrollbar2 / hscrollbar2 | 滚动条样式2（带按钮） |
+| vscrollbar_with_button / hscrollbar_with_button | 滚动条样式2（带按钮） |
 | rich_text | 富文本 |
 | hyper_link | 超链接 |
 | splitline_hor_level1 | 水平分割线（一级） |

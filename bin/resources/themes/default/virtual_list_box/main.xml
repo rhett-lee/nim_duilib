@@ -34,13 +34,13 @@
                     <VBox width="stretch" height="auto" child_margin="10">
                     <VBox height="auto" child_margin="4">
                         <Label font="system_bold_14" text_id="STRID_VIRTUALLISTBOX_ROW_COLS" text_color="text_default" height="20" valign="center"/>
-                        <Option class="option_default" name="option_column_auto" group="option_group" text_id="STRID_VIRTUALLISTBOX_AUTO_CALC" height="28" margin="12,0,0,0" selected="true"/>
+                        <Option class="radio_default" name="option_column_auto" group="option_group" text_id="STRID_VIRTUALLISTBOX_AUTO_CALC" height="28" margin="12,0,0,0" selected="true"/>
                         <HBox height="30" child_margin="6">
-                            <Option class="option_default" name="option_column_fix" group="option_group" text_id="STRID_VIRTUALLISTBOX_FIX_COLS" height="28" margin="12,0,0,0">
+                            <Option class="radio_default" name="option_column_fix" group="option_group" text_id="STRID_VIRTUALLISTBOX_FIX_COLS" height="28" margin="12,0,0,0">
                                 <Event type="select" receiver="edit_column" apply_attribute="visible='true'" />
                                 <Event type="unselect" receiver="edit_column" apply_attribute="visible='false'" />
                             </Option>
-                            <RichEdit class="simple rich_edit_spin" name="edit_column" text="3" min_number="1" max_number="12" visible="false" text_padding="1,0,8,0" width="60" height="28" margin="6,0,0,0" border_size="1" border_color="border_richedit_normal" border_round="4,4" default_context_menu="true" number_only="true" limit_text="3" valign="center" text_align="vcenter" bkcolor="bg_richedit"/>
+                            <RichEdit class="rich_edit_simple rich_edit_spin" name="edit_column" text="3" min_number="1" max_number="12" visible="false" text_padding="1,0,8,0" width="60" height="28" margin="6,0,0,0" border_size="1" border_color="border_richedit_normal" border_round="4,4" default_context_menu="true" number_only="true" limit_text="3" valign="center" text_align="vcenter" bkcolor="bg_richedit"/>
                         </HBox>
                     </VBox>
 
@@ -48,9 +48,9 @@
 
                     <VBox height="auto" child_margin="2">
                         <Label font="system_bold_14" text_id="STRID_VIRTUALLISTBOX_ALIGN_TYPE" text_color="text_default" height="20" valign="center"/>
-                        <Option class="option_default" name="option_align1" group="option_group_align" text_id="STRID_VIRTUALLISTBOX_ALIGN_LEFT" height="26" margin="12,0,0,0" selected="true"/>
-                        <Option class="option_default" name="option_align2" group="option_group_align" text_id="STRID_VIRTUALLISTBOX_ALIGN_CENTER" height="26" margin="12,0,0,0" selected="false"/>
-                        <Option class="option_default" name="option_align3" group="option_group_align" text_id="STRID_VIRTUALLISTBOX_ALIGN_RIGHT" height="26" margin="12,0,0,0" selected="false"/>
+                        <Option class="radio_default" name="option_align1" group="option_group_align" text_id="STRID_VIRTUALLISTBOX_ALIGN_LEFT" height="26" margin="12,0,0,0" selected="true"/>
+                        <Option class="radio_default" name="option_align2" group="option_group_align" text_id="STRID_VIRTUALLISTBOX_ALIGN_CENTER" height="26" margin="12,0,0,0" selected="false"/>
+                        <Option class="radio_default" name="option_align3" group="option_group_align" text_id="STRID_VIRTUALLISTBOX_ALIGN_RIGHT" height="26" margin="12,0,0,0" selected="false"/>
                     </VBox>
 
                     <Control height="1" bkcolor="border_split_level1"/>
@@ -59,11 +59,11 @@
                         <Label font="system_bold_14" text_id="STRID_VIRTUALLISTBOX_CHILD_MARGIN" text_color="text_default" height="20" valign="center"/>
                         <HBox height="28" child_margin="8">
                             <Label font="system_regular_12" text_id="STRID_VIRTUALLISTBOX_CHILD_MARGIN_X" text_color="text_muted" width="96" valign="center" single_line="true"/>
-                            <RichEdit class="simple" name="edit_child_margin_x" bkcolor="bg_richedit" font="system_regular_14" width="stretch" height="26" valign="center" multi_line="false" text_align="vcenter" text="" text_padding="4,0,4,0" auto_hscroll="true" border_size="1" border_color="border_richedit_normal" border_round="4,4" prompt_mode="true" prompt_text_id="STRID_VIRTUALLISTBOX_INPUT_MARGIN" prompt_color="text_richedit_prompt"/>
+                            <RichEdit class="rich_edit_simple" name="edit_child_margin_x" bkcolor="bg_richedit" font="system_regular_14" width="stretch" height="26" valign="center" multi_line="false" text_align="vcenter" text="" text_padding="4,0,4,0" auto_hscroll="true" border_size="1" border_color="border_richedit_normal" border_round="4,4" prompt_mode="true" prompt_text_id="STRID_VIRTUALLISTBOX_INPUT_MARGIN" prompt_color="text_richedit_prompt"/>
                         </HBox>
                         <HBox height="28" child_margin="8">
                             <Label font="system_regular_12" name="label_child_margin_y" text_id="STRID_VIRTUALLISTBOX_CHILD_MARGIN_Y" text_color="text_muted" width="96" valign="center" single_line="true"/>
-                            <RichEdit class="simple" name="edit_child_margin_y" bkcolor="bg_richedit" font="system_regular_14" width="stretch" height="26" valign="center" multi_line="false" text_align="vcenter" text="" text_padding="4,0,4,0" auto_hscroll="true" border_size="1" border_color="border_richedit_normal" border_round="4,4" prompt_mode="true" prompt_text_id="STRID_VIRTUALLISTBOX_INPUT_MARGIN" prompt_color="text_richedit_prompt"/>
+                            <RichEdit class="rich_edit_simple" name="edit_child_margin_y" bkcolor="bg_richedit" font="system_regular_14" width="stretch" height="26" valign="center" multi_line="false" text_align="vcenter" text="" text_padding="4,0,4,0" auto_hscroll="true" border_size="1" border_color="border_richedit_normal" border_round="4,4" prompt_mode="true" prompt_text_id="STRID_VIRTUALLISTBOX_INPUT_MARGIN" prompt_color="text_richedit_prompt"/>
                         </HBox>
                     </VBox>
 
@@ -73,7 +73,7 @@
                         <Label font="system_bold_14" text_id="STRID_VIRTUALLISTBOX_DATA_SETTINGS" text_color="text_default" height="20" valign="center"/>
                         <HBox height="28" child_margin="8">
                             <Label font="system_regular_12" text_id="STRID_VIRTUALLISTBOX_DATA_COUNT" text_color="text_muted" width="96" valign="center" single_line="true"/>
-                            <RichEdit class="simple" name="edit_total" bkcolor="bg_richedit" text="10000" number_only="true" min_number="1" font="system_regular_14" width="stretch" height="26" valign="center" multi_line="false" text_align="vcenter" text_padding="4,0,4,0" auto_hscroll="true" border_size="1" border_color="border_richedit_normal" border_round="4,4"/>
+                            <RichEdit class="rich_edit_simple" name="edit_total" bkcolor="bg_richedit" text="10000" number_only="true" min_number="1" font="system_regular_14" width="stretch" height="26" valign="center" multi_line="false" text_align="vcenter" text_padding="4,0,4,0" auto_hscroll="true" border_size="1" border_color="border_richedit_normal" border_round="4,4"/>
                         </HBox>
                         <Button class="btn_primary_global" name="btn_set_total" text_id="STRID_VIRTUALLISTBOX_CHANGE" height="30" width="stretch" border_round="4,4"/>
                     </VBox>
@@ -83,8 +83,8 @@
                     <VBox height="auto" child_margin="4">
                         <Label font="system_bold_14" text_id="STRID_VIRTUALLISTBOX_DATA_MODIFY" text_color="text_default" height="20" valign="center"/>
                         <HBox height="28" child_margin="8">
-                            <RichEdit class="simple" name="edit_update" number_only="true" min_number="0" bkcolor="bg_richedit" font="system_regular_14" width="stretch" height="26" valign="center" multi_line="false" text_align="vcenter" text_padding="4,0,4,0" prompt_mode="true" prompt_text_id="STRID_VIRTUALLISTBOX_INPUT_INDEX" prompt_color="text_richedit_prompt" auto_hscroll="true" border_size="1" border_color="border_richedit_normal" border_round="4,4"/>
-                            <RichEdit class="simple" name="edit_task_name" bkcolor="bg_richedit" font="system_regular_14" width="stretch" height="26" valign="center" multi_line="false" text_align="vcenter" text_padding="4,0,4,0" prompt_mode="true" prompt_text_id="STRID_VIRTUALLISTBOX_INPUT_NAME" prompt_color="text_richedit_prompt" auto_hscroll="true" border_size="1" border_color="border_richedit_normal" border_round="4,4"/>
+                            <RichEdit class="rich_edit_simple" name="edit_update" number_only="true" min_number="0" bkcolor="bg_richedit" font="system_regular_14" width="stretch" height="26" valign="center" multi_line="false" text_align="vcenter" text_padding="4,0,4,0" prompt_mode="true" prompt_text_id="STRID_VIRTUALLISTBOX_INPUT_INDEX" prompt_color="text_richedit_prompt" auto_hscroll="true" border_size="1" border_color="border_richedit_normal" border_round="4,4"/>
+                            <RichEdit class="rich_edit_simple" name="edit_task_name" bkcolor="bg_richedit" font="system_regular_14" width="stretch" height="26" valign="center" multi_line="false" text_align="vcenter" text_padding="4,0,4,0" prompt_mode="true" prompt_text_id="STRID_VIRTUALLISTBOX_INPUT_NAME" prompt_color="text_richedit_prompt" auto_hscroll="true" border_size="1" border_color="border_richedit_normal" border_round="4,4"/>
                         </HBox>
                         <HBox height="30" child_margin="8">
                             <Button class="btn_primary_global" name="btn_update" text_id="STRID_VIRTUALLISTBOX_DATA_UPDATE" width="stretch" height="30" border_round="4,4"/>
@@ -97,7 +97,7 @@
                     <VBox height="auto" child_margin="4">
                         <Label font="system_bold_14" text_id="STRID_VIRTUALLISTBOX_DATA_DELETE" text_color="text_default" height="20" valign="center"/>
                         <HBox height="28" child_margin="8">
-                            <RichEdit class="simple" name="edit_delete" number_only="true" min_number="0" bkcolor="bg_richedit" font="system_regular_14" width="stretch" height="26" valign="center" text_align="vcenter" text_padding="4,0,4,0" multi_line="false" prompt_mode="true" prompt_text_id="STRID_VIRTUALLISTBOX_INPUT_INDEX" prompt_color="text_richedit_prompt" auto_hscroll="true" border_size="1" border_color="border_richedit_normal" border_round="4,4"/>
+                            <RichEdit class="rich_edit_simple" name="edit_delete" number_only="true" min_number="0" bkcolor="bg_richedit" font="system_regular_14" width="stretch" height="26" valign="center" text_align="vcenter" text_padding="4,0,4,0" multi_line="false" prompt_mode="true" prompt_text_id="STRID_VIRTUALLISTBOX_INPUT_INDEX" prompt_color="text_richedit_prompt" auto_hscroll="true" border_size="1" border_color="border_richedit_normal" border_round="4,4"/>
                             <Button class="btn_global_danger_image" name="btn_delete" text_id="STRID_VIRTUALLISTBOX_BTN_DELETE" width="96" height="30" border_round="4,4"/>
                         </HBox>
                     </VBox>
@@ -122,7 +122,7 @@
                                 <Label text_id="STRID_VIRTUALLISTBOX_EVENT_LOG" font="system_bold_12" text_color="text_default" width="stretch" valign="center" single_line="true"/>
                                 <Button class="btn_global" name="btn_clear_log" text_id="STRID_VIRTUALLISTBOX_CLEAR_LOG" width="76" height="22" border_round="3,3"/>
                             </HBox>
-                            <RichEdit class="simple" name="edit_event_log" width="stretch" height="stretch" font="system_regular_12" multi_line="true" readonly="true" auto_vscroll="true" bkcolor="bg_container" text_padding="2,0,2,0" text_color="text_default" border_size="0" want_tab="false"/>
+                            <RichEdit class="rich_edit_simple" name="edit_event_log" width="stretch" height="stretch" font="system_regular_12" multi_line="true" readonly="true" auto_vscroll="true" bkcolor="bg_container" text_padding="2,0,2,0" text_color="text_default" border_size="0" want_tab="false"/>
                         </VBox>
                     </HBox>
                 </VBox>

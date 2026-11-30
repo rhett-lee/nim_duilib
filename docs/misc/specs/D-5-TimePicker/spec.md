@@ -49,7 +49,7 @@
 - 小时：`0..23`，步长 1；
 - 分钟：`0..59`，步长 1；
 - 秒：`0..59`，步长 1（`show_seconds=false` 时隐藏）；
-- 使用 `global.xml` 已有的 `simple simple_border rich_edit_spin` Class，保证跨主题可用。
+- 使用 `global.xml` 已有的 `rich_edit_simple rich_edit_simple_border rich_edit_spin` Class，保证跨主题可用。
 - XML 属性顺序遵循 D-3 经验：`min_number` / `max_number` 必须写在 `value` 之前。
 
 ### 3.4 禁用日期语义
@@ -194,7 +194,7 @@ yyyy-mm-dd~yyyy-mm-dd
 
 1. `bin/resources/lang/zh_CN-public.txt` / `en_US-public.txt`：
    - 新增 `STRID_PUBLIC_CALENDAR_TIME = 时间 / Time`。
-2. `bin/resources/styles` 无需新增 Class（复用 `simple` / `simple_border` / `rich_edit_spin`）。
+2. `bin/resources/styles` 无需新增 Class（复用 `rich_edit_simple` / `rich_edit_simple_border` / `rich_edit_spin`）。
 3. `bin/resources/themes/default/controls/controls.xml`：新增一行示例：
    ```xml
    <HBox child_margin="4" width="420">
@@ -272,7 +272,7 @@ python3 .trae/skills/nim-duilib/scripts/verify_docs.py --extra docs
 - 现象：点击 `date_time_calendar` / `time_calendar` 的 DateTime，浮层未弹出即 `0xC0000005`。
 - 根因：`CalendarFlyout::BuildXml()` 生成的 `<SpinBox>` 把 `class` 放在 `name` 之后。`WindowBuilder` 在 Debug 下断言 `class` 必须是节点第一个属性（原因：`class` 中的同名属性会覆盖节点显式属性），断言触发后进程中断。
 - 修复：`cal_hour` / `cal_min` / `cal_sec` 三个 `SpinBox` 与 `cal_ok` 的 `Button` 均把 `class` 调整为第一个属性。
-- 复查：最近一次提交新增的 XML 中，所有 `class` 属性（共 4 处，均在 `CalendarFlyout.cpp`）已位于首位；`controls.xml` 新增示例节点不含 `class`；`simple` / `simple_border` / `rich_edit_spin` / `btn_primary_global` 均在 `global.xml` 中有定义。
+- 复查：最近一次提交新增的 XML 中，所有 `class` 属性（共 4 处，均在 `CalendarFlyout.cpp`）已位于首位；`controls.xml` 新增示例节点不含 `class`；`rich_edit_simple` / `rich_edit_simple_border` / `rich_edit_spin` / `btn_primary_global` 均在 `global.xml` 中有定义。
 
 ### 8.2 复查发现的健壮性问题与修复
 

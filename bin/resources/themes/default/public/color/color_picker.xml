@@ -86,62 +86,62 @@
                                         <VBox width="214">
                                             <HBox height="28" margin="0,2,0,0">
                                                 <Label text_id="STRID_PUBLIC_COLORPICKER_COLOR_ARGB" height="28" text_align="vcenter" margin="2,0,0,0"/>
-                                                <RichEdit class="simple color_picker_color_edit" name="color_picker_new_color_edit" height="28" width="90" halign="center" text_align="left,vcenter" readonly="false" number_only="false" limit_text="9" limit_chars="#0123456789ABCDEFabcdef" text="#FFFFFFFF"/>
+                                                <RichEdit class="rich_edit_simple color_picker_color_edit" name="color_picker_new_color_edit" height="28" width="90" halign="center" text_align="left,vcenter" readonly="false" number_only="false" limit_text="9" limit_chars="#0123456789ABCDEFabcdef" text="#FFFFFFFF"/>
                                                 <Button class="color_picker_copy_btn" name="color_picker_copy" margin="4,0,0,0"/>
                                             </HBox>
                                             <GroupVBox class="color_picker_color_group" text=" RGB ">
                                                 <HBox class="color_picker_color_row" margin="0,0,0,0">
                                                     <Label class="color_picker_color_axis" text="A:" tooltip_text_id="STRID_PUBLIC_COLORPICKER_TRANSPARENCY"/>
-                                                    <RichEdit class="simple color_picker_color_edit" name="color_picker_edit_RGB_A"/>
+                                                    <RichEdit class="rich_edit_simple color_picker_color_edit" name="color_picker_edit_RGB_A"/>
                                                     <ColorSlider class="color_picker_slider_horizontal" name="color_picker_slider_RGB_A"/>
                                                 </HBox>
                                                 <HBox class="color_picker_color_row">
                                                     <Label class="color_picker_color_axis" text="R:" tooltip_text_id="STRID_PUBLIC_COLORPICKER_RED"/>
-                                                    <RichEdit class="simple color_picker_color_edit" name="color_picker_edit_RGB_R"/>
+                                                    <RichEdit class="rich_edit_simple color_picker_color_edit" name="color_picker_edit_RGB_R"/>
                                                     <ColorSlider class="color_picker_slider_horizontal" name="color_picker_slider_RGB_R" bkcolor="red"/>
                                                 </HBox>
                                                 <HBox class="color_picker_color_row">
                                                     <Label class="color_picker_color_axis" text="G:" tooltip_text_id="STRID_PUBLIC_COLORPICKER_GREEN"/>
-                                                    <RichEdit class="simple color_picker_color_edit" name="color_picker_edit_RGB_G"/>
+                                                    <RichEdit class="rich_edit_simple color_picker_color_edit" name="color_picker_edit_RGB_G"/>
                                                     <ColorSlider class="color_picker_slider_horizontal" name="color_picker_slider_RGB_G" bkcolor="green" />
                                                 </HBox>
                                                 <HBox class="color_picker_color_row">
                                                     <Label class="color_picker_color_axis" text="B:" tooltip_text_id="STRID_PUBLIC_COLORPICKER_BLUE"/>
-                                                    <RichEdit class="simple color_picker_color_edit" name="color_picker_edit_RGB_B"/>
+                                                    <RichEdit class="rich_edit_simple color_picker_color_edit" name="color_picker_edit_RGB_B"/>
                                                     <ColorSlider class="color_picker_slider_horizontal" name="color_picker_slider_RGB_B" bkcolor="blue" />
                                                 </HBox>
                                             </GroupVBox>
                                             <GroupVBox class="color_picker_color_group" text=" HSV ">
                                                 <HBox class="color_picker_color_row" margin="0,0,0,0">
                                                     <Label class="color_picker_color_axis" text="H:" tooltip_text_id="STRID_PUBLIC_COLORPICKER_HUE"/>
-                                                    <RichEdit class="simple color_picker_color_edit" name="color_picker_edit_HSV_H"/>
+                                                    <RichEdit class="rich_edit_simple color_picker_color_edit" name="color_picker_edit_HSV_H"/>
                                                     <ColorSlider class="color_picker_slider_horizontal" name="color_picker_slider_HSV_H"/>
                                                 </HBox>
                                                 <HBox class="color_picker_color_row">
                                                     <Label class="color_picker_color_axis" text="S:" tooltip_text_id="STRID_PUBLIC_COLORPICKER_SATURATION"/>
-                                                    <RichEdit class="simple color_picker_color_edit" name="color_picker_edit_HSV_S"/>
+                                                    <RichEdit class="rich_edit_simple color_picker_color_edit" name="color_picker_edit_HSV_S"/>
                                                     <ColorSlider class="color_picker_slider_horizontal" name="color_picker_slider_HSV_S"/>
                                                 </HBox>
                                                 <HBox class="color_picker_color_row">
                                                     <Label class="color_picker_color_axis" text="V:" tooltip_text_id="STRID_PUBLIC_COLORPICKER_VALUE"/>
-                                                    <RichEdit class="simple color_picker_color_edit" name="color_picker_edit_HSV_V"/>
+                                                    <RichEdit class="rich_edit_simple color_picker_color_edit" name="color_picker_edit_HSV_V"/>
                                                     <ColorSlider class="color_picker_slider_horizontal" name="color_picker_slider_HSV_V"/>
                                                 </HBox>
                                             </GroupVBox>
                                             <GroupVBox class="color_picker_color_group" text=" HSL ">
                                                 <HBox class="color_picker_color_row" margin="0,0,0,0">
                                                     <Label class="color_picker_color_axis" text="H:" tooltip_text_id="STRID_PUBLIC_COLORPICKER_HUE"/>
-                                                    <RichEdit class="simple color_picker_color_edit" name="color_picker_edit_HSL_H"/>
+                                                    <RichEdit class="rich_edit_simple color_picker_color_edit" name="color_picker_edit_HSL_H"/>
                                                     <ColorSlider class="color_picker_slider_horizontal" name="color_picker_slider_HSL_H"/>
                                                 </HBox>
                                                 <HBox class="color_picker_color_row">
                                                     <Label class="color_picker_color_axis" text="S:" tooltip_text_id="STRID_PUBLIC_COLORPICKER_SATURATION"/>
-                                                    <RichEdit class="simple color_picker_color_edit" name="color_picker_edit_HSL_S"/>
+                                                    <RichEdit class="rich_edit_simple color_picker_color_edit" name="color_picker_edit_HSL_S"/>
                                                     <ColorSlider class="color_picker_slider_horizontal" name="color_picker_slider_HSL_S"/>
                                                 </HBox>
                                                 <HBox class="color_picker_color_row">
                                                     <Label class="color_picker_color_axis" text="L:" tooltip_text_id="STRID_PUBLIC_COLORPICKER_LIGHTNESS"/>
-                                                    <RichEdit class="simple color_picker_color_edit" name="color_picker_edit_HSL_L"/>
+                                                    <RichEdit class="rich_edit_simple color_picker_color_edit" name="color_picker_edit_HSL_L"/>
                                                     <ColorSlider class="color_picker_slider_horizontal" name="color_picker_slider_HSL_L"/>
                                                 </HBox>
                                             </GroupVBox>

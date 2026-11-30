@@ -1015,7 +1015,7 @@ STRID_BCB_TRISTATE_NONE_TEXT = State: none selected
 STRID_BCB_CHECK_TOGGLE_1 = Toggle style 1
 STRID_BCB_CHECK_TOGGLE_2 = Toggle style 2
 STRID_BCB_GROUP_OPTION = Option radios
-STRID_BCB_OPTION_DESC = option_default / option_small styles; mutually exclusive within a group, independent across groups
+STRID_BCB_OPTION_DESC = radio_default / radio_small styles; mutually exclusive within a group, independent across groups
 STRID_BCB_OPTION_A = Option A
 STRID_BCB_OPTION_B = Option B
 STRID_BCB_OPTION_C = Option C
@@ -2822,7 +2822,7 @@ STRID_CHAT_AVATAR_PLACEHOLDER     = A
 
 # Extra strings used by the other samples (color_theme / ListBox / controls / Progress)
 STRID_COLOR_THEME_SUBSTYLE_DESC = The following are sub-styles from global.xml used internally by controls (not referenced directly by this page before). They are instantiated per control family to verify the palette is complete.
-STRID_COLOR_THEME_SCROLLBAR_DESC = ScrollBar: scrollbar_base (base class, shown via vscrollbar/hscrollbar), vscrollbar, vscrollbar2, hscrollbar, hscrollbar2
+STRID_COLOR_THEME_SCROLLBAR_DESC = ScrollBar: scrollbar_base (base class, shown via vscrollbar/hscrollbar), vscrollbar, vscrollbar_with_button, hscrollbar, hscrollbar_with_button
 STRID_COLOR_THEME_TREEVIEW_DESC = TreeView: tree_node_checkbox, tree_node_expand; TreeGrid: tree_grid_expand, tree_grid_check, tree_grid_header_cell, tree_grid_cell, tree_grid_row (see the explicit attributes in Section 25 above)
 STRID_COLOR_THEME_POPOVER_CONTENT = popover_trigger demo
 STRID_LISTBOX_TASK_FMT = Task [%02d]

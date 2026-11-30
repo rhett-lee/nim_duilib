@@ -36,7 +36,7 @@ CefBrowser 示例在 `TestApplication.cpp` 中设置 `bEnableOSR = true`（离�
   - 新建标签按钮 `btn_add`：28x28、`border_round="6,6"`、`margin="2,4,4,4"`；
   - 右侧 `window_title_bar` 保持现有六个 40 宽按钮。
 - 内容区：`VBox bkcolor="bg_window_main" padding="10,8,10,10"`。
-  - 工具条：`HBox class="browser_card" height="46" padding="8,0,8,0" child_margin="2"`；后退/前进/刷新/停止四个 32x26 图标按钮；竖分隔线；地址栏 `RichEdit class="simple simple_border prompt" height="28" border_round="6,6" text_padding="6,0,6,0"`（`prompt_text_id="STRID_CEF_BROWSER_INPUT_ADDRESS"`）；再一条分隔线；`btn_dev_tool`（`dev_tool.svg`）。
+  - 工具条：`HBox class="browser_card" height="46" padding="8,0,8,0" child_margin="2"`；后退/前进/刷新/停止四个 32x26 图标按钮；竖分隔线；地址栏 `RichEdit class="rich_edit_simple rich_edit_simple_border rich_edit_prompt" height="28" border_round="6,6" text_padding="6,0,6,0"`（`prompt_text_id="STRID_CEF_BROWSER_INPUT_ADDRESS"`）；再一条分隔线；`btn_dev_tool`（`dev_tool.svg`）。
   - 网页区：`VBox class="browser_card" height="stretch" margin="0,8,0,0" padding="4,4,4,4"`，内部 `<TabBox name="browser_box_tab" bkcolor="white"/>`。
 - 局部 Class（复制 WebView2 写法）：
   - `tab_item_new_add_btn`（保留现有定义）；

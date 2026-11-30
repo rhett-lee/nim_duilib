@@ -29,13 +29,13 @@
 | Rating | `rating` | 可交互 + 只读半星两个实例 |
 | Carousel / Pagination | `carousel` `pagination_button` `pagination_nav_button` `pagination_page_size` | Carousel 使用 `${PATH_CAROUSEL}` 图片；Pagination 两个实例 |
 | Breadcrumb | `breadcrumb` | 基本形态 + 自定义分隔符 |
-| CascadingSelect | `cascading_select` `cascader` | 级联面板 + 下拉形态 |
+| CascadingSelect | `cascader_inline` `cascader` | 级联面板 + 下拉形态 |
 | Avatar | `avatar` `avatar_small` `avatar_large` `avatar_xlarge` `avatar_square` `avatar_square_large` `avatar_user` `avatar_user_large` `avatar_photo` `avatar_text` | 尺寸、形状、内容类型 |
 | SearchBox / AutoComplete / TagInput | `search_box*` `auto_complete*` `tag_input*` | 输入类控件 |
 | RichText | `rich_text` | 富文本混排 |
 | ToolBar | `toolbar_button` `toolbar_check` `toolbar_separator` | 动态工具项（见变更 2） |
 | StatusBar | 无主题 Class | 内联样式，展示状态栏外观 |
-| Menu 项变体 | `menu_text` `menu_text_shortcut` `menu_split_line` `menu_checkbox` `menu_selected_dot` `menu_selected_square` `menu_selected_circle_dot` `menu_selected_check_line` | 补进现有 Menu 区块或新增区块 |
+| Menu 项变体 | `menu_text` `menu_text_shortcut` `menu_split_line` `menu_checkbox` `menu_mark_dot` `menu_selected_square` `menu_mark_ring` `menu_mark_check` | 补进现有 Menu 区块或新增区块 |
 | ListCtrl 多视图 | `list_ctrl_icon_view*` `list_ctrl_list_view*` `list_ctrl_report_view` `list_ctrl_richedit` `list_ctrl_datetime` `list_ctrl_combo_*` `list_ctrl_checkbox` | 图标/列表/报表视图与特殊列 |
 | TreeGrid | `tree_grid*` | 多列表头 + 勾选/展开 |
 | ScrollBar | `vscrollbar` `hscrollbar` `scrollbar_base` | 固定区域内内容溢出，`auto_hide_scroll="false"` 保证可见 |

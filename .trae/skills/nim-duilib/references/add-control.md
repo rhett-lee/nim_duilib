@@ -61,8 +61,8 @@
 **单选按钮 Option:**
 
 ```xml
-<Option name="opt_male" text="男" group="gender" class="option_default" selected="true"/>
-<Option name="opt_female" text="女" group="gender" class="option_default"/>
+<Option name="opt_male" text="男" group="gender" class="radio_default" selected="true"/>
+<Option name="opt_female" text="女" group="gender" class="radio_default"/>
 ```
 
 **下拉框 Combo:**

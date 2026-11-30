@@ -329,12 +329,12 @@ DString CalendarFlyout::BuildXml() const
         if (second < 0 || second > 59) {
             second = 0;
         }
-        xml += StringUtil::Printf(_T("      <SpinBox class=\"simple simple_border rich_edit_spin\" name=\"cal_hour\" width=\"56\" height=\"28\" min_number=\"0\" max_number=\"23\" step=\"1\" value=\"%d\"/>\n"), hour);
+        xml += StringUtil::Printf(_T("      <SpinBox class=\"rich_edit_simple rich_edit_simple_border rich_edit_spin\" name=\"cal_hour\" width=\"56\" height=\"28\" min_number=\"0\" max_number=\"23\" step=\"1\" value=\"%d\"/>\n"), hour);
         xml += _T("      <Label text=\":\" width=\"8\" height=\"28\" text_align=\"hcenter,vcenter\" normal_text_color=\"text_default\"/>\n");
-        xml += StringUtil::Printf(_T("      <SpinBox class=\"simple simple_border rich_edit_spin\" name=\"cal_min\" width=\"56\" height=\"28\" min_number=\"0\" max_number=\"59\" step=\"1\" value=\"%d\"/>\n"), minute);
+        xml += StringUtil::Printf(_T("      <SpinBox class=\"rich_edit_simple rich_edit_simple_border rich_edit_spin\" name=\"cal_min\" width=\"56\" height=\"28\" min_number=\"0\" max_number=\"59\" step=\"1\" value=\"%d\"/>\n"), minute);
         if (m_bShowSeconds) {
             xml += _T("      <Label text=\":\" width=\"8\" height=\"28\" text_align=\"hcenter,vcenter\" normal_text_color=\"text_default\"/>\n");
-            xml += StringUtil::Printf(_T("      <SpinBox class=\"simple simple_border rich_edit_spin\" name=\"cal_sec\" width=\"56\" height=\"28\" min_number=\"0\" max_number=\"59\" step=\"1\" value=\"%d\"/>\n"), second);
+            xml += StringUtil::Printf(_T("      <SpinBox class=\"rich_edit_simple rich_edit_simple_border rich_edit_spin\" name=\"cal_sec\" width=\"56\" height=\"28\" min_number=\"0\" max_number=\"59\" step=\"1\" value=\"%d\"/>\n"), second);
         }
         xml += _T("      <Control/>\n"
                   "    </HBox>\n");

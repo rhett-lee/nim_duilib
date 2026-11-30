@@ -42,7 +42,7 @@
    - `<CheckBox class="toolbar_check" text="toolbar_check" selected="true"/>`
    - `<Line class="toolbar_separator"/>`
 
-2. **Combo 基类（2）**：两个 `<Combo class="combo_basic|combo_base" combo_type="drop_list" dropbox_size="0,120" width="180" height="30">`，内含 `<TreeNode class="tree_node" text="..."/>`。
+2. **Combo 基类（2）**：两个 `<Combo class="combo_visual|combo_base" combo_type="drop_list" dropbox_size="0,120" width="180" height="30">`，内含 `<TreeNode class="tree_node" text="..."/>`。
 
 3. **AddressBar（11）**
    - 独立按钮：`address_bar_reset_button`、`address_bar_history_button`、`address_bar_path_separator`、`address_bar_sub_path_collapse`、`address_bar_sub_path_button`、`address_bar_sub_path_button_current`、`address_bar_sub_path_root`、`address_bar_sub_path_drive`、`address_bar_sub_path_computer`（全部 `<Button>`）。
@@ -55,9 +55,9 @@
    - `<RichEdit class="auto_complete_edit" .../>`
    - `<VBox class="auto_complete_flyout"><VListBox class="auto_complete_list"><ListBoxItem class="auto_complete_item"><Label class="auto_complete_item_match"/><Label class="auto_complete_item_text"/></ListBoxItem></VListBox></VBox>`
 
-5. **Calendar（7）**：`calendar_weekday`/`calendar_day`/`calendar_day_muted`/`calendar_day_today`/`calendar_day_selected`/`calendar_day_range`/`calendar_day_hovered` 用 `<Label>` 展示；selected/range/hovered 外套带背景色的 `<Box>`；另加一个 `<Calendar class="calendar" width="280" height="240"/>`。
+5. **Calendar（7）**：`calendar_weekday`/`calendar_day`/`calendar_day_muted`/`calendar_day_today`/`calendar_day_selected`/`calendar_day_range_middle`/`calendar_day_hovered` 用 `<Label>` 展示；selected/range/hovered 外套带背景色的 `<Box>`；另加一个 `<Calendar class="calendar" width="280" height="240"/>`。
 
-6. **CascadingSelect（1）**：`<CascadingSelect class="cascader" dropdown="true" popup_class="cascading_select_popup" items="A/1|A/2|B/3" .../>`。
+6. **CascadingSelect（1）**：`<CascadingSelect class="cascader" dropdown="true" popup_class="cascader_popup" items="A/1|A/2|B/3" .../>`。
 
 7. **ListCtrl（20）**：三个声明式 `<ListCtrl>`（report / icon / list），分别显式写出全部 `*_class` 属性：
    - report：`header_class`、`header_item_class`、`header_split_box_class`、`header_split_control_class`、`check_box_class`、`data_item_class`、`data_sub_item_class`、`report_view_class`、`list_ctrl_richedit_class`、`list_ctrl_datetime_class`；子项用 `<ListCtrlHeaderItem>`、`<ListCtrlItem>`、`<ListCtrlSubItem item_index column_index>`。
@@ -78,11 +78,11 @@
     - `<Control class="popconfirm_icon_warning|info|success|error"/>`
     - `<Label class="popconfirm_title"/>`、`<Label class="popconfirm_description"/>`
 
-11. **RichEdit（8）**：`<RichEdit class="rich_edit_base"/>`、`rich_edit_spin`、`rich_edit_spin_border`、`rich_edit_clear_btn`、`rich_edit_show_password_btn`（后四者会分别带出 `rich_edit_spin_box`、`rich_edit_spin_btn_up/down`、`rich_edit_spin_btn_up_border/down2`、`rich_edit_clear_btn_class`、`rich_edit_show_password_btn_class`）。
+11. **RichEdit（8）**：`<RichEdit class="rich_edit_base"/>`、`rich_edit_spin`、`rich_edit_spin_border`、`rich_edit_clear_btn`、`rich_edit_show_password_btn`（后四者会分别带出 `rich_edit_spin_box`、`rich_edit_spin_btn_up/down`、`rich_edit_spin_btn_up_border/down2`、`rich_edit_clear_btn_icon`、`rich_edit_show_password_btn_icon`）。
 
 12. **ScrollBar（5）**
-    - `<VScrollBox vscrollbar="true" vscrollbar_class="vscrollbar|vscrollbar2|scrollbar_base">`（各配高内容）
-    - `<HScrollBox hscrollbar="true" hscrollbar_class="hscrollbar|hscrollbar2">`（各配宽内容）
+    - `<VScrollBox vscrollbar="true" vscrollbar_class="vscrollbar|vscrollbar_with_button|scrollbar_base">`（各配高内容）
+    - `<HScrollBox hscrollbar="true" hscrollbar_class="hscrollbar|hscrollbar_with_button">`（各配宽内容）
     - `scrollbar_base` 注明为基类（无图片资源，需由 vscrollbar/hscrollbar 派生显示）。
 
 13. **SearchBox（3）**：`<SearchBox class="search_box" text="search"/>`，另直接展示 `<Control class="search_box_icon"/>`、`<RichEdit class="search_box_edit"/>`、`<Button class="search_box_clear_btn"/>`。
@@ -116,7 +116,7 @@
    ```
 2. 运行 `bin\ColorTheme.exe`，激活窗口后连续发送 `{PGDN}` 滚动到页面底部（覆盖 Section 32 全部内容）。
 3. 断言判定：窗口标题不得变为 "Microsoft Visual C++ Runtime Library"；若出现断言，按 File/Line/Expression 修正对应 Class 的宿主控件类型或去掉不支持的属性。
-4. 人工检查：Section 32 中每个 Class 均有可见样例（`popover_trigger` 需悬停、`cascading_select_popup` 需点击展开、`auto_complete_*` 浮层为静态等价展示）。
+4. 人工检查：Section 32 中每个 Class 均有可见样例（`popover_trigger` 需悬停、`cascader_popup` 需点击展开、`auto_complete_*` 浮层为静态等价展示）。
 5. 完成后可选执行 Release 构建回归。
 
 ## 约束

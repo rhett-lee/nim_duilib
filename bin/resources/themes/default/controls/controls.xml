@@ -143,8 +143,8 @@
                                 <CheckBox class="checkbox_outline" text="CheckBox B" margin="0,2,0,2"/>
                             </VBox>
                             <VBox width="50%">
-                                <Option class="option_default" group="gallery_option" text="Option 1" margin="0,2,0,2" selected="true"/>
-                                <Option class="option_default" group="gallery_option" text="Option 2" margin="0,2,0,2"/>
+                                <Option class="radio_default" group="gallery_option" text="Option 1" margin="0,2,0,2" selected="true"/>
+                                <Option class="radio_default" group="gallery_option" text="Option 2" margin="0,2,0,2"/>
                             </VBox>
                         </HBox>
                         <Label text_id="STRID_GALLERY_CARD_CHECK_DESC" font="system_regular_12" text_color="text_muted"
@@ -340,10 +340,10 @@
                             <Label text="ui::RichEdit" font="system_regular_12" text_color="text_muted" margin="8,0,0,0" valign="center"/>
                             <Control/>
                         </HBox>
-                        <RichEdit class="simple prompt simple_border_bottom" name="gallery_edit_color" height="32" margin="0,12,0,0"
+                        <RichEdit class="rich_edit_simple rich_edit_prompt rich_edit_simple_border_bottom" name="gallery_edit_color" height="32" margin="0,12,0,0"
                                   font="system_regular_14" text_align="vcenter" text_padding="8,4,8,4"
                                   default_context_menu="true" prompt_text_id="STRID_CONTROLS_RICHEDIT_PROMPT_HINT"/>
-                        <RichEdit class="simple simple_border rich_edit_spin" height="30" margin="0,8,0,0"
+                        <RichEdit class="rich_edit_simple rich_edit_simple_border rich_edit_spin" height="30" margin="0,8,0,0"
                                   min_number="-64" max_number="64" limit_text="3" text="0"/>
                         <Label text_id="STRID_GALLERY_CARD_RICHEDIT_DESC" font="system_regular_12" text_color="text_muted"
                                margin="0,8,0,0" width="stretch" height="stretch" multi_line="true" auto_tooltip="true"/>
@@ -754,7 +754,7 @@
                     <Control/>
                     <HBox height="26" width="auto" valign="center" child_margin="6">
                         <Label text_id="STRID_CONTROLS_SWITCH_1" text_color="text_muted" font="system_regular_12" valign="center"/>
-                        <CheckBox class="checkbox_toggle_1" name="checkbox_tray_icon" selected="false" valign="center"/>
+                        <CheckBox class="checkbox_toggle_default" name="checkbox_tray_icon" selected="false" valign="center"/>
                     </HBox>
                 </HBox>
             </VBox>

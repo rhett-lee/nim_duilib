@@ -33,8 +33,8 @@
                    margin="4,4,4,4" child_margin="10">
             <VBox name="gen_color_box" height="auto" child_margin="10" enabled="false">
                 <HBox height="auto" child_margin="10">
-                    <Option class="option_default" name="gen_color_radio_light" group="radio_gen_color" text_id="STRID_COLORTHEME_LIGHT_THEME" selected="true"/>
-                    <Option class="option_default" name="gen_color_radio_dark" group="radio_gen_color" text_id="STRID_COLORTHEME_DARK_THEME"/>
+                    <Option class="radio_default" name="gen_color_radio_light" group="radio_gen_color" text_id="STRID_COLORTHEME_LIGHT_THEME" selected="true"/>
+                    <Option class="radio_default" name="gen_color_radio_dark" group="radio_gen_color" text_id="STRID_COLORTHEME_DARK_THEME"/>
                     <VBox height="auto" child_margin="10" margin="10,0,0,0">
                         <HBox height="auto" child_margin="10" margin="0,0,0,4">
                             <VBox height="auto" width="360" child_margin="6">
@@ -254,13 +254,13 @@
                         <VBox width="320" height="auto" child_margin="4">
                             <HBox height="auto" child_margin="4">
                                 <Label text_id="STRID_COLORTHEME_TOGGLE_1" valign="center" width="auto" height="auto"/>
-                                <CheckBox class="checkbox_toggle_1" selected="false"/>
-                                <CheckBox class="checkbox_toggle_1" selected="true"/>
+                                <CheckBox class="checkbox_toggle_default" selected="false"/>
+                                <CheckBox class="checkbox_toggle_default" selected="true"/>
                             </HBox>
                             <HBox height="auto" child_margin="4">
                                 <Label text_id="STRID_COLORTHEME_TOGGLE_2" valign="center" width="auto" height="auto"/>
-                                <CheckBox class="checkbox_toggle_2" selected="false"/>
-                                <CheckBox class="checkbox_toggle_2" selected="true"/>
+                                <CheckBox class="checkbox_toggle_accent" selected="false"/>
+                                <CheckBox class="checkbox_toggle_accent" selected="true"/>
                             </HBox>
                             <HBox height="auto" child_margin="4">
                                 <Label text_id="STRID_COLORTHEME_SWITCH_IOS" valign="center" width="auto" height="auto"/>
@@ -304,17 +304,17 @@
                         <HBox child_margin="20" height="auto">
                             <VBox width="200" height="auto" child_margin="4">
                                 <Label text="Radio Style 1:" valign="center" height="auto"/>
-                                <Option class="option_default" group="radio1" text="Option 1"/>
-                                <Option class="option_default" group="radio1" text="Option 2" selected="true"/>
-                                <Option class="option_default" group="radio1" text="Option 3"/>
-                                <Option class="option_default" group="radio1" text="Disabled" enabled="false"/>
+                                <Option class="radio_default" group="radio1" text="Option 1"/>
+                                <Option class="radio_default" group="radio1" text="Option 2" selected="true"/>
+                                <Option class="radio_default" group="radio1" text="Option 3"/>
+                                <Option class="radio_default" group="radio1" text="Disabled" enabled="false"/>
                             </VBox>
                             <VBox width="200" height="auto" child_margin="4">
                                 <Label text="Radio Style 2:" valign="center" height="auto"/>
-                                <Option class="option_small" group="radio2" text="Option A"/>
-                                <Option class="option_small" group="radio2" text="Option B" selected="true"/>
-                                <Option class="option_small" group="radio2" text="Option C"/>
-                                <Option class="option_small" group="radio2" text="Disabled" enabled="false"/>
+                                <Option class="radio_small" group="radio2" text="Option A"/>
+                                <Option class="radio_small" group="radio2" text="Option B" selected="true"/>
+                                <Option class="radio_small" group="radio2" text="Option C"/>
+                                <Option class="radio_small" group="radio2" text="Disabled" enabled="false"/>
                             </VBox>
                         </HBox>
                     </GroupVBox>
@@ -411,15 +411,15 @@
                     <HBox child_margin="20" height="auto">
                         <VBox width="300" height="auto" child_margin="2">
                             <Label text="Single Line Edit:" valign="center" height="auto"/>
-                            <RichEdit class="simple prompt simple_border_bottom" height="30" text_padding="2,0,2,0" prompt_text_id="STRID_CONTROLS_RICHEDIT_SINGLE_LINE"/>
+                            <RichEdit class="rich_edit_simple rich_edit_prompt rich_edit_simple_border_bottom" height="30" text_padding="2,0,2,0" prompt_text_id="STRID_CONTROLS_RICHEDIT_SINGLE_LINE"/>
                             <Label text="Single Line Normal:" valign="center" margin="5,5,0,0" height="auto"/>
-                            <RichEdit class="simple simple_border" height="30" text="Normal text" text_padding="2,0,2,0"/>
+                            <RichEdit class="rich_edit_simple rich_edit_simple_border" height="30" text="Normal text" text_padding="2,0,2,0"/>
                             <Label text="Single Line Disabled:" valign="center" margin="5,5,0,0" height="auto"/>
-                            <RichEdit class="simple simple_border" height="30" text="Disabled text" text_padding="2,0,2,0" enabled="false"/>
+                            <RichEdit class="rich_edit_simple rich_edit_simple_border" height="30" text="Disabled text" text_padding="2,0,2,0" enabled="false"/>
                         </VBox>
                         <VBox width="auto" height="auto" child_margin="2">
                             <Label text="Multi Line Edit:" valign="center" height="auto"/>
-                            <RichEdit class="simple simple_border" name="edit" text_align="left,top" text_padding="2,2,2,2"
+                            <RichEdit class="rich_edit_simple rich_edit_simple_border" name="edit" text_align="left,top" text_padding="2,2,2,2"
                                         bkcolor="bg_richedit" width="240" height="80"
                                         hide_selection="false" multi_line="true" auto_vscroll="true"
                                         vscrollbar="true" hscrollbar="true" scrollbar_float="false"
@@ -427,11 +427,11 @@
                                         hscrollbar_style="auto_hide_scroll='false'"
                                         want_return="true" want_tab="true" rich="false" default_context_menu="true"
                                         replace_newline="true" text="RichEdit Multi Line Edit RichEdit Multi Line Edit\nA\nB\nC\nD"/>
-                            <RichEdit class="simple simple_border" name="edit2" text_align="left,top" text_padding="2,2,2,2"
+                            <RichEdit class="rich_edit_simple rich_edit_simple_border" name="edit2" text_align="left,top" text_padding="2,2,2,2"
                                         bkcolor="bg_richedit" width="240" height="80"
                                         hide_selection="false" multi_line="true" auto_vscroll="true"
                                         vscrollbar="true" hscrollbar="true" scrollbar_float="false"
-                                        vscrollbar_class="vscrollbar2" hscrollbar_class="hscrollbar2"
+                                        vscrollbar_class="vscrollbar_with_button" hscrollbar_class="hscrollbar_with_button"
                                         vscrollbar_style="auto_hide_scroll='false'"
                                         hscrollbar_style="auto_hide_scroll='false'"
                                         want_return="true" want_tab="true" rich="false" default_context_menu="true"
@@ -440,38 +440,38 @@
                         <VBox width="auto" height="auto" child_margin="2" padding="2,0,2,0">
                             <HBox width="auto" height="auto" child_margin="4">
                                 <Label text="Spin Style 1:" height="auto" valign="center"/>                            
-                                <RichEdit class="simple simple_border rich_edit_spin" min_number="-64" max_number="64" limit_text="3" text="0" height="30"/>
+                                <RichEdit class="rich_edit_simple rich_edit_simple_border rich_edit_spin" min_number="-64" max_number="64" limit_text="3" text="0" height="30"/>
                             </HBox>
                             <HBox width="auto" height="auto" child_margin="4">
                                 <Label text="Spin Style 1 Disabled:" height="auto" valign="center"/>                            
-                                <RichEdit class="simple simple_border rich_edit_spin" min_number="-64" max_number="64" limit_text="3" text="0" height="30" enabled="false"/>
+                                <RichEdit class="rich_edit_simple rich_edit_simple_border rich_edit_spin" min_number="-64" max_number="64" limit_text="3" text="0" height="30" enabled="false"/>
                             </HBox>
                             <HBox width="auto" height="auto" child_margin="4">
                                 <Label text="Spin Style 2:" height="auto" valign="center"/>                            
-                                <RichEdit class="simple rich_edit_spin_border" min_number="-64" max_number="64" limit_text="3" text="0" height="30"/>
+                                <RichEdit class="rich_edit_simple rich_edit_spin_border" min_number="-64" max_number="64" limit_text="3" text="0" height="30"/>
                             </HBox>
                             <HBox width="auto" height="auto" child_margin="4">
                                 <Label text="Spin Style 2 Disabled:" height="auto" valign="center"/>                            
-                                <RichEdit class="simple rich_edit_spin_border" min_number="-64" max_number="64" limit_text="3" text="0" height="30" enabled="false"/>
+                                <RichEdit class="rich_edit_simple rich_edit_spin_border" min_number="-64" max_number="64" limit_text="3" text="0" height="30" enabled="false"/>
                             </HBox>
                         </VBox>
                         <VBox width="auto" height="auto" child_margin="2" padding="2,0,2,0">
                             <HBox width="auto" height="auto" child_margin="4">
                                 <Label text="Password:" height="auto" valign="center"/>
-                                <RichEdit class="simple simple_border" text="Password123" password="true" height="30" width="100" text_padding="2,0,2,0"/>
+                                <RichEdit class="rich_edit_simple rich_edit_simple_border" text="Password123" password="true" height="30" width="100" text_padding="2,0,2,0"/>
                             </HBox>
                             <HBox width="auto" height="auto" child_margin="4">
                                 <Label text="Password Disabled:" height="auto" valign="center"/>
-                                <RichEdit class="simple simple_border" text="Password123" password="true" height="30" width="100" text_padding="2,0,2,0" enabled="false"/>
+                                <RichEdit class="rich_edit_simple rich_edit_simple_border" text="Password123" password="true" height="30" width="100" text_padding="2,0,2,0" enabled="false"/>
                             </HBox>
                             <VBox width="auto" height="auto" child_margin="2">
                                 <HBox width="auto" height="auto" child_margin="2">
                                     <Label text="Clear Button:" valign="center" margin="5,5,0,0" height="auto"/>
-                                    <RichEdit class="simple simple_border rich_edit_clear_btn" height="30" width="130" text="Normal text" text_padding="2,0,2,0"/>
+                                    <RichEdit class="rich_edit_simple rich_edit_simple_border rich_edit_clear_btn" height="30" width="130" text="Normal text" text_padding="2,0,2,0"/>
                                 </HBox>
                                 <HBox width="auto" height="auto" child_margin="2">
                                     <Label text="Show Password Button:" valign="center" margin="5,5,0,0" height="auto"/>
-                                    <RichEdit class="simple simple_border rich_edit_show_password_btn" height="30" width="130" text="Normal text" text_padding="2,0,2,0"/>
+                                    <RichEdit class="rich_edit_simple rich_edit_simple_border rich_edit_show_password_btn" height="30" width="130" text="Normal text" text_padding="2,0,2,0"/>
                                 </HBox>
                             </VBox>
                         </VBox>
@@ -860,16 +860,16 @@
                                         <CheckBox class="menu_checkbox" text="Show Toolbar" selected="true" mouse_enabled="false" keyboard_enabled="false"/>
                                     </MenuItem>
                                     <MenuItem class="menu_element" height="28" width="240" padding="10,4,10,4" mouse_enabled="false" keyboard_enabled="false">
-                                        <Option class="menu_selected_dot" group="menu_style_dot" text="Dot Selected" selected="true" mouse_enabled="false" keyboard_enabled="false"/>
+                                        <Option class="menu_mark_dot" group="menu_style_dot" text="Dot Selected" selected="true" mouse_enabled="false" keyboard_enabled="false"/>
                                     </MenuItem>
                                     <MenuItem class="menu_element" height="28" width="240" padding="10,4,10,4" mouse_enabled="false" keyboard_enabled="false">
                                         <Option class="menu_selected_square" group="menu_style_square" text="Square Selected" selected="true" mouse_enabled="false" keyboard_enabled="false"/>
                                     </MenuItem>
                                     <MenuItem class="menu_element" height="28" width="240" padding="10,4,10,4" mouse_enabled="false" keyboard_enabled="false">
-                                        <Option class="menu_selected_circle_dot" group="menu_style_circle" text="Circle Dot Selected" selected="true" mouse_enabled="false" keyboard_enabled="false"/>
+                                        <Option class="menu_mark_ring" group="menu_style_circle" text="Circle Dot Selected" selected="true" mouse_enabled="false" keyboard_enabled="false"/>
                                     </MenuItem>
                                     <MenuItem class="menu_element" height="28" width="240" padding="10,4,10,4" mouse_enabled="false" keyboard_enabled="false">
-                                        <Option class="menu_selected_check_line" group="menu_style_check" text="Check Line Selected" selected="true" mouse_enabled="false" keyboard_enabled="false"/>
+                                        <Option class="menu_mark_check" group="menu_style_check" text="Check Line Selected" selected="true" mouse_enabled="false" keyboard_enabled="false"/>
                                     </MenuItem>
                                 </Menu>
                             </MenuBarItem>
@@ -1067,7 +1067,7 @@
                     <VBox width="stretch" height="auto" child_margin="10">
                         <Breadcrumb class="breadcrumb" name="preview_breadcrumb" width="stretch" height="32" item_text="Home|Products|Docs|Controls"/>
                         <Breadcrumb class="breadcrumb" name="preview_breadcrumb_custom" width="stretch" height="32" separator=">" item_text="System|Network|Proxy|Detail" current="1" disabled_items="2"/>
-                        <CascadingSelect class="cascading_select" name="preview_cascading" width="stretch" height="174"
+                        <CascadingSelect class="cascader_inline" name="preview_cascading" width="stretch" height="174"
                                          items="East/Shanghai/Pudong|East/Shanghai/Xuhui|East/Hangzhou/Xihu|South/Guangzhou/Tianhe|North/Beijing/Haidian"/>
                         <HBox height="32" child_margin="8">
                             <CascadingSelect class="cascader" name="preview_cascader" dropdown="true" width="360" height="32" placeholder="Select region..."
@@ -1177,14 +1177,14 @@
                         <VBox width="280" height="auto" child_margin="4">
                             <Label text="Vertical ScrollBar:" height="auto"/>
                             <VScrollBox name="preview_vscroll_box" width="240" height="120" bkcolor="bg_window_card" border_size="1" border_color="border_window"
-                                        vscrollbar="true" vscrollbar_class="vscrollbar2">
+                                        vscrollbar="true" vscrollbar_class="vscrollbar_with_button">
                                 <VBox height="600" bkcolor="bg_window_card"/>
                             </VScrollBox>
                         </VBox>
                         <VBox width="360" height="auto" child_margin="4">
                             <Label text="Horizontal ScrollBar:" height="auto"/>
                             <HScrollBox name="preview_hscroll_box" width="320" height="120" bkcolor="bg_window_card" border_size="1" border_color="border_window"
-                                        hscrollbar="true" hscrollbar_class="hscrollbar2">
+                                        hscrollbar="true" hscrollbar_class="hscrollbar_with_button">
                                 <Control width="900" height="100"/>
                             </HScrollBox>
                         </VBox>
@@ -1281,11 +1281,11 @@
                         <Line class="toolbar_separator"/>
                     </HBox>
 
-                    <!-- 32.2 Combo: combo_basic, combo_base -->
-                    <Label text="Combo: combo_basic, combo_base" height="auto" margin="0,8,0,0"/>
+                    <!-- 32.2 Combo: combo_visual, combo_base -->
+                    <Label text="Combo: combo_visual, combo_base" height="auto" margin="0,8,0,0"/>
                     <HBox height="40" child_margin="10" valign="center">
-                        <Combo class="combo_basic" name="preview_combo_basic_styles" combo_type="drop_list" dropbox_size="0,120" width="180" height="30">
-                            <TreeNode class="tree_node" padding="4,4,4,4" text="combo_basic"/>
+                        <Combo class="combo_visual" name="preview_combo_basic_styles" combo_type="drop_list" dropbox_size="0,120" width="180" height="30">
+                            <TreeNode class="tree_node" padding="4,4,4,4" text="combo_visual"/>
                         </Combo>
                         <Combo class="combo_base" name="preview_combo_base_styles" combo_type="drop_list" dropbox_size="0,120" width="180" height="30">
                             <TreeNode class="tree_node" padding="4,4,4,4" text="combo_base"/>
@@ -1349,7 +1349,7 @@
                     </HBox>
 
                     <!-- 32.5 Calendar: 7 classes -->
-                    <Label text="Calendar: calendar_weekday, calendar_day, calendar_day_muted, calendar_day_today, calendar_day_selected, calendar_day_range, calendar_day_hovered" height="auto" margin="0,8,0,0" multi_line="true"/>
+                    <Label text="Calendar: calendar_weekday, calendar_day, calendar_day_muted, calendar_day_today, calendar_day_selected, calendar_day_range_middle, calendar_day_hovered" height="auto" margin="0,8,0,0" multi_line="true"/>
                     <HBox height="30" child_margin="6" valign="center">
                         <Label class="calendar_weekday" text="calendar_weekday" width="140" height="28"/>
                         <Label class="calendar_day" text="calendar_day" width="110" height="28"/>
@@ -1359,7 +1359,7 @@
                             <Label class="calendar_day_selected" text="selected" height="28"/>
                         </Box>
                         <Box width="70" height="28" bkcolor="bg_list_item_hovered">
-                            <Label class="calendar_day_range" text="range" height="28"/>
+                            <Label class="calendar_day_range_middle" text="range" height="28"/>
                         </Box>
                         <Box width="80" height="28" bkcolor="bg_list_item_hovered">
                             <Label class="calendar_day_hovered" text="hovered" height="28"/>
@@ -1369,11 +1369,11 @@
                         <Calendar class="calendar" name="preview_calendar_styles" width="280" height="240"/>
                     </HBox>
 
-                    <!-- 32.6 CascadingSelect: cascading_select_popup -->
-                    <Label text="CascadingSelect: cascading_select_popup" height="auto" margin="0,8,0,0"/>
+                    <!-- 32.6 CascadingSelect: cascader_popup -->
+                    <Label text="CascadingSelect: cascader_popup" height="auto" margin="0,8,0,0"/>
                     <HBox height="36" child_margin="10" valign="center">
                         <CascadingSelect class="cascader" name="preview_cascader_styles" dropdown="true" width="360" height="32"
-                                         popup_class="cascading_select_popup" placeholder="cascading_select_popup"
+                                         popup_class="cascader_popup" placeholder="cascader_popup"
                                          items="A/1|A/2|B/3|B/4"/>
                     </HBox>
 
@@ -1486,7 +1486,7 @@
                     </VBox>
 
                     <!-- 32.11 RichEdit: 8 classes -->
-                    <Label text="RichEdit: rich_edit_base, rich_edit_spin_box, rich_edit_spin_btn_up, rich_edit_spin_btn_down, rich_edit_spin_btn_up_border, rich_edit_spin_btn_down_border, rich_edit_clear_btn_class, rich_edit_show_password_btn_class" height="auto" margin="0,8,0,0" multi_line="true"/>
+                    <Label text="RichEdit: rich_edit_base, rich_edit_spin_box, rich_edit_spin_btn_up, rich_edit_spin_btn_down, rich_edit_spin_btn_up_border, rich_edit_spin_btn_down_border, rich_edit_clear_btn_icon, rich_edit_show_password_btn_icon" height="auto" margin="0,8,0,0" multi_line="true"/>
                     <HBox height="auto" child_margin="10" valign="center">
                         <RichEdit class="rich_edit_base" width="190" height="28" text="rich_edit_base"/>
                         <RichEdit class="rich_edit_spin" width="190" height="28" text="1"/>
@@ -1504,9 +1504,9 @@
                                         vscrollbar="true" vscrollbar_class="vscrollbar">
                                 <VBox height="360" bkcolor="bg_window_card"/>
                             </VScrollBox>
-                            <Label text="vscrollbar2:" height="auto"/>
+                            <Label text="vscrollbar_with_button:" height="auto"/>
                             <VScrollBox name="preview_vscroll_styles_2" width="170" height="110" bkcolor="bg_window_card" border_size="1" border_color="border_window"
-                                        vscrollbar="true" vscrollbar_class="vscrollbar2">
+                                        vscrollbar="true" vscrollbar_class="vscrollbar_with_button">
                                 <VBox height="360" bkcolor="bg_window_card"/>
                             </VScrollBox>
                         </VBox>
@@ -1523,9 +1523,9 @@
                                         hscrollbar="true" hscrollbar_class="hscrollbar">
                                 <Control width="800" height="70"/>
                             </HScrollBox>
-                            <Label text="hscrollbar2:" height="auto"/>
+                            <Label text="hscrollbar_with_button:" height="auto"/>
                             <HScrollBox name="preview_hscroll_styles_2" width="280" height="90" bkcolor="bg_window_card" border_size="1" border_color="border_window"
-                                        hscrollbar="true" hscrollbar_class="hscrollbar2">
+                                        hscrollbar="true" hscrollbar_class="hscrollbar_with_button">
                                 <Control width="800" height="70"/>
                             </HScrollBox>
                         </VBox>

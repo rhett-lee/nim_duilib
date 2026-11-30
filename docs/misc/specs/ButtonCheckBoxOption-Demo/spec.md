@@ -14,8 +14,8 @@
 
 1. Button：主要/次要/图片/危险/灰色/描边/链接/禁用，三种尺寸，图标+文字、纯图标、危险图标
 2. CheckBox：填充与描边两种默认样式、选中/未选中/禁用、自定义图标（心形/星形/铃铛）、
-   `support_check_mode` 三态（全选/半选/未选）、`checkbox_toggle_1/2` 开关样式
-3. Option：`option_default` / `option_small` 两种样式、同组互斥、禁用项
+   `support_check_mode` 三态（全选/半选/未选）、`checkbox_toggle_default/2` 开关样式
+3. Option：`radio_default` / `radio_small` 两种样式、同组互斥、禁用项
 4. 综合表单：开关 + 复选框 + 单选混排
 5. 事件回显：按钮点击次数、CheckBox 勾选/取消、Option 选中、三态切换结果
 
@@ -28,7 +28,7 @@
   `support_check_mode`、`SetChecked/SetPartChecked`、`AttachCheck/AttachUnCheck`
 - `Option` 支持 `group` 属性与 `AttachSelect/AttachUnSelect`
 - `global.xml` 已提供 `btn_primary_global`、`btn_global`、`btn_global_*_80x30`、`checkbox_fill/2`、
-  `checkbox_toggle_1/2`、`option_default/2` 等样式类
+  `checkbox_toggle_default/2`、`radio_default/2` 等样式类
 
 差距仅在示例侧：
 
@@ -170,19 +170,19 @@
 
 - 右侧三个按钮：`btn_check_all` / `btn_check_part` / `btn_check_none`，`class="btn_global"`，`width="72" height="26"`
 - 状态标签 `name="bcb_tristate_label"`，初始 `STRID_BCB_TRISTATE_NONE_TEXT`
-- 开关样式行：`checkbox_toggle_1`（关/开）、`checkbox_toggle_2`（关/开）
+- 开关样式行：`checkbox_toggle_default`（关/开）、`checkbox_toggle_accent`（关/开）
 
 ### 5.7 卡片 5：Option 单选
 
-- `option_default` 三组：`group="bcb_opt_1"`，第一项 `selected="true"`，`name="option_a/b/c"`
-- `option_small` 三组：`group="bcb_opt_2"`，`name="option_x/y/z"`
-- 一行 `enabled="false"` 的禁用项（`option_default`）
+- `radio_default` 三组：`group="bcb_opt_1"`，第一项 `selected="true"`，`name="option_a/b/c"`
+- `radio_small` 三组：`group="bcb_opt_2"`，`name="option_x/y/z"`
+- 一行 `enabled="false"` 的禁用项（`radio_default`）
 
 ### 5.8 卡片 6：综合表单
 
-- `checkbox_toggle_1 name="form_notify"` + `Label STRID_BCB_FORM_NOTIFY`
+- `checkbox_toggle_default name="form_notify"` + `Label STRID_BCB_FORM_NOTIFY`
 - `checkbox_fill name="form_auto_update"` + `Label STRID_BCB_FORM_AUTO_UPDATE`
-- `Label STRID_BCB_FORM_CHANNEL` + `option_small` 两项：`group="bcb_channel"`，
+- `Label STRID_BCB_FORM_CHANNEL` + `radio_small` 两项：`group="bcb_channel"`，
   `name="form_channel_stable"`（`selected="true"`）/ `name="form_channel_beta"`
 - 底部：`btn_primary_global name="form_save"` + `btn_global name="form_cancel"`，
   `form_cancel` 点击后 `CloseWnd()`（复用现有窗口关闭方式）

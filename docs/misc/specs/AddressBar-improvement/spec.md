@@ -23,7 +23,7 @@
 4. **焦点判定改为子树判定**：从 `pNewFocus` 向上找父控件，命中 `this` 即视为地址栏内部焦点，不退出编辑/不提交。
 5. **编辑保护**：`SetAddressPath` 更新模型与面包屑，但 `m_pRichEdit->IsVisible()` 为真时不写编辑框文本，避免异步加载结果冲掉用户输入。
 6. **路径语义统一**：`GetAddressPath()` 返回 `m_addressPath`（最近一次设置/提交的路径）；`GetPreviousAddressPath()` 仅在显示路径真正变化时更新，供兼容回退。
-7. **清空按钮改为“恢复当前路径”**：不再给 RichEdit 设置 `clear_btn_class`；AddressBar 自带复位按钮（仅编辑态可见），点击把编辑框恢复到 `GetAddressPath()`。旧 `rich_edit_clear_btn_class` 属性/API 移除。
+7. **清空按钮改为“恢复当前路径”**：不再给 RichEdit 设置 `clear_btn_class`；AddressBar 自带复位按钮（仅编辑态可见），点击把编辑框恢复到 `GetAddressPath()`。旧 `rich_edit_clear_btn_icon` 属性/API 移除。
 8. **自动补全复用现有浮层**：直接使用 `AutoCompleteFlyout` + 内部 `AddressBarEdit`（参考 `SearchBox` 的按键拦截方式），候选为路径历史（MRU，去重，最多 20 条），不做目录枚举。
 9. **右键菜单通过既有 `kEventContextMenu` 转发**：面包屑按钮右键时记录 `m_clickedAddressPath` 并 `SendEvent(kEventContextMenu)`；具体菜单由 TreeView 提供。
 10. **拖放**：AddressBar 启用 `enable_drag_drop`，处理 `kEventDropData`；目录直接提交导航，文件取其父目录提交。
@@ -52,7 +52,7 @@ void ClearPathHistory();
 void SetEnableDropNavigation(bool bEnable); bool IsEnableDropNavigation() const;
 ```
 - 删除 `SetRichEditClearBtnClass/GetRichEditClearBtnClass`。
-- `SetAttribute` 新增：`right_padding`、`empty_display_text`、`empty_display_text_id`、`reset_button_class`、`history_enabled`、`max_history`、`drop_navigation`；删除 `rich_edit_clear_btn_class` 分支。
+- `SetAttribute` 新增：`right_padding`、`empty_display_text`、`empty_display_text_id`、`reset_button_class`、`history_enabled`、`max_history`、`drop_navigation`；删除 `rich_edit_clear_btn_icon` 分支。
 - 新增 `virtual bool OnKeyDown(const EventArgs& msg) override`（子树内方向键焦点遍历的兜底）。
 - `friend class AddressBarEdit;`
 
@@ -82,7 +82,7 @@ void SetEnableDropNavigation(bool bEnable); bool IsEnableDropNavigation() const;
 ### 3.2 主题与资源
 
 `bin/resources/themes/default/global.xml`（`address_bar` 段）：
-- `address_bar`：`height="28"`、`border_round="6,6"`，新增 `right_padding="16"`；移除 `rich_edit_clear_btn_class`，新增 `reset_button_class="address_bar_reset_button"`、`empty_display_text_id=""`、`history_enabled="true"`、`max_history="20"`、`drop_navigation="true"`。
+- `address_bar`：`height="28"`、`border_round="6,6"`，新增 `right_padding="16"`；移除 `rich_edit_clear_btn_icon`，新增 `reset_button_class="address_bar_reset_button"`、`empty_display_text_id=""`、`history_enabled="true"`、`max_history="20"`、`drop_navigation="true"`。
 - `address_bar_edit`：新增 `bkcolor="bg_address_bar"`、`text_padding="6,2,6,2"`、`padding="0,0,0,0"`，保持 `text_align="left,vcenter"`。
 - `address_bar_sub_path_button`：`text_padding="6,2,6,2"`、`border_round="6,6"`、`font="system_regular_12"`、保留 hovered/pressed 颜色；新增 `address_bar_sub_path_button_current`：`font="system_bold_12"`、`normal_text_color="color_blue"`（不改 hover/pressed 背景）。
 - `address_bar_sub_path_root`：改为“图标+文字”（`normal_image` 的 `halign='left'`、12×12/或 16×16），`text_align="left,vcenter"`、`text_padding="20,0,6,0"`；新增 `address_bar_sub_path_drive` 同上但图标用 `public/filesystem/drive-harddisk.svg`。

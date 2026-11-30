@@ -12,7 +12,7 @@
 
 ## 关键现状（已确认）
 
-- 控件外观全部来自主题类：`bin/resources/themes/default/global.xml` 中 `combo_basic` / `combo_base` / `combo`（约 343-364 行）。
+- 控件外观全部来自主题类：`bin/resources/themes/default/global.xml` 中 `combo_visual` / `combo_base` / `combo`（约 343-364 行）。
 - 下拉弹窗由 `CComboWnd` 承载（`duilib/Control/Combo.cpp`），根 `Box` 无背景，实际铺满窗口的是 `TreeView`；其样式由 `combo_tree_view_class` 属性列表决定，因此**只改主题即可改变弹窗底色/内边距/描边/圆角**，无需改窗口代码。
 - 阴影类型支持 `shadow_type="menu_round"`（`Shadow::GetShadowType`），且 Combo 主题类可直接声明 `shadow_type` 属性覆盖默认的 `kShadowMenu`（`Combo::SetAttribute` 已实现）。
 - 颜色语义已存在：`bg_menu`、`border_combo_normal`、`bg_tree_view_node_hovered/selected`、`bg_combo` 等，light/dark 两套主题均有定义，**无需新增颜色**。
@@ -22,7 +22,7 @@
 
 ### 1. 主题样式（bin/resources/themes/default/global.xml）
 
-**`combo_basic`**：增加 `border_round="4,4"`，保留 1px 描边与现有配色，使控件本体呈圆角。
+**`combo_visual`**：增加 `border_round="4,4"`，保留 1px 描边与现有配色，使控件本体呈圆角。
 
 **`combo_base`**：
 - `combo_tree_view_class` 改为：`class='tree_view' padding='4,4,4,4' border_size='1' border_color='border_combo_normal' border_round='6,6' bkcolor='bg_menu' indent='20'`。弹窗整体为 6px 圆角、1px 描边、4px 内边距，底色与菜单/控件统一。

@@ -65,7 +65,7 @@ struct CascadingSelectValue
  *  - expand_on_hover：鼠标悬停在父项上时自动展开子列，默认 false
  *  - popup_width：浮层宽度（像素）；0 = 按列数 × 列宽自动计算，显式值不足时自动放宽到可容纳全部列，默认 0
  *  - popup_max_rows：浮层最多可见行数，默认 8
- *  - popup_class：浮层内级联列表的样式 Class，默认 "cascading_select_popup"
+ *  - popup_class：浮层内级联列表的样式 Class，默认 "cascader_popup"
  *  - text_color / placeholder_color / disabled_text_color：选择框文本颜色
  *  - bg_color / border_color / hover_border_color：选择框背景与边框颜色
  *  - clear_color / clear_hover_color：清空按钮颜色

@@ -22,7 +22,7 @@
 
 - 主窗口：[ControlForm.cpp](file:///e:/develop/nim_duilib/examples/controls/ControlForm.cpp) → `controls.xml`
 - 二级入口页：[TestForm.cpp](file:///e:/develop/nim_duilib/examples/controls/TestForm.cpp) → `test.xml`（本质是第三级页面的按钮导航）
-- 现有专用测试页：switch、button_checkbox、progress、tabctrl、rangeslider、stepper、rating、carousel、tree_grid、breadcrumb、cascading_select、popover、popconfirm、avatar、chart、marquee、timeline、statusbar、toolbar、navigation、animation、message_box_test、toast_test 等。
+- 现有专用测试页：switch、button_checkbox、progress、tabctrl、rangeslider、stepper、rating、carousel、tree_grid、breadcrumb、cascader_inline、popover、popconfirm、avatar、chart、marquee、timeline、statusbar、toolbar、navigation、animation、message_box_test、toast_test 等。
 - 主题资源：`bin/resources/themes/default/controls/*.xml`，本地文件方式加载，**改 XML 无需重新编译**。
 - 颜色/样式：`global.xml` 提供 `btn_global`、`btn_primary_global`、`btn_global_color_*`、`panel_card` 参考写法、`bg_window_card`、`border_window`、`color_accent/success/warning/error` 等。
 - 渐变背景：`bkcolor2` + `bkcolor2_direction`（1 横 / 2 纵 / 3 左上→右下 / 4 右上→左下），见 `render/page_property_grid.xml`。

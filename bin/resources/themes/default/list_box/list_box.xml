@@ -45,7 +45,7 @@
                 <Control width="stretch" mouse_enabled="false"/>
                 <Button class="btn_global" name="clear_log" text_id="STRID_LISTBOX_LOG_CLEAR" width="72" height="24" valign="center"/>
             </HBox>
-            <RichEdit class="simple simple_border" name="log_view" text_align="left,top" width="stretch" height="stretch"
+            <RichEdit class="rich_edit_simple rich_edit_simple_border" name="log_view" text_align="left,top" width="stretch" height="stretch"
                       hide_selection="true" multi_line="true" vscrollbar="true" auto_vscroll="true" hscrollbar="false" word_wrap="true"
                       want_return_msg="true" rich_text="false" default_context_menu="true" margin="0,0,0,0"/>
         </VBox>

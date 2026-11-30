@@ -10,7 +10,7 @@
 - [x] 按钮演示覆盖：三种尺寸、图标+文字、纯图标、危险图标
 - [x] CheckBox 演示覆盖：`checkbox_fill`、`checkbox_outline`、禁用、自定义图标
 - [x] CheckBox 三态演示：全选 / 半选 / 取消三个按钮均生效
-- [x] `checkbox_toggle_1` / `checkbox_toggle_2` 开关样式正常
+- [x] `checkbox_toggle_default` / `checkbox_toggle_accent` 开关样式正常
 - [x] Option 演示：两种样式、同组互斥、跨组互不影响、禁用项不可点
 - [x] 综合表单：开关 + 复选框 + 单选 + 保存/取消
 - [x] 事件回显：点击次数、勾选/取消、Option 选中、三态结果均实时更新

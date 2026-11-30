@@ -18,14 +18,14 @@
           list_ctrl_：ListCtrl（视图、表头、列表项）
           tab_ctrl_：TabCtrl（标签项、关闭按钮、指示条）
           rich_edit_ / rich_text_：富文本框、富文本段落
-          option_ / checkbox_ / switch_：单选、复选、滑块开关
+          radio_ / checkbox_ / switch_：单选、复选、滑块开关
           progress_ / slider_ / range_slider_ / stepper_ / rating_：进度与选择类控件
           menu_ / menu_bar_：菜单、菜单栏与菜单项
           split_ / splitline_：分割条与分割线
           window_ / title_bar_：窗口标题栏及其子控件
           popup_window / menu_window：窗口级样式（只用于 Window 节点）
         类名约定：
-          _base 结尾表示基类（下拉框的基类为 combo_basic）；派生类用 class="基类名" 继承，只写差异属性。
+          _base 结尾表示基类；派生类用 class="基类名" 继承，只写差异属性（下拉框的基类为 combo_visual）。
           name 在 Class 定义中表示“类名”；控件实例用 name 或 control_name 指定控件名，两者等价。
           wndinactive_ 前缀表示窗口非激活状态下的同名属性，例如 wndinactive_bkcolor。
           详细说明见 docs/Global.md 的“通用样式（Class）”章节。
@@ -231,10 +231,31 @@
     <Alias name="rich_edit_spin2" value="rich_edit_spin_border"/>
     <Alias name="rich_edit_spin_btn_up2" value="rich_edit_spin_btn_up_border"/>
     <Alias name="rich_edit_spin_btn_down2" value="rich_edit_spin_btn_down_border"/>
-    <Alias name="option_1" value="option_default"/>
-    <Alias name="option_2" value="option_small"/>
+    <Alias name="option_1" value="radio_default"/>
+    <Alias name="option_2" value="radio_small"/>
     <Alias name="checkbox_1" value="checkbox_fill"/>
     <Alias name="checkbox_2" value="checkbox_outline"/>
+
+    <!-- 第一组低风险重命名：旧类名 → 新类名（旧版 XML 仍可继续使用） -->
+    <Alias name="simple" value="rich_edit_simple"/>
+    <Alias name="simple_border" value="rich_edit_simple_border"/>
+    <Alias name="simple_border_bottom" value="rich_edit_simple_border_bottom"/>
+    <Alias name="prompt" value="rich_edit_prompt"/>
+    <Alias name="option_default" value="radio_default"/>
+    <Alias name="option_small" value="radio_small"/>
+    <Alias name="checkbox_toggle_1" value="checkbox_toggle_default"/>
+    <Alias name="checkbox_toggle_2" value="checkbox_toggle_accent"/>
+    <Alias name="vscrollbar2" value="vscrollbar_with_button"/>
+    <Alias name="hscrollbar2" value="hscrollbar_with_button"/>
+    <Alias name="rich_edit_clear_btn_class" value="rich_edit_clear_btn_icon"/>
+    <Alias name="rich_edit_show_password_btn_class" value="rich_edit_show_password_btn_icon"/>
+    <Alias name="calendar_day_range" value="calendar_day_range_middle"/>
+    <Alias name="menu_selected_dot" value="menu_mark_dot"/>
+    <Alias name="menu_selected_circle_dot" value="menu_mark_ring"/>
+    <Alias name="menu_selected_check_line" value="menu_mark_check"/>
+    <Alias name="combo_basic" value="combo_visual"/>
+    <Alias name="cascading_select" value="cascader_inline"/>
+    <Alias name="cascading_select_popup" value="cascader_popup"/>
 
     <!-- ===================== 控件样式类 ===================== -->
 
@@ -577,14 +598,14 @@
         caret_color="bg_richedit_caret"/>
 
     <!-- 编辑框 -->
-    <Class name="simple" class="rich_edit_base"/>
-    <Class name="simple_border"
+    <Class name="rich_edit_simple" class="rich_edit_base"/>
+    <Class name="rich_edit_simple_border"
         padding="1,1,1,1"
         border_size="1"
         border_color="border_richedit_normal"
         hovered_border_color="border_richedit_hovered"
         focused_border_color="border_richedit_focused"/>
-    <Class name="simple_border_bottom"
+    <Class name="rich_edit_simple_border_bottom"
         padding="1,1,1,1"
         border_size="1,1,1,1"
         focused_bottom_border_size="2"
@@ -592,7 +613,7 @@
         hovered_border_color="border_richedit_hovered"
         focused_border_color="border_richedit_focused"
         focused_bottom_border_color="border_richedit_bottom_focused"/>
-    <Class name="prompt" prompt_color="text_richedit_prompt" prompt_mode="true"/>
+    <Class name="rich_edit_prompt" prompt_color="text_richedit_prompt" prompt_mode="true"/>
 
     <!-- 编辑框Spin按钮 -->
     <Class name="rich_edit_spin"
@@ -671,8 +692,8 @@
                       svg_replace_colors='${SVG_COLOR_BORDER}'"/>
 
     <!-- 编辑框清除按钮 -->
-    <Class name="rich_edit_clear_btn" text_align="vcenter" clear_btn_class="rich_edit_clear_btn_class"/>
-    <Class name="rich_edit_clear_btn_class"
+    <Class name="rich_edit_clear_btn" text_align="vcenter" clear_btn_class="rich_edit_clear_btn_icon"/>
+    <Class name="rich_edit_clear_btn_icon"
         height="22"
         width="24"
         border_round="4,4"
@@ -690,9 +711,9 @@
     <Class name="rich_edit_show_password_btn"
         text_align="vcenter"
         show_password="false"
-        show_password_btn_class="rich_edit_show_password_btn_class"
+        show_password_btn_class="rich_edit_show_password_btn_icon"
         password="true"/>
-    <Class name="rich_edit_show_password_btn_class"
+    <Class name="rich_edit_show_password_btn_icon"
         height="22"
         width="24"
         border_round="4,4"
@@ -974,7 +995,7 @@
     <!-- 复选框、单选框与滑块开关；checkbox_* 为独立图标样式，switch_* 提供多套皮肤 -->
 
     <!-- 复选框 -->
-    <Class name="checkbox_toggle_1"
+    <Class name="checkbox_toggle_default"
         height="22"
         width="44"
         valign="center"
@@ -982,7 +1003,7 @@
                       halign='center'"
         selected_normal_image="file='${PATH_CHECKBOX}/checkbox-toggle-on.svg' height='18' valign='center'
                                halign='center' svg_replace_colors='#34C759|color_accent'"/>
-    <Class name="checkbox_toggle_2"
+    <Class name="checkbox_toggle_accent"
         height="22"
         width="44"
         valign="center"
@@ -1018,7 +1039,7 @@
                                  valign='center' fade='80'"/>
 
     <!-- 单选框 -->
-    <Class name="option_default"
+    <Class name="radio_default"
         width="auto"
         height="20"
         padding="2,0,2,0"
@@ -1027,7 +1048,7 @@
         valign="center"
         normal_image="file='${PATH_OPTION}/radio-circle-unchecked.svg' width='20' height='20' valign='center'"
         selected_normal_image="file='${PATH_OPTION}/radio-circle-checked.svg' width='20' height='20' valign='center'"/>
-    <Class name="option_small"
+    <Class name="radio_small"
         width="auto"
         height="18"
         padding="2,0,2,0"
@@ -1097,7 +1118,7 @@
                         svg_replace_colors='#6750A4|color_accent'"/>
 
     <!-- ===================== 六、下拉框与级联选择 ===================== -->
-    <!-- 继承链：combo_basic → combo_base → combo → filter_combo；check_combo 继承 combo_basic；check_combo_item → combo_list_item；级联选择器紧随其后 -->
+    <!-- 继承链：combo_visual → combo_base → combo → filter_combo；check_combo 继承 combo_visual；check_combo_item → combo_list_item；级联选择器紧随其后 -->
 
     <!-- 下拉列表项：Combo / FilterCombo / CheckCombo 的下拉列表统一使用，悬停/选中呈 4px 圆角胶囊 -->
     <Class name="combo_list_item"
@@ -1129,7 +1150,7 @@
         normal_first="true"/>
 
     <!-- 下拉框基类 -->
-    <Class name="combo_basic"
+    <Class name="combo_visual"
         padding="1,1,1,1"
         border_size="1"
         border_round="4,4"
@@ -1139,7 +1160,7 @@
         bkcolor="bg_combo"
         disabled_color="bg_combo_disabled"/>
     <Class name="combo_base"
-        class="combo_basic"
+        class="combo_visual"
         combo_tree_view_class="class='tree_view' padding='4,4,4,4' border_size='0,0,0,0' bkcolor='bg_menu' indent='20'"
         combo_tree_node_class="class='combo_list_item'"
         combo_icon_class="bkimage='${PATH_CAPTION}/logo.svg' width='18' height='18' valign='center' margin='2,0,2,0'"
@@ -1158,7 +1179,7 @@
                             hovered_image={file='${PATH_COMBO}/arrow_hovered.svg' valign='center'}"/>
     <Class name="filter_combo" class="combo"/>
     <Class name="check_combo"
-        class="combo_basic"
+        class="combo_visual"
         dropbox_item_class="class='check_combo_item'"
         selected_item_class="width='auto' height='22' margin='4,2,4,2' bkcolor='bg_menu_item_selected'
                              border_round='3,3' text_padding='6,0,6,0'"
@@ -1187,7 +1208,7 @@
                             hovered_image={file='${PATH_COMBO}/arrow_hovered.svg' valign='center'}"/>
 
     <!-- 级联选择器（CascadingSelect）：内嵌多列 + 父项变更自动过滤/重置子项 -->
-    <Class name="cascading_select"
+    <Class name="cascader_inline"
         row_height="28"
         text_padding="10"
         font="system_regular_14"
@@ -1218,7 +1239,7 @@
         clear_hover_color="text_default"/>
 
     <!-- 级联选择器下拉浮层内的多列列表 -->
-    <Class name="cascading_select_popup"
+    <Class name="cascader_popup"
         row_height="32"
         text_padding="12"
         font="system_regular_14"
@@ -1505,7 +1526,7 @@
 
     <!-- ListCtrl编辑框 -->
     <Class name="list_ctrl_richedit"
-        class="simple_border"
+        class="rich_edit_simple_border"
         text_align="left,vcenter"
         min_height="28"
         text_padding="2,2,2,2"
@@ -1521,7 +1542,7 @@
 
     <!-- ListCtrl日期编辑框（DateTime控件） -->
     <Class name="list_ctrl_datetime"
-        class="simple_border"
+        class="rich_edit_simple_border"
         text_align="left,vcenter"
         height="28"
         border_size="1"
@@ -1752,7 +1773,7 @@
                                margin='0,1,0,0'"
         selected_disabled_image="file='${PATH_CHECKBOX}/checkbox-outline-checked.svg' valign='center'
                                  margin='0,1,0,0' fade='80'"/>
-    <Class name="menu_selected_dot"
+    <Class name="menu_mark_dot"
         height="auto"
         valign="center"
         text_padding="20,0,0,0"
@@ -1770,7 +1791,7 @@
         selected_normal_image="file='${PATH_MENU}/menu_selected_square.svg' valign='center' margin='0,1,0,0'"
         selected_disabled_image="file='${PATH_MENU}/menu_selected_square.svg' valign='center' margin='0,1,0,0'
                                  fade='80'"/>
-    <Class name="menu_selected_circle_dot"
+    <Class name="menu_mark_ring"
         height="auto"
         valign="center"
         text_padding="20,0,0,0"
@@ -1779,7 +1800,7 @@
         selected_normal_image="file='${PATH_MENU}/menu_selected_circle_dot.svg' valign='center' margin='0,1,0,0'"
         selected_disabled_image="file='${PATH_MENU}/menu_selected_circle_dot.svg' valign='center' margin='0,1,0,0'
                                  fade='80'"/>
-    <Class name="menu_selected_check_line"
+    <Class name="menu_mark_check"
         height="auto"
         valign="center"
         text_padding="20,0,0,0"
@@ -1865,7 +1886,7 @@
                                  svg_replace_colors='#1E1E1E|border_svg_image'"/>
 
     <!-- ===================== 十二、滚动条 ===================== -->
-    <!-- 滚动条基类，以及简约（vscrollbar/hscrollbar）与标准（vscrollbar2/hscrollbar2）两种风格 -->
+    <!-- 滚动条基类，以及简约（vscrollbar/hscrollbar）与标准（vscrollbar_with_button/hscrollbar_with_button）两种风格 -->
 
     <!-- 滚动条基类 -->
     <Class name="scrollbar_base" fade_alpha="false"/>
@@ -1898,7 +1919,7 @@
                           corner='8,0,8,0' svg_replace_colors='rgba(100,100,100,0.18)|bg_scrollbar_hovered'"/>
 
     <!-- 滚动条：标准风格 -->
-    <Class name="vscrollbar2"
+    <Class name="vscrollbar_with_button"
         class="scrollbar_base"
         width="${SIZE_SCROLLBAR_WIDTH}"
         show_button1="true"
@@ -1937,7 +1958,7 @@
         button2_disabled_image="file='${PATH_SCROLLBAR_STANDARD}/vscrollbar/btn_bottom_disabled.svg'
                                 width='${SIZE_SCROLLBAR_WIDTH}'
                                 svg_replace_colors='rgba(220,220,220,0.1)|bg_scrollbar_btn_disabled;rgba(120,120,120,0.4)|bg_scrollbar_btn_arrow_disabled'"/>
-    <Class name="hscrollbar2"
+    <Class name="hscrollbar_with_button"
         class="scrollbar_base"
         height="${SIZE_SCROLLBAR_HEIGHT}"
         show_button1="true"
@@ -2723,7 +2744,7 @@
         normal_text_color="text_primary_btn_normal"/>
 
     <!-- Calendar日期格子（范围中间，浅色背景） -->
-    <Class name="calendar_day_range"
+    <Class name="calendar_day_range_middle"
         width="stretch"
         height="stretch"
         text_align="hcenter,vcenter"

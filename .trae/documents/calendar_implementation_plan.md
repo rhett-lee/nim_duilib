@@ -126,7 +126,7 @@ class DUILIB_API Calendar : public Control
 
 * `calendar_weekday` — 星期标题
 
-* `calendar_day` / `calendar_day_muted` / `calendar_day_today` / `calendar_day_selected` / `calendar_day_range` — 日期格子
+* `calendar_day` / `calendar_day_muted` / `calendar_day_today` / `calendar_day_selected` / `calendar_day_range_middle` — 日期格子
 
 ### 6. 示例接入
 

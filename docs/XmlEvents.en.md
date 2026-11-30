@@ -56,13 +56,13 @@ Example 1: In the `examples/layout` example program, the following XML snippet d
 ```xml
 <HBox height="28">            
     <Label text="Container content horizontal alignment:" valign="center"/>
-    <Option class="option_default" group="gridbox_group_halign" text="Align left (left)" height="28" valign="center" margin="8,0,0,0" selected="false">
+    <Option class="radio_default" group="gridbox_group_halign" text="Align left (left)" height="28" valign="center" margin="8,0,0,0" selected="false">
         <Event type="select" receiver="gridbox_test" apply_attribute="child_halign='left'" />
     </Option>
-    <Option class="option_default" group="gridbox_group_halign" text="Center align (center)" height="28" valign="center" margin="8,0,0,0" selected="true">
+    <Option class="radio_default" group="gridbox_group_halign" text="Center align (center)" height="28" valign="center" margin="8,0,0,0" selected="true">
         <Event type="select" receiver="gridbox_test" apply_attribute="child_halign='center'" />
     </Option>
-    <Option class="option_default" group="gridbox_group_halign" text="Align right (right)" height="28" valign="center" margin="8,0,0,0" selected="false">
+    <Option class="radio_default" group="gridbox_group_halign" text="Align right (right)" height="28" valign="center" margin="8,0,0,0" selected="false">
         <Event type="select" receiver="gridbox_test" apply_attribute="child_halign='right'" />
     </Option>
 </HBox>

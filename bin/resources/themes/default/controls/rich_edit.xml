@@ -29,14 +29,14 @@
                 <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
                       padding="16,14,16,14" height="auto">
                     <Label text_id="STRID_RICHEDIT_PLAIN_PROMPT" font="system_regular_12" text_color="text_muted"/>
-                    <RichEdit class="simple simple_border rich_edit_clear_btn" name="rich_edit_single" height="32"
+                    <RichEdit class="rich_edit_simple rich_edit_simple_border rich_edit_clear_btn" name="rich_edit_single" height="32"
                               margin="0,8,0,0" text_align="vcenter" text_padding="8,4,8,4"
                               prompt_text_id="STRID_RICHEDIT_PROMPT_INPUT"/>
                     <Label text_id="STRID_RICHEDIT_SPIN" font="system_regular_12" text_color="text_muted" margin="0,12,0,0"/>
-                    <RichEdit class="simple simple_border rich_edit_spin" name="rich_edit_spin" height="30"
+                    <RichEdit class="rich_edit_simple rich_edit_simple_border rich_edit_spin" name="rich_edit_spin" height="30"
                               margin="0,8,0,0" min_number="-64" max_number="64" limit_text="3" text="0"/>
                     <Label text_id="STRID_RICHEDIT_PASSWORD" font="system_regular_12" text_color="text_muted" margin="0,12,0,0"/>
-                    <RichEdit class="simple simple_border rich_edit_show_password_btn" name="rich_edit_password" height="32"
+                    <RichEdit class="rich_edit_simple rich_edit_simple_border rich_edit_show_password_btn" name="rich_edit_password" height="32"
                               margin="0,8,0,0" text_align="vcenter" text_padding="8,4,8,4"
                               prompt_text_id="STRID_RICHEDIT_PROMPT_PASSWORD"/>
                 </VBox>
@@ -50,7 +50,7 @@
                     <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
                           padding="16,14,16,14" height="stretch" width="50%">
                         <Label text_id="STRID_RICHEDIT_MULTI_DEFAULT" font="system_regular_12" text_color="text_muted"/>
-                        <RichEdit class="simple simple_border" name="rich_edit_multi" text_align="left,top"
+                        <RichEdit class="rich_edit_simple rich_edit_simple_border" name="rich_edit_multi" text_align="left,top"
                                   text_padding="8,6,8,6" bkcolor="bg_richedit" height="stretch" margin="0,8,0,0"
                                   multi_line="true" auto_vscroll="true" vscrollbar="true" hscrollbar="false"
                                   scrollbar_float="false" want_return="true" want_tab="true" rich="false"
@@ -59,10 +59,10 @@
                     <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
                           padding="16,14,16,14" height="stretch" width="50%">
                         <Label text_id="STRID_RICHEDIT_MULTI_DIRECTWRITE" font="system_regular_12" text_color="text_muted"/>
-                        <RichEdit2 class="simple simple_border" name="rich_edit2" text_align="left,top"
+                        <RichEdit2 class="rich_edit_simple rich_edit_simple_border" name="rich_edit2" text_align="left,top"
                                    text_padding="8,6,8,6" bkcolor="bg_richedit" height="stretch" margin="0,8,0,0"
                                    multi_line="true" auto_vscroll="true" vscrollbar="true" hscrollbar="false"
-                                   vscrollbar_class="vscrollbar2" scrollbar_float="false"
+                                   vscrollbar_class="vscrollbar_with_button" scrollbar_float="false"
                                    want_return="true" want_tab="true" default_context_menu="true"
                                    replace_newline="true"/>
                     </VBox>

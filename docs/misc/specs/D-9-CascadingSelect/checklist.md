@@ -29,9 +29,9 @@
 
 ## 3. 主题与示例
 
-- [x] `global.xml` 新增 `cascading_select` Class，全部颜色为语义色名。
+- [x] `global.xml` 新增 `cascader_inline` Class，全部颜色为语义色名。
 - [x] `examples/controls/CascadingSelectForm.h/.cpp` 存在且完成事件回显与六个按钮绑定。
-- [x] `bin/resources/themes/default/controls/cascading_select.xml` 存在；`class` 属性写在最前；含默认三级与自定义（`path_separator=">"`、固定列宽、`disabled_paths`）两种形态。
+- [x] `bin/resources/themes/default/controls/cascader_inline.xml` 存在；`class` 属性写在最前；含默认三级与自定义（`path_separator=">"`、固定列宽、`disabled_paths`）两种形态。
 - [x] `test.xml` 有 CascadingSelect 分组与 `cascading_select_btn` 入口。
 - [x] `TestForm.h/.cpp` 有 `ShowCascadingSelectWindow()` 与入口绑定。
 - [x] `controls.vcxproj` / `.filters` 登记新示例文件。
