@@ -1,5 +1,10 @@
 English | [简体中文](UrlBar.md)
 
+# Browser Address Bar Usage Guide
+
+This document explains how to use the framework's self-drawn browser address bar (`UrlBar`): declare it in XML,
+listen to its events, set the URL and favorite state, and replace its skin.
+
 ## Browser Address Bar (UrlBar)
 
 `UrlBar` is a self-drawn browser address bar control (derived from `HBox`) used to enter and display
@@ -33,6 +38,30 @@ Drop-down open/close rules:
 * The suggestion drop-down reuses AutoComplete skins: `auto_complete_flyout` / `auto_complete_list` /
   `auto_complete_item`
 * Full demos: `examples/cef`, `examples/cef_browser`, `examples/webview2`, `examples/webview2_browser`
+
+### Quick Start
+
+1. Declare the address bar in the window XML; `width="stretch"` makes it fill the remaining width in the title bar:
+
+```xml
+<UrlBar class="url_bar" name="url_bar" width="stretch" height="34" valign="center"/>
+```
+
+2. After the window is initialized, get the control and attach the submit event; navigate in the callback:
+
+```cpp
+ui::UrlBar* pUrlBar = dynamic_cast<ui::UrlBar*>(FindControl(_T("url_bar")));
+if (pUrlBar != nullptr) {
+    pUrlBar->SetUrl(_T("https://www.example.com"));
+    pUrlBar->AttachUrlChanged([this](const ui::EventArgs& /*args*/) {
+        Navigate(pUrlBar->GetUrl());
+        return true;
+    });
+}
+```
+
+3. Other properties (search template, history, favorites, clear button, and so on) are covered below; to change only
+the appearance, replace the skin classes in section 5.
 
 ### 1. XML Example
 

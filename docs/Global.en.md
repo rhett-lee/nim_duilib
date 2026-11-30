@@ -6,13 +6,41 @@ English | [简体中文](Global.md)
 
 After `GlobalManager::Startup`, the framework loads [global.xml](../bin/resources/themes/default/global.xml) from the skin resource directory. The bundled `default` theme defines only "structural styles" (fonts, size variables, Class); color values live in `themes/color_dark` and `themes/color_light`, and styles reference color names so themes can be switched.
 
+## Find by Task
+
+| What I want to do | Where to read |
+| :--- | :--- |
+| Add or change colors | Section 4 below and [ThemeColor.en.md](ThemeColor.en.md) |
+| Add fonts or font files | Sections 2 and 3 below |
+| Reuse control styles and understand `Class` | Section 7 below |
+| Define `${variables}` | Section 5 below |
+| Include other global resource files | Section 8 below |
+| Configure the render backend | Section 9 below |
+| Troubleshoot colors/Classes not taking effect | Section 11 below |
+| Change control-specific color attributes | [Control.en.md](Control.en.md) |
+| Change theme directories or switch themes | [Theme.en.md](Theme.en.md) |
+
+## Contents
+
+1. Overview and Loading Flow
+2. Default Font Names and Fallback Fonts
+3. Fonts (Font) and Font Files (FontFile)
+4. Colors (ThemeColor / TextColor)
+5. Variables (Var) and `${}` Expansion
+6. Images (Normal, Animated, SVG)
+7. Reusable Styles (Class)
+8. Including Other Global Resource Files (Include)
+9. Global Render Backend Configuration (render_backend_type)
+10. Global Resource Management Interfaces
+11. FAQ and Migration
+
 ## 1. Overview and Loading Flow
 
 ### 1.1 Loading flow
 
-1. Read global render settings on the `<Global>` root node (`render_backend_type`, `vsync`, `msaa`); see [§9](#9-global-render-backend-configurationrender_backend_type);
+1. Read global render settings on the `<Global>` root node (`render_backend_type`, `vsync`, `msaa`); see [§9](#9-global-render-backend-configuration-render_backend_type);
 2. Walk child nodes **in document order** and register `Var`, `FontFile`, `DefaultFontFamilyNames`, `FallbackFontFamilyNames`, `Font`, `ThemeColor`/`TextColor`, `Class`, `Alias`;
-3. When `Include` is encountered, parse the referenced file immediately (see [§8](#8-including-other-global-resource-filesinclude));
+3. When `Include` is encountered, parse the referenced file immediately (see [§8](#8-including-other-global-resource-files-include));
 4. `Theme` only carries theme metadata (name/type/style/version) and is skipped during registration;
 5. After registration, `class`, color names, font IDs, and `${variable}` in window XML can be resolved.
 
@@ -37,14 +65,14 @@ After `GlobalManager::Startup`, the framework loads [global.xml](../bin/resource
 ### 1.3 Theme metadata (Theme)
 
 ```xml
-<Theme name="Default" type="Base" style="Combined" version="2.0"/>
+<Theme name="Default" type="base" style="combined" version="2.0"/>
 ```
 
 | Attribute | Default | Type | Example | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | name | | string | `Default` | Theme name used by `ThemeManager` |
-| type | | string | `Base` | Theme type; see [Theme.md](./Theme.md) §5.1 |
-| style | | string | `Combined` | Theme style; see [Theme.md](./Theme.md) §5.2 |
+| type | | string | `base` | Theme type; see [Theme.en.md](./Theme.en.md) §5.1 |
+| style | | string | `combined` | Theme style; see [Theme.en.md](./Theme.en.md) §5.2 |
 | version | | string | `2.0` | Theme format version; informational |
 
 ### 1.4 Theme metadata (ThemeMeta)
@@ -812,7 +840,7 @@ When global resources grow, split `Var`, `Font`, `FontFile`, `ThemeColor`, `Clas
 
 ```xml
 <Global>
-    <Theme name="Default" type="Base" style="Combined" version="2.0"/>
+    <Theme name="Default" type="base" style="combined" version="2.0"/>
     <Include src="my_vars.xml"/>
 </Global>
 ```
@@ -834,7 +862,7 @@ Set `render_backend_type`, `vsync`, and `msaa` on the `<Global>` root to provide
 
 ```xml
 <Global render_backend_type="GL" vsync="true" msaa="4">
-    <Theme name="Default" type="Base" style="Combined" version="2.0"/>
+    <Theme name="Default" type="base" style="combined" version="2.0"/>
 </Global>
 ```
 

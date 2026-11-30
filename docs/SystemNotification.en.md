@@ -1,5 +1,18 @@
 English | [简体中文](SystemNotification.md)
 
+# Native System Notification Usage Guide
+
+This document explains how to use native system notifications (`SystemNotification`) to deliver messages to the
+operating system notification center, and how it differs from in-app toasts and modal dialogs.
+
+## Choosing the Right Tool
+
+| Scenario | Recommended | Notes |
+| :--- | :--- | :--- |
+| Short in-app hints (saved, retry) | [ToastWnd](Toast.en.md) | Non-blocking, does not steal focus, auto-dismisses |
+| Requires user confirmation or input | [MessageBoxWnd](MessageBox.en.md) / [Dialog](MessageBox.en.md#generic-modal-dialog-dialog) | Modal window that waits for user action |
+| Must remain visible after switching apps (download finished, background task, new IM message) | `SystemNotification` | Shown by the OS notification center, independent of any window |
+
 ## Native System Notification (SystemNotification)
 
 `SystemNotification` is the framework's **system-level notification** interface. It delivers messages to the

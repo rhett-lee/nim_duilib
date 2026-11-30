@@ -1,5 +1,18 @@
 简体中文 | [English](MessageBox.en.md)
 
+# 消息框与对话框使用指南
+
+本文介绍框架自带的消息框（`MessageBoxWnd`）和通用模态对话框（`Dialog`）的用法。两者都是模态窗口，区别在于：消息框使用内置皮肤和标准按钮，对话框使用你自己的 XML 布局。
+
+## 如何选择
+
+| 场景 | 推荐方式 | 说明 |
+| :--- | :--- | :--- |
+| 确认、警告、错误、询问 | `MessageBoxWnd` | 内置按钮组合和图标，`DoModal` 阻塞父窗口 |
+| 需要输入内容或自定义布局 | `Dialog` | 使用自己的 XML，可放任意控件 |
+| 不需要阻塞的短提示 | [ToastWnd](Toast.md) | 应用内浮层，自动消失，不抢焦点 |
+| 用户切出应用后仍需看到 | [SystemNotification](SystemNotification.md) | 走操作系统通知中心 |
+
 ## 模态消息框（MessageBoxWnd）
 
 `MessageBoxWnd` 是框架自带的自绘皮肤模态消息框，使用 `DoModal` 模态显示，阻塞父窗口，

@@ -1,5 +1,17 @@
 简体中文 | [English](Toast.en.md)
 
+# 应用内通知使用指南
+
+本文介绍非模态通知框（`ToastWnd`）的用法，并说明它与模态消息框、系统原生通知的区别。
+
+## 如何选择
+
+| 场景 | 推荐方式 | 说明 |
+| :--- | :--- | :--- |
+| 保存成功、操作失败等短提示 | `ToastWnd` | 不阻塞、不抢焦点，自动消失 |
+| 需要用户确认或输入 | [MessageBoxWnd](MessageBox.md) / [Dialog](MessageBox.md#通用模态对话框dialog) | 模态窗口，等待用户操作 |
+| 用户切出应用后仍需看到 | [SystemNotification](SystemNotification.md) | 走操作系统通知中心 |
+
 ## 非模态通知框（ToastWnd）
 
 `ToastWnd` 是框架自带的自绘皮肤非模态通知框（Toast），用于向用户展示短时提示信息

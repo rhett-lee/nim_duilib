@@ -1,6 +1,9 @@
 简体中文 | [English](TitleBar.en.md)
 
-## 自绘制标题栏规范
+# 自绘制标题栏使用指南
+
+本文给出使用自绘标题栏时的统一尺寸、结构与按钮规范，并列出常见问题和自检清单。
+按照本文配置后，中文和英文界面下标题栏都能保持对齐、不重叠。
 
 使用自绘标题栏（`use_system_caption="false"`，或窗口带有 `window_title_bar`）时，
 标题栏的尺寸、字体、图标和窗口按钮建议遵循本文的统一规格。
@@ -9,12 +12,22 @@
 标题栏相关窗口属性（`caption`、`sys_menu`、`sys_menu_rect` 等）的含义，
 参见窗口属性文档：[Window.md](Window.md)。
 
+## 目录
+
+* [1. 统一规格](#1-统一规格)
+* [2. 标准结构](#2-标准结构)
+* [3. 窗口按钮类与控件名](#3-窗口按钮类与控件名)
+* [4. 关键规则](#4-关键规则)
+* [5. 常见问题](#5-常见问题)
+* [6. 自检清单](#6-自检清单)
+* [7. 参考文件](#7-参考文件)
+
 ## 1. 统一规格
 
 | 项目 | 配置位置 | 统一值 | 说明 |
 | :--- | :--- | :--- | :--- |
-| 标题栏高度 | `Window` 的 `caption` | `0,0,0,36`（字面量） | 同时决定可拖动区域与标题栏视觉高度，两者必须一致；改为其它值时需同步 `SIZE_TITLEBAR_HEIGHT` |
-| 系统菜单区域 | `Window` 的 `sys_menu_rect` | `0,0,36,36`（字面量） | 需与标题栏高度一致；不设置则不启用该功能 |
+| 标题栏高度 | `Window` 的 `caption` | `0,0,0,${SIZE_TITLEBAR_HEIGHT}` | 同时决定可拖动区域与标题栏视觉高度，两者必须一致 |
+| 系统菜单区域 | `Window` 的 `sys_menu_rect` | `0,0,${SIZE_TITLEBAR_HEIGHT},${SIZE_TITLEBAR_HEIGHT}` | 需与标题栏高度一致；不设置则不启用该功能 |
 | 标题栏容器 | `HBox class="window_title_bar"` | 公共类，见 `global.xml` | 类中已包含控件名 `window_title_bar`、宽 `stretch`、高 `${SIZE_TITLEBAR_HEIGHT}`、背景色 `bg_titlebar` 与非激活背景色 |
 | 左上角图标 | `Control class="title_bar_logo"` | 公共类，见 `global.xml` | 类中已包含 `${SIZE_TITLE_LOGO}`（18）、`margin="8,0,0,0"`、`valign="center"` 与 Logo 图片 |
 | 标题文字 | `Label class="title_bar_title"` | 公共类，见 `global.xml` | 类中已包含控件名 `title_bar_title`、`font="system_regular_14"`、`margin="8,0,0,0"`、`valign="center"`；拉伸标题需覆盖 `margin="8,0,8,0"` |
@@ -29,15 +42,16 @@
 [Control.md](Control.md) 的“非激活状态属性”。
 
 上述 `${SIZE_*}` 变量定义在 [global.xml](../bin/resources/themes/default/global.xml) 的
-“尺寸与路径变量”章节。**注意：`Window` 节点的属性（`caption`、`sys_menu_rect` 等）
-不参与变量展开**，只能用字面量书写，因此修改标题栏高度时需要同时修改
-`caption` 与 `SIZE_TITLEBAR_HEIGHT`，二者保持一致。
+“尺寸与路径变量”章节。`Window` 节点的属性同样支持变量展开（与控件属性一致），
+因此 `caption`、`sys_menu_rect` 可以直接引用变量，修改 `SIZE_TITLEBAR_HEIGHT`
+即可让所有窗口同步生效。
 
 ## 2. 标准结构
 
 ```xml
-<Window size="900,600" caption="0,0,0,36"
-        snap_layout_menu="true" sys_menu="true" sys_menu_rect="0,0,36,36"
+<Window size="900,600" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}"
+        snap_layout_menu="true" sys_menu="true"
+        sys_menu_rect="0,0,${SIZE_TITLEBAR_HEIGHT},${SIZE_TITLEBAR_HEIGHT}"
         shadow_type="default" size_box="4,4,4,4" icon="public/caption/logo.ico">
     <VBox bkcolor="bg_window_main">
         <!-- 标题栏（控件名、宽高、背景色与非激活背景色均由公共 Class 提供） -->
@@ -165,7 +179,7 @@
 
 ## 6. 自检清单
 
-- [ ] `caption="0,0,0,36"`，`sys_menu_rect="0,0,36,36"`（若启用系统菜单），且与 `SIZE_TITLEBAR_HEIGHT` 一致
+- [ ] `caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}"`，`sys_menu_rect="0,0,${SIZE_TITLEBAR_HEIGHT},${SIZE_TITLEBAR_HEIGHT}"`（若启用系统菜单）
 - [ ] 标题栏容器使用 `class="window_title_bar"`，右侧按钮组同高 `${SIZE_TITLEBAR_HEIGHT}`
 - [ ] Logo 使用 `class="title_bar_logo"`（自定义图片时覆盖 `bkimage`）
 - [ ] 标题使用 `class="title_bar_title"`，拉伸标题覆盖 `margin="8,0,8,0"`，不再单独写 `name`

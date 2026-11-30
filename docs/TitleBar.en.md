@@ -1,6 +1,10 @@
 English | [简体中文](TitleBar.md)
 
-## Self-Drawn Title Bar Guidelines
+## Self-Drawn Title Bar Usage Guide
+
+This document defines the unified size, structure, and window-button guidelines for self-drawn
+title bars, along with common issues and a checklist. Following it keeps title bars aligned and
+non-overlapping in both Chinese and English layouts.
 
 When a window uses a self-drawn title bar (`use_system_caption="false"`, or it contains a
 `window_title_bar`), follow the unified specification below for the title bar size, font,
@@ -9,6 +13,16 @@ see the window XML files under `bin/resources/themes/default`.
 
 For the meaning of title-bar-related window attributes (`caption`, `sys_menu`,
 `sys_menu_rect`, etc.), see the window attributes document: [Window.en.md](Window.en.md).
+
+## Contents
+
+* [1. Unified Specification](#1-unified-specification)
+* [2. Standard Structure](#2-standard-structure)
+* [3. Window Button Classes and Control Names](#3-window-button-classes-and-control-names)
+* [4. Key Rules](#4-key-rules)
+* [5. Common Issues](#5-common-issues)
+* [6. Checklist](#6-checklist)
+* [7. Reference Files](#7-reference-files)
 
 ## 1. Unified Specification
 
@@ -40,8 +54,9 @@ needs a different inactive look. See the "Inactive window attributes" section in
 ## 2. Standard Structure
 
 ```xml
-<Window size="900,600" caption="0,0,0,36"
-        snap_layout_menu="true" sys_menu="true" sys_menu_rect="0,0,36,36"
+<Window size="900,600" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}"
+        snap_layout_menu="true" sys_menu="true"
+        sys_menu_rect="0,0,${SIZE_TITLEBAR_HEIGHT},${SIZE_TITLEBAR_HEIGHT}"
         shadow_type="default" size_box="4,4,4,4" icon="public/caption/logo.ico">
     <VBox bkcolor="bg_window_main">
         <!-- Title bar (name, width/height, background and inactive background come from the shared class) -->
@@ -180,7 +195,7 @@ Notes:
 
 ## 6. Checklist
 
-- [ ] `caption="0,0,0,36"`, `sys_menu_rect="0,0,36,36"` (if the system menu is enabled), matching `SIZE_TITLEBAR_HEIGHT`
+- [ ] `caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}"`, `sys_menu_rect="0,0,${SIZE_TITLEBAR_HEIGHT},${SIZE_TITLEBAR_HEIGHT}"` (if the system menu is enabled)
 - [ ] Title bar container uses `class="window_title_bar"`; the right-side button group has the same height `${SIZE_TITLEBAR_HEIGHT}`
 - [ ] Logo uses `class="title_bar_logo"` (override `bkimage` for custom images)
 - [ ] Title uses `class="title_bar_title"`; stretched titles override `margin="8,0,8,0"` and no `name` is written

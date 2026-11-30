@@ -1,8 +1,6 @@
 English | [简体中文](XmlTools.md)
 
-> Last synced: 2026-11-02
-
-## XML Interface Editing Helper Tools
+# XML Interface Editing Helper Tools Usage Guide
 
 nim_duilib interfaces are mainly written by hand in XML (`bin/resources/themes/default/<skin folder>/*.xml`). To shorten the "edit one XML line, run the program once" loop, the repository provides three helpers:
 
@@ -13,6 +11,14 @@ nim_duilib interfaces are mainly written by hand in XML (`bin/resources/themes/d
 | [lint_xml.py](Tools/lint_xml.py) | Misspelled node names, wrong `class` position, duplicate `name`, invalid color/font/`text_id`/`Include`/image references | `python docs/Tools/lint_xml.py` |
 | [check_theme.py](Tools/check_theme.py) | Dark/light color matrix mismatch, invalid `ThemeColor` fields, and `svg_replace_colors` source colors that do not exist in the SVG file | `python docs/Tools/check_theme.py` |
 | [gen_xml_schema.py](Tools/gen_xml_schema.py) | Node/attribute completion and hover documentation in the editor | Generate `docs/schema/nim_duilib.xsd` and associate it with the editor |
+
+## Contents
+
+* [1. Location Information for Parse Errors](#1-location-information-for-parse-errors)
+* [2. XmlPreview Sample Program](#2-xmlpreview-sample-program)
+* [3. lint_xml.py: Static Checks for Layout XML](#3-lint_xmlpy-static-checks-for-layout-xml)
+* [4. gen_xml_schema.py: Generate an XSD for Completion and Validation](#4-gen_xml_schemapy-generate-an-xsd-for-completion-and-validation)
+* [5. FAQ](#5-faq)
 
 ## 1. Location Information for Parse Errors
 

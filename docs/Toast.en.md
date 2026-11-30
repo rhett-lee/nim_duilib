@@ -1,5 +1,17 @@
 English | [简体中文](Toast.md)
 
+# In-App Notification Usage Guide
+
+This document explains the non-modal toast notification (`ToastWnd`) and how it differs from modal message boxes and system notifications.
+
+## Choosing the Right Tool
+
+| Scenario | Recommended | Notes |
+| :--- | :--- | :--- |
+| Short hints such as saved/failed | `ToastWnd` | Non-blocking, does not steal focus, auto-dismisses |
+| Requires user confirmation or input | [MessageBoxWnd](MessageBox.en.md) / [Dialog](MessageBox.en.md#generic-modal-dialog-dialog) | Modal window that waits for user action |
+| Must remain visible after switching apps | [SystemNotification](SystemNotification.en.md) | Uses the OS notification center |
+
 ## Non-Modal Toast Notification (ToastWnd)
 
 `ToastWnd` is a built-in owner-drawn skin non-modal toast notification window. It is used to

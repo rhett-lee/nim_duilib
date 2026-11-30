@@ -1,6 +1,6 @@
 简体中文 | [English](XmlTools.en.md)
 
-## XML 界面编辑辅助工具
+# XML 界面编辑辅助工具使用指南
 
 nim_duilib 的界面主要靠手写 XML（`bin/resources/themes/default/<皮肤目录>/*.xml`）。为了减少“改一行 XML、跑一次程序”的循环，仓库提供了三个辅助手段：
 
@@ -12,7 +12,15 @@ nim_duilib 的界面主要靠手写 XML（`bin/resources/themes/default/<皮肤�
 | [check_theme.py](Tools/check_theme.py) | 深/浅主题颜色矩阵不一致、`ThemeColor` 字段非法、`svg_replace_colors` 源色在 SVG 中不存在等主题配置错误 | `python docs/Tools/check_theme.py` |
 | [gen_xml_schema.py](Tools/gen_xml_schema.py) | 编辑器中的节点名/属性名补全与属性悬浮说明 | 生成 `docs/schema/nim_duilib.xsd` 后关联到编辑器 |
 
-## 一、解析错误的定位信息
+## 目录
+
+* [1. 解析错误的定位信息](#1-解析错误的定位信息)
+* [2. XmlPreview 示例程序](#2-xmlpreview-示例程序)
+* [3. lint_xml.py：布局 XML 静态检查](#3-lint_xmlpy布局-xml-静态检查)
+* [4. gen_xml_schema.py：生成 XSD 供编辑器补全与校验](#4-gen_xml_schemapy生成-xsd-供编辑器补全与校验)
+* [5. 常见问题](#5-常见问题)
+
+## 1. 解析错误的定位信息
 
 XML 解析失败时，框架会给出“文件路径 + 行号 + 列号 + 失败原因”，格式如下：
 
@@ -45,7 +53,7 @@ if (pXmlBox != nullptr) {
 }
 ```
 
-## 二、XmlPreview 示例程序
+## 2. XmlPreview 示例程序
 
 `examples/XmlPreview` 是“XML 界面效果预览”的示例程序（见 [Examples.md](Examples.md) 第 21 节），编译后的程序在 `bin/` 目录中。
 
@@ -65,7 +73,7 @@ if (pXmlBox != nullptr) {
 * `XmlBox` 会为预览内容加载独立的 `Class`、`ThemeColor`、`Font`，切换文件时会自动清理上一次加载的临时定义，不会污染全局样式；
 * 框架侧同步做了改进：窗口级拖放未被截获时，如果鼠标下最上层的子控件不支持拖放，会继续向上查找父控件（`WindowDropTarget::GetControlDropTarget`），因此给容器控件设置拖放后，其内部子控件所在的区域也能接收拖入的文件。
 
-## 三、lint_xml.py：布局 XML 静态检查
+## 3. lint_xml.py：布局 XML 静态检查
 
 手写 XML 时，很多错误只有在运行期才会暴露（Debug 版触发断言，Release 版静默失效）。`docs/Tools/lint_xml.py` 在编辑阶段就能把这些问题找出来，并给出 `文件:行:列` 位置：
 
@@ -135,7 +143,7 @@ python docs/Tools/lint_xml.py --allow-node RenderTest1 --allow-node ColorPreview
 * 在 CI 中执行同样的命令，防止新增的 XML 引入资源引用或命名问题；
 * 与 XmlPreview 配合：先在 local 检查出明显错误，再用 XmlPreview 看界面效果。
 
-## 四、gen_xml_schema.py：生成 XSD 供编辑器补全与校验
+## 4. gen_xml_schema.py：生成 XSD 供编辑器补全与校验
 
 `docs/Tools/gen_xml_schema.py` 根据文档中的属性表和源码中的节点宏，生成 `docs/schema/nim_duilib.xsd`。编辑器加载该 XSD 后，就可以在 XML 中补全节点名、属性名，并在悬浮时看到属性用途。
 
@@ -200,7 +208,7 @@ Visual Studio 中可在 XML 文件的“属性 → 架构（Schemas）”中指�
 * 自定义控件（通过控件工厂注册的节点）不在 XSD 中声明，编辑器会提示“未知节点”；如需消除提示，可以在自己的扩展 XSD 中补充这些节点，并把它加入关联列表；
 * 修改文档中的属性表后需要重新运行生成脚本，否则补全信息会与文档不一致。
 
-## 五、常见问题
+## 5. 常见问题
 
 **Q：编辑器提示“未知的节点名”，但程序运行正常。**
 A：该节点多半是自定义控件。`lint_xml.py` 用 `--allow-node NAME` 加入白名单；XSD 需要在扩展 schema 中声明。

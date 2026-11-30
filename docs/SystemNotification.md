@@ -1,5 +1,18 @@
 简体中文 | [English](SystemNotification.en.md)
 
+# 系统原生通知使用指南
+
+本文说明如何使用系统原生通知（`SystemNotification`）把消息送到操作系统的通知中心，
+以及它和应用内提示、模态对话框的区别。
+
+## 如何选择
+
+| 场景 | 推荐 | 说明 |
+| :--- | :--- | :--- |
+| 应用内短提示（保存成功、失败重试） | [ToastWnd](Toast.md) | 非阻塞，不抢焦点，自动消失 |
+| 需要用户确认或输入 | [MessageBoxWnd](MessageBox.md) / [Dialog](MessageBox.md#通用模态对话框dialog) | 模态窗口，等待用户操作 |
+| 切出应用后仍需看到（下载完成、后台任务、IM 新消息） | `SystemNotification` | 由操作系统通知中心显示，不依赖窗口 |
+
 ## 系统原生通知（SystemNotification）
 
 `SystemNotification` 是框架提供的**系统级通知**接口，用于把消息送到操作系统的通知中心 / 通知区域，

@@ -1,5 +1,18 @@
 English | [简体中文](MessageBox.md)
 
+# Message Box and Dialog Usage Guide
+
+This document explains the built-in message box (`MessageBoxWnd`) and the generic modal dialog (`Dialog`). Both are modal windows; the difference is that the message box uses built-in skins and standard buttons, while the dialog uses your own XML layout.
+
+## Choosing the Right Tool
+
+| Scenario | Recommended | Notes |
+| :--- | :--- | :--- |
+| Confirmation, warning, error, question | `MessageBoxWnd` | Built-in button combinations and icons; `DoModal` blocks the parent |
+| Input or custom layout | `Dialog` | Uses your own XML and can contain any controls |
+| Short non-blocking hint | [ToastWnd](Toast.en.md) | In-app overlay, auto-dismiss, does not steal focus |
+| Must remain visible after switching apps | [SystemNotification](SystemNotification.en.md) | Uses the OS notification center |
+
 ## Modal Message Box (MessageBoxWnd)
 
 `MessageBoxWnd` is a built-in owner-drawn skin modal message box. It is displayed modally with

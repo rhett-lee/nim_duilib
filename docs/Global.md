@@ -6,6 +6,34 @@
 
 调用 `GlobalManager::Startup` 后，框架会在皮肤资源目录下查找 [global.xml](../bin/resources/themes/default/global.xml) 并加载。仓库内置的 `default` 主题只定义“结构样式”（字体、尺寸变量、Class），颜色值放在 `themes/color_dark`、`themes/color_light` 中，样式只引用颜色名，便于切换主题。
 
+## 按任务查找
+
+| 我想做什么 | 建议阅读 |
+| :--- | :--- |
+| 新增/修改颜色 | 本文第 4 节，以及 [ThemeColor.md](ThemeColor.md) |
+| 新增字体或字体文件 | 本文第 2、3 节 |
+| 复用控件样式、理解 `Class` | 本文第 7 节 |
+| 定义 `${变量}` | 本文第 5 节 |
+| 引用其它全局资源文件 | 本文第 8 节 |
+| 配置渲染后端 | 本文第 9 节 |
+| 排查颜色/Class 不生效 | 本文第 11 节 |
+| 修改控件自身颜色属性 | [Control.md](Control.md) |
+| 修改主题目录和切换主题 | [Theme.md](Theme.md) |
+
+## 目录
+
+1. 概述与加载流程
+2. 默认字体名称与回退字体
+3. 字体（Font）与字体文件（FontFile）
+4. 颜色（ThemeColor / TextColor）
+5. 变量（Var）与 `${}` 展开
+6. 图片（普通图片、动画图片、SVG）
+7. 通用样式（Class）
+8. 引用其它全局资源文件（Include）
+9. 全局渲染后端配置（render_backend_type）
+10. 全局资源管理接口
+11. 常见问题与迁移
+
 ## 1. 概述与加载流程
 
 ### 1.1 加载流程
@@ -37,14 +65,14 @@
 ### 1.3 主题元信息（Theme）
 
 ```xml
-<Theme name="Default" type="Base" style="Combined" version="2.0"/>
+<Theme name="Default" type="base" style="combined" version="2.0"/>
 ```
 
 | 属性 | 默认值 | 类型 | 取值示例 | 说明 |
 | :--- | :--- | :--- | :--- | :--- |
 | name | | string | `Default` | 主题名称，供 `ThemeManager` 识别 |
-| type | | string | `Base` | 主题类型，取值与含义见 [Theme.md](./Theme.md) §5.1 |
-| style | | string | `Combined` | 主题风格，取值与含义见 [Theme.md](./Theme.md) §5.2 |
+| type | | string | `base` | 主题类型，取值与含义见 [Theme.md](./Theme.md) §5.1 |
+| style | | string | `combined` | 主题风格，取值与含义见 [Theme.md](./Theme.md) §5.2 |
 | version | | string | `2.0` | 主题格式版本，仅作标识 |
 
 ### 1.4 主题元数据（ThemeMeta）
@@ -812,7 +840,7 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 
 ```xml
 <Global>
-    <Theme name="Default" type="Base" style="Combined" version="2.0"/>
+    <Theme name="Default" type="base" style="combined" version="2.0"/>
     <Include src="my_vars.xml"/>
 </Global>
 ```
@@ -834,7 +862,7 @@ btn_common_base → btn_window_base → btn_window_min / max / restore / close /
 
 ```xml
 <Global render_backend_type="GL" vsync="true" msaa="4">
-    <Theme name="Default" type="Base" style="Combined" version="2.0"/>
+    <Theme name="Default" type="base" style="combined" version="2.0"/>
 </Global>
 ```
 

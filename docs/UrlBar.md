@@ -1,5 +1,10 @@
 简体中文 | [English](UrlBar.en.md)
 
+# 浏览器地址栏使用指南
+
+本文说明如何使用框架自绘的浏览器地址栏控件（`UrlBar`）：在 XML 中声明、监听事件、
+设置网址与收藏状态，以及如何替换皮肤。
+
 ## 浏览器地址栏（UrlBar）
 
 `UrlBar` 是框架自绘的浏览器地址栏控件（继承 `HBox`），用于输入和展示网址。外观与交互参考
@@ -25,6 +30,29 @@
   清除按钮复用 `public/button/window-close.svg`
 * 联想下拉复用 AutoComplete 的皮肤：`auto_complete_flyout` / `auto_complete_list` / `auto_complete_item`
 * 完整演示：`examples/cef`、`examples/cef_browser`、`examples/webview2`、`examples/webview2_browser`
+
+### 快速开始
+
+1. 在窗口 XML 中声明地址栏，`width="stretch"` 让它在标题栏中占满剩余宽度：
+
+```xml
+<UrlBar class="url_bar" name="url_bar" width="stretch" height="34" valign="center"/>
+```
+
+2. 在窗口初始化后取得控件并绑定提交事件，在回调中导航：
+
+```cpp
+ui::UrlBar* pUrlBar = dynamic_cast<ui::UrlBar*>(FindControl(_T("url_bar")));
+if (pUrlBar != nullptr) {
+    pUrlBar->SetUrl(_T("https://www.example.com"));
+    pUrlBar->AttachUrlChanged([this](const ui::EventArgs& /*args*/) {
+        Navigate(pUrlBar->GetUrl());
+        return true;
+    });
+}
+```
+
+3. 其它属性（搜索模板、历史记录、收藏、清除按钮等）见下文；只改外观时替换第 5 节的皮肤类即可。
 
 ### 1. XML 示例
 
