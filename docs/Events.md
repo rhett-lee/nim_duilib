@@ -1,9 +1,204 @@
 简体中文 | [English](Events.en.md)
 
-## 控件的事件（EventArgs）说明文档
-控件的事件相关内容在[`duilib/Core/EventArgs.h`](../duilib/Core/EventArgs.h) 和 [`duilib/duilib_defs.h`](../duilib/duilib_defs.h) 文件中定义。
+# 事件使用指南
 
-> 本文只列出控件事件（`kEvent*`）。窗口级事件（`kWindow*Msg`，通过 `AttachWindowXxxMsg` 注册）见 [Window.md](Window.md) 的“事件回调”一节；其中 `kWindowActivatedMsg` / `kWindowDeactivatedMsg` 没有 `Attach` 封装，应用层通过重写 `OnWindowActiveChanged(bool)` 或调用 `Window::IsWindowActive()` 处理。
+本文说明 nim_duilib 控件事件的基本用法、事件参数、绑定方式和常用事件分类。完整的 `kEvent*` 列表放在文末“事件参考”中。
+
+- 控件属性见 [Control.md](Control.md)。
+- 在 XML 中直接绑定事件见 [XmlEvents.md](XmlEvents.md)。
+- 窗口级消息（`kWindow*Msg`）见 [Window.md](Window.md)。
+
+## 目录
+
+- [0. 快速开始](#0-快速开始)
+- [1. 事件参数](#1-事件参数)
+- [2. 绑定方式](#2-绑定方式)
+- [3. 常用事件分类](#3-常用事件分类)
+- [4. 常见问题](#4-常见问题)
+- [5. 事件参考](#5-事件参考)
+
+---
+
+## 0. 快速开始
+
+```cpp
+auto* pButton = dynamic_cast<ui::Button*>(FindControl(_T("btn_ok")));
+if (pButton != nullptr) {
+    pButton->AttachClick([](const ui::EventArgs& args) {
+        auto* pSender = args.GetSender();
+        if (pSender != nullptr) {
+            // 处理点击
+        }
+        return true;
+    });
+}
+```
+
+常用绑定接口：
+
+| 接口 | 用途 |
+| :--- | :--- |
+| `AttachClick()` | 点击事件，最常用 |
+| `AttachEvent(kEventXxx, callback)` | 绑定任意事件 |
+| `AttachAllEvents(callback)` | 接收该控件的所有事件；回调中用 `args.eventType` 过滤 |
+| `AttachBubbledEvent(kEventXxx, callback)` | 在父容器上监听子控件冒泡上来的事件 |
+| `DetachEvent(kEventXxx)` | 解除指定事件的全部回调 |
+| `DetachEventByID(callbackID)` / `DetachEventByID(kEventXxx, callbackID)` | 按回调 ID 解除绑定 |
+
+回调签名为：
+
+```cpp
+bool callback(const ui::EventArgs& args);
+```
+
+通常返回 `true` 表示已处理。返回 `false` 时事件是否继续传递由具体控件实现决定，业务代码不要依赖未定义行为。
+
+---
+
+## 1. 事件参数
+
+`ui::EventArgs` 定义在 [`duilib/Core/EventArgs.h`](../duilib/Core/EventArgs.h)：
+
+| 字段 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `eventType` | `ui::EventType` | 事件类型，如 `kEventClick` |
+| `wParam` | `WPARAM` | 原始消息参数；具体含义见事件表 |
+| `lParam` | `LPARAM` | 原始消息参数；具体含义见事件表 |
+| `ptMouse` | `ui::UiPoint` | 鼠标位置，客户区坐标 |
+| `vkCode` | `ui::VirtualKeyCode` | 关联的虚拟键码 |
+| `modifierKey` | `uint32_t` | 按键标志，如 Ctrl/Shift/Alt |
+| `eventData` | `int32_t` | 事件关联的整型数据 |
+| `pEventData` | `void*` | 事件关联的指针数据，类型由事件决定 |
+| `pExtraData` | `void*` | 附加指针数据，类型由事件决定 |
+| `GetSender()` | `ui::Control*` | 触发事件的控件 |
+
+注意：
+
+- `ptMouse` 是客户区坐标，需要屏幕坐标时调用 `ClientToScreen()`。
+- `pEventData` / `pExtraData` 的生命周期通常只在回调期间有效，不要保存指针。
+- `wParam` / `lParam` 的含义随事件变化，优先使用事件表或控件提供的封装接口。
+- `GetSender()` 可能返回 `nullptr`，使用前应判空。
+
+---
+
+## 2. 绑定方式
+
+### 2.1 使用封装接口
+
+大多数控件提供语义化封装：
+
+```cpp
+pButton->AttachClick(...);
+pEdit->AttachReturn(...);
+pListBox->AttachSelect(...);
+```
+
+封装接口内部仍然是 `AttachEvent(kEventXxx, ...)`，可读性更好。
+
+### 2.2 使用通用接口
+
+```cpp
+pControl->AttachEvent(ui::kEventMouseEnter, [](const ui::EventArgs& args) {
+    // 鼠标进入
+    return true;
+});
+```
+
+### 2.3 监听所有事件
+
+```cpp
+pControl->AttachAllEvents([](const ui::EventArgs& args) {
+    if (args.eventType == ui::kEventClick) {
+        // 点击
+    }
+    return true;
+});
+```
+
+`AttachAllEvents` 会收到大量事件，只建议用于调试、日志或确实需要统一处理的场景。
+
+### 2.4 父容器监听冒泡事件
+
+```cpp
+pParent->AttachBubbledEvent(ui::kEventClick, [](const ui::EventArgs& args) {
+    // 子控件点击事件冒泡到父容器
+    return true;
+});
+```
+
+适合统一处理一组子控件的点击、选择等事件；如果父子都需要处理，注意避免重复处理。
+
+### 2.5 XML 中直接绑定
+
+```xml
+<Button name="btn_ok" text="OK">
+    <Event type="click" receiver="label_result"
+           apply_attribute="text='Clicked'"/>
+</Button>
+```
+
+XML 事件适合简单的属性修改；复杂业务逻辑仍建议在 C++ 中绑定。完整语法见 [XmlEvents.md](XmlEvents.md)。
+
+---
+
+## 3. 常用事件分类
+
+| 分类 | 常用事件 | 说明 |
+| :--- | :--- | :--- |
+| 生命周期 | `kEventAll`、`kEventDestroy` | 控件创建后/销毁时 |
+| 鼠标 | `kEventMouseEnter`、`kEventMouseLeave`、`kEventMouseMove`、`kEventMouseWheel` | 鼠标进出、移动、滚轮 |
+| 鼠标按键 | `kEventMouseButtonDown`、`kEventMouseButtonUp`、`kEventMouseDoubleClick` | 左/右/中键按下、抬起、双击 |
+| 点击 | `kEventClick`、`kEventRClick`、`kEventContextMenu` | 左键点击、右键点击、上下文菜单 |
+| 键盘 | `kEventKeyDown`、`kEventKeyUp`、`kEventChar` | 键盘按下、抬起、字符输入 |
+| 焦点/输入法 | `kEventSetFocus`、`kEventKillFocus`、`kEventImeComposition` | 焦点变化、输入法组合 |
+| 窗口 | `kEventWindowSize`、`kEventWindowMove`、`kEventWindowClose` | 控件所在窗口的尺寸、位置、关闭 |
+| 选择/勾选 | `kEventSelect`、`kEventUnSelect`、`kEventCheck`、`kEventUnCheck`、`kEventTabSelect` | 列表、页签、复选框等 |
+| 文本/编辑 | `kEventTextChanged`、`kEventReturn`、`kEventEsc`、`kEventZoom` | 文本变化、回车、Esc、缩放 |
+| 滚动/布局 | `kEventScrollPosChanged`、`kEventPosChanged`、`kEventSizeChanged` | 滚动位置、位置、尺寸变化 |
+| 拖放 | `kEventDropEnter`、`kEventDropOver`、`kEventDropLeave`、`kEventDropData` | 文件/数据拖放 |
+| 列表/表格 | `kEventItemMouseEnter`、`kEventColumnWidthChanged`、`kEventCurrentCellChanged` | 列表项、表格列、当前单元格 |
+| 组件专用 | `kEventPopoverOpenChanged`、`kEventUrlChanged`、`kEventTagAdded`、`kEventStepChanged` | 各控件自己的语义事件 |
+
+完整列表见文末“事件参考”。
+
+---
+
+## 4. 常见问题
+
+### 4.1 事件没有触发
+
+- 检查控件是否 `enabled` / `mouse_enabled`。
+- 检查事件是否绑定到了正确的控件对象。
+- 检查鼠标事件是否被上层控件或 `float` 控件遮挡。
+- 检查是否使用 `AttachBubbledEvent` 但事件没有冒泡到该父容器。
+
+### 4.2 回调中 sender 为空
+
+- `GetSender()` 可能为空；使用前判空。
+- 控件销毁过程中收到的事件，sender 可能已失效，可用 `IsSenderExpired()` 判断。
+
+### 4.3 回调中保存了 `pEventData`
+
+`pEventData` / `pExtraData` 通常只在回调期间有效。需要保留数据时，应复制到自己的对象中，而不是保存指针。
+
+### 4.4 父子控件重复处理
+
+子控件和父容器的 `AttachBubbledEvent` 都可能收到同一事件。可以在子控件回调中返回 `true` 并避免父容器重复绑定，或在父容器中统一判断 `args.GetSender()`。
+
+### 4.5 XML 事件不生效
+
+- 检查 `type` 名称是否在 XML 事件列表中。
+- 检查 `receiver` 名称是否存在。
+- 检查 `apply_attribute` 的属性和值格式。
+- 复杂逻辑不要写在 XML 事件中，改用 C++ 绑定。
+
+---
+
+## 5. 事件参考
+
+控件事件定义在 [`duilib/Core/EventArgs.h`](../duilib/Core/EventArgs.h) 和 [`duilib/duilib_defs.h`](../duilib/duilib_defs.h)。下表按事件类型列出参数含义；`wParam` / `lParam` 的解释以对应控件实现为准。
+
+> 窗口级事件（`kWindow*Msg`，通过 `AttachWindowXxxMsg` 注册）见 [Window.md](Window.md) 的“事件回调”一节；其中 `kWindowActivatedMsg` / `kWindowDeactivatedMsg` 没有 `Attach` 封装，应用层通过重写 `OnWindowActiveChanged(bool)` 或调用 `Window::IsWindowActive()` 处理。
 
 | 事件(eventType)           | 参数(wParam)  | 参数(lParam) | 参数(ptMouse) | 参数(vkCode) | 参数(modifierKey) |参数(eventData) | 备注     |
 | :---                      | :---          | :---         |:---           |:---          |:---               |:---            |:---      |

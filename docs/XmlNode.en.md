@@ -1,8 +1,22 @@
 English | [简体中文](XmlNode.md)
 
-> Last synced: 2026-11-02
+> Last synced: 2026-11-30
 
-## XML Node Names of Each Control in XML Files
+# XML Node Name Reference
+
+This document lists the control node names available in window XML and their mapping to C++ classes.
+
+- An XML node name creates a control; the `class` attribute selects its style. They are different concepts.
+- Not every C++ template type is registered as an XML node; unregistered types cannot be used directly in XML.
+- Node names are case-sensitive. Copy the names from the tables below.
+
+## Contents
+
+- [1. Control Nodes](#1-control-nodes)
+- [2. Window-Related Nodes](#2-window-related-nodes)
+- [3. Common Conventions](#3-common-conventions)
+
+## 1. Control Nodes
 | Class name | XML node name | Associated header file | Remarks |
 | :--- | :--- |:--- | :--- |
 | Control | "Control" | [duilib/Core/Control.h](../duilib/Core/Control.h) | |
@@ -138,7 +152,7 @@ English | [简体中文](XmlNode.md)
 
 > **Note**: `OptionHBox` and `OptionVBox` only exist as C++ template types (`OptionTemplate<HBox>`, `OptionTemplate<VBox>`) and have no XML node factory, so use `Option` or `OptionBox` in XML.
 
-## XML Node Names of Window-related Controls in XML Files
+## 2. Window-Related Nodes
 | Class name | XML node name | Associated header file | Remarks |
 | :--- | :--- |:--- | :--- |
 | Window (Window) | "Window" | [duilib/Core/Window.h](../duilib/Core/Window.h) | |
@@ -148,3 +162,36 @@ English | [简体中文](XmlNode.md)
 | Menu list (MenuListBox) | "MenuListBox" | [duilib/Control/MenuListBox.h](../duilib/Control/MenuListBox.h) | Created by `Menu::CreateControl`, derived from VListBox, hosts menu items |
 | Menu bar (MenuBar) | "MenuBar" | [duilib/Control/MenuBar.h](../duilib/Control/MenuBar.h) | Can also be used as a normal control inside a window |
 | Menu bar item (MenuBarItem) | "MenuBarItem" | [duilib/Control/MenuBar.h](../duilib/Control/MenuBar.h) | Only valid as a child of `MenuBar`, parsed specially by `WindowBuilder` |
+## 3. Common Conventions
+
+### 3.1 XML node vs class
+
+```xml
+<Button class="btn_primary" name="btn_ok" text="OK"/>
+```
+
+- `Button` is the XML node name and determines which C++ control class is created.
+- `btn_primary` is the `class`, which selects the control's style, colors, images, and other appearance.
+- The same node can use different classes, but the node name cannot be replaced with an arbitrary class name.
+
+### 3.2 Types without XML nodes
+
+Some C++ template types are not registered as XML nodes and cannot be used directly in XML:
+
+- `OptionHBox`, `OptionVBox`: use `Option` or `OptionBox`.
+- Other types intended only for C++ composition: check the registration table in `WindowBuilder`.
+
+### 3.3 Nodes registered at runtime
+
+The following nodes are registered by their managers at runtime; they may fail to create if initialization order is wrong:
+
+- `CefControl`: registered by `CefManager`.
+- `WebView2Control`: registered by `WebView2Manager`.
+- `MenuListBox`: created by `Menu` when a menu is created; usually not written directly in normal window XML.
+
+### 3.4 Common mistakes
+
+- Treating a class as a node, for example `<btn_primary .../>`.
+- Using a nonexistent `Edit` node; text input uses `RichEdit`.
+- Wrong node-name case, such as `button` or `vbox`.
+- Using `MenuListBox` or `MenuBarItem` in normal window XML without the corresponding `Menu` / `MenuBar` parent.

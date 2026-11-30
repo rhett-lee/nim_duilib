@@ -1,11 +1,206 @@
 English | [简体中文](Events.md)
 
-> Last synced: 2026-11-08
+> Last synced: 2026-11-30
 
-## Control Events (EventArgs) Documentation
-The content related to control events is defined in the files [`duilib/Core/EventArgs.h`](../duilib/Core/EventArgs.h) and [`duilib/duilib_defs.h`](../duilib/duilib_defs.h).
+# Event Usage Guide
 
-> This document lists control events (`kEvent*`) only. Window-level events (`kWindow*Msg`, registered via `AttachWindowXxxMsg`) are documented in the "Event callbacks" section of [Window.en.md](Window.en.md). `kWindowActivatedMsg` / `kWindowDeactivatedMsg` have no `Attach` helper; applications observe them by overriding `OnWindowActiveChanged(bool)` or calling `Window::IsWindowActive()`.
+This guide explains the basic usage, parameters, binding methods, and common event categories of nim_duilib control events. The complete `kEvent*` list is in "Event Reference" at the end.
+
+- For control attributes, see [Control.en.md](Control.en.md).
+- For binding events directly in XML, see [XmlEvents.en.md](XmlEvents.en.md).
+- For window-level messages (`kWindow*Msg`), see [Window.en.md](Window.en.md).
+
+## Contents
+
+- [0. Quick Start](#0-quick-start)
+- [1. Event Arguments](#1-event-arguments)
+- [2. Binding Methods](#2-binding-methods)
+- [3. Common Event Categories](#3-common-event-categories)
+- [4. FAQ](#4-faq)
+- [5. Event Reference](#5-event-reference)
+
+---
+
+## 0. Quick Start
+
+```cpp
+auto* pButton = dynamic_cast<ui::Button*>(FindControl(_T("btn_ok")));
+if (pButton != nullptr) {
+    pButton->AttachClick([](const ui::EventArgs& args) {
+        auto* pSender = args.GetSender();
+        if (pSender != nullptr) {
+            // Handle the click
+        }
+        return true;
+    });
+}
+```
+
+Common binding methods:
+
+| Method | Purpose |
+| :--- | :--- |
+| `AttachClick()` | Click event; most common |
+| `AttachEvent(kEventXxx, callback)` | Bind any event |
+| `AttachAllEvents(callback)` | Receive all events from the control; filter with `args.eventType` |
+| `AttachBubbledEvent(kEventXxx, callback)` | Listen for bubbled child events on a parent container |
+| `DetachEvent(kEventXxx)` | Remove all callbacks for an event |
+| `DetachEventByID(callbackID)` / `DetachEventByID(kEventXxx, callbackID)` | Remove callbacks by ID |
+
+The callback signature is:
+
+```cpp
+bool callback(const ui::EventArgs& args);
+```
+
+Return `true` when the event is handled. The exact effect of returning `false` depends on the control implementation; do not rely on undefined behavior.
+
+---
+
+## 1. Event Arguments
+
+`ui::EventArgs` is defined in [`duilib/Core/EventArgs.h`](../duilib/Core/EventArgs.h):
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `eventType` | `ui::EventType` | Event type, such as `kEventClick` |
+| `wParam` | `WPARAM` | Raw message parameter; meaning depends on the event |
+| `lParam` | `LPARAM` | Raw message parameter; meaning depends on the event |
+| `ptMouse` | `ui::UiPoint` | Mouse position in client coordinates |
+| `vkCode` | `ui::VirtualKeyCode` | Associated virtual key code |
+| `modifierKey` | `uint32_t` | Modifier flags such as Ctrl/Shift/Alt |
+| `eventData` | `int32_t` | Integer event data |
+| `pEventData` | `void*` | Pointer event data; type depends on the event |
+| `pExtraData` | `void*` | Additional pointer data; type depends on the event |
+| `GetSender()` | `ui::Control*` | Control that raised the event |
+
+Notes:
+
+- `ptMouse` uses client coordinates; call `ClientToScreen()` when screen coordinates are needed.
+- `pEventData` / `pExtraData` are usually valid only during the callback; do not store the pointers.
+- The meaning of `wParam` / `lParam` varies by event. Prefer the event table or control-specific wrappers.
+- `GetSender()` may return `nullptr`; always check before use.
+
+---
+
+## 2. Binding Methods
+
+### 2.1 Typed Helpers
+
+Most controls provide semantic helpers:
+
+```cpp
+pButton->AttachClick(...);
+pEdit->AttachReturn(...);
+pListBox->AttachSelect(...);
+```
+
+These helpers are wrappers around `AttachEvent(kEventXxx, ...)` and improve readability.
+
+### 2.2 Generic Interface
+
+```cpp
+pControl->AttachEvent(ui::kEventMouseEnter, [](const ui::EventArgs& args) {
+    // Mouse entered
+    return true;
+});
+```
+
+### 2.3 Listening to All Events
+
+```cpp
+pControl->AttachAllEvents([](const ui::EventArgs& args) {
+    if (args.eventType == ui::kEventClick) {
+        // Click
+    }
+    return true;
+});
+```
+
+`AttachAllEvents` receives many events. Use it only for debugging, logging, or cases that truly need centralized handling.
+
+### 2.4 Bubbled Events on a Parent
+
+```cpp
+pParent->AttachBubbledEvent(ui::kEventClick, [](const ui::EventArgs& args) {
+    // A child click bubbled up to the parent
+    return true;
+});
+```
+
+This is useful for handling a group of child controls uniformly. If both parent and child handle the event, avoid duplicate handling.
+
+### 2.5 Binding in XML
+
+```xml
+<Button name="btn_ok" text="OK">
+    <Event type="click" receiver="label_result"
+           apply_attribute="text='Clicked'"/>
+</Button>
+```
+
+XML events are suitable for simple attribute changes. Complex logic should stay in C++. See [XmlEvents.en.md](XmlEvents.en.md) for the full syntax.
+
+---
+
+## 3. Common Event Categories
+
+| Category | Common events | Description |
+| :--- | :--- | :--- |
+| Lifecycle | `kEventAll`, `kEventDestroy` | Control creation/destruction |
+| Mouse | `kEventMouseEnter`, `kEventMouseLeave`, `kEventMouseMove`, `kEventMouseWheel` | Mouse enter/leave, movement, wheel |
+| Mouse buttons | `kEventMouseButtonDown`, `kEventMouseButtonUp`, `kEventMouseDoubleClick` | Left/right/middle down, up, double-click |
+| Click | `kEventClick`, `kEventRClick`, `kEventContextMenu` | Left click, right click, context menu |
+| Keyboard | `kEventKeyDown`, `kEventKeyUp`, `kEventChar` | Key down, key up, character input |
+| Focus/IME | `kEventSetFocus`, `kEventKillFocus`, `kEventImeComposition` | Focus changes and IME composition |
+| Window | `kEventWindowSize`, `kEventWindowMove`, `kEventWindowClose` | Size, position, and close of the containing window |
+| Selection/check | `kEventSelect`, `kEventUnSelect`, `kEventCheck`, `kEventUnCheck`, `kEventTabSelect` | Lists, tabs, check boxes |
+| Text/edit | `kEventTextChanged`, `kEventReturn`, `kEventEsc`, `kEventZoom` | Text changes, Enter, Esc, zoom |
+| Scroll/layout | `kEventScrollPosChanged`, `kEventPosChanged`, `kEventSizeChanged` | Scroll position, position, and size changes |
+| Drag/drop | `kEventDropEnter`, `kEventDropOver`, `kEventDropLeave`, `kEventDropData` | File/data drag and drop |
+| Lists/tables | `kEventItemMouseEnter`, `kEventColumnWidthChanged`, `kEventCurrentCellChanged` | List items, table columns, current cell |
+| Component-specific | `kEventPopoverOpenChanged`, `kEventUrlChanged`, `kEventTagAdded`, `kEventStepChanged` | Semantic events of individual controls |
+
+See "Event Reference" at the end for the complete list.
+
+---
+
+## 4. FAQ
+
+### 4.1 An event does not fire
+
+- Check whether the control is `enabled` / `mouse_enabled`.
+- Check whether the event is bound to the correct control object.
+- Check whether another control or a `float` control covers the mouse area.
+- If you use `AttachBubbledEvent`, check whether the event actually bubbles to that parent.
+
+### 4.2 sender is null in the callback
+
+- `GetSender()` may be null; always check.
+- During destruction, the sender may already be invalid; use `IsSenderExpired()` when needed.
+
+### 4.3 Storing `pEventData` from the callback
+
+`pEventData` / `pExtraData` are usually valid only during the callback. Copy the data into your own object instead of storing the pointer.
+
+### 4.4 Parent and child both handle the event
+
+A child and its parent `AttachBubbledEvent` handler may both receive the same event. Return `true` in the child handler and avoid duplicate parent binding, or centralize handling in the parent and inspect `args.GetSender()`.
+
+### 4.5 XML event does not work
+
+- Check that `type` is a valid XML event name.
+- Check that the `receiver` control exists.
+- Check the `apply_attribute` attribute and value syntax.
+- Move complex logic out of XML events and bind it in C++ instead.
+
+---
+
+## 5. Event Reference
+
+Control events are defined in [`duilib/Core/EventArgs.h`](../duilib/Core/EventArgs.h) and [`duilib/duilib_defs.h`](../duilib/duilib_defs.h). The table below lists parameter meanings by event type. The interpretation of `wParam` / `lParam` follows the corresponding control implementation.
+
+> Window-level events (`kWindow*Msg`, registered via `AttachWindowXxxMsg`) are documented in the "Event callbacks" section of [Window.en.md](Window.en.md). `kWindowActivatedMsg` / `kWindowDeactivatedMsg` have no `Attach` helper; applications observe them by overriding `OnWindowActiveChanged(bool)` or calling `Window::IsWindowActive()`.
 
 | Event (eventType)           | Parameter (wParam)  | Parameter (lParam) | Parameter (ptMouse) | Parameter (vkCode) | Parameter (modifierKey) |Parameter (eventData) | Note     |
 | :---                      | :---          | :---         |:---           |:---          |:---               |:---            |:---      |

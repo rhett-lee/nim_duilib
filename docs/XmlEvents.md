@@ -1,7 +1,54 @@
 简体中文 | [English](XmlEvents.en.md)
 
-## XML文件中直接响应控件事件的说明文档
-### 一、使用示例    
+# XML 事件使用指南
+
+本文说明如何在窗口 XML 中直接响应控件事件，包括 `<Event>` / `<BubbledEvent>` 的语法、`receiver` 的写法、`apply_attribute` 的用法、可用事件名和常见问题。
+
+XML 事件适合“点击后修改另一个控件的属性”这类简单场景；复杂业务逻辑仍建议在 C++ 中通过 `AttachClick()` / `AttachEvent()` 处理。
+
+## 目录
+
+- [0. 快速参考](#0-快速参考)
+- [1. 使用示例](#1-使用示例)
+- [2. 使用方法](#2-使用方法)
+- [3. 可用事件列表](#3-可用事件列表)
+- [4. 常见问题](#4-常见问题)
+
+---
+
+## 0. 快速参考
+
+```xml
+<!-- 当前控件被点击时，修改另一个控件的属性 -->
+<Button name="btn_ok" text="OK">
+    <Event type="click" receiver="label_result"
+           apply_attribute="text='Clicked'"/>
+</Button>
+
+<!-- 在父容器上监听子控件冒泡上来的点击事件 -->
+<HBox name="toolbar">
+    <BubbledEvent type="click" receiver="label_result"
+                  apply_attribute="text='Child clicked'"/>
+    <Button name="btn_child" text="Child"/>
+</HBox>
+```
+
+核心规则：
+
+| 项目 | 说明 |
+| :--- | :--- |
+| `type` | 事件名，支持 `Click` / `click` 两种写法，完整列表见第 3 节 |
+| `receiver` | 要修改属性的目标控件；为空表示当前控件，`#window#` 表示窗口 |
+| `apply_attribute` | 要设置的属性，格式为 `属性名=属性值` |
+| `<Event>` | 在当前控件上监听事件 |
+| `<BubbledEvent>` | 在父容器上监听子控件冒泡上来的事件 |
+| 多个目标 | `receiver` 中用空格分隔多个控件名 |
+| 多个属性 | `apply_attribute` 中用空格分隔多个 `属性=值` |
+| 属性值引号 | `'value'`、`"value"`、`{value}` 三种写法等价 |
+
+---
+
+## 1. 使用示例
 在XML文件中，支持直接写控件事件的响应代码，看几个使用示例。    
 示例1：`examples/layout`示例程序中，以下XML文件片段，演示如何使用Event标签在Option标签上挂载事件，实现容器的对齐方式设置：    
 ```xml
@@ -72,7 +119,7 @@
 </VBox>
 ```
 
-### 二、使用方法    
+## 2. 使用方法
 1. 在控件/容器的标签下，添加形如    
 `<Event type="event_name" receiver="receiver_name" apply_attribute="attribute_name='attribute_value'"/>` 或者    
 `<BubbledEvent type="event_name" receiver="receiver_name" apply_attribute="attribute_name='attribute_value'"/>`     
@@ -111,7 +158,7 @@ if (msg.eventType == eventType) {
     上述示例中，使用括号`{ 或者 }` 和使用单引号`' 或者 '` 是等效的，可以混合使用。    
     如果apply_attribute中包含多个属性，其不同属性之间需要用空格作为分隔符。    
    
-### 三、可用事件列表    
+## 3. 可用事件列表
 可用事件列表在`duilib/Core/EventArgs.cpp`文件中的`InitEventStringMap`函数中定义，详细内容如下：    
 | 事件类型 | 事件的XML名称1 | 事件的XML名称2|
 | :---     | :---           |:---           |
@@ -243,3 +290,34 @@ if (msg.eventType == eventType) {
 以上列表中，在XML中使用"事件的XML名称1"或者"事件的XML名称2"均可，两个名称都认。
 
 > 说明：事件 `kEventReportViewSubItemFilled` 已移除（原逐格填充事件，触发过于频繁、对性能影响较大），原有功能可使用 `kEventReportViewItemFilled` 替代（`pEventData` 为 `ListCtrlItem*`；`pExtraData` 为本次填充的 `ListCtrlSubItem*`：整行填充时为 `nullptr`，调用 `RefreshSubItem` 单格刷新时指向该单元格；可再通过 `GetSubItem(columnIndex)` 取到单元格）。
+
+## 4. 常见问题
+
+### 4.1 XML 事件没有反应
+
+- 检查 `type` 是否是第 3 节中的事件名；CamelCase 和 snake_case 都可以。
+- 检查 `receiver` 名称是否存在，多个目标是否用空格分隔。
+- 检查触发事件的条件是否满足，例如控件是否可用、是否真的被点击。
+- 检查 `apply_attribute` 中的属性名是否被目标控件支持。
+
+### 4.2 `receiver="#window#"` 能设置的属性很少
+
+窗口的 `Window::SetAttribute()` 支持的属性比控件少。需要修改窗口的复杂状态时，建议在 C++ 中处理，而不是依赖 XML 事件。
+
+### 4.3 `Event` 和 `BubbledEvent` 用错
+
+- `<Event>` 写在触发事件的控件内部。
+- `<BubbledEvent>` 写在父容器上，用于监听子控件冒泡上来的事件。
+- 如果只是“点击自己，修改别人”，优先使用 `<Event>`。
+
+### 4.4 属性值中包含空格
+
+`apply_attribute` 使用空格分隔多个属性，属性值中再包含空格容易产生歧义。建议：
+
+- 简单值使用 `'value'` 或 `{value}`。
+- 需要复杂文本时改用 C++ 事件。
+- 必要时对 XML 属性做转义。
+
+### 4.5 复杂逻辑不要写在 XML 中
+
+XML 事件只适合简单的属性修改。涉及条件判断、数据读写、网络请求、页面跳转等逻辑时，请在 C++ 中绑定事件，便于调试和维护。

@@ -1,6 +1,20 @@
 简体中文 | [English](XmlNode.en.md)
 
-## XML文件中各控件的节点名称
+# XML 节点名称参考
+
+本文列出窗口 XML 中可用的控件节点名称，以及节点与 C++ 类的对应关系。
+
+- XML 节点名用于创建控件，`class` 属性用于指定控件样式，两者不是一回事。
+- 并不是所有 C++ 模板类型都注册了 XML 节点；没有注册的类型不能直接写在 XML 中。
+- 节点名称区分大小写，建议直接复制本文表格中的名称。
+
+## 目录
+
+- [1. 控件节点](#1-控件节点)
+- [2. 窗口相关节点](#2-窗口相关节点)
+- [3. 常见约定](#3-常见约定)
+
+## 1. 控件节点
 | 类名称 | XML节点名称 |关联头文件| 备注 |
 | :--- | :--- |:--- | :--- |
 | Control | "Control" | [duilib/Core/Control.h](../duilib/Core/Control.h) | |
@@ -136,7 +150,7 @@
 
 > **说明**：`OptionHBox`、`OptionVBox` 只有C++模板类型（`OptionTemplate<HBox>`、`OptionTemplate<VBox>`），没有注册XML节点工厂，XML中请使用 `Option` 或 `OptionBox`。
 
-## XML文件中各窗口相关控件的节点名称
+## 2. 窗口相关节点
 | 类名称 | XML节点名称 |关联头文件| 备注 |
 | :--- | :--- |:--- | :--- |
 | 窗口(Window) | "Window" | [duilib/Core/Window.h](../duilib/Core/Window.h) | |
@@ -146,3 +160,36 @@
 | 菜单列表(MenuListBox) | "MenuListBox" | [duilib/Control/MenuListBox.h](../duilib/Control/MenuListBox.h) | 由`Menu::CreateControl`创建，继承VListBox，用于承载菜单项 |
 | 菜单栏(MenuBar) | "MenuBar" | [duilib/Control/MenuBar.h](../duilib/Control/MenuBar.h) | 也可放在一般窗口中作为普通控件使用 |
 | 菜单栏项(MenuBarItem) | "MenuBarItem" | [duilib/Control/MenuBar.h](../duilib/Control/MenuBar.h) | 仅作为`MenuBar`的子节点，由`WindowBuilder`专门解析 |
+## 3. 常见约定
+
+### 3.1 XML 节点名与 class 的区别
+
+```xml
+<Button class="btn_primary" name="btn_ok" text="OK"/>
+```
+
+- `Button` 是 XML 节点名，决定创建哪个 C++ 控件类。
+- `btn_primary` 是 `class`，决定控件的样式、颜色、图片等外观。
+- 同一个节点可以使用多个不同的 `class`，但节点名不能随意替换成类名。
+
+### 3.2 没有注册 XML 节点的类型
+
+部分 C++ 模板类型没有注册 XML 节点，不能直接写在 XML 中：
+
+- `OptionHBox`、`OptionVBox`：使用 `Option` 或 `OptionBox`。
+- 其他只用于 C++ 组合的模板类型，以 `WindowBuilder` 的注册表为准。
+
+### 3.3 运行时动态注册的节点
+
+以下节点由对应的管理器在运行时注册，初始化顺序不正确时可能无法创建：
+
+- `CefControl`：由 `CefManager` 注册。
+- `WebView2Control`：由 `WebView2Manager` 注册。
+- `MenuListBox`：由 `Menu` 在创建菜单时创建，通常不直接写在普通窗口 XML 中。
+
+### 3.4 常见错误
+
+- 把 `class` 当成节点名，例如写成 `<btn_primary .../>`。
+- 使用不存在的 `Edit` 节点；文本输入应使用 `RichEdit`。
+- 节点名大小写错误，例如 `button`、`vbox`。
+- 在普通窗口 XML 中直接使用 `MenuListBox` 或 `MenuBarItem`，而没有对应的 `Menu` / `MenuBar` 父节点。

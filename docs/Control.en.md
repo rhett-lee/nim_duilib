@@ -32,7 +32,7 @@ A typical form fragment:
 <VBox width="stretch" height="auto" child_margin_y="8">
     <HBox width="stretch" height="auto" child_margin_x="8" child_margin_y="8">
         <Label text="Name:" width="auto" height="28" valign="center"/>
-        <Edit name="edit_name" width="stretch" height="28"/>
+        <RichEdit class="simple simple_border" name="edit_name" width="stretch" height="28"/>
         <Button name="btn_ok" text="OK" width="88" height="32"/>
     </HBox>
     <Label name="label_result" width="stretch" height="auto"/>
@@ -47,7 +47,7 @@ void MyForm::OnInitWindow()
     auto* pButton = dynamic_cast<ui::Button*>(FindControl(_T("btn_ok")));
     if (pButton != nullptr) {
         pButton->AttachClick([this](const ui::EventArgs&) {
-            auto* pEdit = dynamic_cast<ui::Edit*>(FindControl(_T("edit_name")));
+            auto* pEdit = dynamic_cast<ui::RichEdit*>(FindControl(_T("edit_name")));
             auto* pLabel = dynamic_cast<ui::Label*>(FindControl(_T("label_result")));
             if (pEdit != nullptr && pLabel != nullptr) {
                 pLabel->SetText(pEdit->GetText());
@@ -176,8 +176,8 @@ For the complete event types, callbacks, and XML binding, see [Events.en.md](Eve
 | :--- | :--- | :--- |
 | Display text | `Label`, `LabelBox`, `LabelHBox`, `LabelVBox` | Single/multi-line text with color, font, and alignment |
 | Scrolling text | `Marquee` | Scrolls when text is too long |
-| Single-line input | `Edit` | Plain text input |
-| Multi-line/rich text input | `RichEdit`, `RichEdit2` | Rich text and extended editing |
+| Single-line input | `RichEdit` | Single-line by default; set `multiline="true"` for multiple lines |
+| Multi-line/rich text input | `RichEdit`, `RichEdit2` | Multi-line editing / cross-platform rich text editing |
 | IP address input | `IPAddress` | Segmented IPv4 input |
 | Hotkey input | `HotKey` | Records key combinations |
 | Numeric input | `SpinBox` | Numeric input with plus/minus buttons |
@@ -203,6 +203,8 @@ For the complete event types, callbacks, and XML binding, see [Events.en.md](Eve
 | Charts/media | `Chart`, `Timeline`, `Carousel`, `Avatar` | Charts, timelines, carousels, avatars |
 | Web content | `CefControl`, `WebView2Control` | Embedded Chromium / WebView2 pages |
 
+> The XML node for text input is `RichEdit`; there is no `Edit` node. Use the default `RichEdit` for single-line input and set `multiline="true"` for multi-line input.
+
 For container selection, see [Box.en.md](Box.en.md).
 
 ---
@@ -214,7 +216,7 @@ For container selection, see [Box.en.md](Box.en.md).
 ```xml
 <HBox width="stretch" height="auto" child_margin_x="8" child_margin_y="8">
     <Label text="User name:" width="auto" height="28" valign="center"/>
-    <Edit name="edit_user" width="stretch" height="28"/>
+    <RichEdit class="simple simple_border" name="edit_user" width="stretch" height="28"/>
 </HBox>
 ```
 

@@ -30,7 +30,7 @@
 <VBox width="stretch" height="auto" child_margin_y="8">
     <HBox width="stretch" height="auto" child_margin_x="8" child_margin_y="8">
         <Label text="Name:" width="auto" height="28" valign="center"/>
-        <Edit name="edit_name" width="stretch" height="28"/>
+        <RichEdit class="simple simple_border" name="edit_name" width="stretch" height="28"/>
         <Button name="btn_ok" text="OK" width="88" height="32"/>
     </HBox>
     <Label name="label_result" width="stretch" height="auto"/>
@@ -45,7 +45,7 @@ void MyForm::OnInitWindow()
     auto* pButton = dynamic_cast<ui::Button*>(FindControl(_T("btn_ok")));
     if (pButton != nullptr) {
         pButton->AttachClick([this](const ui::EventArgs&) {
-            auto* pEdit = dynamic_cast<ui::Edit*>(FindControl(_T("edit_name")));
+            auto* pEdit = dynamic_cast<ui::RichEdit*>(FindControl(_T("edit_name")));
             auto* pLabel = dynamic_cast<ui::Label*>(FindControl(_T("label_result")));
             if (pEdit != nullptr && pLabel != nullptr) {
                 pLabel->SetText(pEdit->GetText());
@@ -174,8 +174,8 @@ if (pButton != nullptr) {
 | :--- | :--- | :--- |
 | 显示文本 | `Label`、`LabelBox`、`LabelHBox`、`LabelVBox` | 单行/多行文本，支持颜色、字体、对齐 |
 | 跑马灯文本 | `Marquee` | 文本过长时滚动显示 |
-| 单行输入 | `Edit` | 普通文本输入 |
-| 多行/富文本输入 | `RichEdit`、`RichEdit2` | 支持富文本和更多编辑能力 |
+| 单行输入 | `RichEdit` | 默认单行；多行时设置 `multiline="true"` |
+| 多行/富文本输入 | `RichEdit`、`RichEdit2` | 多行编辑 / 跨平台富文本编辑 |
 | IP 地址输入 | `IPAddress` | 分段输入 IPv4 地址 |
 | 快捷键输入 | `HotKey` | 录制组合键 |
 | 数字输入 | `SpinBox` | 带加减按钮的数字输入 |
@@ -201,6 +201,8 @@ if (pButton != nullptr) {
 | 图表 | `Chart`、`Timeline`、`Carousel`、`Avatar` | 图表、时间线、轮播、头像 |
 | 网页 | `CefControl`、`WebView2Control` | 嵌入 Chromium / WebView2 页面 |
 
+> 文本输入控件在 XML 中的节点名是 `RichEdit`，没有 `Edit` 节点；单行输入直接使用默认的 `RichEdit`，多行时设置 `multiline="true"`。
+
 容器选型请参考 [Box.md](Box.md)。
 
 ---
@@ -212,7 +214,7 @@ if (pButton != nullptr) {
 ```xml
 <HBox width="stretch" height="auto" child_margin_x="8" child_margin_y="8">
     <Label text="User name:" width="auto" height="28" valign="center"/>
-    <Edit name="edit_user" width="stretch" height="28"/>
+    <RichEdit class="simple simple_border" name="edit_user" width="stretch" height="28"/>
 </HBox>
 ```
 

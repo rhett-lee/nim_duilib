@@ -1,9 +1,56 @@
 English | [简体中文](XmlEvents.md)
 
-> Last synced: 2026-11-02
+> Last synced: 2026-11-30
 
-## Documentation on Responding to Control Events Directly in XML Files
-### I. Usage Examples    
+# XML Event Usage Guide
+
+This guide explains how to respond to control events directly in window XML, including `<Event>` / `<BubbledEvent>` syntax, `receiver` forms, `apply_attribute` usage, available event names, and common issues.
+
+XML events are suitable for simple cases such as "change another control's attribute when this control is clicked". For complex business logic, bind events in C++ with `AttachClick()` / `AttachEvent()` instead.
+
+## Contents
+
+- [0. Quick Reference](#0-quick-reference)
+- [1. Usage Examples](#1-usage-examples)
+- [2. Usage Method](#2-usage-method)
+- [3. Available Event List](#3-available-event-list)
+- [4. FAQ](#4-faq)
+
+---
+
+## 0. Quick Reference
+
+```xml
+<!-- When this control is clicked, change another control's attribute -->
+<Button name="btn_ok" text="OK">
+    <Event type="click" receiver="label_result"
+           apply_attribute="text='Clicked'"/>
+</Button>
+
+<!-- Listen for bubbled child clicks on a parent container -->
+<HBox name="toolbar">
+    <BubbledEvent type="click" receiver="label_result"
+                  apply_attribute="text='Child clicked'"/>
+    <Button name="btn_child" text="Child"/>
+</HBox>
+```
+
+Core rules:
+
+| Item | Description |
+| :--- | :--- |
+| `type` | Event name; both `Click` and `click` are accepted; see section 3 for the full list |
+| `receiver` | Target control whose attribute is changed; empty means the current control, `#window#` means the window |
+| `apply_attribute` | Attribute to set, in `name=value` form |
+| `<Event>` | Listen for an event on the current control |
+| `<BubbledEvent>` | Listen on a parent container for events bubbled from children |
+| Multiple targets | Separate control names in `receiver` with spaces |
+| Multiple attributes | Separate `attribute=value` pairs in `apply_attribute` with spaces |
+| Value quoting | `'value'`, `"value"`, and `{value}` are equivalent |
+
+---
+
+## 1. Usage Examples
 In XML files, you can directly write response code for control events. Here are a few usage examples.    
 Example 1: In the `examples/layout` example program, the following XML snippet demonstrates how to use the Event tag to attach an event on an Option tag to set the container's alignment:    
 ```xml
@@ -74,7 +121,7 @@ Example 3: In the `examples/render` example program, the following XML snippet d
 </VBox>
 ```
 
-### II. Usage Method    
+## 2. Usage Method
 1. Under the tag of a control/container, add a child tag of the form    
 `<Event type="event_name" receiver="receiver_name" apply_attribute="attribute_name='attribute_value'"/>` or    
 `<BubbledEvent type="event_name" receiver="receiver_name" apply_attribute="attribute_name='attribute_value'"/>`     
@@ -113,7 +160,7 @@ if (msg.eventType == eventType) {
    In the examples above, using braces `{ or }` and using single quotes `' or '` are equivalent and can be mixed.    
    If `apply_attribute` contains multiple attributes, the different attributes need to be separated by spaces.    
    
-### III. Available Event List    
+## 3. Available Event List    
 The available event list is defined in the `InitEventStringMap` function in the `duilib/Core/EventArgs.cpp` file; the details are as follows:    
 | Event type | XML name 1 of the event | XML name 2 of the event|
 | :---     | :---           |:---           |
@@ -245,3 +292,34 @@ The available event list is defined in the `InitEventStringMap` function in the 
 In the list above, either "XML name 1 of the event" or "XML name 2 of the event" can be used in XML; both names are recognized.
 
 > Note: the `kEventReportViewSubItemFilled` event has been removed (the old per-cell filled event fired too frequently and had a noticeable performance impact); the same functionality can be achieved with `kEventReportViewItemFilled` (`pEventData` is `ListCtrlItem*`; `pExtraData` is the `ListCtrlSubItem*` filled this time — `nullptr` for a whole-row fill, and pointing to the cell when `RefreshSubItem` refreshes a single cell; a cell can also be obtained from the item via `GetSubItem(columnIndex)`).
+
+## 4. FAQ
+
+### 4.1 The XML event does not respond
+
+- Check that `type` is an event name listed in section 3; both CamelCase and snake_case are accepted.
+- Check that the `receiver` control exists and that multiple targets are separated by spaces.
+- Check that the trigger condition is met, for example the control is enabled and actually clicked.
+- Check that the target control supports the attribute used in `apply_attribute`.
+
+### 4.2 `receiver="#window#"` supports very few attributes
+
+`Window::SetAttribute()` supports fewer attributes than controls. For complex window state changes, handle them in C++ instead of relying on XML events.
+
+### 4.3 `Event` and `BubbledEvent` are mixed up
+
+- `<Event>` is written inside the control that raises the event.
+- `<BubbledEvent>` is written on a parent container to listen for events bubbled from children.
+- For "click myself, change another control", prefer `<Event>`.
+
+### 4.4 Attribute values contain spaces
+
+`apply_attribute` uses spaces to separate attributes, so values containing spaces can be ambiguous. Prefer:
+
+- Use `'value'` or `{value}` for simple values.
+- Use C++ events for complex text.
+- Escape XML attributes when necessary.
+
+### 4.5 Do not put complex logic in XML
+
+XML events are only for simple attribute changes. For conditions, data access, network requests, or navigation, bind events in C++ for easier debugging and maintenance.
