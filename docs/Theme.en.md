@@ -1,10 +1,34 @@
 English | [简体中文](Theme.md)
 
-> Last synced: 2026-11-22
+> Last synced: 2026-11-30
 
 # Theme Usage Guide
 
 This document introduces duilib's theme feature from a user's perspective, including theme structure, XML configuration, C++ code interfaces, theme switching, and the steps for customizing themes, for the reference of developers.
+
+## Shortest Path
+
+1. Define the same `<ThemeColor>` names in `themes/color_light/global.xml` and `themes/color_dark/global.xml`.
+2. Reference colors by name in window XML, for example `bkcolor="bg_window_main"` and `normal_text_color="text_default"`.
+3. Choose a theme at startup with `ResourceParam::colorThemePath`; leave it empty to follow the system.
+4. Switch themes at runtime with `ThemeManager::SwitchColorTheme()`.
+
+## Contents
+
+- [1. Overview](#1-overview)
+- [2. Theme Directory Structure](#2-theme-directory-structure)
+- [3. Quick Start](#3-quick-start)
+- [4. Theme XML Structure](#4-theme-xml-structure)
+- [5. Theme Types and Styles](#5-theme-types-and-styles)
+- [6. Accent Color Derivation System (Optional)](#6-accent-color-derivation-system-optional)
+- [7. Theme Resource Lookup](#7-theme-resource-lookup)
+- [8. C++ Interfaces](#8-c-interfaces)
+- [9. Following the System Light/Dark Mode](#9-following-the-system-lightdark-mode)
+- [10. Common XML Templates](#10-common-xml-templates)
+- [11. Custom Themes](#11-custom-themes)
+- [12. Theme Validation Tools](#12-theme-validation-tools)
+- [13. FAQ](#13-faq)
+- [14. Related Documents and Source Code](#14-related-documents-and-source-code)
 
 ---
 
@@ -237,7 +261,7 @@ When `style="dark"`, duilib recognizes the current theme as dark (affecting defa
 
 > This is an optional feature of the v2.0 theme format. If you only need to simply switch "preset themes", you can skip this section.
 
-Accent Color derivation allows **replacing the entire theme color set with a new primary color at runtime**. Its core concepts:
+Accent Color derivation allows **generating a complete theme color set from a new primary color**. It is usually performed by `ThemeGenerator` or a theme editor, and still outputs a normal theme `global.xml`.
 
 - **Anchor**: the color with `role="primary"`, which is the root of the derivation chain.
 - **Derive**: `derived_from` points to the source color, and `adjust` describes the derivation rule.
@@ -443,22 +467,26 @@ ui::GlobalManager::Instance().Startup(resParam);
 
 The Class style for `btn_global_primary_image` can be defined in `default/global.xml` or `color_light/global.xml`, and theme colors such as `bkcolor="color_blue"` can be used to achieve "color change with the theme".
 
-### 10.3 Dynamically Switching Themes with `Event`
+### 10.3 Switching Themes with a Button
+
+Theme switching requires a C++ call. The usual approach is a button `AttachClick`:
 
 ```xml
-<Button class="btn_global_neutral_image" text="Switch to Dark">
-    <Event type="click" receiver="#window#" apply_attribute="0" />
-</Button>
+<Button name="btn_switch_theme" text="Switch to Dark" width="120" height="32"/>
 ```
-
-Since theme switching requires calling a C++ interface (`SwitchColorTheme`), it is generally implemented by binding a custom event or the button's `AttachClick` via `Event`:
 
 ```cpp
-btn->AttachClick([](const ui::EventArgs&) {
-    ui::GlobalManager::Instance().Theme().SwitchColorTheme(ui::FilePath(_T("color_dark")));
-    return true;
-});
+auto* btn = dynamic_cast<ui::Button*>(FindControl(_T("btn_switch_theme")));
+if (btn != nullptr) {
+    btn->AttachClick([](const ui::EventArgs&) {
+        ui::GlobalManager::Instance().Theme().SwitchColorTheme(
+            ui::FilePath(_T("color_dark")));
+        return true;
+    });
+}
 ```
+
+If you want to trigger it from an XML event, register a custom notification in C++ first and call `SwitchColorTheme()` from the `Event` or `AttachClick` handler. An XML `Event` node alone cannot switch themes because theme switching is a C++ API call.
 
 For a complete example, see [examples/ColorTheme](../examples/ColorTheme).
 
@@ -473,7 +501,7 @@ To add a new theme, it is recommended to follow these steps:
 3. **Modify the `<ThemeColor>` color values**:
    - If you keep the derivation relationship, you can only change the "anchor + anchor light/dark", and other colors will follow automatically.
    - If you want full independence, you can directly change all `value`.
-4. **Adjust SVG color replacement**: through mechanisms such as `svg_replace_colors="#B5B5B5|color_gray_light"`, allow SVG icons to display different colors under different themes (see [Global.md#Image](./Global.en.md#5-image-including-animated-images)).
+4. **Adjust SVG color replacement**: through mechanisms such as `svg_replace_colors="#B5B5B5|color_gray_light"`, allow SVG icons to display different colors under different themes (see [Global.md](./Global.en.md#5-image-including-animated-images)).
 5. **Place the theme directory under `themes/`**, and reference it by path at startup or runtime.
 
 > The theme directory name is the `themePath` (e.g., `color_dark`), which corresponds one-to-one with `FilePath(_T("color_dark"))` in the code.
@@ -482,9 +510,13 @@ To add a new theme, it is recommended to follow these steps:
 
 ## 12. Theme Validation Tools
 
-duilib comes with the following tools to assist theme debugging:
+duilib provides the following tools to help debug themes:
 
-- **HTML Theme Editor**: [docs/Tools/ColorThemeMgr.html](./Tools/ColorThemeMgr.html), visually edit colors and preview the accent color replacement effect in real time.
+- **Color theme check**: `python docs/Tools/check_theme.py`, which validates the light/dark color matrix, `ThemeColor` fields, alias references, and SVG color mappings.
+- **XML resource check**: `python docs/Tools/lint_xml.py`, which validates color, font, image, and other resource references in layout XML.
+- **HTML theme editor**: [docs/Tools/ColorThemeMgr.html](./Tools/ColorThemeMgr.html), which provides visual color editing and live preview of accent replacement.
+
+See [XmlTools.md](XmlTools.md) for tool usage.
 
 ---
 
@@ -512,7 +544,7 @@ Yes. Place the new theme directory under `themes/`, call `ThemeManager::GetAllTh
 
 **Q5: How do the colors in SVG images follow the theme?**
 
-Use `svg_replace_colors="#original_color|theme_color_name;#original_color2|theme_color_name2"` on image attributes such as `bkimage`, and it will be automatically replaced when the image is loaded. See the description of `svg_replace_colors` in [Global.md#Image](./Global.en.md#5-image-including-animated-images).
+Use `svg_replace_colors="#original_color|theme_color_name;#original_color2|theme_color_name2"` on image attributes such as `bkimage`, and it will be automatically replaced when the image is loaded. See the description of `svg_replace_colors` in [Global.md](./Global.en.md#5-image-including-animated-images).
 
 **Q6: How to make the button background color change with the theme?**
 

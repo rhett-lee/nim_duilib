@@ -1,507 +1,448 @@
 简体中文 | [English](ThemeColor.en.md)
 
-# nim_duilib 主题颜色配置 XML 规范 (v2.0)
+# 主题颜色配置参考（ThemeColor）
 
-## 1. 文件结构概览
+本文说明如何编写 nim_duilib 的主题颜色 XML，包括 `global.xml` 的结构、`ThemeColor` 属性、命名规范、强调色派生、主题扩展和校验方法。
+
+- 主题的目录结构、启动参数和运行时切换，请先阅读 [Theme.md](Theme.md)。
+- 本文主要面向需要新增/修改主题颜色、制作自定义主题的开发者。
+- 运行时只读取 `ThemeColor` 的 `value`；`role`、`derived_from`、`adjust`、`support_accent` 主要由主题生成器/主题编辑器使用。
+
+---
+
+## 目录
+
+- [1. 文件结构](#1-文件结构)
+- [2. 快速示例](#2-快速示例)
+- [3. 命名规范](#3-命名规范)
+- [4. 节点与属性](#4-节点与属性)
+- [5. adjust 调整公式](#5-adjust-调整公式)
+- [6. 强调色派生（可选）](#6-强调色派生可选)
+- [7. 新增或修改主题](#7-新增或修改主题)
+- [8. 校验与工具](#8-校验与工具)
+- [9. 常见错误](#9-常见错误)
+
+---
+
+## 1. 文件结构
+
+主题颜色定义在主题目录的 `global.xml` 中。典型的主题目录：
+
+```text
+resources/
+└── themes/
+    ├── default/
+    │   └── global.xml          # 公用资源（Class、字体、变量等）
+    ├── color_light/
+    │   └── global.xml          # 浅色主题颜色
+    └── color_dark/
+        └── global.xml          # 深色主题颜色
+```
+
+`global.xml` 的根节点是 `<Global>`，主题相关节点包括：
 
 ```xml
 <Global>
-    <!-- 主题元数据：定义主题的基本属性 -->
-    <Theme
-        name="Light"
-        type="Color"
-        style="Light"
-        accent_support="true"
-        version="2.0"
-    />
-
-    <!-- 主题元数据扩展（可选）：存储额外的主题配置信息 -->
-    <ThemeMeta>
-        <Property name="author" value="nim_duilib"/>
-        <Property name="contrast_ratio" value="7.2"/>   <!-- 对比度，用于 accessibility 检查 -->
-        <Property name="accent_color" value="#FF0078D4"/> <!-- 主题默认强调色 -->
-        <Property name="base_luminance" value="light"/>    <!-- 基础亮度：light/dark -->
-    </ThemeMeta>
-
-    <!-- 颜色定义区：所有的颜色配置都在这里 -->
-    <ThemeColor
-        name="color_blue"
-        value="#FF0078D4"
-        type="common"
-        category="basic_color"
-        role="primary"
-        derived_from=""
-        adjust=""
-        fixed="false"
-        comment_cn="核心强调色"
-        comment_en="Core accent color"
-    />
+    <Theme .../>
+    <ThemeMeta>...</ThemeMeta>
+    <ThemeColor .../>
+    <ThemeColor .../>
 </Global>
 ```
 
----
-
-## 2. 命名规范 (Naming Convention)
-
-### 2.1 全局命名规则
-
-**所有属性名统一采用蛇形命名法 (snake_case)**，即全小写字母 + 下划线分隔。
-
-| 规则 | 示例 | 反例 |
-|-----|------|------|
-| 全小写字母 | `derived_from`, `accent_support` | `derivedFrom`, `accentSupport` |
-| 下划线分隔单词 | `contrast_ratio`, `base_luminance` | `contrastRatio`, `baseLuminance` |
-| 简洁明了 | `fixed`, `adjust`, `role` | `isFixed`, `adjustFormula`, `colorRole` |
-
-### 2.2 颜色名称命名规则
-
-**统一格式**：`{用途前缀}_{组件名}[_{子组件}][_{状态}]`
-
-| 部分 | 规则 | 说明 | 示例 |
-|-----|------|------|------|
-| **用途前缀** | `bg_` | 背景色 (Background) | `bg_window`, `bg_btn_normal` |
-| | `border_` | 边框色 (Border) | `border_btn_normal` |
-| | `text_` | 文本/前景色 (Text/Foreground) | `text_default`, `text_btn_disabled` |
-| | `color_` | 基础颜色/调色板色 | `color_blue`, `color_gray` |
-| **状态后缀** | `_normal` | 默认/常态 | `border_btn_normal` |
-| | `_hovered` | 鼠标悬浮状态 | `bg_btn_hovered` |
-| | `_pressed` | 鼠标点击/按下状态 | `bg_btn_pressed` |
-| | `_disabled` | 禁用状态 | `text_btn_disabled` |
-| | `_focused` | 键盘聚焦状态 | `border_control_focused` |
-| | `_selected` | 选中状态 | `bg_tab_ctrl_item_selected` |
-| | `_inactive` | 窗口非激活（失焦）状态 | `bg_titlebar_inactive`、`text_default_inactive` |
-
-### 2.3 命名一致性验证
-
-| 检查项 | 状态 | 验证结果 | 说明 |
-|--------|------|---------|------|
-| 用途前缀 | ✅ 100% 一致 | 4种前缀：`bg_`(122) / `border_`(43) / `color_`(18) / `text_`(20) | 总计 203 个颜色定义 |
-| 状态词位置 | ✅ 一致 | 所有状态词都在名称末尾 | 如 `_hovered`, `_pressed`, `_disabled` 等 |
-| 命名模式 | ✅ 一致 | `{用途}_{组件}[_{子组件}]_{状态}` | 可通过 `*_hovered`, `*btn*` 等模式精确搜索 |
-| 大小写 | ✅ 100% 一致 | 全小写 + 下划线分隔 | 蛇形命名法 (snake_case) |
-| 属性名命名 | ✅ 100% 一致 | 所有属性均采用 snake_case | `fixed`, `derived_from`, `accent_support` |
-
-> 状态后缀统一使用 `_hovered` / `_focused`。少量历史颜色仍保留 `_hover` 写法
-> （如 `bg_tag_hover`、`bg_tag_close_hover`），仅为兼容现有 XML，新增颜色不要沿用。
-
-### 2.4 组件分类统计
-
-| 组件类型 | 颜色数量 | 包含颜色 |
-|---------|---------|---------|
-| **基础色** | 19 | `color_*` |
-| **按钮 (btn)** | 16 | 普通按钮 + 主按钮 + 窗口按钮 |
-| **文本 (text)** | 14 | 通用文本 + 链接 + 按钮文字 |
-| **边框 (border)** | 24 | 各种控件边框 |
-| **背景 (bg)** | 62 | 各种控件背景 |
-| **菜单 (menu)** | 7 | 菜单栏 + 菜单项 |
-| **列表 (list)** | 13 | ListCtrl 控件 |
-| **标签页 (tab)** | 7 | TabCtrl 控件 |
-| **富编辑 (richedit)** | 11 | RichEdit 控件 |
-| **组合框 (combo)** | 5 | Combo 控件 |
-| **属性框 (property)** | 10 | PropertyGrid 控件 |
-| **其他** | 42 | 窗口、标题栏、分割条等 |
+- `default/global.xml`：所有主题共享的 Class、字体、变量等资源。
+- `color_light/global.xml`、`color_dark/global.xml`：各自定义一套同名颜色。
+- 同一个颜色名应在深色和浅色主题中都存在，避免切换主题后颜色缺失。
+- 颜色名可以理解为“语义变量”，窗口 XML 只引用名称，不直接绑定具体色值。
 
 ---
 
-## 3. 属性完整定义 (Attributes Reference)
+## 2. 快速示例
 
-### 3.1 Theme 节点属性
+一个最小的浅色主题颜色文件：
 
-| 属性名 | 命名风格 | 类型 | 必填 | 说明 | 示例值 |
-|--------|---------|------|------|------|--------|
-| `name` | snake_case | string | ✅ | 主题名称 | `Light`, `Dark` |
-| `type` | snake_case | string | ✅ | 主题类型 | 固定为 `Color` |
-| `style` | snake_case | string | ✅ | 主题风格 | `Light`, `Dark`, `HighContrastBlack` |
-| `version` | snake_case | string | - | 格式版本号（保留字段，当前运行时未读取） | `2.0` |
-| `accent_support` | snake_case | boolean | - | 是否支持强调色替换（保留字段，当前运行时未读取；强调色由 `ThemeColor` 的 `support_accent` 控制） | `true` / `false` |
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<Global>
+    <Theme name="Light" type="color" style="light" version="2.0"/>
 
-### 3.2 ThemeMeta 节点属性
+    <ThemeColor name="color_blue" value="#FF0078D4"
+                type="common" category="basic_color" role="primary"/>
 
-`ThemeMeta` 通过子节点 `<Property name="..." value="..."/>` 保存任意键值；下表为约定使用的 `name` 值。
+    <ThemeColor name="bg_window_main" value="#FFF4F4F4"
+                type="window" category="bg_color" role="neutral"/>
 
-| Property name | 命名风格 | 类型 | 说明 | 示例值 |
-|---------------|---------|------|------|--------|
-| `author` | snake_case | string | 主题作者/来源 | `nim_duilib` |
-| `contrast_ratio` | snake_case | float | **对比度**：主题默认的 WCAG 对比度值，用于无障碍访问检查 | `7.2`, `4.5` |
-| `accent_color` | snake_case | ARGB | **默认强调色**：主题出厂的主色调锚点 | `#FF0078D4` |
-| `base_luminance` | snake_case | enum | **基础亮度**：主题的整体明暗基调 | `light`, `dark` |
-
-### 3.3 ThemeColor 节点属性（核心）
-
-| 属性名 | 命名风格 | 类型 | 必填 | 说明 | 示例值 |
-|--------|---------|------|------|------|--------|
-| `name` | snake_case | string | ✅ | **颜色唯一标识符**，全局唯一，程序中通过此名称引用颜色 | `color_blue`, `bg_btn_normal` |
-| `value` | - | ARGB | ✅ | **颜色实际值**，格式为 `#AARRGGBB`，Alpha 通道在前 | `#FF0078D4` |
-| `type` | snake_case | string | ✅ | **控件类型分组**，按所属功能模块划分，便于按组件分类管理 | `common`, `button`, `menu`, `window` |
-| `category` | snake_case | string | ✅ | **颜色用途分类**，按视觉作用划分，便于按功能批量筛选 | `basic_color`, `bg_color`, `text_color`, `border_color` |
-| `role` | snake_case | enum | ⭐ | **颜色角色**，在强调色派生系统中的定位 | `primary`, `neutral` |
-| `derived_from` | snake_case | string | ⭐ | **派生来源**，引用另一个颜色的 `name`，表示此颜色派生自该颜色 | `color_blue` |
-| `adjust` | formula | string | ⭐ | **派生调整公式**，派生时的颜色变换规则 | `lightness:+15` |
-| `fixed` | snake_case | boolean | ⭐ | **是否固定不变**：<br>`true` = 不参与颜色生成，保留 `value`<br>`false` = 参与强调色/语义色派生计算 | `true` / `false` |
-| `support_accent` | snake_case | boolean | - | 是否使用主题强调色：`true` 时生成的颜色值取强调色（`fixed="true"` 时优先保留固定值） | `true` / `false` |
-| `contrast_bg` | - | string | - | 对比度检查使用的背景色名（仅主题检查工具使用，不参与运行时颜色生成） | `bg_window_main` |
-| `comment_cn` | - | string | - | **中文注释说明** | "核心强调色" |
-| `comment_en` | - | string | - | **英文注释说明** | "Core accent color" |
-
-> **重要说明**：`fixed="true"` 的颜色不参与生成，直接使用 `value`；`fixed="false"` 的颜色参与派生，其中 `support_accent="true"` 的颜色取主题强调色，其余按 `category`/`role` 规则生成。
-
-### 3.4 type / category 属性取值说明
-
-#### `type` 属性（按控件类型分组）
-
-| 取值 | 说明 |
-|------|------|
-| `common` | 通用颜色，不属于特定控件的基础颜色 |
-| `text` | 文本颜色 |
-| `window` | 窗口相关颜色 |
-| `button` | 按钮颜色 |
-| `menu` | 菜单颜色 |
-| `menu_bar` | 菜单栏颜色 |
-| `list_ctrl` | 列表控件颜色 |
-| `combo` | 组合框颜色 |
-| `tab_ctrl` | 标签控件颜色 |
-| `richedit` | 富编辑框颜色 |
-| `property_grid` | 属性网格颜色 |
-| `address_bar` | 地址栏颜色 |
-| `scroll_bar` | 滚动条颜色 |
-| ... | 其他控件类型标识 |
-
-#### `category` 属性（按用途分类）
-
-| 取值 | 说明 |
-|------|------|
-| `basic_color` | 基础颜色：如 `color_blue`, `color_red`, `color_gray` 等调色板色 |
-| `bg_color` | 背景颜色：所有控件/窗口的背景色 |
-| `text_color` | 文本颜色：所有前景文字颜色 |
-| `border_color` | 边框颜色：所有控件边框、分割线 |
-
-### 3.5 `role` 属性可选值与语义
-
-| role 值 | 语义说明 | 强调色替换行为 |
-|---------|---------|-------------|
-| `primary` | **主色调锚点** | ✅ 被新强调色完全替换（派生链的根节点） |
-| `primary_light` | **主色调亮变体** | ✅ 根据派生关系从新主色重新计算 |
-| `primary_dark` | **主色调暗变体** | ✅ 根据派生关系从新主色重新计算 |
-| `semantic_success` | **成功语义色** | ❌ 保持不变（语义固定：绿色系） |
-| `semantic_success_light` | **成功语义色（亮）** | ❌ 保持不变 |
-| `semantic_error` | **错误语义色** | ❌ 保持不变（语义固定：红色系） |
-| `semantic_error_light` | **错误语义色（亮）** | ❌ 保持不变 |
-| `semantic_error_dark` | **错误语义色（暗）** | ❌ 保持不变 |
-| `semantic_warning` | **警告语义色** | ❌ 保持不变（语义固定：黄色系） |
-| `neutral` | **中性灰度/固定色** | ❌ 保持不变（灰色、白色、黑色、静态背景） |
-
-### 3.6 `adjust` 颜色调整公式语法
-
-```ebnf
-调整公式:  {属性}:{符号}{数值} [, {属性}:{符号}{数值}]*
-
-属性:      lightness | saturation | chroma | luminance | alpha
-符号:      + | -
-数值:      整数，表示调整幅度（0-100 范围）
+    <ThemeColor name="text_default" value="#FF1A1A1A"
+                type="text" category="text_color" role="neutral"/>
+</Global>
 ```
 
-支持的颜色调整属性：
+在窗口 XML 中按颜色名引用：
+
+```xml
+<VBox bkcolor="bg_window_main">
+    <Label text="Hello" normal_text_color="text_default"/>
+</VBox>
+```
+
+切换主题时，`bg_window_main`、`text_default` 这些名称不变，duilib 会从当前主题中取同名 `ThemeColor` 的 `value`。
+
+---
+
+## 3. 命名规范
+
+### 3.1 属性名
+
+所有 XML 属性名使用 `snake_case`：
+
+```text
+derived_from
+support_accent
+contrast_bg
+comment_cn
+```
+
+不要写成 `derivedFrom`、`supportAccent`。
+
+### 3.2 颜色名
+
+推荐格式：
+
+```text
+{用途前缀}_{组件名}[_{子组件}][_{状态}]
+```
+
+| 部分 | 规则 | 示例 |
+| :--- | :--- | :--- |
+| 用途前缀 | `bg_` 背景 | `bg_window_main`、`bg_btn_normal` |
+| | `border_` 边框 | `border_btn_normal`、`border_window` |
+| | `text_` 文本/前景 | `text_default`、`text_btn_disabled` |
+| | `color_` 基础调色板 | `color_blue`、`color_gray` |
+| 状态后缀 | `_normal` 常态 | `bg_btn_normal` |
+| | `_hovered` 悬停 | `bg_btn_hovered` |
+| | `_pressed` 按下 | `bg_btn_pressed` |
+| | `_disabled` 禁用 | `text_btn_disabled` |
+| | `_focused` 聚焦 | `border_control_focused` |
+| | `_selected` 选中 | `bg_tab_ctrl_item_selected` |
+| | `_inactive` 窗口非激活 | `bg_titlebar_inactive` |
+
+约定：
+
+- 新增状态统一使用 `_hovered` / `_focused`；少量历史颜色保留 `_hover`，只用于兼容旧 XML。
+- 颜色名全局唯一，不要用 `color1`、`temp` 这类无语义名称。
+- 同一个颜色在浅色/深色主题中使用完全相同的 `name`。
+
+---
+
+## 4. 节点与属性
+
+### 4.1 `<Theme>` 主题元信息
+
+```xml
+<Theme name="Light" type="color" style="light" accent_support="true" version="2.0"/>
+```
+
+| 属性 | 必填 | 取值 | 说明 |
+| :--- | :---: | :--- | :--- |
+| `name` | ✅ | `Light` / `Dark` 等 | 主题显示名 |
+| `type` | ✅ | `color` / `icon` / `combined` / `base` | 主题类型 |
+| `style` | ✅ | `light` / `dark` / `base` / `combined` | 主题风格 |
+| `accent_support` | - | `true` / `false` | 主题级能力声明；生成器实际按每个颜色的 `support_accent` 处理 |
+| `version` | - | `2.0` | XML 格式版本号 |
+
+`style="dark"` 时，duilib 会将当前主题识别为深色主题，影响阴影、SVG 替换色等默认行为。
+
+### 4.2 `<ThemeMeta>` 主题元数据
+
+```xml
+<ThemeMeta>
+    <Property name="author" value="nim_duilib"/>
+    <Property name="contrast_ratio" value="7.2"/>
+    <Property name="accent_color" value="#FF0078D4"/>
+    <Property name="base_luminance" value="light"/>
+    <Property name="description" value="Light theme"/>
+</ThemeMeta>
+```
+
+`ThemeMeta` 保存任意键值，常用约定：
+
+| Property name | 说明 |
+| :--- | :--- |
+| `author` | 主题作者或来源 |
+| `contrast_ratio` | 主题默认对比度，用于无障碍检查 |
+| `accent_color` | 主题出厂强调色锚点 |
+| `base_luminance` | 整体明暗基调：`light` / `dark` |
+| `description` | 主题说明 |
+
+这些属性主要用于主题编辑器和检查工具，运行时不会改变颜色查找规则。
+
+### 4.3 `<ThemeColor>` 颜色定义
+
+```xml
+<ThemeColor
+    name="bg_btn_normal"
+    value="#FF0078D4"
+    type="button"
+    category="bg_color"
+    role="primary"
+    derived_from="color_blue"
+    adjust="lightness:+10"
+    fixed="false"
+    support_accent="true"
+    contrast_bg="bg_window_main"
+    comment_cn="主按钮背景"
+    comment_en="Primary button background"/>
+```
+
+| 属性 | 必填 | 类型 | 说明 |
+| :--- | :---: | :--- | :--- |
+| `name` | ✅ | string | 颜色唯一标识，程序中按此名称引用 |
+| `value` | ✅ | ARGB | 颜色值，格式 `#AARRGGBB`，Alpha 在前 |
+| `type` | ✅ | string | 控件类型分组，如 `common`、`button`、`menu`、`window` |
+| `category` | ✅ | string | 用途分类：`basic_color`、`bg_color`、`text_color`、`border_color` |
+| `role` | - | enum | 颜色角色，见下文 |
+| `derived_from` | - | string | 派生来源颜色名 |
+| `adjust` | - | string | 派生调整公式 |
+| `fixed` | - | bool | `true` 表示不参与强调色/派生计算 |
+| `support_accent` | - | bool | 是否使用主题强调色生成 |
+| `contrast_bg` | - | string | 对比度检查使用的背景色名，仅检查工具使用 |
+| `comment_cn` / `comment_en` | - | string | 中英文注释 |
+
+`type` 是组件分组，取值可随控件扩展，例如：
+
+```text
+common, text, window, button, menu, menu_bar,
+list_ctrl, combo, tab_ctrl, richedit,
+property_grid, address_bar, scroll_bar
+```
+
+`category` 建议固定为以下四类：
+
+| 取值 | 说明 |
+| :--- | :--- |
+| `basic_color` | 基础调色板色，如 `color_blue`、`color_red` |
+| `bg_color` | 所有控件/窗口的背景色 |
+| `text_color` | 文本/前景色 |
+| `border_color` | 边框、分割线颜色 |
+
+### 4.4 `role` 取值
+
+| role | 语义 | 强调色替换 |
+| :--- | :--- | :--- |
+| `primary` | 主色锚点 | 被新强调色替换 |
+| `primary_light` | 主色亮变体 | 从主色重新派生 |
+| `primary_dark` | 主色暗变体 | 从主色重新派生 |
+| `semantic_success` | 成功语义色 | 保持不变 |
+| `semantic_success_light` | 成功语义色亮变体 | 保持不变 |
+| `semantic_error` | 错误语义色 | 保持不变 |
+| `semantic_error_light` | 错误语义色亮变体 | 保持不变 |
+| `semantic_error_dark` | 错误语义色暗变体 | 保持不变 |
+| `semantic_warning` | 警告语义色 | 保持不变 |
+| `neutral` | 中性灰度/固定色 | 保持不变 |
+
+强调色派生是**可选功能**。如果只是维护浅色/深色两套固定颜色，可以只使用 `name`、`value`、`type`、`category`。
+
+---
+
+## 5. adjust 调整公式
+
+`adjust` 只在 `derived_from` 存在时使用，由主题生成器计算最终颜色值。
+
+语法：
+
+```text
+属性:符号数值[,属性:符号数值]*
+```
+
+支持属性：
 
 | 属性 | 颜色空间 | 说明 | 示例 |
-|-----|---------|------|------|
-| `lightness` | HSL | 调整**明度**，数值越大越亮 | `lightness:+15` = 明度增加 15 |
-| `saturation` | HSL | 调整**饱和度**，数值越大越鲜艳 | `saturation:-10` = 饱和度降低 10 |
-| `chroma` | HCL | 调整**彩度**（感知均匀的饱和度） | `chroma:+20` = 彩度增加 20 |
-| `luminance` | CIE | 调整**感知明度**（人眼感知均匀） | `luminance:-5` = 感知明度降低 5 |
-| `alpha` | ARGB | 调整**透明度**（0-255） | `alpha:128` = 设置为半透明 |
+| :--- | :--- | :--- | :--- |
+| `lightness` | HSL | 明度调整 | `lightness:+15` |
+| `saturation` | HSL | 饱和度调整 | `saturation:-10` |
+| `chroma` | HCL | 感知彩度调整 | `chroma:+20` |
+| `luminance` | CIE | 感知明度调整 | `luminance:-5` |
+| `alpha` | ARGB | 透明度调整，0~255 | `alpha:128` |
 
-**公式示例**：
+示例：
+
 ```xml
-<!-- 单个属性调整 -->
+<!-- 明度提高 15 -->
 adjust="lightness:+15"
 
-<!-- 多个属性组合调整 -->
+<!-- 明度降低 12，同时提高饱和度 -->
 adjust="lightness:-12,saturation:+5"
 
-<!-- 深色主题按钮悬浮态典型调整 -->
+<!-- 深色主题按钮悬停态 -->
 adjust="lightness:+20,saturation:-15"
 ```
 
+注意：
+
+- 数值范围通常为 0~100；`alpha` 为 0~255。
+- 多个调整项用英文逗号分隔。
+- 公式写错时，主题检查工具应给出错误；运行时只使用生成后的 `value`。
+
 ---
 
-## 4. 强调色派生系统设计 (Accent Color Derivation)
+## 6. 强调色派生（可选）
 
-### 4.1 派生链执行规则
+强调色派生用于“用户选择一个主色，整套主题自动生成”的场景，通常由 `ThemeGenerator` 或 [ColorThemeMgr.html](Tools/ColorThemeMgr.html) 完成。
 
-```
-当用户设置新强调色 new_accent = #RGB:
+核心概念：
 
-1. 遍历所有 ThemeColor，找到 role="primary" 的锚点颜色
-   → 将其 value 设为 new_accent
+- **锚点（Anchor）**：`role="primary"` 的颜色，是派生链的根。
+- **派生（Derive）**：`derived_from` 指向源颜色，`adjust` 描述如何计算。
+- **固定（Fixed）**：`fixed="true"` 的颜色不参与生成。
+- **强调色开关（support_accent）**：`true` 时该颜色使用主题强调色。
 
-2. 遍历所有 derived_from="锚点名称" 的颜色
-   → 根据 adjust 公式计算新的颜色值
-
-3. 递归处理所有派生自这些颜色的次级派生色
-
-4. fixed="true" 的颜色完全不参与派生
-```
-
-### 4.2 完整派生链示例
+示例：
 
 ```xml
-<!-- ==============================================
-     第一层级：主色锚点 (Primary Anchor)
-     ============================================== -->
-<ThemeColor 
-    name="color_blue" 
-    value="#FF0078D4" 
-    role="primary"
-    fixed="false"
-    comment_cn="核心强调色锚点 - 被用户自定义颜色直接替换"
-    comment_en="Primary color anchor - directly replaced by user color"
-/>
+<!-- 主色锚点 -->
+<ThemeColor name="color_blue" value="#FF0078D4"
+            role="primary" fixed="false"/>
 
-<!-- ==============================================
-     第二层级：主色变体 (Primary Variants)
-     ============================================== -->
-<ThemeColor 
-    name="color_blue_light" 
-    value="#FF3D9EFF" 
-    role="primary_light"
-    derived_from="color_blue"
-    adjust="lightness:+15"
-    fixed="false"
-    comment_cn="强调色亮变体 - 用于悬浮态(hover)"
-    comment_en="Light primary variant - for hover states"
-/>
-<ThemeColor 
-    name="color_blue_dark" 
-    value="#FF005A9E" 
-    role="primary_dark"
-    derived_from="color_blue"
-    adjust="lightness:-15"
-    fixed="false"
-    comment_cn="强调色暗变体 - 用于点击态(pressed)"
-    comment_en="Dark primary variant - for pressed states"
-/>
+<!-- 主色亮变体 -->
+<ThemeColor name="color_blue_light" value="#FF3D9EFF"
+            role="primary_light"
+            derived_from="color_blue"
+            adjust="lightness:+15"
+            fixed="false"/>
 
-<!-- ==============================================
-     第三层级：UI组件引用 (UI Component References)
-     ============================================== -->
-<ThemeColor 
-    name="bg_primary_btn_normal" 
-    value="#FF0078D4" 
-    derived_from="color_blue"
-    fixed="false"
-    comment_cn="主要按钮默认态背景"
-    comment_en="Primary button normal state background"
-/>
-<ThemeColor 
-    name="bg_primary_btn_hover" 
-    value="#FF3D9EFF" 
-    derived_from="color_blue_light"
-    fixed="false"
-    comment_cn="主要按钮悬浮态背景"
-    comment_en="Primary button hover state background"
-/>
-<ThemeColor 
-    name="text_link_normal" 
-    value="#FF0078D4" 
-    derived_from="color_blue"
-    fixed="false"
-    comment_cn="超链接默认颜色"
-    comment_en="Hyperlink normal state color"
-/>
+<!-- 主色暗变体 -->
+<ThemeColor name="color_blue_dark" value="#FF005A9E"
+            role="primary_dark"
+            derived_from="color_blue"
+            adjust="lightness:-15"
+            fixed="false"/>
 
-<!-- ==============================================
-     固定颜色：不参与派生 (Fixed Colors)
-     ============================================== -->
-<ThemeColor 
-    name="color_red" 
-    value="#FFDC2626" 
-    role="semantic_error"
-    fixed="true"
-    comment_cn="错误提示色 - 强调色替换时保持不变"
-    comment_en="Error semantic color - fixed during accent replacement"
-/>
-<ThemeColor 
-    name="bg_window" 
-    value="#FFFFFFFF" 
-    role="neutral"
-    fixed="true"
-    comment_cn="窗口背景 - 固定不变"
-    comment_en="Window background - fixed"
-/>
+<!-- 语义红色：不参与强调色替换 -->
+<ThemeColor name="color_red" value="#FFDC2626"
+            role="semantic_error" fixed="true"/>
 ```
 
-### 4.3 派生算法伪代码
+派生顺序：
+
+1. 找到 `role="primary"` 的锚点，替换成新的强调色。
+2. 按 `derived_from` 依赖关系排序。
+3. 依次计算派生色；`fixed="true"` 的颜色跳过。
+4. 循环引用或缺失的 `derived_from` 应被视为配置错误。
+
+> 运行时不会重新计算派生链；主题切换只是加载另一份已生成好的 `global.xml`。如果希望运行时替换强调色，需要先用主题生成器生成目标主题，再调用 `SwitchColorTheme()`。
+
+---
+
+## 7. 新增或修改主题
+
+新增一套颜色主题：
+
+1. 复制 `themes/color_light` 为 `themes/color_mytheme`。
+2. 修改 `themes/color_mytheme/global.xml` 中的 `<Theme>`：
+
+```xml
+<Theme name="MyTheme" type="color" style="light" version="2.0"/>
+```
+
+3. 修改 `<ThemeColor>` 的 `value`，或调整 `derived_from` / `adjust`。
+4. 如果同时维护深色版本，复制并修改 `style="dark"`。
+5. 启动时指定：
 
 ```cpp
-// C++ 版本派生算法实现示意
-void applyCustomAccentColor(Color32 newAccentColor) {
-    // 1. 更新主锚点
-    auto* primary = findColorByRole("primary");
-    primary->value = newAccentColor;
-    
-    // 2. 拓扑排序：按派生依赖顺序处理
-    auto sortedColors = topologicalSortByDerivedFrom();
-    
-    // 3. 按顺序重新计算颜色
-    for (auto* color : sortedColors) {
-        if (color->fixed) continue;
-        
-        if (!color->derived_from.empty()) {
-            auto* source = findColorByName(color->derived_from);
-            color->value = applyAdjustFormula(source->value, color->adjust);
-        }
-    }
-    
-    // 4. 所有 fixed="false" 但未设置 derived_from 的颜色，
-    //    根据状态(_hover/_pressed)自动推导派生关系
-    applyImplicitDerivations();
-}
+resParam.colorThemePath = ui::FilePath(_T("color_mytheme"));
 ```
 
----
+或者在运行时切换：
 
-## 5. 主题类型定义
-
-| `style` 属性值 | 主题类型 | `accent_support` | 说明 |
-|---------------|---------|------------------|------|
-| `Light` | 浅色主题 | `true` | 默认亮色主题（Win11 风格） |
-| `Dark` | 深色主题 | `true` | 暗色主题 |
-| `HighContrastBlack` | 高对比度黑 | `false` | 辅助功能主题，配色固定 |
-| `HighContrastWhite` | 高对比度白 | `false` | 辅助功能主题，配色固定 |
-| `Custom` | 自定义主题 | `true` | 用户完全自定义的主题 |
-
----
-
-## 6. 主题的加载与使用
-
-### 6.1 主题文件的存放位置
-
-主题文件（`*.xml`）应放在资源根目录的 `themes/<theme_name>/` 子目录下，例如：
-
-```
-bin/resources/themes/
-├── default/
-│   ├── global.xml             # 全局资源（字体、颜色定义）
-│   ├── light.xml              # 浅色主题（Theme 节点 + ThemeColor 节点集合）
-│   ├── dark.xml               # 深色主题
-│   ├── public/                # 共享图片资源
-│   └── <your_app>/            # 应用专属 XML 与图片
+```cpp
+ui::GlobalManager::Instance().Theme().SwitchColorTheme(
+    ui::FilePath(_T("color_mytheme")));
 ```
 
-### 6.2 加载流程
+6. 运行主题检查工具，确认浅色/深色颜色矩阵一致。
 
-1. 应用程序调用 `ui::GlobalManager::Instance().Startup(...)` 启动全局资源管理器；
-2. 框架按主题文件中的 `Theme` 节点属性加载对应主题；
-3. 控件通过 `color="<ThemeColor.name>"` 或 `bkcolor="<ThemeColor.name>"` 引用颜色。
+新增颜色时：
 
-### 6.3 主题切换
-
-可通过 `ui::ThemeManager` 在运行时切换主题。切换后，所有未设置 `fixed="true"` 的派生颜色会按强调色派生链重新计算。
-
-### 6.4 主题扩展方式
-
-如需新增自定义主题：
-1. 复制现有主题文件（如 `light.xml`）为基础；
-2. 修改 `Theme` 节点的 `name`、`style` 等属性；
-3. 调整 `ThemeColor` 的 `value`，或调整 `derived_from`/`adjust` 派生关系；
-4. 在 `global.xml` 中将新主题的 `Class` 样式指向新主题文件。
+- 必须同时添加到 `color_light/global.xml` 和 `color_dark/global.xml`，名称保持一致。
+- 在窗口 XML 或 Class 中引用颜色名，不要直接写死 ARGB。
+- 颜色名一旦发布，尽量只增不改，避免破坏已有主题资源。
 
 ---
 
-## 7. 现有颜色覆盖分析与补充建议
+## 8. 校验与工具
 
-### 7.1 已覆盖的颜色分类 ✅
+### 8.1 推荐命令
 
-| 分类 | 已覆盖颜色示例 | 数量 | 完整度 |
-|-----|--------------|------|-------|
-| **基础色彩** | color_white, color_black, color_gray* | 19 | ✅ 完整 |
-| **窗口系统** | bg_window_main, bg_window_card, bg_titlebar, border_window | 4 | ✅ 完整 |
-| **文本系统** | text_default, text_disabled, text_link_*, text_menu_bar | 14 | ✅ 完整 |
-| **按钮控件** | bg_btn_*, border_btn_*, text_btn_*（普通+主要按钮） | 16 | ✅ 完整 |
-| **菜单系统** | bg_menu, bg_menu_item_*, bg_menu_bar_* | 7 | ✅ 完整 |
-| **标签页** | bg_tab_ctrl, bg_tab_ctrl_item_* | 7 | ✅ 完整 |
-| **列表控件** | bg_list_ctrl_*, bg_list_item_* | 13 | ✅ 完整 |
-| **组合框** | bg_combo, bg_combo_btn_*, border_combo_* | 5 | ✅ 完整 |
-| **富编辑框** | bg_richedit, border_richedit_*, bg_richedit_btn_* | 11 | ✅ 完整 |
-| **属性网格** | bg_property_grid_*, text_property_grid_* | 10 | ✅ 完整 |
-| **地址栏** | bg_address_bar, bg_address_bar_btn_* | 3 | ✅ 完整 |
-| **语义颜色** | color_red*, color_green*（错误/成功状态） | 5 | ✅ 完整 |
-| **分割线** | border_split_level* | 3 | ✅ 完整 |
-| **进度条** | bg_progress | 1 | ✅ 存在 |
+```bash
+# 校验深/浅主题颜色矩阵、ThemeColor 字段、Alias、SVG 颜色映射
+python docs/Tools/check_theme.py
 
-### 7.2 颜色补充项的落地情况 ⭐
+# 校验布局 XML 中的颜色、字体、图片等资源引用
+python docs/Tools/lint_xml.py
+```
 
-下表颜色曾是 v2.0 规划中建议补充的定义，**绝大多数已在当前主题（`color_light` / `color_dark` 的 `global.xml`）中落地**，无需再补充。
+工具使用说明见 [XmlTools.md](XmlTools.md)。
 
-**已落地（10 项）**：
+### 8.2 检查清单
 
-| 规划色名 | 实际落地名 | 用途说明 |
-|---------|-----------|---------|
-| `bg_container` | `bg_container` | **通用容器背景** - 对话框、面板、分组框的默认背景 |
-| `bg_content` | `bg_content` | **内容区域背景** - 可滚动内容区域的基础背景 |
-| `bg_header` | `bg_header` | **页眉背景** - 列表/树/表格的表头背景 |
-| `bg_overlay` | `bg_overlay` | **蒙层背景** - 弹窗/抽屉的半透明蒙层 |
-| `bg_tooltip` | `bg_tooltip` | **工具提示背景** - Tooltip 控件背景 |
-| `border_focus_ring` | `border_focus_ring` | **焦点环/光晕** - 高对比度焦点指示器 |
-| `text_selected` | `text_selected` | **选中文本颜色** - 文本选中时的前景色 |
-| `bg_scrollbar` | `bg_scrollbar_normal` / `bg_scrollbar_hovered` | **滚动条轨道背景**（按状态拆分落地） |
-| `bg_scrollbar_thumb` | `bg_scrollbar_thumb_normal` / `bg_scrollbar_thumb_hovered` | **滚动条滑块背景**（按状态拆分落地） |
-| `bg_scrollbar_thumb_hover` | `bg_scrollbar_thumb_hovered` | **滚动条滑块悬浮态** |
-
-> `shadow_control` 不适用：控件阴影并非颜色值，需 DPI 感知，由框架直接处理。
-
-### 7.3 仍缺失颜色的定义优先级说明
-
-以下 2 项在当前主题中仍缺失，建议补充以增强主题的完整性和灵活性：
-
-| 优先级 | 颜色 | 建议值（浅色/深色） | 理由 |
-|-------|------|-------------------|------|
-| � 中 | `bg_selected_inactive` | `#FFE8E8E8` / `#FF3D3D3D` | **非活动选中态背景** - 失去焦点时的选中项背景，补全选中反馈 |
-| ⚪ 低 | `bg_text_highlight` | `#FFFFFF00` / `#FFE5A000` | **文本高亮背景** - 搜索/查找结果的高亮标记，仅特定场景使用 |
+| 检查项 | 预期 |
+| :--- | :--- |
+| 颜色名唯一 | 同一个 `global.xml` 中 `name` 不重复 |
+| 深浅主题一致 | `color_light` 与 `color_dark` 的颜色名集合一致 |
+| ARGB 格式 | 所有 `value` 匹配 `#AARRGGBB` |
+| 派生源存在 | 每个 `derived_from` 都能找到同名颜色 |
+| 派生无环 | `derived_from` 依赖没有循环 |
+| adjust 合法 | 公式符合 `属性:符号数值` 语法 |
+| fixed/support_accent | 取值只使用 `true` / `false` |
+| role 合法 | 使用本文列出的枚举值 |
+| 引用存在 | XML 中引用的颜色名都已在主题中定义 |
 
 ---
 
-## 8. 版本兼容性保证
+## 9. 常见错误
 
-| 兼容性层级 | 承诺内容 | 保证版本 |
-|-----------|---------|---------|
-| **格式前向兼容** | v2.0 XML 格式可被 v1.x 版本库正确读取 | 永久 |
-| | 新增属性会被旧版本 parser 安全忽略 | - |
-| **名称后向兼容** | 所有 v1.x 存在的 `name` 在 v2.0 中继续存在 | 至少 3 个主版本 |
-| | 新增语义化名称采用"别名模式"，不删除原有名称 | - |
-| **值兼容** | 默认主题的所有颜色 `value` 与 v1.7 版本**完全一致** | v2.0.x |
-| **运行时兼容** | 默认行为与 v1.7 版本完全一致 | v2.0.x |
-| | 强调色派生功能需要**显式启用** | - |
-| **API 兼容** | `GetColor(LPCTSTR name)` 等获取颜色的 API 签名不变 | 永久 |
+### 9.1 `type` / `style` 大小写错误
+
+`<Theme>` 的 `type` 和 `style` 使用小写：
+
+```xml
+<Theme name="Light" type="color" style="light"/>
+```
+
+不要写成 `type="Color"`、`style="Light"`。
+
+### 9.2 只改了一个主题
+
+只修改 `color_light`，忘记修改 `color_dark`，切换主题后会出现颜色缺失或旧颜色。新增颜色时务必同时更新两套主题。
+
+### 9.3 颜色名重复
+
+同名 `ThemeColor` 会导致后定义覆盖前定义。用 `check_theme.py` 或编辑器搜索确认名称唯一。
+
+### 9.4 ARGB 格式错误
+
+正确格式是 `#AARRGGBB`，Alpha 在最前面。例如半透明黑色：
+
+```xml
+<ThemeColor name="bg_overlay" value="#80000000" .../>
+```
+
+### 9.5 派生链断裂
+
+`derived_from="color_blue"` 时，必须存在 `name="color_blue"` 的颜色。删除或重命名锚点后，要同步更新所有派生项。
+
+### 9.6 运行时切换后仍显示旧颜色
+
+- 确认新主题目录已放到 `themes/` 下。
+- 确认 `SwitchColorTheme()` 的路径与目录名一致。
+- 单窗口通过 `OpenColorTheme()` 加载了独立颜色时，全局切换不会影响它。
+- 必要时清理主题缓存后重新加载。
 
 ---
 
-## 9. 验证与工具
+相关文档：
 
-### 9.1 规范符合性检查清单
-
-验证项 | XPath 表达式 | 预期结果 |
--------|-------------|---------|
-| 所有颜色有唯一 name | `count(//ThemeColor[@name])` | = count(//ThemeColor) |
-| | `count(//ThemeColor[preceding::ThemeColor/@name = @name])` | = 0 |
-| 命名格式正确 | `//ThemeColor[not(matches(@name, '^[a-z]+_[a-z0-9_]+$'))]` | 空节点集 |
-| 所有派生源存在 | `//ThemeColor[@derived_from and not(//ThemeColor/@name = @derived_from)]` | 空节点集 |
-| adjust 格式正确 | `//ThemeColor[@adjust and not(matches(@adjust, '^[a-z]+:[+-]?[0-9]+(,[a-z]+:[+-]?[0-9]+)*$'))]` | 空节点集 |
-| fixed 是布尔值 | `//ThemeColor[@fixed[not(. = 'true' or . = 'false')]]` | 空节点集 |
-| role 在枚举范围内 | `//ThemeColor[@role[not(. = ('primary', 'primary_light', 'primary_dark', 'neutral', 'semantic_success', 'semantic_error', 'semantic_warning'))]]` | 空节点集 |
-| 值是 ARGB 格式 | `//ThemeColor[not(matches(@value, '^#[0-9A-Fa-f]{8}$'))]` | 空节点集 |
-| support_accent 是布尔值 | `//ThemeColor[@support_accent[not(. = 'true' or . = 'false')]]` | 空节点集 |
-| contrast_bg 引用的颜色存在 | `//ThemeColor[@contrast_bg and not(//ThemeColor/@name = @contrast_bg)]` | 空节点集 |
-| 属性命名统一 | `//ThemeColor[@*[starts-with(name(), 'd') and not(starts-with(name(), 'derived_from'))]]` | 空节点集 |
-
-### 9.2 推荐验证工具
-
-| 工具 | 用途 |
-|-----|-----|
-| [`check_theme.py`](Tools/check_theme.py) | 推荐使用：校验深/浅主题颜色矩阵一致性、`ThemeColor` 字段、`Alias` 引用、`svg_replace_colors` 与 SVG 文件内容匹配 |
-| [`lint_xml.py`](Tools/lint_xml.py) | 校验布局 XML 中的颜色/字体/图片等资源引用 |
-| [XmlTools.md](XmlTools.md) | 上述工具的使用说明 |
-| `xmllint` / `XML Validator` | 通用 XML 语法验证工具 |
-| Visual Studio | 配合 XSD Schema 实现编辑时智能提示 |
-
-
+- [Theme.md](Theme.md)：主题目录、启动参数、切换和跟随系统。
+- [Global.md](Global.md)：`global.xml` 中的字体、Class、变量和图片。
+- [Control.md](Control.md)：控件颜色属性。
+- [XmlTools.md](XmlTools.md)：主题检查和 XML 校验工具。

@@ -1,508 +1,450 @@
 English | [简体中文](ThemeColor.md)
 
-> Last synced: 2026-11-22
+> Last synced: 2026-11-30
 
-# nim_duilib Theme Color Configuration XML Specification (v2.0)
+# Theme Color Configuration Reference (ThemeColor)
 
-## 1. File Structure Overview
+This document explains how to write nim_duilib theme color XML, including the `global.xml` structure, `ThemeColor` attributes, naming rules, accent color derivation, theme extension, and validation.
+
+- For theme directory structure, startup parameters, and runtime switching, read [Theme.en.md](Theme.en.md) first.
+- This document is mainly for developers who add or modify theme colors and create custom themes.
+- At runtime, only the `value` of `ThemeColor` is read. `role`, `derived_from`, `adjust`, and `support_accent` are mainly used by the theme generator/editor.
+
+---
+
+## Table of Contents
+
+- [1. File Structure](#1-file-structure)
+- [2. Quick Example](#2-quick-example)
+- [3. Naming Rules](#3-naming-rules)
+- [4. Nodes and Attributes](#4-nodes-and-attributes)
+- [5. adjust Formula](#5-adjust-formula)
+- [6. Accent Color Derivation (Optional)](#6-accent-color-derivation-optional)
+- [7. Adding or Modifying a Theme](#7-adding-or-modifying-a-theme)
+- [8. Validation and Tools](#8-validation-and-tools)
+- [9. Common Mistakes](#9-common-mistakes)
+
+---
+
+## 1. File Structure
+
+Theme colors are defined in the theme directory's `global.xml`. A typical theme layout:
+
+```text
+resources/
+└── themes/
+    ├── default/
+    │   └── global.xml          # Shared resources (Class, fonts, variables, etc.)
+    ├── color_light/
+    │   └── global.xml          # Light theme colors
+    └── color_dark/
+        └── global.xml          # Dark theme colors
+```
+
+The root node of `global.xml` is `<Global>`. Theme-related nodes include:
 
 ```xml
 <Global>
-    <!-- Theme metadata: defines the basic attributes of the theme -->
-    <Theme
-        name="Light"
-        type="Color"
-        style="Light"
-        accent_support="true"
-        version="2.0"
-    />
-
-    <!-- Theme metadata extension (optional): stores additional theme configuration information -->
-    <ThemeMeta>
-        <Property name="author" value="nim_duilib"/>
-        <Property name="contrast_ratio" value="7.2"/>   <!-- Contrast ratio, used for accessibility checking -->
-        <Property name="accent_color" value="#FF0078D4"/> <!-- Default accent color of the theme -->
-        <Property name="base_luminance" value="light"/>    <!-- Base luminance: light/dark -->
-    </ThemeMeta>
-
-    <!-- Color definition area: all color configurations are here -->
-    <ThemeColor
-        name="color_blue"
-        value="#FF0078D4"
-        type="common"
-        category="basic_color"
-        role="primary"
-        derived_from=""
-        adjust=""
-        fixed="false"
-        comment_cn="Core accent color"
-        comment_en="Core accent color"
-    />
+    <Theme .../>
+    <ThemeMeta>...</ThemeMeta>
+    <ThemeColor .../>
+    <ThemeColor .../>
 </Global>
 ```
 
----
-
-## 2. Naming Convention
-
-### 2.1 Global Naming Rules
-
-**All attribute names uniformly use snake_case**, i.e., all lowercase letters + underscore separator.
-
-| Rule | Example | Counter-example |
-|-----|------|------|
-| All lowercase letters | `derived_from`, `accent_support` | `derivedFrom`, `accentSupport` |
-| Underscore-separated words | `contrast_ratio`, `base_luminance` | `contrastRatio`, `baseLuminance` |
-| Concise and clear | `fixed`, `adjust`, `role` | `isFixed`, `adjustFormula`, `colorRole` |
-
-### 2.2 Color Name Naming Rules
-
-**Unified format**: `{prefix}_{component}[_{subcomponent}][_{state}]`
-
-| Part | Rule | Description | Example |
-|-----|------|------|------|
-| **Purpose prefix** | `bg_` | Background color (Background) | `bg_window`, `bg_btn_normal` |
-| | `border_` | Border color (Border) | `border_btn_normal` |
-| | `text_` | Text/foreground color (Text/Foreground) | `text_default`, `text_btn_disabled` |
-| | `color_` | Base color / palette color | `color_blue`, `color_gray` |
-| **State suffix** | `_normal` | Default / normal | `border_btn_normal` |
-| | `_hovered` | Mouse hover state | `bg_btn_hovered` |
-| | `_pressed` | Mouse click / pressed state | `bg_btn_pressed` |
-| | `_disabled` | Disabled state | `text_btn_disabled` |
-| | `_focused` | Keyboard focus state | `border_control_focused` |
-| | `_selected` | Selected state | `bg_tab_ctrl_item_selected` |
-| | `_inactive` | Inactive (unfocused) window state | `bg_titlebar_inactive`, `text_default_inactive` |
-
-### 2.3 Naming Consistency Verification
-
-| Check item | Status | Verification result | Description |
-|--------|------|---------|------|
-| Purpose prefix | ✅ 100% consistent | 4 prefixes: `bg_`(122) / `border_`(43) / `color_`(18) / `text_`(20) | Total 203 color definitions |
-| State word position | ✅ Consistent | All state words are at the end of the name | e.g., `_hovered`, `_pressed`, `_disabled`, etc. |
-| Naming pattern | ✅ Consistent | `{prefix}_{component}[_{subcomponent}]_{state}` | Can be precisely searched via patterns such as `*_hovered`, `*btn*`, etc. |
-| Case | ✅ 100% consistent | All lowercase + underscore separator | snake_case |
-| Attribute naming | ✅ 100% consistent | All attributes use snake_case | `fixed`, `derived_from`, `accent_support` |
-
-> State suffixes use `_hovered` / `_focused`. A few legacy colors still use `_hover`
-> (e.g. `bg_tag_hover`, `bg_tag_close_hover`) only for compatibility with existing XML;
-> do not use them for new colors.
-
-### 2.4 Component Classification Statistics
-
-| Component type | Number of colors | Included colors |
-|---------|---------|---------|
-| **Basic colors** | 19 | `color_*` |
-| **Button (btn)** | 16 | Normal buttons + primary buttons + window buttons |
-| **Text (text)** | 14 | General text + links + button text |
-| **Border (border)** | 24 | Borders of various controls |
-| **Background (bg)** | 62 | Backgrounds of various controls |
-| **Menu (menu)** | 7 | Menu bar + menu items |
-| **List (list)** | 13 | ListCtrl control |
-| **Tab (tab)** | 7 | TabCtrl control |
-| **Rich edit (richedit)** | 11 | RichEdit control |
-| **Combo box (combo)** | 5 | Combo control |
-| **Property grid (property)** | 10 | PropertyGrid control |
-| **Other** | 42 | Windows, title bars, split bars, etc. |
+- `default/global.xml`: Classes, fonts, variables, and other resources shared by all themes.
+- `color_light/global.xml` and `color_dark/global.xml`: each defines the same set of color names.
+- Every color name should exist in both the light and dark themes to avoid missing colors after switching.
+- Color names act as semantic variables. Window XML references the name instead of a literal color value.
 
 ---
 
-## 3. Complete Attribute Definitions (Attributes Reference)
+## 2. Quick Example
 
-### 3.1 Theme Node Attributes
+A minimal light theme color file:
 
-| Attribute name | Naming style | Type | Required | Description | Example value |
-|--------|---------|------|------|------|--------|
-| `name` | snake_case | string | ✅ | Theme name | `Light`, `Dark` |
-| `type` | snake_case | string | ✅ | Theme type | Fixed as `Color` |
-| `style` | snake_case | string | ✅ | Theme style | `Light`, `Dark`, `HighContrastBlack` |
-| `version` | snake_case | string | - | Format version number (reserved field; not read by the current runtime) | `2.0` |
-| `accent_support` | snake_case | boolean | - | Whether accent color replacement is supported (reserved field; not read by the current runtime; accent color is controlled by `ThemeColor`'s `support_accent`) | `true` / `false` |
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<Global>
+    <Theme name="Light" type="color" style="light" version="2.0"/>
 
-### 3.2 ThemeMeta Node Attributes
+    <ThemeColor name="color_blue" value="#FF0078D4"
+                type="common" category="basic_color" role="primary"/>
 
-`ThemeMeta` stores arbitrary key-value pairs through child nodes `<Property name="..." value="..."/>`; the table below lists the conventional `name` values.
+    <ThemeColor name="bg_window_main" value="#FFF4F4F4"
+                type="window" category="bg_color" role="neutral"/>
 
-| Property name | Naming style | Type | Description | Example value |
-|---------------|---------|------|------|--------|
-| `author` | snake_case | string | Theme author / source | `nim_duilib` |
-| `contrast_ratio` | snake_case | float | **Contrast ratio**: the theme's default WCAG contrast value, used for accessibility checking | `7.2`, `4.5` |
-| `accent_color` | snake_case | ARGB | **Default accent color**: the theme's factory default primary color anchor | `#FF0078D4` |
-| `base_luminance` | snake_case | enum | **Base luminance**: the overall light/dark tone of the theme | `light`, `dark` |
-
-### 3.3 ThemeColor Node Attributes (Core)
-
-| Attribute name | Naming style | Type | Required | Description | Example value |
-|--------|---------|------|------|------|--------|
-| `name` | snake_case | string | ✅ | **Unique color identifier**, globally unique; referenced by this name in the program | `color_blue`, `bg_btn_normal` |
-| `value` | - | ARGB | ✅ | **Actual color value**, format is `#AARRGGBB`, with Alpha channel first | `#FF0078D4` |
-| `type` | snake_case | string | ✅ | **Control type group**, divided by functional module, for component-based management | `common`, `button`, `menu`, `window` |
-| `category` | snake_case | string | ✅ | **Color usage category**, divided by visual role, for batch filtering by function | `basic_color`, `bg_color`, `text_color`, `border_color` |
-| `role` | snake_case | enum | ⭐ | **Color role**, its position in the accent color derivation system | `primary`, `neutral` |
-| `derived_from` | snake_case | string | ⭐ | **Derivation source**, references the `name` of another color, indicating this color is derived from that color | `color_blue` |
-| `adjust` | formula | string | ⭐ | **Derivation adjustment formula**, the color transformation rule during derivation | `lightness:+15` |
-| `fixed` | snake_case | boolean | ⭐ | **Whether fixed**:<br>`true` = does not participate in color generation; the `value` is kept<br>`false` = participates in accent/semantic color derivation | `true` / `false` |
-| `support_accent` | snake_case | boolean | - | Whether to use the theme accent color: when `true`, the generated color value is the accent color (`fixed="true"` keeps the fixed value) | `true` / `false` |
-| `contrast_bg` | - | string | - | Background color name used for contrast checking (theme checking tools only; not used in runtime color generation) | `bg_window_main` |
-| `comment_cn` | - | string | - | **Chinese comment description** | "Core accent color" |
-| `comment_en` | - | string | - | **English comment description** | "Core accent color" |
-
-> **Important note**: colors with `fixed="true"` do not participate in generation and use `value` directly; colors with `fixed="false"` participate in derivation, where `support_accent="true"` colors use the theme accent color and the rest are generated by `category`/`role` rules.
-
-### 3.4 Description of `type` / `category` Attribute Values
-
-#### `type` attribute (grouped by control type)
-
-| Value | Description |
-|------|------|
-| `common` | Common color, a base color not belonging to a specific control |
-| `text` | Text color |
-| `window` | Window-related colors |
-| `button` | Button color |
-| `menu` | Menu color |
-| `menu_bar` | Menu bar color |
-| `list_ctrl` | List control color |
-| `combo` | Combo box color |
-| `tab_ctrl` | Tab control color |
-| `richedit` | Rich edit box color |
-| `property_grid` | Property grid color |
-| `address_bar` | Address bar color |
-| `scroll_bar` | Scroll bar color |
-| ... | Identifiers for other control types |
-
-#### `category` attribute (classified by usage)
-
-| Value | Description |
-|------|------|
-| `basic_color` | Basic colors: palette colors such as `color_blue`, `color_red`, `color_gray`, etc. |
-| `bg_color` | Background colors: the background color of all controls/windows |
-| `text_color` | Text colors: all foreground text colors |
-| `border_color` | Border colors: all control borders, split lines |
-
-### 3.5 Optional Values and Semantics of the `role` Attribute
-
-| role value | Semantic description | Accent color replacement behavior |
-|---------|---------|-------------|
-| `primary` | **Primary color anchor** | ✅ Completely replaced by the new accent color (root node of the derivation chain) |
-| `primary_light` | **Primary color light variant** | ✅ Recalculated from the new primary color based on the derivation relationship |
-| `primary_dark` | **Primary color dark variant** | ✅ Recalculated from the new primary color based on the derivation relationship |
-| `semantic_success` | **Success semantic color** | ❌ Remains unchanged (semantically fixed: green family) |
-| `semantic_success_light` | **Success semantic color (light)** | ❌ Remains unchanged |
-| `semantic_error` | **Error semantic color** | ❌ Remains unchanged (semantically fixed: red family) |
-| `semantic_error_light` | **Error semantic color (light)** | ❌ Remains unchanged |
-| `semantic_error_dark` | **Error semantic color (dark)** | ❌ Remains unchanged |
-| `semantic_warning` | **Warning semantic color** | ❌ Remains unchanged (semantically fixed: yellow family) |
-| `neutral` | **Neutral gray / fixed color** | ❌ Remains unchanged (gray, white, black, static background) |
-
-### 3.6 `adjust` Color Adjustment Formula Syntax
-
-```ebnf
-adjust_formula:  {property}:{sign}{value} [, {property}:{sign}{value}]*
-
-property:      lightness | saturation | chroma | luminance | alpha
-sign:      + | -
-value:      integer, indicating the adjustment magnitude (range 0-100)
+    <ThemeColor name="text_default" value="#FF1A1A1A"
+                type="text" category="text_color" role="neutral"/>
+</Global>
 ```
 
-Supported color adjustment attributes:
+Reference colors by name in window XML:
 
-| Attribute | Color space | Description | Example |
-|-----|---------|------|------|
-| `lightness` | HSL | Adjusts **lightness**; larger value means brighter | `lightness:+15` = lightness increased by 15 |
-| `saturation` | HSL | Adjusts **saturation**; larger value means more vivid | `saturation:-10` = saturation decreased by 10 |
-| `chroma` | HCL | Adjusts **chroma** (perceptually uniform saturation) | `chroma:+20` = chroma increased by 20 |
-| `luminance` | CIE | Adjusts **perceptual lightness** (uniform to human perception) | `luminance:-5` = perceptual lightness decreased by 5 |
-| `alpha` | ARGB | Adjusts **transparency** (0-255) | `alpha:128` = set to semi-transparent |
-
-**Formula examples**:
 ```xml
-<!-- Single attribute adjustment -->
+<VBox bkcolor="bg_window_main">
+    <Label text="Hello" normal_text_color="text_default"/>
+</VBox>
+```
+
+When the theme changes, names such as `bg_window_main` and `text_default` stay the same, and duilib loads the `value` of the same-named `ThemeColor` from the current theme.
+
+---
+
+## 3. Naming Rules
+
+### 3.1 Attribute Names
+
+All XML attribute names use `snake_case`:
+
+```text
+derived_from
+support_accent
+contrast_bg
+comment_cn
+```
+
+Do not use `derivedFrom` or `supportAccent`.
+
+### 3.2 Color Names
+
+Recommended format:
+
+```text
+{purpose_prefix}_{component}[_{subcomponent}][_{state}]
+```
+
+| Part | Rule | Example |
+| :--- | :--- | :--- |
+| Purpose prefix | `bg_` background | `bg_window_main`, `bg_btn_normal` |
+| | `border_` border | `border_btn_normal`, `border_window` |
+| | `text_` text/foreground | `text_default`, `text_btn_disabled` |
+| | `color_` base palette | `color_blue`, `color_gray` |
+| State suffix | `_normal` normal | `bg_btn_normal` |
+| | `_hovered` hovered | `bg_btn_hovered` |
+| | `_pressed` pressed | `bg_btn_pressed` |
+| | `_disabled` disabled | `text_btn_disabled` |
+| | `_focused` focused | `border_control_focused` |
+| | `_selected` selected | `bg_tab_ctrl_item_selected` |
+| | `_inactive` inactive window | `bg_titlebar_inactive` |
+
+Conventions:
+
+- Use `_hovered` and `_focused` for new states. A few legacy colors keep `_hover` only for old XML compatibility.
+- Color names must be globally unique. Avoid meaningless names such as `color1` or `temp`.
+- The same color must use exactly the same `name` in the light and dark themes.
+
+---
+
+## 4. Nodes and Attributes
+
+### 4.1 `<Theme>` Metadata
+
+```xml
+<Theme name="Light" type="color" style="light" accent_support="true" version="2.0"/>
+```
+
+| Attribute | Required | Value | Description |
+| :--- | :---: | :--- | :--- |
+| `name` | ✅ | `Light` / `Dark`, etc. | Display name of the theme |
+| `type` | ✅ | `color` / `icon` / `combined` / `base` | Theme type |
+| `style` | ✅ | `light` / `dark` / `base` / `combined` | Theme style |
+| `accent_support` | - | `true` / `false` | Theme-level capability declaration; the generator actually uses each color's `support_accent` |
+| `version` | - | `2.0` | XML format version |
+
+When `style="dark"`, duilib treats the current theme as a dark theme, which affects defaults such as shadows and SVG replacement colors.
+
+### 4.2 `<ThemeMeta>` Metadata
+
+```xml
+<ThemeMeta>
+    <Property name="author" value="nim_duilib"/>
+    <Property name="contrast_ratio" value="7.2"/>
+    <Property name="accent_color" value="#FF0078D4"/>
+    <Property name="base_luminance" value="light"/>
+    <Property name="description" value="Light theme"/>
+</ThemeMeta>
+```
+
+`ThemeMeta` stores arbitrary key-value pairs. Common conventions:
+
+| Property name | Description |
+| :--- | :--- |
+| `author` | Theme author or source |
+| `contrast_ratio` | Default contrast ratio for accessibility checks |
+| `accent_color` | Factory accent color anchor |
+| `base_luminance` | Overall light/dark base: `light` / `dark` |
+| `description` | Theme description |
+
+These properties are mainly used by theme editors and validation tools. They do not change runtime color lookup.
+
+### 4.3 `<ThemeColor>` Color Definition
+
+```xml
+<ThemeColor
+    name="bg_btn_normal"
+    value="#FF0078D4"
+    type="button"
+    category="bg_color"
+    role="primary"
+    derived_from="color_blue"
+    adjust="lightness:+10"
+    fixed="false"
+    support_accent="true"
+    contrast_bg="bg_window_main"
+    comment_cn="主按钮背景"
+    comment_en="Primary button background"/>
+```
+
+| Attribute | Required | Type | Description |
+| :--- | :---: | :--- | :--- |
+| `name` | ✅ | string | Unique color identifier used by the program |
+| `value` | ✅ | ARGB | Color value in `#AARRGGBB` format; alpha comes first |
+| `type` | ✅ | string | Control type group, such as `common`, `button`, `menu`, or `window` |
+| `category` | ✅ | string | Purpose category: `basic_color`, `bg_color`, `text_color`, or `border_color` |
+| `role` | - | enum | Color role; see below |
+| `derived_from` | - | string | Name of the source color |
+| `adjust` | - | string | Derivation adjustment formula |
+| `fixed` | - | bool | `true` means it does not participate in accent/derivation calculation |
+| `support_accent` | - | bool | Whether to generate this color from the theme accent color |
+| `contrast_bg` | - | string | Background color name used for contrast checks; validation tools only |
+| `comment_cn` / `comment_en` | - | string | Chinese/English comments |
+
+`type` is a component group and may be extended with controls, for example:
+
+```text
+common, text, window, button, menu, menu_bar,
+list_ctrl, combo, tab_ctrl, richedit,
+property_grid, address_bar, scroll_bar
+```
+
+`category` should stay within the following four values:
+
+| Value | Description |
+| :--- | :--- |
+| `basic_color` | Base palette colors such as `color_blue` and `color_red` |
+| `bg_color` | Backgrounds of windows and controls |
+| `text_color` | Text/foreground colors |
+| `border_color` | Borders and separator colors |
+
+### 4.4 `role` Values
+
+| role | Meaning | Accent replacement |
+| :--- | :--- | :--- |
+| `primary` | Primary color anchor | Replaced by the new accent color |
+| `primary_light` | Light primary variant | Re-derived from the primary color |
+| `primary_dark` | Dark primary variant | Re-derived from the primary color |
+| `semantic_success` | Success semantic color | Unchanged |
+| `semantic_success_light` | Light success variant | Unchanged |
+| `semantic_error` | Error semantic color | Unchanged |
+| `semantic_error_light` | Light error variant | Unchanged |
+| `semantic_error_dark` | Dark error variant | Unchanged |
+| `semantic_warning` | Warning semantic color | Unchanged |
+| `neutral` | Neutral gray/fixed color | Unchanged |
+
+Accent derivation is **optional**. If you only maintain a fixed light/dark pair, you can use just `name`, `value`, `type`, and `category`.
+
+---
+
+## 5. adjust Formula
+
+`adjust` is used only when `derived_from` is present. The theme generator calculates the final color.
+
+Syntax:
+
+```text
+property:signed_value[,property:signed_value]*
+```
+
+Supported properties:
+
+| Property | Color space | Description | Example |
+| :--- | :--- | :--- | :--- |
+| `lightness` | HSL | Lightness adjustment | `lightness:+15` |
+| `saturation` | HSL | Saturation adjustment | `saturation:-10` |
+| `chroma` | HCL | Perceptual chroma adjustment | `chroma:+20` |
+| `luminance` | CIE | Perceptual luminance adjustment | `luminance:-5` |
+| `alpha` | ARGB | Alpha adjustment, 0–255 | `alpha:128` |
+
+Examples:
+
+```xml
+<!-- Increase lightness by 15 -->
 adjust="lightness:+15"
 
-<!-- Multiple attribute combination adjustment -->
+<!-- Decrease lightness by 12 and increase saturation -->
 adjust="lightness:-12,saturation:+5"
 
-<!-- Typical adjustment for a dark-theme button hover state -->
+<!-- Dark theme button hover state -->
 adjust="lightness:+20,saturation:-15"
 ```
 
+Notes:
+
+- Values are usually in the 0–100 range; `alpha` uses 0–255.
+- Separate multiple adjustments with commas.
+- Invalid formulas should be reported by theme validation tools. At runtime, only the generated `value` is used.
+
 ---
 
-## 4. Accent Color Derivation System Design (Accent Color Derivation)
+## 6. Accent Color Derivation (Optional)
 
-### 4.1 Derivation Chain Execution Rules
+Accent derivation is used for scenarios where the user selects one primary color and the whole theme is generated automatically. It is usually performed by `ThemeGenerator` or [ColorThemeMgr.html](Tools/ColorThemeMgr.html).
 
-```
-When the user sets a new accent color new_accent = #RGB:
+Core concepts:
 
-1. Traverse all ThemeColors, find the anchor color with role="primary"
-   → set its value to new_accent
+- **Anchor**: a color with `role="primary"`; the root of the derivation chain.
+- **Derive**: `derived_from` points to the source color and `adjust` describes the calculation.
+- **Fixed**: `fixed="true"` colors do not participate in generation.
+- **Accent switch**: when `support_accent="true"`, the color uses the theme accent color.
 
-2. Traverse all colors with derived_from="anchor name"
-   → calculate the new color value according to the adjust formula
-
-3. Recursively process all secondary derived colors derived from these colors
-
-4. Colors with fixed="true" do not participate in derivation at all
-```
-
-### 4.2 Complete Derivation Chain Example
+Example:
 
 ```xml
-<!-- ==============================================
-     Level 1: Primary Anchor (Primary Anchor)
-     ============================================== -->
-<ThemeColor 
-    name="color_blue" 
-    value="#FF0078D4" 
-    role="primary"
-    fixed="false"
-    comment_cn="Core accent color anchor - directly replaced by user-defined color"
-    comment_en="Primary color anchor - directly replaced by user color"
-/>
+<!-- Primary color anchor -->
+<ThemeColor name="color_blue" value="#FF0078D4"
+            role="primary" fixed="false"/>
 
-<!-- ==============================================
-     Level 2: Primary Variants (Primary Variants)
-     ============================================== -->
-<ThemeColor 
-    name="color_blue_light" 
-    value="#FF3D9EFF" 
-    role="primary_light"
-    derived_from="color_blue"
-    adjust="lightness:+15"
-    fixed="false"
-    comment_cn="Light primary variant - for hover state"
-    comment_en="Light primary variant - for hover states"
-/>
-<ThemeColor 
-    name="color_blue_dark" 
-    value="#FF005A9E" 
-    role="primary_dark"
-    derived_from="color_blue"
-    adjust="lightness:-15"
-    fixed="false"
-    comment_cn="Dark primary variant - for pressed state"
-    comment_en="Dark primary variant - for pressed states"
-/>
+<!-- Light primary variant -->
+<ThemeColor name="color_blue_light" value="#FF3D9EFF"
+            role="primary_light"
+            derived_from="color_blue"
+            adjust="lightness:+15"
+            fixed="false"/>
 
-<!-- ==============================================
-     Level 3: UI Component References (UI Component References)
-     ============================================== -->
-<ThemeColor 
-    name="bg_primary_btn_normal" 
-    value="#FF0078D4" 
-    derived_from="color_blue"
-    fixed="false"
-    comment_cn="Primary button normal state background"
-    comment_en="Primary button normal state background"
-/>
-<ThemeColor 
-    name="bg_primary_btn_hover" 
-    value="#FF3D9EFF" 
-    derived_from="color_blue_light"
-    fixed="false"
-    comment_cn="Primary button hover state background"
-    comment_en="Primary button hover state background"
-/>
-<ThemeColor 
-    name="text_link_normal" 
-    value="#FF0078D4" 
-    derived_from="color_blue"
-    fixed="false"
-    comment_cn="Hyperlink default color"
-    comment_en="Hyperlink normal state color"
-/>
+<!-- Dark primary variant -->
+<ThemeColor name="color_blue_dark" value="#FF005A9E"
+            role="primary_dark"
+            derived_from="color_blue"
+            adjust="lightness:-15"
+            fixed="false"/>
 
-<!-- ==============================================
-     Fixed Colors: Do Not Participate in Derivation (Fixed Colors)
-     ============================================== -->
-<ThemeColor 
-    name="color_red" 
-    value="#FFDC2626" 
-    role="semantic_error"
-    fixed="true"
-    comment_cn="Error prompt color - remains unchanged during accent replacement"
-    comment_en="Error semantic color - fixed during accent replacement"
-/>
-<ThemeColor 
-    name="bg_window" 
-    value="#FFFFFFFF" 
-    role="neutral"
-    fixed="true"
-    comment_cn="Window background - fixed"
-    comment_en="Window background - fixed"
-/>
+<!-- Semantic red: not replaced by the accent color -->
+<ThemeColor name="color_red" value="#FFDC2626"
+            role="semantic_error" fixed="true"/>
 ```
 
-### 4.3 Derivation Algorithm Pseudocode
+Derivation order:
+
+1. Find the `role="primary"` anchor and replace it with the new accent color.
+2. Sort by `derived_from` dependencies.
+3. Calculate derived colors in order; skip colors with `fixed="true"`.
+4. Treat circular references or missing `derived_from` values as configuration errors.
+
+> Runtime does not recalculate the derivation chain. Switching themes simply loads another generated `global.xml`. To replace the accent color at runtime, first generate the target theme with the theme generator, then call `SwitchColorTheme()`.
+
+---
+
+## 7. Adding or Modifying a Theme
+
+To add a color theme:
+
+1. Copy `themes/color_light` to `themes/color_mytheme`.
+2. Edit the `<Theme>` element in `themes/color_mytheme/global.xml`:
+
+```xml
+<Theme name="MyTheme" type="color" style="light" version="2.0"/>
+```
+
+3. Change `value` in `<ThemeColor>` entries, or adjust `derived_from` / `adjust`.
+4. If you also maintain a dark version, copy and modify it with `style="dark"`.
+5. Specify it at startup:
 
 ```cpp
-// Schematic implementation of the C++ version derivation algorithm
-void applyCustomAccentColor(Color32 newAccentColor) {
-    // 1. Update the primary anchor
-    auto* primary = findColorByRole("primary");
-    primary->value = newAccentColor;
-    
-    // 2. Topological sort: process in derivation dependency order
-    auto sortedColors = topologicalSortByDerivedFrom();
-    
-    // 3. Recalculate colors in order
-    for (auto* color : sortedColors) {
-        if (color->fixed) continue;
-        
-        if (!color->derived_from.empty()) {
-            auto* source = findColorByName(color->derived_from);
-            color->value = applyAdjustFormula(source->value, color->adjust);
-        }
-    }
-    
-    // 4. For all colors with fixed="false" but no derived_from set,
-    //    automatically derive the derivation relationship based on state (_hover/_pressed)
-    applyImplicitDerivations();
-}
+resParam.colorThemePath = ui::FilePath(_T("color_mytheme"));
 ```
 
----
+Or switch at runtime:
 
-## 5. Theme Type Definitions
-
-| `style` attribute value | Theme type | `accent_support` | Description |
-|---------------|---------|------------------|------|
-| `Light` | Light theme | `true` | Default light theme (Win11 style) |
-| `Dark` | Dark theme | `true` | Dark theme |
-| `HighContrastBlack` | High contrast black | `false` | Accessibility theme, fixed color scheme |
-| `HighContrastWhite` | High contrast white | `false` | Accessibility theme, fixed color scheme |
-| `Custom` | Custom theme | `true` | Fully user-customized theme |
-
----
-
-## 6. Loading and Using Themes
-
-### 6.1 Theme File Storage Location
-
-Theme files (`*.xml`) should be placed in the `themes/<theme_name>/` subdirectory of the resource root directory, for example:
-
-```
-bin/resources/themes/
-├── default/
-│   ├── global.xml             # Global resources (fonts, color definitions)
-│   ├── light.xml              # Light theme (Theme node + ThemeColor node collection)
-│   ├── dark.xml               # Dark theme
-│   ├── public/                # Shared image resources
-│   └── <your_app>/            # Application-specific XML and images
+```cpp
+ui::GlobalManager::Instance().Theme().SwitchColorTheme(
+    ui::FilePath(_T("color_mytheme")));
 ```
 
-### 6.2 Loading Process
+6. Run the theme validation tool to confirm the light/dark color matrix is consistent.
 
-1. The application calls `ui::GlobalManager::Instance().Startup(...)` to start the global resource manager;
-2. The framework loads the corresponding theme according to the `Theme` node attributes in the theme file;
-3. Controls reference colors via `color="<ThemeColor.name>"` or `bkcolor="<ThemeColor.name>"`.
+When adding colors:
 
-### 6.3 Theme Switching
-
-Themes can be switched at runtime via `ui::ThemeManager`. After switching, all derived colors that do not have `fixed="true"` are recalculated according to the accent color derivation chain.
-
-### 6.4 Theme Extension Methods
-
-To add a new custom theme:
-1. Copy an existing theme file (e.g., `light.xml`) as a basis;
-2. Modify the `name`, `style`, etc. attributes of the `Theme` node;
-3. Adjust the `value` of `ThemeColor`, or adjust the `derived_from`/`adjust` derivation relationship;
-4. In `global.xml`, point the new theme's `Class` style to the new theme file.
+- Add the color to both `color_light/global.xml` and `color_dark/global.xml` with the same name.
+- Reference the color name in window XML or Classes; do not hard-code ARGB values.
+- Once published, prefer adding color names over changing them to avoid breaking existing theme resources.
 
 ---
 
-## 7. Existing Color Coverage Analysis and Suggestions
+## 8. Validation and Tools
 
-### 7.1 Covered Color Categories ✅
+### 8.1 Recommended Commands
 
-| Category | Covered color examples | Count | Completeness |
-|-----|--------------|------|-------|
-| **Basic colors** | color_white, color_black, color_gray* | 19 | ✅ Complete |
-| **Window system** | bg_window_main, bg_window_card, bg_titlebar, border_window | 4 | ✅ Complete |
-| **Text system** | text_default, text_disabled, text_link_*, text_menu_bar | 14 | ✅ Complete |
-| **Button controls** | bg_btn_*, border_btn_*, text_btn_* (normal + primary buttons) | 16 | ✅ Complete |
-| **Menu system** | bg_menu, bg_menu_item_*, bg_menu_bar_* | 7 | ✅ Complete |
-| **Tabs** | bg_tab_ctrl, bg_tab_ctrl_item_* | 7 | ✅ Complete |
-| **List controls** | bg_list_ctrl_*, bg_list_item_* | 13 | ✅ Complete |
-| **Combo box** | bg_combo, bg_combo_btn_*, border_combo_* | 5 | ✅ Complete |
-| **Rich edit box** | bg_richedit, border_richedit_*, bg_richedit_btn_* | 11 | ✅ Complete |
-| **Property grid** | bg_property_grid_*, text_property_grid_* | 10 | ✅ Complete |
-| **Address bar** | bg_address_bar, bg_address_bar_btn_* | 3 | ✅ Complete |
-| **Semantic colors** | color_red*, color_green* (error/success states) | 5 | ✅ Complete |
-| **Split lines** | border_split_level* | 3 | ✅ Complete |
-| **Progress bar** | bg_progress | 1 | ✅ Present |
+```bash
+# Validate the light/dark color matrix, ThemeColor fields, aliases, and SVG color mappings
+python docs/Tools/check_theme.py
 
-### 7.2 Adoption Status of the Suggested Color Definitions ⭐
+# Validate color, font, image, and other resource references in layout XML
+python docs/Tools/lint_xml.py
+```
 
-The colors below were suggested additions in the v2.0 plan. **Most of them have already been adopted in the current themes (`global.xml` of `color_light` / `color_dark`)**, so no further addition is needed.
+See [XmlTools.md](XmlTools.md) for tool usage.
 
-**Already adopted (10 items)**:
+### 8.2 Checklist
 
-| Planned color name | Actual adopted name | Usage description |
-|---------|-----------|---------|
-| `bg_container` | `bg_container` | **General container background** - default background for dialogs, panels, group boxes |
-| `bg_content` | `bg_content` | **Content area background** - base background for scrollable content areas |
-| `bg_header` | `bg_header` | **Header background** - header background for lists/trees/tables |
-| `bg_overlay` | `bg_overlay` | **Overlay background** - semi-transparent overlay for popups/drawers |
-| `bg_tooltip` | `bg_tooltip` | **Tooltip background** - Tooltip control background |
-| `border_focus_ring` | `border_focus_ring` | **Focus ring / glow** - high-contrast focus indicator |
-| `text_selected` | `text_selected` | **Selected text color** - foreground color when text is selected |
-| `bg_scrollbar` | `bg_scrollbar_normal` / `bg_scrollbar_hovered` | **Scrollbar background** (adopted, split by state) |
-| `bg_scrollbar_thumb` | `bg_scrollbar_thumb_normal` / `bg_scrollbar_thumb_hovered` | **Scrollbar thumb background** (adopted, split by state) |
-| `bg_scrollbar_thumb_hover` | `bg_scrollbar_thumb_hovered` | **Scrollbar thumb hover state** |
-
-> `shadow_control` is N/A: a control shadow is not a color value; it requires DPI awareness and is handled directly by the framework.
-
-### 7.3 Priority Description for the Still-Missing Color Definitions
-
-The following 2 items are still missing from the current themes; it is suggested to add them to enhance the completeness and flexibility of the theme:
-
-| Priority | Colors | Suggested value (light/dark) | Reason |
-|-------|------|-------------------|------|
-| � Medium | `bg_selected_inactive` | `#FFE8E8E8` / `#FF3D3D3D` | **Inactive selected state background** - background of selected items when focus is lost |
-| ⚪ Low | `bg_text_highlight` | `#FFFFFF00` / `#FFE5A000` | **Text highlight background** - highlight marker for search/find results, only used in specific scenarios |
+| Check | Expected |
+| :--- | :--- |
+| Unique names | No duplicate `name` values in the same `global.xml` |
+| Light/dark consistency | `color_light` and `color_dark` have the same color name set |
+| ARGB format | Every `value` matches `#AARRGGBB` |
+| Derivation source | Every `derived_from` resolves to an existing color |
+| No cycles | `derived_from` dependencies have no cycles |
+| Valid adjust | Formulas follow `property:signed_value` syntax |
+| fixed/support_accent | Values are only `true` / `false` |
+| Valid role | Only roles listed in this document are used |
+| Existing references | Every color name referenced by XML is defined in the theme |
 
 ---
 
-## 8. Version Compatibility Guarantee
+## 9. Common Mistakes
 
-| Compatibility level | Commitment | Guaranteed version |
-|-----------|---------|---------|
-| **Format forward compatibility** | The v2.0 XML format can be correctly read by v1.x version libraries | Permanent |
-| | New attributes are safely ignored by older version parsers | - |
-| **Name backward compatibility** | All `name`s existing in v1.x continue to exist in v2.0 | At least 3 major versions |
-| | New semantic names use the "alias mode", and original names are not deleted | - |
-| **Value compatibility** | All color `value`s of the default theme are **exactly the same** as version v1.7 | v2.0.x |
-| **Runtime compatibility** | Default behavior is exactly the same as version v1.7 | v2.0.x |
-| | The accent color derivation feature needs to be **explicitly enabled** | - |
-| **API compatibility** | The signatures of color-retrieving APIs such as `GetColor(LPCTSTR name)` remain unchanged | Permanent |
+### 9.1 Incorrect type / style case
+
+`<Theme>` uses lowercase `type` and `style`:
+
+```xml
+<Theme name="Light" type="color" style="light"/>
+```
+
+Do not write `type="Color"` or `style="Light"`.
+
+### 9.2 Only one theme is updated
+
+If you change `color_light` but forget `color_dark`, switching themes may show missing or stale colors. Always update both themes when adding a color.
+
+### 9.3 Duplicate color names
+
+Duplicate `ThemeColor` names cause later definitions to override earlier ones. Use `check_theme.py` or search the editor to confirm uniqueness.
+
+### 9.4 Invalid ARGB format
+
+The correct format is `#AARRGGBB`, with alpha first. For example, semi-transparent black:
+
+```xml
+<ThemeColor name="bg_overlay" value="#80000000" .../>
+```
+
+### 9.5 Broken derivation chain
+
+If `derived_from="color_blue"`, a color named `color_blue` must exist. When deleting or renaming an anchor, update all derived entries too.
+
+### 9.6 Old colors remain after switching
+
+- Confirm the new theme directory is under `themes/`.
+- Confirm the path passed to `SwitchColorTheme()` matches the directory name.
+- If a single window loaded its own colors through `OpenColorTheme()`, a global switch will not affect it.
+- Clear the theme cache and reload if necessary.
 
 ---
 
-## 9. Validation and Tools
+Related documents:
 
-### 9.1 Specification Compliance Checklist
-
-| Validation item | XPath expression | Expected result |
-|-------|-------------|---------|
-| All colors have a unique name | `count(//ThemeColor[@name])` | = count(//ThemeColor) |
-| | `count(//ThemeColor[preceding::ThemeColor/@name = @name])` | = 0 |
-| Naming format is correct | `//ThemeColor[not(matches(@name, '^[a-z]+_[a-z0-9_]+$'))]` | Empty node set |
-| All derivation sources exist | `//ThemeColor[@derived_from and not(//ThemeColor/@name = @derived_from)]` | Empty node set |
-| adjust format is correct | `//ThemeColor[@adjust and not(matches(@adjust, '^[a-z]+:[+-]?[0-9]+(,[a-z]+:[+-]?[0-9]+)*$'))]` | Empty node set |
-| fixed is a boolean | `//ThemeColor[@fixed[not(. = 'true' or . = 'false')]]` | Empty node set |
-| role is within the enumeration range | `//ThemeColor[@role[not(. = ('primary', 'primary_light', 'primary_dark', 'neutral', 'semantic_success', 'semantic_error', 'semantic_warning'))]]` | Empty node set |
-| Value is in ARGB format | `//ThemeColor[not(matches(@value, '^#[0-9A-Fa-f]{8}$'))]` | Empty node set |
-| support_accent is a boolean | `//ThemeColor[@support_accent[not(. = 'true' or . = 'false')]]` | Empty node set |
-| contrast_bg references an existing color | `//ThemeColor[@contrast_bg and not(//ThemeColor/@name = @contrast_bg)]` | Empty node set |
-| Attribute naming is consistent | `//ThemeColor[@*[starts-with(name(), 'd') and not(starts-with(name(), 'derived_from'))]]` | Empty node set |
-
-### 9.2 Recommended Validation Tools
-
-| Tool | Purpose |
-|-----|-----|
-| [`check_theme.py`](Tools/check_theme.py) | Recommended: validates dark/light color matrix consistency, `ThemeColor` fields, `Alias` references, and `svg_replace_colors` against SVG file contents |
-| [`lint_xml.py`](Tools/lint_xml.py) | Validates color/font/image references in layout XML files |
-| [XmlTools.md](XmlTools.en.md) | Usage documentation for the tools above |
-| `xmllint` / `XML Validator` | General XML syntax validation tool |
-| Visual Studio | Enable IntelliSense during editing with XSD Schema |
+- [Theme.en.md](Theme.en.md): theme directories, startup parameters, switching, and following the system.
+- [Global.en.md](Global.en.md): fonts, Classes, variables, and images in `global.xml`.
+- [Control.en.md](Control.en.md): control color attributes.
+- [XmlTools.en.md](XmlTools.en.md): theme checks and XML validation tools.

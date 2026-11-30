@@ -4,6 +4,30 @@
 
 本文从用户使用角度介绍 duilib 的主题（Theme）功能，包括主题结构、XML 配置、C++ 代码接口、主题切换以及自定义主题的步骤等，供开发者参考。
 
+## 最短使用路径
+
+1. 在 `themes/color_light/global.xml` 和 `themes/color_dark/global.xml` 中定义同名 `<ThemeColor>`。
+2. 在窗口 XML 中用颜色名引用，例如 `bkcolor="bg_window_main"`、`normal_text_color="text_default"`。
+3. 启动时通过 `ResourceParam::colorThemePath` 选择主题；留空则跟随系统。
+4. 运行时通过 `ThemeManager::SwitchColorTheme()` 切换主题。
+
+## 目录
+
+- [1. 功能简介](#1-功能简介)
+- [2. 主题目录结构](#2-主题目录结构)
+- [3. 快速上手](#3-快速上手)
+- [4. 主题 XML 结构](#4-主题-xml-结构)
+- [5. 主题类型与风格](#5-主题类型与风格)
+- [6. 强调色派生系统（可选）](#6-强调色派生系统可选)
+- [7. 主题资源查找](#7-主题资源查找)
+- [8. C++ 代码接口](#8-c-代码接口)
+- [9. 跟随系统深浅色](#9-跟随系统深浅色)
+- [10. 常用 XML 模板](#10-常用-xml-模板)
+- [11. 自定义主题](#11-自定义主题)
+- [12. 主题验证工具](#12-主题验证工具)
+- [13. 常见问题](#13-常见问题)
+- [14. 相关文档与源码](#14-相关文档与源码)
+
 ---
 
 ## 1. 功能简介
@@ -47,7 +71,7 @@ resources/
 
 - `default/`：存放**公用资源**（图片、控件 Class、字体定义等），**所有主题共享**。
 - `color_light/`：每个子目录代表一套**颜色主题**，目录下放 `global.xml`，其中主要包含 `<Theme>` 节点和大量 `<ThemeColor>` 颜色定义。
-- 资源查找顺序：先在当前**颜色主题目录**查找 → 再到**图标主题目录**查找 → 最后回退到 `default/`，详见 [主题资源查找](#_7-主题资源查找)。
+- 资源查找顺序：先在当前**颜色主题目录**查找 → 再到**图标主题目录**查找 → 最后回退到 `default/`，详见 [主题资源查找](#7-主题资源查找)。
 
 ---
 
@@ -108,7 +132,7 @@ ui::GlobalManager::Instance().Theme().SwitchColorTheme(ui::FilePath(_T("color_li
 | 属性 | 必填 | 取值 | 说明 |
 | :--- | :---: | :--- | :--- |
 | `name` | ✅ | `Light` / `Dark` / `Default` 等 | 主题显示名 |
-| `type` | ✅ | `color` / `icon` / `combined` / `base` | 主题类型（详见 [§5 主题类型与风格](#_5-主题类型与风格)） |
+| `type` | ✅ | `color` / `icon` / `combined` / `base` | 主题类型（详见 [§5 主题类型与风格](#5-主题类型与风格)） |
 | `style` | ✅ | `light` / `dark` / `combined` | 主题风格（影响控件暗色模式判断） |
 | `accent_support` | - | `true` / `false` | 是否支持"强调色替换"特性（v2.0+） |
 | `version` | - | `2.0` | XML 格式版本号 |
@@ -152,7 +176,7 @@ ui::GlobalManager::Instance().Theme().SwitchColorTheme(ui::FilePath(_T("color_li
   - 状态后缀：`_normal` / `_hovered` / `_pressed` / `_disabled` / `_focused` / `_selected`；
     少量历史颜色使用 `_hover`（如 `bg_tag_hover`），新增颜色请统一使用 `_hovered`。
 - `value` 是 ARGB 字符串：`#AARRGGBB`，Alpha 在前。
-- `role` 取值见 [§5 角色与派生链](#_6-强调色派生系统可选)。
+- `role` 取值见 [§6 强调色派生系统](#6-强调色派生系统可选)。
 - `fixed="true"` 表示该颜色**不参与**强调色替换（语义/中性色）。
 - 新增颜色必须同时添加到 `themes/color_dark` 与 `themes/color_light`，名称保持一致；
   修改后运行 `python docs/Tools/check_theme.py` 校验颜色矩阵与 SVG 颜色映射。
@@ -236,7 +260,7 @@ SVG 图标的非激活颜色在 `global.xml` 中用变量统一引用：
 
 > 这是 v2.0 主题格式的可选特性。若只需简单切换"预设主题"，可跳过本节。
 
-强调色（Accent Color）派生允许**在运行时用一个新的主色替换整套主题色**。其核心概念：
+强调色（Accent Color）派生允许**用一个新的主色生成整套主题色**，通常由 `ThemeGenerator` 或主题编辑器完成，最终仍输出一份普通的主题 `global.xml`。
 
 - **锚点（Anchor）**：`role="primary"` 的颜色，是派生链的根。
 - **派生（Derive）**：`derived_from` 指向源颜色，`adjust` 描述派生规则。
@@ -262,7 +286,7 @@ SVG 图标的非激活颜色在 `global.xml` 中用变量统一引用：
 
 `adjust` 语法：`{属性}:{±}{数值}[,{属性}:{±}{数值}]*`，支持 `lightness` / `saturation` / `chroma` / `luminance` / `alpha`。
 
-详细规则参见 [ThemeColor.md](./ThemeColor.md#_4-强调色派生系统设计-accent-color-derivation)。
+详细规则参见 [ThemeColor.md](./ThemeColor.md#6-强调色派生可选)。
 
 ---
 
@@ -442,22 +466,26 @@ ui::GlobalManager::Instance().Startup(resParam);
 
 `btn_global_primary_image` 的 Class 样式可在 `default/global.xml` 或 `color_light/global.xml` 中定义，可使用 `bkcolor="color_blue"` 等主题色实现"随主题变色"。
 
-### 10.3 用 `Event` 动态切换主题
+### 10.3 用按钮动态切换主题
+
+主题切换需要调用 C++ 接口，通常通过按钮的 `AttachClick` 实现：
 
 ```xml
-<Button class="btn_global_neutral_image" text="切换深色">
-    <Event type="click" receiver="#window#" apply_attribute="0" />
-</Button>
+<Button name="btn_switch_theme" text="切换深色" width="120" height="32"/>
 ```
-
-由于主题切换需要调用 C++ 接口（`SwitchColorTheme`），一般通过 `Event` 绑定自定义事件或按钮 `AttachClick` 来实现：
 
 ```cpp
-btn->AttachClick([](const ui::EventArgs&) {
-    ui::GlobalManager::Instance().Theme().SwitchColorTheme(ui::FilePath(_T("color_dark")));
-    return true;
-});
+auto* btn = dynamic_cast<ui::Button*>(FindControl(_T("btn_switch_theme")));
+if (btn != nullptr) {
+    btn->AttachClick([](const ui::EventArgs&) {
+        ui::GlobalManager::Instance().Theme().SwitchColorTheme(
+            ui::FilePath(_T("color_dark")));
+        return true;
+    });
+}
 ```
+
+如果需要由 XML 事件触发，应先在 C++ 中注册自定义通知，再由 `Event` 或 `AttachClick` 调用 `SwitchColorTheme()`；不要只写一个 XML `Event` 节点，因为主题切换本身是一个 C++ 接口调用。
 
 完整示例见 [examples/ColorTheme](../examples/ColorTheme)。
 
@@ -472,7 +500,7 @@ btn->AttachClick([](const ui::EventArgs&) {
 3. **修改 `<ThemeColor>` 颜色值**：
    - 若保留派生关系，可以只改"锚点 + 锚点 light/dark"，其他颜色自动跟随。
    - 若希望完全独立，可直接改所有 `value`。
-4. **调整 SVG 颜色替换**：通过 `svg_replace_colors="#B5B5B5|color_gray_light"` 等机制，让 SVG 图标在不同主题下显示不同颜色（详见 [Global.md#图片](./Global.md#_5-图片包括动画图片)）。
+4. **调整 SVG 颜色替换**：通过 `svg_replace_colors="#B5B5B5|color_gray_light"` 等机制，让 SVG 图标在不同主题下显示不同颜色（详见 [Global.md](./Global.md#5-图片包括动画图片)）。
 5. **将主题目录放到 `themes/` 下**，启动时或运行时通过路径引用即可。
 
 > 主题目录名即为 `themePath`（如 `color_dark`），与代码中 `FilePath(_T("color_dark"))` 一一对应。
@@ -483,7 +511,11 @@ btn->AttachClick([](const ui::EventArgs&) {
 
 duilib 自带以下工具协助主题调试：
 
+- **颜色主题检查**：`python docs/Tools/check_theme.py`，校验深/浅主题颜色矩阵、`ThemeColor` 字段、别名引用和 SVG 颜色映射。
+- **XML 资源检查**：`python docs/Tools/lint_xml.py`，校验布局 XML 中的颜色、字体、图片等资源引用。
 - **HTML 主题编辑器**：[docs/Tools/ColorThemeMgr.html](./Tools/ColorThemeMgr.html)，可视化编辑颜色并实时预览强调色替换效果。
+
+工具使用说明见 [XmlTools.md](./XmlTools.md)。
 
 ---
 
@@ -511,7 +543,7 @@ duilib 自带以下工具协助主题调试：
 
 **Q5：SVG 图片里的颜色怎么跟随主题？**
 
-在 `bkimage` 等图片属性上使用 `svg_replace_colors="#原始色|主题色名;#原始色2|主题色名2"`，加载图片时自动替换。详见 [Global.md#图片](./Global.md#_5-图片包括动画图片) 中关于 `svg_replace_colors` 的说明。
+在 `bkimage` 等图片属性上使用 `svg_replace_colors="#原始色|主题色名;#原始色2|主题色名2"`，加载图片时自动替换。详见 [Global.md](./Global.md#5-图片包括动画图片) 中关于 `svg_replace_colors` 的说明。
 
 **Q6：怎么让按钮背景色随主题变化？**
 
