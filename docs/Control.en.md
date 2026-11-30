@@ -1,11 +1,381 @@
 English | [简体中文](Control.md)
 
-> Last synced: 2026-09-29
+> Last synced: 2026-11-30
+
+# Control Usage Guide
+
+This guide explains the basic usage, selection, and common patterns of nim_duilib controls. The complete per-control attribute tables are in "Control Attribute Reference" at the end. Read this guide first, then look up attributes by control name.
+
+- For containers and layout (`HBox`, `VBox`, `ScrollBox`, `ListBox`, etc.), see [Box.en.md](Box.en.md).
+- For control events, see [Events.en.md](Events.en.md). For binding events directly in XML, see [XmlEvents.en.md](XmlEvents.en.md).
+- For themes, colors, and fonts, see [Theme.en.md](Theme.en.md), [ThemeColor.en.md](ThemeColor.en.md), and [Global.en.md](Global.en.md).
+
+## Contents
+
+- [0. Quick Start](#0-quick-start)
+- [1. Control Basics](#1-control-basics)
+- [2. Choosing a Control](#2-choosing-a-control)
+- [3. Common Patterns](#3-common-patterns)
+- [4. Styles and Themes](#4-styles-and-themes)
+- [5. Operating Controls from C++](#5-operating-controls-from-c)
+- [6. FAQ](#6-faq)
+- [7. Control Attribute Reference](#7-control-attribute-reference)
+
+---
+
+## 0. Quick Start
+
+A typical form fragment:
+
+```xml
+<!-- The example omits class; use a control Class defined in your theme -->
+<VBox width="stretch" height="auto" child_margin_y="8">
+    <HBox width="stretch" height="auto" child_margin_x="8" child_margin_y="8">
+        <Label text="Name:" width="auto" height="28" valign="center"/>
+        <Edit name="edit_name" width="stretch" height="28"/>
+        <Button name="btn_ok" text="OK" width="88" height="32"/>
+    </HBox>
+    <Label name="label_result" width="stretch" height="auto"/>
+</VBox>
+```
+
+Corresponding C++ code:
+
+```cpp
+void MyForm::OnInitWindow()
+{
+    auto* pButton = dynamic_cast<ui::Button*>(FindControl(_T("btn_ok")));
+    if (pButton != nullptr) {
+        pButton->AttachClick([this](const ui::EventArgs&) {
+            auto* pEdit = dynamic_cast<ui::Edit*>(FindControl(_T("edit_name")));
+            auto* pLabel = dynamic_cast<ui::Label*>(FindControl(_T("label_result")));
+            if (pEdit != nullptr && pLabel != nullptr) {
+                pLabel->SetText(pEdit->GetText());
+            }
+            return true;
+        });
+    }
+}
+```
+
+Integration steps:
+
+1. Declare the control in the window XML and set `class`, `name`, `width`, `height`, and other attributes.
+2. To operate on it from C++, use `FindControl()` with its `name` and cast to the concrete control type.
+3. Bind events with `AttachClick()` and similar methods; see [Events.en.md](Events.en.md) for the full event list.
+4. Change text, attributes, and visibility with `SetText()`, `SetAttribute()`, `SetVisible()`, and related methods.
+5. Keep visual appearance in the theme's `Class`; keep layout and business-related attributes in the window XML.
+
+---
+
+## 1. Control Basics
+
+### 1.1 XML Declaration
+
+All controls derive from `Control`. The basic XML form is:
+
+```xml
+<Button class="btn_primary"
+        name="btn_ok"
+        text="OK"
+        width="88"
+        height="32"
+        margin="0,0,8,0"
+        tooltip_text="Confirm"/>
+```
+
+Notes:
+
+- `class`: style name, usually a `<Class>` defined in the theme. Multiple styles are separated by spaces and must be the first attribute.
+- `name`: control name, preferably unique within the window; `FindControl()` looks up controls by name.
+- `width` / `height`: supports fixed values, `auto`, `stretch`, and percentages.
+- For the mapping between XML node names and control classes, see [XmlNode.en.md](XmlNode.en.md).
+
+### 1.2 Common Attributes
+
+| Attribute | Description |
+| :--- | :--- |
+| `class` | Control style: colors, images, fonts, rounded corners, and other defaults |
+| `name` | Control name used by `FindControl()` |
+| `width` / `height` | Size; `stretch` is allocated by the parent, `auto` uses content size, and fixed values or percentages are also supported |
+| `min_width` / `max_width` | Width bounds; the final width is clamped during layout |
+| `min_height` / `max_height` | Height bounds |
+| `margin` / `padding` | Outer/inner spacing, in left, top, right, bottom order |
+| `halign` / `valign` | Alignment inside the parent container or cell |
+| `visible` | Whether the control is visible |
+| `enabled` | Whether the control is enabled; disabled controls do not respond to mouse or keyboard input |
+| `mouse_enabled` | Whether the control responds to the mouse; can disable mouse input while `enabled=true` |
+| `alpha` | Overall opacity, 0–255 |
+| `tooltip_text` / `tooltip_text_id` | Tooltip text / multilingual resource ID |
+| `cursor_type` | Mouse cursor type, such as `hand`, `ibeam`, or `size_we` |
+| `tab_stop` | Whether the control participates in TAB focus navigation |
+| `no_focus` | Whether to prevent focus; `true` also removes it from TAB focus navigation |
+| `show_focused_rect` | Whether to draw the keyboard focus rectangle |
+| `state` | Current state: `normal`, `hovered`, `pressed`, or `disabled` |
+| `normal_image` / `hovered_image` / `pressed_image` / `disabled_image` | Background images for each state |
+| `normal_color` / `hovered_color` / `pressed_color` / `disabled_color` | Colors for each state |
+| `loading` | XML configuration for the loading state; see "ControlLoading and Skeleton Screens" at the end |
+
+For more common attributes, see the `Control` basic attribute table below. All pixel values in XML are scaled according to the current DPI.
+
+### 1.3 States and Styles
+
+Controls usually have four states: `normal`, `hovered`, `pressed`, and `disabled`. A theme `Class` normally defines colors or images for these states:
+
+```xml
+<Class name="btn_primary"
+       normal_image="file='button/normal.png'"
+       hovered_image="file='button/hovered.png'"
+       pressed_image="file='button/pressed.png'"
+       disabled_image="file='button/disabled.png'"
+       text_color="white"
+       font="system_bold_14"/>
+```
+
+Business XML only needs to reference the style:
+
+```xml
+<Button class="btn_primary" name="btn_ok" text="OK" width="88" height="32"/>
+```
+
+Recommendations:
+
+- Put colors, images, fonts, rounded corners, and other appearance attributes in `Class` instead of repeating them in every window.
+- When a control needs multiple styles, separate the class names with spaces.
+- Use `wndinactive_*` attributes for alternate appearance when the window is inactive; see "Inactive State Attributes" below.
+- See [Theme.en.md](Theme.en.md) and [ThemeColor.en.md](ThemeColor.en.md) for theme and color conventions.
+
+### 1.4 Event Binding
+
+Bind events from C++ with `AttachXXX()`:
+
+```cpp
+auto* pButton = dynamic_cast<ui::Button*>(FindControl(_T("btn_ok")));
+if (pButton != nullptr) {
+    pButton->AttachClick([](const ui::EventArgs& args) {
+        // args.pSender is the control that raised the event
+        return true;
+    });
+}
+```
+
+Common events:
+
+- `AttachClick`: button, check box, option, and similar clicks.
+- `AttachSelect`: list item, tree node, tab, and similar selection changes.
+- `AttachReturn`: Enter key in an edit control.
+- For other events, search the corresponding control header for `Attach` methods or see [Events.en.md](Events.en.md).
+
+For the complete event types, callbacks, and XML binding, see [Events.en.md](Events.en.md) and [XmlEvents.en.md](XmlEvents.en.md).
+
+---
+
+## 2. Choosing a Control
+
+| Requirement | Recommended control | Notes |
+| :--- | :--- | :--- |
+| Display text | `Label`, `LabelBox`, `LabelHBox`, `LabelVBox` | Single/multi-line text with color, font, and alignment |
+| Scrolling text | `Marquee` | Scrolls when text is too long |
+| Single-line input | `Edit` | Plain text input |
+| Multi-line/rich text input | `RichEdit`, `RichEdit2` | Rich text and extended editing |
+| IP address input | `IPAddress` | Segmented IPv4 input |
+| Hotkey input | `HotKey` | Records key combinations |
+| Numeric input | `SpinBox` | Numeric input with plus/minus buttons |
+| Search input | `SearchBox` | Input box with a search icon |
+| Tag input | `TagInput` | Multi-tag input |
+| Autocomplete | `AutoComplete` | Shows suggestions while typing |
+| Button | `Button` | Normal and icon buttons |
+| Multi-select/single-select | `CheckBox`, `Option` | Check box / radio button |
+| Switch | `Switch` | On/off toggle |
+| Rating | `Rating` | Star rating |
+| Dropdown selection | `Combo`, `FilterCombo`, `CheckCombo` | Normal / searchable / multi-select dropdown |
+| Date and time | `DateTime`, `Calendar` | Date selection and calendar flyout |
+| List | `VListBox`, `HListBox`, `VTileListBox`, `HTileListBox` | Selectable lists |
+| Large list | `VirtualVListBox`, `VirtualHListBox` | Virtual lists that create visible items on demand |
+| Tree | `TreeView`, `TreeNode`, `DirectoryTree` | Tree structures and directory trees |
+| Table | `ListCtrl`, `TreeGrid`, `PropertyGrid` | Multi-column table, tree table, property table |
+| Tabs | `TabCtrl` + `TabBox` | Multi-page switching |
+| Menus | `Menu`, `MenuBar` | Popup menus and menu bars |
+| Toolbar/status bar | `ToolBar`, `StatusBar` | Tool items and status information |
+| Navigation | `NavigationView`, `Breadcrumb`, `Pagination`, `Stepper` | Side navigation, breadcrumbs, pagination, steps |
+| Progress/sliders | `Progress`, `CircleProgress`, `Slider`, `RangeSlider` | Progress display and value adjustment |
+| Tips/overlays | `Badge`, `Mask`, `Popover`, `Popconfirm`, `Flyout` | Badges, masks, bubble cards, overlays |
+| Charts/media | `Chart`, `Timeline`, `Carousel`, `Avatar` | Charts, timelines, carousels, avatars |
+| Web content | `CefControl`, `WebView2Control` | Embedded Chromium / WebView2 pages |
+
+For container selection, see [Box.en.md](Box.en.md).
+
+---
+
+## 3. Common Patterns
+
+### 3.1 Form Rows
+
+```xml
+<HBox width="stretch" height="auto" child_margin_x="8" child_margin_y="8">
+    <Label text="User name:" width="auto" height="28" valign="center"/>
+    <Edit name="edit_user" width="stretch" height="28"/>
+</HBox>
+```
+
+- Use `width="auto"` for labels to avoid clipping in English or other languages.
+- Use `width="stretch"` for input controls so they fill the remaining width.
+- Row height can use `height="auto"` or a fixed value; place the whole form in a `VBox`.
+
+### 3.2 Buttons and Selection Controls
+
+```xml
+<HBox width="stretch" height="auto" child_margin_x="8">
+    <CheckBox name="check_remember" text="Remember me" width="auto" height="28"/>
+    <Button name="btn_ok" text="OK" width="88" height="32"/>
+</HBox>
+```
+
+- Handle `CheckBox` and `Option` state changes with `AttachClick` or `AttachSelect`.
+- Prefer `Switch` for on/off states instead of simulating one with two buttons.
+- Put normal, hovered, pressed, and disabled button styles in `class`.
+
+### 3.3 Lists, Trees, and Tables
+
+```xml
+<VListBox name="list" width="stretch" height="240" vscrollbar="true">
+    <ListBoxItem height="36">
+        <Label text="Item 1" width="stretch" height="stretch" valign="center"/>
+    </ListBoxItem>
+    <ListBoxItem height="36">
+        <Label text="Item 2" width="stretch" height="stretch" valign="center"/>
+    </ListBoxItem>
+</VListBox>
+```
+
+- Use `VListBox` / `HListBox` for small data sets.
+- Use `VirtualVListBox` / `VirtualHListBox` for large data sets and provide data through `SetDataProvider()`.
+- Use `ListCtrl` for multi-column tables, `TreeGrid` for tree tables, and `PropertyGrid` for property editing.
+- See [Box.en.md](Box.en.md) for list layout, scrolling, and selection attributes. Examples: `examples/ListBox`, `examples/VirtualListBox`, and `examples/ListCtrl`.
+
+### 3.4 Tabs and Navigation
+
+```xml
+<TabCtrl class="tab_ctrl" tab_box_name="main_tab" selected_id="0">
+    <TabCtrlItem class="tab_ctrl_item" title="General" tab_box_item_index="0"/>
+    <TabCtrlItem class="tab_ctrl_item" title="Advanced" tab_box_item_index="1"/>
+</TabCtrl>
+
+<TabBox name="main_tab" width="stretch" height="stretch" selected_id="0">
+    <VBox width="stretch" height="stretch"/>
+    <VBox width="stretch" height="stretch"/>
+</TabBox>
+```
+
+- `TabCtrl` manages the tabs and `TabBox` manages page content; `tab_box_name` must match `TabBox::name`.
+- Prefer `NavigationView` for side navigation instead of simulating it with many buttons.
+- Use `ToolBar` and `StatusBar` for toolbars and status bars.
+
+### 3.5 Progress, Loading, and Feedback
+
+- Use `Progress` or `CircleProgress` when progress can be calculated.
+- Use the `loading` attribute or `ControlLoading` for unknown-duration loading; see "ControlLoading and Skeleton Screens" below for skeleton screens.
+- Use `Tooltip` / `Toast` / `Popover` for temporary tips and `Popconfirm` for confirmation.
+- Use `Mask` for non-interactive overlay areas.
+
+---
+
+## 4. Styles and Themes
+
+- `<Class>` entries in theme XML define default control styles; instances reference them through `class`.
+- Put the `class` attribute first; separate multiple styles with spaces.
+- Prefer putting colors, fonts, images, rounded corners, and borders in `Class`.
+- For text that changes with language, use multilingual attributes such as `text_id` / `title_id` instead of hard-coded text.
+- When variable expansion is enabled, `${VAR}` can be used in attribute values; see [Global.en.md](Global.en.md) for variable definitions.
+- See [Theme.en.md](Theme.en.md) and [ThemeColor.en.md](ThemeColor.en.md) for theme, color, and font conventions.
+
+---
+
+## 5. Operating Controls from C++
+
+```cpp
+// Find a control by name
+auto* pLabel = dynamic_cast<ui::Label*>(FindControl(_T("label_result")));
+
+// Modify attributes
+pLabel->SetText(_T("Done"));
+pLabel->SetVisible(true);
+pLabel->SetAttribute(_T("tooltip_text"), _T("Result"));
+
+// Bind an event
+pLabel->AttachClick([this](const ui::EventArgs&) {
+    return true;
+});
+```
+
+Common methods:
+
+| Method | Description |
+| :--- | :--- |
+| `FindControl()` | Find a control by `name` |
+| `SetAttribute()` | Set an attribute by name |
+| `SetVisible()` / `SetEnabled()` | Show/hide, enable/disable |
+| `SetText()` / `GetText()` | Read/write text |
+| `AttachClick()` / `AttachSelect()` | Bind click/selection events |
+| `SetFocus()` / `KillFocus()` | Set/clear focus |
+| `SetAlpha()` | Set overall opacity |
+
+For add/remove item methods on lists, trees, and tables, see the corresponding headers and examples.
+
+---
+
+## 6. FAQ
+
+### 6.1 A control is not visible
+
+- Check whether the parent container has zero size or clips its children.
+- Check whether `visible` is `false` or `alpha` is 0.
+- Check whether `width` / `height` is 0, especially when an `auto` parent has only `stretch` children.
+- Check whether `class` exists and whether theme images and colors loaded correctly.
+
+### 6.2 A control does not respond to clicks
+
+- Check whether `enabled` and `mouse_enabled` are `true`.
+- Check whether another control covers it; `float="true"` controls may be above normal controls.
+- Check whether the click position is inside the control's drawable area.
+- Check whether the parent container has `mouse_child="false"`.
+
+### 6.3 Hover/pressed states do not change
+
+- Check whether `class` defines the corresponding `hovered_*` / `pressed_*` states.
+- Check whether `state` is fixed to `normal`.
+- Check whether `enabled` is `false`; disabled controls do not enter hovered/pressed states.
+
+### 6.4 Text is clipped or incomplete
+
+- For single-line text, check whether `width` is sufficient; use `auto` or `min_width` when needed.
+- For multi-line text, check `height` and line-wrapping settings.
+- Reserve more width for English and other languages than for Chinese.
+- Use `tooltip_text` for additional hints.
+
+### 6.5 TAB does not focus the control
+
+- Check whether `tab_stop` is `true`.
+- Check whether `no_focus` is `true`.
+- Note that Box containers (`HBox`, `VBox`, `ListBox`, `Combo`, etc.) do not support TAB focus.
+
+### 6.6 Assertions do not fire in Release
+
+`ASSERT` only works in Debug builds and performs no validation in Release. Do not use `ASSERT` to validate external input such as XML attributes, user input, or network data; see "Scope of `ASSERT`" below.
+
+---
+
+## 7. Control Attribute Reference
+
+The following content lists complete attributes, defaults, and related C++ functions by control name. Use your editor's search (`Ctrl+F`) to find a control, for example `Button`, `ListCtrl`, or `NavigationView`.
+
+The "Related function" column contains C++ setter methods; in XML, use the attribute name directly.
+
+---
 
 ## Attributes of `Control` (Basic Control)
 
 `Control` is the base class of all available controls, containing commonly used control attributes such as width, height, and margin. Generally it is not used as a concrete usable control, but often used as a placeholder; please refer to the example.
-`Control` is the base class of all controls, containing the common available attributes of all controls.
 
 ```xml
 <!-- A Control that auto-stretches according to the parent container's width, generally used as a placeholder -->

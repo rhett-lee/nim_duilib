@@ -1,9 +1,379 @@
 简体中文 | [English](Control.en.md)
 
+# 控件使用指南
+
+本文说明 nim_duilib 控件的基本用法、选型方法和常见写法。完整的逐控件属性表放在文末“控件属性参考”中，日常开发建议先阅读本文，再按控件名查阅属性。
+
+- 容器和布局（`HBox`、`VBox`、`ScrollBox`、`ListBox` 等）请同时参考 [Box.md](Box.md)。
+- 控件事件请参考 [Events.md](Events.md)，XML 中直接绑定事件请参考 [XmlEvents.md](XmlEvents.md)。
+- 主题、颜色和字体请参考 [Theme.md](Theme.md)、[ThemeColor.md](ThemeColor.md) 和 [Global.md](Global.md)。
+
+## 本文结构
+
+- [0. 快速开始](#0-快速开始)
+- [1. 控件基础](#1-控件基础)
+- [2. 如何选择控件](#2-如何选择控件)
+- [3. 常用写法](#3-常用写法)
+- [4. 样式与主题](#4-样式与主题)
+- [5. C++ 操作控件](#5-c-操作控件)
+- [6. 常见问题](#6-常见问题)
+- [7. 控件属性参考](#7-控件属性参考)
+
+---
+
+## 0. 快速开始
+
+一个典型的表单片段：
+
+```xml
+<!-- 示例省略 class；实际项目请使用主题中定义的控件 Class -->
+<VBox width="stretch" height="auto" child_margin_y="8">
+    <HBox width="stretch" height="auto" child_margin_x="8" child_margin_y="8">
+        <Label text="Name:" width="auto" height="28" valign="center"/>
+        <Edit name="edit_name" width="stretch" height="28"/>
+        <Button name="btn_ok" text="OK" width="88" height="32"/>
+    </HBox>
+    <Label name="label_result" width="stretch" height="auto"/>
+</VBox>
+```
+
+对应的 C++ 代码：
+
+```cpp
+void MyForm::OnInitWindow()
+{
+    auto* pButton = dynamic_cast<ui::Button*>(FindControl(_T("btn_ok")));
+    if (pButton != nullptr) {
+        pButton->AttachClick([this](const ui::EventArgs&) {
+            auto* pEdit = dynamic_cast<ui::Edit*>(FindControl(_T("edit_name")));
+            auto* pLabel = dynamic_cast<ui::Label*>(FindControl(_T("label_result")));
+            if (pEdit != nullptr && pLabel != nullptr) {
+                pLabel->SetText(pEdit->GetText());
+            }
+            return true;
+        });
+    }
+}
+```
+
+接入步骤：
+
+1. 在窗口 XML 中声明控件，设置 `class`、`name`、`width`、`height` 等属性。
+2. 需要动态操作时，用 `FindControl()` 按 `name` 查找并转换为具体控件类型。
+3. 用 `AttachClick()` 等接口绑定事件；完整事件列表见 [Events.md](Events.md)。
+4. 用 `SetText()`、`SetAttribute()`、`SetVisible()` 等接口修改控件状态。
+5. 控件外观尽量放到主题的 `Class` 中，XML 里只保留布局和业务相关属性。
+
+---
+
+## 1. 控件基础
+
+### 1.1 XML 声明
+
+所有控件都继承 `Control`，最基本的 XML 写法如下：
+
+```xml
+<Button class="btn_primary"
+        name="btn_ok"
+        text="OK"
+        width="88"
+        height="32"
+        margin="0,0,8,0"
+        tooltip_text="Confirm"/>
+```
+
+说明：
+
+- `class`：控件样式名，通常对应主题 XML 中的 `<Class>`；如果有多个样式，用空格分隔，并写在第一个属性位置。
+- `name`：控件名，同一个窗口内建议唯一；`FindControl()` 按名称查找。
+- `width` / `height`：支持固定值、`auto`、`stretch` 和百分比。
+- 控件的 XML 节点名与类名的对应关系见 [XmlNode.md](XmlNode.md)。
+
+### 1.2 常用属性
+
+| 属性 | 说明 |
+| :--- | :--- |
+| `class` | 控件样式，定义颜色、图片、字体、圆角等默认外观 |
+| `name` | 控件名称，用于 `FindControl()` 查找 |
+| `width` / `height` | 宽高；`stretch` 由父容器分配，`auto` 按内容计算，也可写固定值或百分比 |
+| `min_width` / `max_width` | 宽度上下限；布局时会钳制最终宽度 |
+| `min_height` / `max_height` | 高度上下限 |
+| `margin` / `padding` | 外边距 / 内边距，顺序为左、上、右、下 |
+| `halign` / `valign` | 控件在父容器或单元格内的对齐方式 |
+| `visible` | 是否可见 |
+| `enabled` | 是否可用；禁用后不响应鼠标和键盘操作 |
+| `mouse_enabled` | 是否响应鼠标；可在 `enabled=true` 时单独关闭鼠标响应 |
+| `alpha` | 整体透明度，0~255 |
+| `tooltip_text` / `tooltip_text_id` | 鼠标悬浮提示文本 / 多语言 ID |
+| `cursor_type` | 鼠标光标类型，如 `hand`、`ibeam`、`size_we` |
+| `tab_stop` | 是否参与 TAB 键焦点切换 |
+| `no_focus` | 是否禁止获取焦点；设为 `true` 时同时退出 TAB 焦点链 |
+| `show_focused_rect` | 是否绘制键盘焦点框 |
+| `state` | 当前状态：`normal`、`hovered`、`pressed`、`disabled` |
+| `normal_image` / `hovered_image` / `pressed_image` / `disabled_image` | 各状态背景图片 |
+| `normal_color` / `hovered_color` / `pressed_color` / `disabled_color` | 各状态颜色 |
+| `loading` | 加载中状态的 XML 配置，详见文末“ControlLoading 与骨架屏” |
+
+更完整的通用属性见下方 `Control` 基础属性表。所有 XML 中的像素值都会按当前 DPI 缩放。
+
+### 1.3 状态与样式
+
+控件通常有四种状态：`normal`、`hovered`、`pressed`、`disabled`。主题中的 `Class` 一般已经为这些状态配置了颜色或图片：
+
+```xml
+<Class name="btn_primary"
+       normal_image="file='button/normal.png'"
+       hovered_image="file='button/hovered.png'"
+       pressed_image="file='button/pressed.png'"
+       disabled_image="file='button/disabled.png'"
+       text_color="white"
+       font="system_bold_14"/>
+```
+
+业务 XML 只需要引用样式：
+
+```xml
+<Button class="btn_primary" name="btn_ok" text="OK" width="88" height="32"/>
+```
+
+建议：
+
+- 颜色、图片、字体、圆角等外观属性放在 `Class` 中，避免在每个窗口重复书写。
+- 同一控件需要组合多个样式时，用空格分隔多个 `class`。
+- 窗口失焦时的替代外观使用 `wndinactive_*` 属性，详见下方“非激活状态（窗口失焦）属性”。
+- 主题和颜色规范见 [Theme.md](Theme.md)、[ThemeColor.md](ThemeColor.md)。
+
+### 1.4 事件绑定
+
+在 C++ 中通过 `AttachXXX()` 绑定事件：
+
+```cpp
+auto* pButton = dynamic_cast<ui::Button*>(FindControl(_T("btn_ok")));
+if (pButton != nullptr) {
+    pButton->AttachClick([](const ui::EventArgs& args) {
+        // args.pSender 是触发事件的控件
+        return true;
+    });
+}
+```
+
+常用事件：
+
+- `AttachClick`：按钮、复选框、选项等点击。
+- `AttachSelect`：列表项、树节点、页签等选中。
+- `AttachReturn`：编辑框回车。
+- 其他事件可以在对应控件头文件中搜索 `Attach` 接口，或参考 [Events.md](Events.md)。
+
+完整事件类型、回调和 XML 绑定方式见 [Events.md](Events.md) 与 [XmlEvents.md](XmlEvents.md)。
+
+---
+
+## 2. 如何选择控件
+
+| 需求 | 推荐控件 | 说明 |
+| :--- | :--- | :--- |
+| 显示文本 | `Label`、`LabelBox`、`LabelHBox`、`LabelVBox` | 单行/多行文本，支持颜色、字体、对齐 |
+| 跑马灯文本 | `Marquee` | 文本过长时滚动显示 |
+| 单行输入 | `Edit` | 普通文本输入 |
+| 多行/富文本输入 | `RichEdit`、`RichEdit2` | 支持富文本和更多编辑能力 |
+| IP 地址输入 | `IPAddress` | 分段输入 IPv4 地址 |
+| 快捷键输入 | `HotKey` | 录制组合键 |
+| 数字输入 | `SpinBox` | 带加减按钮的数字输入 |
+| 搜索输入 | `SearchBox` | 带搜索图标的输入框 |
+| 标签输入 | `TagInput` | 多标签输入 |
+| 自动补全 | `AutoComplete` | 输入时显示候选列表 |
+| 按钮 | `Button` | 普通按钮、图标按钮 |
+| 多选/单选 | `CheckBox`、`Option` | 复选框 / 单选框 |
+| 开关 | `Switch` | 开/关状态切换 |
+| 评分 | `Rating` | 星级评分 |
+| 下拉选择 | `Combo`、`FilterCombo`、`CheckCombo` | 普通下拉 / 可搜索 / 可多选 |
+| 日期时间 | `DateTime`、`Calendar` | 日期选择、日历浮层 |
+| 列表 | `VListBox`、`HListBox`、`VTileListBox`、`HTileListBox` | 可选择列表 |
+| 大数据列表 | `VirtualVListBox`、`VirtualHListBox` | 虚表实现，按需创建可见项 |
+| 树 | `TreeView`、`TreeNode`、`DirectoryTree` | 树形结构、目录树 |
+| 表格 | `ListCtrl`、`TreeGrid`、`PropertyGrid` | 多列表格、树表、属性表 |
+| 页签 | `TabCtrl` + `TabBox` | 多页面切换 |
+| 菜单 | `Menu`、`MenuBar` | 弹出菜单、菜单栏 |
+| 工具栏/状态栏 | `ToolBar`、`StatusBar` | 工具项、状态信息 |
+| 导航 | `NavigationView`、`Breadcrumb`、`Pagination`、`Stepper` | 侧边导航、面包屑、分页、步骤条 |
+| 进度/滑块 | `Progress`、`CircleProgress`、`Slider`、`RangeSlider` | 进度展示、数值调节 |
+| 提示/遮罩 | `Badge`、`Mask`、`Popover`、`Popconfirm`、`Flyout` | 角标、遮罩、气泡卡片、浮层 |
+| 图表 | `Chart`、`Timeline`、`Carousel`、`Avatar` | 图表、时间线、轮播、头像 |
+| 网页 | `CefControl`、`WebView2Control` | 嵌入 Chromium / WebView2 页面 |
+
+容器选型请参考 [Box.md](Box.md)。
+
+---
+
+## 3. 常用写法
+
+### 3.1 表单行
+
+```xml
+<HBox width="stretch" height="auto" child_margin_x="8" child_margin_y="8">
+    <Label text="User name:" width="auto" height="28" valign="center"/>
+    <Edit name="edit_user" width="stretch" height="28"/>
+</HBox>
+```
+
+- 标签使用 `width="auto"`，避免固定宽度在英文/多语言下被截断。
+- 输入框使用 `width="stretch"`，占满剩余宽度。
+- 行高可以由 `height="auto"` 或固定值控制；表单整体建议放在 `VBox` 中。
+
+### 3.2 按钮和选择控件
+
+```xml
+<HBox width="stretch" height="auto" child_margin_x="8">
+    <CheckBox name="check_remember" text="Remember me" width="auto" height="28"/>
+    <Button name="btn_ok" text="OK" width="88" height="32"/>
+</HBox>
+```
+
+- `CheckBox`、`Option` 通常通过 `AttachClick` 或 `AttachSelect` 处理状态变化。
+- 需要开/关样式时优先使用 `Switch`，不要用两个按钮模拟。
+- 按钮的默认、悬停、按下、禁用样式应放在 `class` 中。
+
+### 3.3 列表、树和表格
+
+```xml
+<VListBox name="list" width="stretch" height="240" vscrollbar="true">
+    <ListBoxItem height="36">
+        <Label text="Item 1" width="stretch" height="stretch" valign="center"/>
+    </ListBoxItem>
+    <ListBoxItem height="36">
+        <Label text="Item 2" width="stretch" height="stretch" valign="center"/>
+    </ListBoxItem>
+</VListBox>
+```
+
+- 少量数据使用 `VListBox` / `HListBox`。
+- 大数据量使用 `VirtualVListBox` / `VirtualHListBox`，通过 `SetDataProvider()` 提供数据。
+- 多列表格使用 `ListCtrl`，树形表格使用 `TreeGrid`，属性编辑使用 `PropertyGrid`。
+- 列表的布局、滚动和选择属性见 [Box.md](Box.md)，示例见 `examples/ListBox`、`examples/VirtualListBox`、`examples/ListCtrl`。
+
+### 3.4 页签和导航
+
+```xml
+<TabCtrl class="tab_ctrl" tab_box_name="main_tab" selected_id="0">
+    <TabCtrlItem class="tab_ctrl_item" title="General" tab_box_item_index="0"/>
+    <TabCtrlItem class="tab_ctrl_item" title="Advanced" tab_box_item_index="1"/>
+</TabCtrl>
+
+<TabBox name="main_tab" width="stretch" height="stretch" selected_id="0">
+    <VBox width="stretch" height="stretch"/>
+    <VBox width="stretch" height="stretch"/>
+</TabBox>
+```
+
+- `TabCtrl` 负责页签，`TabBox` 负责页面内容；`tab_box_name` 必须与 `TabBox` 的 `name` 一致。
+- 侧边导航优先使用 `NavigationView`，不要用大量按钮手工模拟。
+- 工具栏、状态栏分别使用 `ToolBar`、`StatusBar`。
+
+### 3.5 进度、加载和反馈
+
+- 可计算进度时使用 `Progress` 或 `CircleProgress`。
+- 未知时长的加载使用 `loading` 属性或 `ControlLoading`；骨架屏写法见下方“ControlLoading 与骨架屏”。
+- 临时提示使用 `Tooltip` / `Toast` / `Popover`，确认操作使用 `Popconfirm`。
+- 不可操作区域使用 `Mask` 遮罩。
+
+---
+
+## 4. 样式与主题
+
+- 主题 XML 中的 `<Class>` 定义控件默认样式；控件实例通过 `class` 引用。
+- 控件的 `class` 属性建议写在第一个位置；多个样式用空格分隔。
+- 颜色、字体、图片、圆角、边框等外观属性优先放在 `Class` 中。
+- 需要随语言变化的文本使用 `text_id` / `title_id` 等多语言属性，不要只写死文本。
+- 属性值支持变量展开时，可以使用 `${VAR}`，变量定义见 [Global.md](Global.md)。
+- 主题、颜色和字体规范见 [Theme.md](Theme.md)、[ThemeColor.md](ThemeColor.md)。
+
+---
+
+## 5. C++ 操作控件
+
+```cpp
+// 按名称查找控件
+auto* pLabel = dynamic_cast<ui::Label*>(FindControl(_T("label_result")));
+
+// 修改属性
+pLabel->SetText(_T("Done"));
+pLabel->SetVisible(true);
+pLabel->SetAttribute(_T("tooltip_text"), _T("Result"));
+
+// 绑定事件
+pLabel->AttachClick([this](const ui::EventArgs&) {
+    return true;
+});
+```
+
+常用接口：
+
+| 接口 | 说明 |
+| :--- | :--- |
+| `FindControl()` | 按 `name` 查找控件 |
+| `SetAttribute()` | 按属性名设置属性值 |
+| `SetVisible()` / `SetEnabled()` | 显示/隐藏、启用/禁用 |
+| `SetText()` / `GetText()` | 文本控件的文本读写 |
+| `AttachClick()` / `AttachSelect()` | 绑定点击/选中事件 |
+| `SetFocus()` / `KillFocus()` | 设置/清除焦点 |
+| `SetAlpha()` | 设置整体透明度 |
+
+列表、树、表格等控件的增删项接口，请参考对应头文件和示例程序。
+
+---
+
+## 6. 常见问题
+
+### 6.1 控件不显示
+
+- 检查父容器是否为零尺寸，或父容器是否裁剪了子控件。
+- 检查 `visible` 是否为 `false`，`alpha` 是否为 0。
+- 检查 `width` / `height` 是否为 0，尤其是父容器 `auto` 且子控件全部 `stretch` 的情况。
+- 检查 `class` 是否存在，主题图片和颜色是否加载成功。
+
+### 6.2 控件不响应点击
+
+- 检查 `enabled`、`mouse_enabled` 是否为 `true`。
+- 检查控件是否被其他控件遮挡；`float="true"` 的控件可能覆盖在普通控件上方。
+- 检查点击位置是否在控件的可绘制区域内。
+- 检查父容器是否设置了 `mouse_child="false"`。
+
+### 6.3 悬停/按下状态没有变化
+
+- 检查 `class` 是否配置了对应的 `hovered_*` / `pressed_*` 状态。
+- 检查 `state` 是否被手动固定为 `normal`。
+- 检查 `enabled` 是否为 `false`；禁用状态不会进入悬停/按下状态。
+
+### 6.4 文本被截断或显示不全
+
+- 单行文本检查 `width` 是否足够，必要时使用 `auto` 或 `min_width`。
+- 多行文本检查 `height` 和换行设置。
+- 英文/多语言文本应预留比中文更宽的宽度。
+- 气泡提示可以使用 `tooltip_text`。
+
+### 6.5 TAB 键无法切换到控件
+
+- 检查 `tab_stop` 是否为 `true`。
+- 检查 `no_focus` 是否为 `true`。
+- 注意 `Box` 类容器（`HBox`、`VBox`、`ListBox`、`Combo` 等）不支持 TAB 聚焦。
+
+### 6.6 发布版没有触发断言
+
+`ASSERT` 只在 Debug 生效，Release 下不会校验。不要把 XML 属性、用户输入、网络数据等外部输入的校验交给 `ASSERT`；详见下方“`ASSERT` 的生效范围”。
+
+---
+
+## 7. 控件属性参考
+
+以下内容按控件名排列，列出每个控件的完整属性、默认值和关联 C++ 函数。可以使用编辑器的搜索功能（`Ctrl+F`）按控件名定位，例如 `Button`、`ListCtrl`、`NavigationView`。
+
+属性表中的“关联函数”列是 C++ 设置接口；XML 中直接使用属性名即可。
+
+---
+
 ## `Control`（基础控件）的属性
 
 `Control` 控件为所有可用控件的基类，包含了控件常用的属性，如宽度、高度、边距等属性。一般情况下不作为具体可用控件使用，但常用于一些占位符，请参考示例。
-`Control` 是所有控件的基类，包含了所有控件的可用通用属性。
 
 ```xml
 <!-- 一个根据父容器宽度自动拉伸的 Control 控件，一般用于作为占位符使用 -->
