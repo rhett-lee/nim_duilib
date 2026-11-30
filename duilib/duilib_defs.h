@@ -41,6 +41,12 @@ namespace ui
     #define  DUI_CTR_OPTIONHBOX                      (_T("OptionHBox"))
     #define  DUI_CTR_OPTIONVBOX                      (_T("OptionVBox"))
 
+    //单选按钮：与 Option 为同一实现的两种标签，行为完全一致
+    #define  DUI_CTR_RADIOBUTTON                     (_T("RadioButton"))
+    #define  DUI_CTR_RADIOBUTTONBOX                  (_T("RadioButtonBox"))
+    #define  DUI_CTR_RADIOBUTTONHBOX                 (_T("RadioButtonHBox"))
+    #define  DUI_CTR_RADIOBUTTONVBOX                 (_T("RadioButtonVBox"))
+
     #define  DUI_CTR_SPLITBOX                        (_T("SplitBox"))
 
     #define  DUI_CTR_BOX                             (_T("Box"))

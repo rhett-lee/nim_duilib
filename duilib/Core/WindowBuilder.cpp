@@ -26,6 +26,8 @@
 #include "duilib/Control/SearchBox.h"
 #include "duilib/Control/UrlBar.h"
 #include "duilib/Control/Switch.h"
+#include "duilib/Control/Option.h"
+#include "duilib/Control/RadioButton.h"
 #include "duilib/Control/Badge.h"
 #include "duilib/Control/Avatar.h"
 #include "duilib/Control/TagInput.h"
@@ -219,6 +221,12 @@ Control* WindowBuilder::CreateControlByClass(const DString& strControlClass, Win
         {DUI_CTR_BUTTONVBOX, [](Window* pWindow) { return new ButtonVBox(pWindow); }},
         {DUI_CTR_OPTION, [](Window* pWindow) { return new Option(pWindow); }},
         {DUI_CTR_OPTIONBOX, [](Window* pWindow) { return new OptionBox(pWindow); }},
+        {DUI_CTR_OPTIONHBOX, [](Window* pWindow) { return new OptionHBox(pWindow); }},
+        {DUI_CTR_OPTIONVBOX, [](Window* pWindow) { return new OptionVBox(pWindow); }},
+        {DUI_CTR_RADIOBUTTON, [](Window* pWindow) { return new RadioButton(pWindow); }},
+        {DUI_CTR_RADIOBUTTONBOX, [](Window* pWindow) { return new RadioButtonBox(pWindow); }},
+        {DUI_CTR_RADIOBUTTONHBOX, [](Window* pWindow) { return new RadioButtonHBox(pWindow); }},
+        {DUI_CTR_RADIOBUTTONVBOX, [](Window* pWindow) { return new RadioButtonVBox(pWindow); }},
         {DUI_CTR_CHECKBOX, [](Window* pWindow) { return new CheckBox(pWindow); }},
         {DUI_CTR_CHECKBOXBOX, [](Window* pWindow) { return new CheckBoxBox(pWindow); }},
         {DUI_CTR_CHECKBOXHBOX, [](Window* pWindow) { return new CheckBoxHBox(pWindow); }},

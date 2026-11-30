@@ -183,7 +183,7 @@ if (pButton != nullptr) {
 | 标签输入 | `TagInput` | 多标签输入 |
 | 自动补全 | `AutoComplete` | 输入时显示候选列表 |
 | 按钮 | `Button` | 普通按钮、图标按钮 |
-| 多选/单选 | `CheckBox`、`Option` | 复选框 / 单选框 |
+| 多选/单选 | `CheckBox`、`Option`、`RadioButton` | 复选框 / 单选框（`RadioButton` 与 `Option` 等价，新代码推荐 `RadioButton`） |
 | 开关 | `Switch` | 开/关状态切换 |
 | 评分 | `Rating` | 星级评分 |
 | 下拉选择 | `Combo`、`FilterCombo`、`CheckCombo` | 普通下拉 / 可搜索 / 可多选 |
@@ -231,7 +231,7 @@ if (pButton != nullptr) {
 </HBox>
 ```
 
-- `CheckBox`、`Option` 通常通过 `AttachClick` 或 `AttachSelect` 处理状态变化。
+- `CheckBox`、`Option`、`RadioButton` 通常通过 `AttachClick` 或 `AttachSelect` 处理状态变化。
 - 需要开/关样式时优先使用 `Switch`，不要用两个按钮模拟。
 - 按钮的默认、悬停、按下、禁用样式应放在 `class` 中。
 
@@ -881,7 +881,33 @@ OptionHBox 控件继承了 `HBox` 属性，更多可用属性请参考`HBox`的�
 OptionVBox与Option是基于相同模板的类，请参考 `Option`的属性    
 OptionVBox 控件继承了 `VBox` 属性，更多可用属性请参考`VBox`的属性
 
-> **注意**：`OptionHBox`、`OptionVBox` 只有 C++ 模板类型（`OptionTemplate<HBox>`、`OptionTemplate<VBox>`），没有注册为 XML 节点；XML 中请使用 `Option`、`OptionBox` 或 `CheckBoxHBox`、`CheckBoxVBox`。
+> **说明**：`Option`、`OptionBox`、`OptionHBox`、`OptionVBox` 均已注册为 XML 节点，分别对应 `Control`、`Box`、`HBox`、`VBox` 四种继承形态，可按布局需要任选。
+
+## RadioButton的属性
+| 属性名称 | 默认值 | 参数类型 | 用途 |
+| :--- | :--- | :--- | :--- |
+| group |  | string | 所属组的名称，在相同的组名称下，保持单选 |
+
+RadioButton 控件继承了 `CheckBox` 属性，更多可用属性请参考`CheckBox`的属性
+
+> **说明**：`RadioButton` 与 `Option` 是同一实现的两种标签（`RadioButtonTemplate<T>` 派生自 `OptionTemplate<T>`，只重写了 `GetType()`），属性、事件、行为完全一致，上面 `Option` 的说明对两者同时适用。
+> - 新代码推荐写 `<RadioButton>`；历史皮肤可继续写 `<Option>`，两者永久并存。
+> - 两者共用同一张组表：`<RadioButton group="g">` 与 `<Option group="g">` 会互相排斥，不要混用同一组名来企图得到两个独立组。
+> - 二者之间不存在任何行为差异，不要给其中一个单独加特性。
+
+## RadioButtonBox的属性
+RadioButtonBox与RadioButton是基于相同模板的类，请参考 `RadioButton`的属性    
+RadioButtonBox 控件继承了 `Box` 属性，更多可用属性请参考`Box`的属性
+
+## RadioButtonHBox的属性
+RadioButtonHBox与RadioButton是基于相同模板的类，请参考 `RadioButton`的属性    
+RadioButtonHBox 控件继承了 `HBox` 属性，更多可用属性请参考`HBox`的属性
+
+## RadioButtonVBox的属性
+RadioButtonVBox与RadioButton是基于相同模板的类，请参考 `RadioButton`的属性    
+RadioButtonVBox 控件继承了 `VBox` 属性，更多可用属性请参考`VBox`的属性
+
+> **说明**：`RadioButton`、`RadioButtonBox`、`RadioButtonHBox`、`RadioButtonVBox` 与 `Option` 的四种形态（`Control`/`Box`/`HBox`/`VBox`）一一对应，全部注册为 XML 节点，可互为替代。
 
 ## GroupBox的属性
 | 属性名称 | 默认值 | 参数类型 | 用途 |

@@ -77,6 +77,12 @@
 | CheckBoxVBox | "CheckBoxVBox"| [duilib/Control/CheckBox.h](../duilib/Control/CheckBox.h) | |
 | Option | "Option"| [duilib/Control/Option.h](../duilib/Control/Option.h) | |
 | OptionBox | "OptionBox"| [duilib/Control/Option.h](../duilib/Control/Option.h) | |
+| OptionHBox | "OptionHBox"| [duilib/Control/Option.h](../duilib/Control/Option.h) | 水平布局的单选按钮容器，继承HBox |
+| OptionVBox | "OptionVBox"| [duilib/Control/Option.h](../duilib/Control/Option.h) | 垂直布局的单选按钮容器，继承VBox |
+| RadioButton | "RadioButton"| [duilib/Control/RadioButton.h](../duilib/Control/RadioButton.h) | 单选按钮控件，与Option为同一实现，新代码推荐使用 |
+| RadioButtonBox | "RadioButtonBox"| [duilib/Control/RadioButton.h](../duilib/Control/RadioButton.h) | 单选按钮容器，继承Box |
+| RadioButtonHBox | "RadioButtonHBox"| [duilib/Control/RadioButton.h](../duilib/Control/RadioButton.h) | 水平布局的单选按钮容器，继承HBox |
+| RadioButtonVBox | "RadioButtonVBox"| [duilib/Control/RadioButton.h](../duilib/Control/RadioButton.h) | 垂直布局的单选按钮容器，继承VBox |
 | GroupBox | "GroupBox"| [duilib/Control/GroupBox.h](../duilib/Control/GroupBox.h) | |
 | GroupVBox | "GroupVBox"| [duilib/Control/GroupBox.h](../duilib/Control/GroupBox.h) | |
 | GroupHBox | "GroupHBox"| [duilib/Control/GroupBox.h](../duilib/Control/GroupBox.h) | |
@@ -148,7 +154,7 @@
 | CefControl | "CefControl"| [duilib/CEFControl/CefControl.h](../duilib/CEFControl/CefControl.h) | 由CefManager在运行时注册创建 |
 | WebView2Control | "WebView2Control"| [duilib/WebView2/WebView2Control.h](../duilib/WebView2/WebView2Control.h) | 由WebView2Manager在运行时注册创建 |
 
-> **说明**：`OptionHBox`、`OptionVBox` 只有C++模板类型（`OptionTemplate<HBox>`、`OptionTemplate<VBox>`），没有注册XML节点工厂，XML中请使用 `Option` 或 `OptionBox`。
+> **说明**：`Option` / `RadioButton` 系列的节点名与 `GetType()` 返回值严格一致，混用标签名会破坏这一约定；`<OptionHBox>`、`<RadioButtonVBox>` 等容器形态均已注册，无需退化成 `<Option>` 套 `<HBox>`。
 
 ## 2. 窗口相关节点
 | 类名称 | XML节点名称 |关联头文件| 备注 |
@@ -172,12 +178,12 @@
 - `btn_primary` 是 `class`，决定控件的样式、颜色、图片等外观。
 - 同一个节点可以使用多个不同的 `class`，但节点名不能随意替换成类名。
 
-### 3.2 没有注册 XML 节点的类型
+### 3.2 模板类型与节点名
 
-部分 C++ 模板类型没有注册 XML 节点，不能直接写在 XML 中：
+`WindowBuilder` 注册的是**模板实例化后的具体类型**，模板本身不能作为 XML 节点名：
 
-- `OptionHBox`、`OptionVBox`：使用 `Option` 或 `OptionBox`。
-- 其他只用于 C++ 组合的模板类型，以 `WindowBuilder` 的注册表为准。
+- 不能写 `<OptionTemplate>`、`<CheckBoxTemplate>`，只能写实例化后的节点名，例如 `Option`、`OptionBox`、`OptionHBox`、`OptionVBox`。
+- 某个类型能否写在 XML 中，以 `WindowBuilder` 的注册表为唯一依据。
 
 ### 3.3 运行时动态注册的节点
 

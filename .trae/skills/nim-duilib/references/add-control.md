@@ -58,12 +58,15 @@
 <CheckBox name="chk_agree" text="我同意协议" class="checkbox_outline"/>
 ```
 
-**单选按钮 Option:**
+**单选按钮 RadioButton（与 Option 等价，新代码推荐）:**
 
 ```xml
-<Option name="opt_male" text="男" group="gender" class="radio_default" selected="true"/>
-<Option name="opt_female" text="女" group="gender" class="radio_default"/>
+<RadioButton name="opt_male" text="男" group="gender" class="radio_default" selected="true"/>
+<RadioButton name="opt_female" text="女" group="gender" class="radio_default"/>
 ```
+
+`<Option>` 是历史名，与 `<RadioButton>` 属同一实现（`RadioButtonTemplate<T>` 派生自 `OptionTemplate<T>`），行为完全一致；两者共用同一张组表，同名 `group` 下互相排斥。
+容器形态 `<RadioButtonBox>` / `<RadioButtonHBox>` / `<RadioButtonVBox>` 分别继承 Box / HBox / VBox，与 `<OptionBox>` / `<OptionHBox>` / `<OptionVBox>` 一一对应，均可直接使用。
 
 **下拉框 Combo:**
 

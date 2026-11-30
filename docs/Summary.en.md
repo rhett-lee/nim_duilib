@@ -226,6 +226,12 @@ For detailed interface descriptions of each class, please refer to the associate
 | Switch | CheckBox | [duilib/Control/Switch.h](../duilib/Control/Switch.h) | Toggle switch control with sliding animation and color transition |
 | Option | Control | [duilib/Control/Option.h](../duilib/Control/Option.h) | Radio button control |
 | OptionBox | Box | [duilib/Control/Option.h](../duilib/Control/Option.h) | Radio button container |
+| OptionHBox | HBox | [duilib/Control/Option.h](../duilib/Control/Option.h) | Horizontal layout radio button container (`OptionTemplate<HBox>`) |
+| OptionVBox | VBox | [duilib/Control/Option.h](../duilib/Control/Option.h) | Vertical layout radio button container (`OptionTemplate<VBox>`) |
+| RadioButton | Control | [duilib/Control/RadioButton.h](../duilib/Control/RadioButton.h) | Radio button control (same implementation as Option; preferred for new code) |
+| RadioButtonBox | Box | [duilib/Control/RadioButton.h](../duilib/Control/RadioButton.h) | Radio button container (same implementation as OptionBox) |
+| RadioButtonHBox | HBox | [duilib/Control/RadioButton.h](../duilib/Control/RadioButton.h) | Horizontal layout radio button container (`RadioButtonTemplate<HBox>`) |
+| RadioButtonVBox | VBox | [duilib/Control/RadioButton.h](../duilib/Control/RadioButton.h) | Vertical layout radio button container (`RadioButtonTemplate<VBox>`) |
 | GroupBox | Box | [duilib/Control/GroupBox.h](../duilib/Control/GroupBox.h) | Group container (template) |
 | GroupVBox | VBox | [duilib/Control/GroupBox.h](../duilib/Control/GroupBox.h) | Vertical group container (template) |
 | GroupHBox | HBox | [duilib/Control/GroupBox.h](../duilib/Control/GroupBox.h) | Horizontal group container (template) |

@@ -229,6 +229,7 @@ NavigationViewItem（继承 Control）属性：
 | Button | Label | 按钮 |
 | CheckBox | Button | 复选框 |
 | Option | CheckBox | 单选按钮(group属性分组) |
+| RadioButton | Option | 单选按钮，与 Option 同一实现（`duilib/Control/RadioButton.h`，新代码推荐）；容器形态 `RadioButtonBox`/`RadioButtonHBox`/`RadioButtonVBox` 与 `OptionBox`/`OptionHBox`/`OptionVBox` 一一对应 |
 | Combo | Box | 下拉组合框 |
 | FilterCombo | Combo | 可过滤的下拉框 |
 | CheckCombo | Box | 多选下拉框 |
@@ -329,6 +330,10 @@ NavigationViewItem（继承 Control）属性：
 | 属性 | 类型 | 说明 |
 |------|------|------|
 | group | string | 分组名称，同组内互斥 |
+
+### RadioButton 额外属性(继承 Option)
+
+与 Option 完全相同（`RadioButtonBox`/`RadioButtonHBox`/`RadioButtonVBox` 分别与 `OptionBox`/`OptionHBox`/`OptionVBox` 相同），属性见上节。二者共用同一张组表：同名 group 下 `<RadioButton>` 与 `<Option>` 互相排斥；不要给其中一个单独加特性。
 
 ### RichEdit 属性(继承 ScrollBox)
 

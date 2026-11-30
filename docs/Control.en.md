@@ -185,7 +185,7 @@ For the complete event types, callbacks, and XML binding, see [Events.en.md](Eve
 | Tag input | `TagInput` | Multi-tag input |
 | Autocomplete | `AutoComplete` | Shows suggestions while typing |
 | Button | `Button` | Normal and icon buttons |
-| Multi-select/single-select | `CheckBox`, `Option` | Check box / radio button |
+| Multi-select/single-select | `CheckBox`, `Option`, `RadioButton` | Check box / radio button (`RadioButton` is equivalent to `Option`; prefer `RadioButton` for new code) |
 | Switch | `Switch` | On/off toggle |
 | Rating | `Rating` | Star rating |
 | Dropdown selection | `Combo`, `FilterCombo`, `CheckCombo` | Normal / searchable / multi-select dropdown |
@@ -233,7 +233,7 @@ For container selection, see [Box.en.md](Box.en.md).
 </HBox>
 ```
 
-- Handle `CheckBox` and `Option` state changes with `AttachClick` or `AttachSelect`.
+- Handle `CheckBox`, `Option` and `RadioButton` state changes with `AttachClick` or `AttachSelect`.
 - Prefer `Switch` for on/off states instead of simulating one with two buttons.
 - Put normal, hovered, pressed, and disabled button styles in `class`.
 
@@ -882,7 +882,33 @@ The OptionHBox control inherits the `HBox` attributes. For more available attrib
 OptionVBox and Option are classes based on the same template; please refer to the `Option` attributes.    
 The OptionVBox control inherits the `VBox` attributes. For more available attributes, please refer to the `VBox` attributes.
 
-> **Note**: `OptionHBox` and `OptionVBox` only exist as C++ template types (`OptionTemplate<HBox>`, `OptionTemplate<VBox>`) and are not registered as XML nodes; in XML use `Option`, `OptionBox`, `CheckBoxHBox`, or `CheckBoxVBox` instead.
+> **Note**: `Option`, `OptionBox`, `OptionHBox` and `OptionVBox` are all registered as XML nodes, corresponding to the `Control`, `Box`, `HBox` and `VBox` inheritance forms respectively; pick whichever fits the layout.
+
+## Attributes of RadioButton
+| Attribute name | Default value | Parameter type | Purpose |
+| :--- | :--- | :--- | :--- |
+| group |  | string | Name of the group it belongs to; under the same group name, single selection is maintained |
+
+The RadioButton control inherits the `CheckBox` attributes. For more available attributes, please refer to the `CheckBox` attributes.
+
+> **Note**: `RadioButton` and `Option` are two tags for the same implementation (`RadioButtonTemplate<T>` derives from `OptionTemplate<T>` and only overrides `GetType()`); attributes, events and behavior are identical, so the `Option` description above applies to both.
+> - New code should prefer `<RadioButton>`; existing skins may keep `<Option>` — both are supported permanently.
+> - Both share the same group table: `<RadioButton group="g">` and `<Option group="g">` exclude each other, so do not mix them in one group name expecting two independent groups.
+> - There is no behavioral difference between them; never add a feature to only one of them.
+
+## Attributes of RadioButtonBox
+RadioButtonBox and RadioButton are classes based on the same template; please refer to the `RadioButton` attributes.    
+The RadioButtonBox control inherits the `Box` attributes. For more available attributes, please refer to the `Box` attributes.
+
+## Attributes of RadioButtonHBox
+RadioButtonHBox and RadioButton are classes based on the same template; please refer to the `RadioButton` attributes.    
+The RadioButtonHBox control inherits the `HBox` attributes. For more available attributes, please refer to the `HBox` attributes.
+
+## Attributes of RadioButtonVBox
+RadioButtonVBox and RadioButton are classes based on the same template; please refer to the `RadioButton` attributes.    
+The RadioButtonVBox control inherits the `VBox` attributes. For more available attributes, please refer to the `VBox` attributes.
+
+> **Note**: `RadioButton`, `RadioButtonBox`, `RadioButtonHBox` and `RadioButtonVBox` map one-to-one onto the four forms of `Option` (`Control`/`Box`/`HBox`/`VBox`), are all registered as XML nodes, and are interchangeable with them.
 
 ## Attributes of GroupBox
 | Attribute name | Default value | Parameter type | Purpose |

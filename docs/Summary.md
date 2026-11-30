@@ -224,6 +224,12 @@
 | Switch | CheckBox| [duilib/Control/Switch.h](../duilib/Control/Switch.h) | 滑块开关控件，自带滑动动画与颜色过渡 |
 | Option | Control| [duilib/Control/Option.h](../duilib/Control/Option.h) | 单选按钮控件|
 | OptionBox | Box| [duilib/Control/Option.h](../duilib/Control/Option.h) | 单选按钮容器|
+| OptionHBox | HBox| [duilib/Control/Option.h](../duilib/Control/Option.h) | 水平布局的单选按钮容器（`OptionTemplate<HBox>`） |
+| OptionVBox | VBox| [duilib/Control/Option.h](../duilib/Control/Option.h) | 垂直布局的单选按钮容器（`OptionTemplate<VBox>`） |
+| RadioButton | Control| [duilib/Control/RadioButton.h](../duilib/Control/RadioButton.h) | 单选按钮控件（与 Option 同一实现，推荐新代码使用）|
+| RadioButtonBox | Box| [duilib/Control/RadioButton.h](../duilib/Control/RadioButton.h) | 单选按钮容器（与 OptionBox 同一实现）|
+| RadioButtonHBox | HBox| [duilib/Control/RadioButton.h](../duilib/Control/RadioButton.h) | 水平布局的单选按钮容器（`RadioButtonTemplate<HBox>`） |
+| RadioButtonVBox | VBox| [duilib/Control/RadioButton.h](../duilib/Control/RadioButton.h) | 垂直布局的单选按钮容器（`RadioButtonTemplate<VBox>`） |
 | GroupBox | Box| [duilib/Control/GroupBox.h](../duilib/Control/GroupBox.h) | 分组容器（模板） |
 | GroupVBox | VBox| [duilib/Control/GroupBox.h](../duilib/Control/GroupBox.h) | 垂直分组容器（模板） |
 | GroupHBox | HBox| [duilib/Control/GroupBox.h](../duilib/Control/GroupBox.h) | 水平分组容器（模板） |

@@ -196,6 +196,11 @@
   支持动画中途反向切换；不修改自身高度模式与子控件可见性，展开后无副作用（示例：`examples/RichEdit`）。
 - 默认主题新增可折叠分组样式类 `group_box_collapsible`（`global.xml`，可与其他 `group_box*` 样式类组合使用），
   折叠图标移至公共资源目录 `public/groupbox/`（新增 `PATH_GROUPBOX` 变量），其他示例程序可直接通过 `class` 复用。
+- 新增单选按钮控件 `RadioButton` / `RadioButtonBox` / `RadioButtonHBox` / `RadioButtonVBox`
+  （`duilib/Control/RadioButton.h`，XML 节点 `<RadioButton>` / `<RadioButtonBox>` / `<RadioButtonHBox>` / `<RadioButtonVBox>`）：
+  与既有的 `Option` / `OptionBox` / `OptionHBox` / `OptionVBox` 是同一实现的两种标签（`RadioButtonTemplate<T>` 派生自 `OptionTemplate<T>`，只重写 `GetType()`），
+  属性、事件、行为完全一致，属于命名层面的补充而非功能增量；新代码推荐使用 `RadioButton`，`Option` 作为 XML 资源兼容名永久保留；
+  两者共用同一张组表，同名 `group` 下跨两类仍然互斥。
 
 ### 变更
 
@@ -363,6 +368,12 @@
 
 ### 修复
 
+- `OptionHBox`、`OptionVBox` 补齐 XML 节点注册：两者此前只有类型串与 `GetType()` 特化，`WindowBuilder` 的工厂表里漏了注册，
+  XML 中写 `<OptionHBox>` / `<OptionVBox>` 会创建失败（与已注册的 `CheckBoxHBox` / `CheckBoxVBox` 不一致）；现已注册，可直接使用。
+- `Option` 的同组互斥改用 `dynamic_cast`：`OptionTemplate::Selected()` 原先把组内控件按 `static_cast` 转成
+  `OptionTemplate<InheritType>*`，当同一个 `group` 名混入不同 `InheritType` 的实例（`Option` 与 `OptionBox` 同组，
+  或混入派生自该模板的 `RadioButton` / `ListBoxItem`）时，属于向错误具体类型下转型的未定义行为；现改为
+  `dynamic_cast` 并跳过转换失败的项，组内混放不同类型不再有崩溃风险。
 - Linux 构建：`detect_toolchain` 只在 ninja 不来自 PATH 时才前置其目录；此前无条件把
   ninja 所在目录提到 PATH 最前，导致优先的新版 cmake 被系统自带旧版遮蔽（旧版不认
   `--preset`，报 `The source directory "<preset>" does not exist`）。

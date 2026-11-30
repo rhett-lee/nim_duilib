@@ -1106,6 +1106,9 @@
     <ClInclude Include="Control\Option.h">
       <Filter>Control</Filter>
     </ClInclude>
+    <ClInclude Include="Control\RadioButton.h">
+      <Filter>Control</Filter>
+    </ClInclude>
     <ClInclude Include="Control\Progress.h">
       <Filter>Control</Filter>
     </ClInclude>

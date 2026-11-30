@@ -102,6 +102,7 @@
 #include "Control/CheckBox.h"
 #include "Control/Switch.h"
 #include "Control/Option.h"
+#include "Control/RadioButton.h"
 #include "Control/Split.h"
 
 #include "Control/Progress.h"

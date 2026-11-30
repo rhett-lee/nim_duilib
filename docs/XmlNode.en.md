@@ -79,6 +79,12 @@ This document lists the control node names available in window XML and their map
 | CheckBoxVBox | "CheckBoxVBox"| [duilib/Control/CheckBox.h](../duilib/Control/CheckBox.h) | |
 | Option | "Option"| [duilib/Control/Option.h](../duilib/Control/Option.h) | |
 | OptionBox | "OptionBox"| [duilib/Control/Option.h](../duilib/Control/Option.h) | |
+| OptionHBox | "OptionHBox"| [duilib/Control/Option.h](../duilib/Control/Option.h) | Radio button container with horizontal layout, derived from HBox |
+| OptionVBox | "OptionVBox"| [duilib/Control/Option.h](../duilib/Control/Option.h) | Radio button container with vertical layout, derived from VBox |
+| RadioButton | "RadioButton"| [duilib/Control/RadioButton.h](../duilib/Control/RadioButton.h) | Radio button control, same implementation as Option; preferred for new code |
+| RadioButtonBox | "RadioButtonBox"| [duilib/Control/RadioButton.h](../duilib/Control/RadioButton.h) | Radio button container, derived from Box |
+| RadioButtonHBox | "RadioButtonHBox"| [duilib/Control/RadioButton.h](../duilib/Control/RadioButton.h) | Radio button container with horizontal layout, derived from HBox |
+| RadioButtonVBox | "RadioButtonVBox"| [duilib/Control/RadioButton.h](../duilib/Control/RadioButton.h) | Radio button container with vertical layout, derived from VBox |
 | GroupBox | "GroupBox"| [duilib/Control/GroupBox.h](../duilib/Control/GroupBox.h) | |
 | GroupVBox | "GroupVBox"| [duilib/Control/GroupBox.h](../duilib/Control/GroupBox.h) | |
 | GroupHBox | "GroupHBox"| [duilib/Control/GroupBox.h](../duilib/Control/GroupBox.h) | |
@@ -150,7 +156,7 @@ This document lists the control node names available in window XML and their map
 | CefControl | "CefControl"| [duilib/CEFControl/CefControl.h](../duilib/CEFControl/CefControl.h) | Registered and created by CefManager at runtime |
 | WebView2Control | "WebView2Control"| [duilib/WebView2/WebView2Control.h](../duilib/WebView2/WebView2Control.h) | Registered and created by WebView2Manager at runtime |
 
-> **Note**: `OptionHBox` and `OptionVBox` only exist as C++ template types (`OptionTemplate<HBox>`, `OptionTemplate<VBox>`) and have no XML node factory, so use `Option` or `OptionBox` in XML.
+> **Note**: node names of the `Option` / `RadioButton` family match their `GetType()` return values exactly — mixing tags breaks that invariant; all container forms such as `<OptionHBox>` and `<RadioButtonVBox>` are registered, so there is no need to fall back to a `<Option>` wrapping an `<HBox>`.
 
 ## 2. Window-Related Nodes
 | Class name | XML node name | Associated header file | Remarks |
@@ -174,12 +180,12 @@ This document lists the control node names available in window XML and their map
 - `btn_primary` is the `class`, which selects the control's style, colors, images, and other appearance.
 - The same node can use different classes, but the node name cannot be replaced with an arbitrary class name.
 
-### 3.2 Types without XML nodes
+### 3.2 Template types and node names
 
-Some C++ template types are not registered as XML nodes and cannot be used directly in XML:
+`WindowBuilder` registers **concrete types produced by instantiating the templates**; a template itself cannot be used as an XML node name:
 
-- `OptionHBox`, `OptionVBox`: use `Option` or `OptionBox`.
-- Other types intended only for C++ composition: check the registration table in `WindowBuilder`.
+- Do not write `<OptionTemplate>` or `<CheckBoxTemplate>`; use the instantiated node names instead, such as `Option`, `OptionBox`, `OptionHBox`, `OptionVBox`.
+- Whether a type can be used in XML is determined solely by the registration table in `WindowBuilder`.
 
 ### 3.3 Nodes registered at runtime
 

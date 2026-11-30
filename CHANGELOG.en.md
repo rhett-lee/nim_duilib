@@ -238,6 +238,11 @@ Version numbers are maintained in `duilib/duilib_version.h` in
   - `Avatar`: avatar control rendering image, icon or text content in a circle or rounded square, with size presets, shapes, content priority and semantic-color theming (example: `examples/controls`)
   - `ChatMessageList`: chat message list with a fully custom-drawn message area: left/right bubbles, width-adaptive wrapping, text or image avatars, drag selection and copy, send status with click-to-retry, plus image messages, quoted messages (double-click jumps and highlights the source) and message recall (example: `examples/chat`)
 - New example program `examples/chat`: a complete IM-client demo with a login window (any username and password signs you in; the title bar switches theme and language) and a chat main window (session list with unread badges, search filtering, image avatars, image/quoted/recalled messages, drag selection and copy, context menu), fully bilingual and refreshed live on language switch.
+- New radio button controls `RadioButton` / `RadioButtonBox` / `RadioButtonHBox` / `RadioButtonVBox`
+  (`duilib/Control/RadioButton.h`, XML nodes `<RadioButton>` / `<RadioButtonBox>` / `<RadioButtonHBox>` / `<RadioButtonVBox>`):
+  they are two tags for the same implementation as the existing `Option` / `OptionBox` / `OptionHBox` / `OptionVBox` (`RadioButtonTemplate<T>` derives from `OptionTemplate<T>` and only overrides `GetType()`),
+  so attributes, events and behavior are identical — a naming addition rather than a new capability. New code should prefer `RadioButton`; `Option` stays permanently as an XML compatibility name;
+  both share one group table, so mixing them under the same `group` name still excludes across tags.
 
 ### Changed
 
@@ -362,6 +367,13 @@ Version numbers are maintained in `duilib/duilib_version.h` in
 
 ### Fixed
 
+- `OptionHBox` and `OptionVBox` now have XML node factories: they already had type strings and `GetType()` specializations,
+  but were missing from the `WindowBuilder` factory table, so `<OptionHBox>` / `<OptionVBox>` failed to create in XML
+  (inconsistent with the already-registered `CheckBoxHBox` / `CheckBoxVBox`); both are registered and usable now.
+- `Option` group exclusivity now uses `dynamic_cast`: `OptionTemplate::Selected()` used to `static_cast` group members to
+  `OptionTemplate<InheritType>*`, which is undefined behavior when one `group` name holds instances of a different
+  `InheritType` (`Option` and `OptionBox` in the same group, or a `RadioButton` / `ListBoxItem` derived from the template).
+  It now uses `dynamic_cast` and skips failed conversions, so mixing types in one group can no longer crash.
 - Linux builds: `detect_toolchain` now prepends the ninja directory only when ninja
   does not come from PATH; it used to put `/usr/bin` first, shadowing a newer cmake
   with the system one (which rejects `--preset` with

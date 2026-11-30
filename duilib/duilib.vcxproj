@@ -1083,6 +1083,7 @@
     <ClInclude Include="Control\Combo.h" />
     <ClInclude Include="Control\Label.h" />
     <ClInclude Include="Control\Option.h" />
+    <ClInclude Include="Control\RadioButton.h" />
     <ClInclude Include="Control\Progress.h" />
     <ClInclude Include="Control\Slider.h" />
     <ClInclude Include="Control\RangeSlider.h" />
