@@ -1,5 +1,220 @@
 简体中文 | [English](Window.en.md)
 
+# 窗口使用指南
+
+本文介绍 nim_duilib 窗口的基本用法，包括 XML 配置、创建方式、生命周期、常见模板，以及窗口尺寸、DPI、阴影之间的关系。完整的窗口属性和 C++ 接口表放在下方“窗口属性参考”中。
+
+- 窗口阴影的详细配置见 [WindowShadow.md](WindowShadow.md)。
+- 控件和布局见 [Control.md](Control.md)、[Box.md](Box.md)。
+- 主题和颜色见 [Theme.md](Theme.md)。
+
+## 目录
+
+- [0. 快速开始](#0-快速开始)
+- [1. 窗口基础](#1-窗口基础)
+- [2. 创建方式](#2-创建方式)
+- [3. 生命周期](#3-生命周期)
+- [4. 常见窗口模板](#4-常见窗口模板)
+- [5. 坐标、DPI 与阴影](#5-坐标dpi-与阴影)
+- [6. 属性与接口参考](#6-属性与接口参考)
+
+---
+
+## 0. 快速开始
+
+### 0.1 窗口 XML
+
+```xml
+<Window size="900,600" min_size="640,480"
+        caption="0,0,0,36" size_box="4,4,4,4"
+        shadow_type="default">
+    <!-- 窗口内容 -->
+</Window>
+```
+
+- `size`：初始大小，支持固定值、百分比，以及“宽固定、高百分比”等组合。
+- `caption`：可拖动标题栏区域，`0,0,0,36` 表示顶部 36 像素可拖动。
+- `size_box`：四边可拖动改变窗口大小的区域。
+- `shadow_type`：阴影类型；不设置时按平台选择默认阴影。
+
+### 0.2 C++ 主窗口
+
+```cpp
+class MainForm : public ui::WindowImplBase
+{
+public:
+    virtual DString GetSkinFolder() override { return _T("my_app"); }
+    virtual DString GetSkinFile() override { return _T("main.xml"); }
+
+    virtual void OnInitWindow() override
+    {
+        ui::WindowImplBase::OnInitWindow();
+        // 在这里查找控件、绑定事件
+    }
+};
+
+MainForm* pWindow = new MainForm();
+pWindow->CreateWnd(nullptr, ui::WindowCreateParam(_T("My App"), true));
+pWindow->PostQuitMsgWhenClosed(true);
+pWindow->ShowWindow(ui::kSW_SHOW_NORMAL);
+```
+
+接入步骤：
+
+1. 继承 `ui::WindowImplBase`，提供皮肤目录和 XML 文件名。
+2. 在 `OnInitWindow()` 中查找控件、绑定事件、初始化数据。
+3. 用 `CreateWnd()` 创建非模态窗口，或 `DoModal()` 创建模态窗口。
+4. 主窗口调用 `PostQuitMsgWhenClosed(true)`，关闭时退出消息循环。
+5. 用 `ShowWindow()` 显示、隐藏、最大化、最小化或还原窗口。
+
+---
+
+## 1. 窗口基础
+
+| 属性 | 说明 |
+| :--- | :--- |
+| `size` | 初始大小；默认不包含阴影，`size_contain_shadow="true"` 时包含阴影 |
+| `min_size` / `max_size` | 最小/最大尺寸；值为 0 表示不限制 |
+| `size_box` | 四边可拖动改变大小的区域，常用 `4,4,4,4` |
+| `caption` | 可拖动标题栏区域，顺序为左、上、右、下 |
+| `use_system_caption` | 是否使用系统标题栏；默认自绘标题栏 |
+| `sys_menu` / `sys_menu_rect` | 标题栏右键系统菜单及其热区 |
+| `icon` / `text` / `text_id` | 窗口图标、标题、标题多语言 ID |
+| `shadow_type` / `shadow_attached` | 阴影类型 / 是否启用阴影 |
+| `round_corner` | 窗口圆角；使用自绘阴影时通常无需设置 |
+| `layered_window` | 是否分层窗口；一般由阴影、透明度自动推导，不需要手动设置 |
+| `alpha` / `opacity` | 透明度，仅分层窗口有效；XML 中设置小于 255 会自动推导分层窗口 |
+| `render_backend_type` | `CPU` 或 `GL`；OpenGL 窗口不能是分层窗口 |
+
+### 1.1 窗口尺寸与阴影
+
+- `size` 默认表示客户区大小，不包含阴影；实际外框可能更大。
+- 需要让 `size` 包含阴影时，设置 `size_contain_shadow="true"`。
+- 使用自绘阴影时，圆角由阴影类型自动决定，一般不需要再设置 `round_corner`。
+- `shadow_type="none_round"` 时，框架会自动设置圆角，避免四角出现黑色内容。
+- 窗口最大化时，自绘阴影会自动隐藏。
+
+### 1.2 分层窗口与透明度
+
+- 通常**不要**手动设置 `layered_window="true"`；阴影、`alpha`、`opacity` 会按需推导。
+- 运行时调用 `SetLayeredWindowAlpha()` / `SetLayeredWindowOpacity()` 不会自动切换为分层窗口，需要先调用 `SetLayeredWindow()`。
+- `render_backend_type="GL"` 的窗口不能是分层窗口；如果同时请求分层，会自动回退为 CPU 绘制。
+- 使用系统标题栏时，不应手动设置分层窗口。
+
+---
+
+## 2. 创建方式
+
+| 方式 | 接口 | 特点 |
+| :--- | :--- | :--- |
+| 非模态窗口 | `CreateWnd()` | 不阻塞调用线程；窗口关闭后默认在 `OnFinalMessage()` 中 `delete this` |
+| 模态窗口 | `DoModal()` | 阻塞父窗口，返回关闭参数；窗口对象不会自动 delete，由调用方管理 |
+| 子窗口 | `CreateChildWnd()` | 创建 `WS_CHILD` 子窗口，坐标相对父窗口 |
+| 模拟模态 | `ShowModalFake()` | 禁用父窗口但不阻塞调用线程，可用 `IsFakeModal()` 判断 |
+| 异步关闭 | `CloseWnd()` | 投递关闭消息，函数返回后 `IsClosingWnd()` 为 true |
+| 同步关闭 | `Close()` | 立即关闭窗口 |
+
+创建方式的选择：
+
+- 主窗口、工具窗口：`CreateWnd()`。
+- 设置对话框、确认框：`DoModal()`。
+- 嵌入到另一个窗口中的编辑区/预览区：`CreateChildWnd()`。
+- 不希望阻塞调用线程，但又想禁用父窗口：`ShowModalFake()`。
+
+> 使用 `CreateWnd()` 时不要用栈对象；窗口关闭后框架会自动删除对象。使用 `DoModal()` 时对象生命周期由调用方管理，通常使用栈对象或智能指针。
+
+---
+
+## 3. 生命周期
+
+窗口从创建到销毁的主要顺序：
+
+```text
+PreInitWindow
+  → OnInitWindow
+  → PostInitWindow
+  → OnInitLayout
+  → 显示窗口
+  → OnPreCloseWindow
+  → OnCloseWindow
+  → OnFinalMessage
+```
+
+常用重写点：
+
+| 虚函数 | 用途 |
+| :--- | :--- |
+| `GetSkinFolder()` / `GetSkinFile()` | 指定皮肤目录和窗口 XML |
+| `OnInitWindow()` | 查找控件、绑定事件、初始化数据 |
+| `OnInitLayout()` | 首次布局完成后调整控件 |
+| `OnPreCloseWindow()` | 保存状态、注销回调、释放资源 |
+| `OnCloseWindow()` | 窗口关闭后的清理 |
+| `OnFinalMessage()` | 窗口销毁的最后一个消息；默认会 delete 非模态窗口 |
+| `OnWindowDisplayScaleChanged()` | DPI 缩放变化时更新布局 |
+| `OnWindowActiveChanged()` | 窗口激活/失活时暂停动画、通知子控件 |
+
+`OnInitWindow()` 中必须调用基类实现；`OnPreCloseWindow()` 中建议先处理自己的资源，再调用基类实现。
+
+---
+
+## 4. 常见窗口模板
+
+### 4.1 普通主窗口
+
+```xml
+<Window size="900,600" min_size="640,480"
+        caption="0,0,0,36" size_box="4,4,4,4"
+        shadow_type="default" shadow_snap="true">
+    <!-- 窗口内容 -->
+</Window>
+```
+
+### 4.2 对话框
+
+```xml
+<Window size="420,320" min_size="420,320"
+        caption="0,0,0,32" size_box="0,0,0,0"
+        shadow_type="small_round">
+    <!-- 对话框内容 -->
+</Window>
+```
+
+### 4.3 子窗口
+
+```xml
+<Window size="600,400" use_system_caption="false"
+        shadow_attached="false" size_box="0,0,0,0">
+    <!-- 子窗口内容 -->
+</Window>
+```
+
+### 4.4 弹出菜单/浮层
+
+```xml
+<Window shadow_type="menu_round" shadow_border_size="1"
+        shadow_border_color="border_window">
+    <!-- 菜单或浮层内容 -->
+</Window>
+```
+
+---
+
+## 5. 坐标、DPI 与阴影
+
+- `GetClientRect()` 获取客户区矩形；`GetWindowRect()` 获取窗口矩形（屏幕坐标）。
+- `ScreenToClient()` / `ClientToScreen()` 用于屏幕坐标和客户区坐标互转。
+- XML 中的尺寸和位置按当前 DPI 自动缩放；`round_corner`、`shadow_corner` 等属性传入的是未经 DPI 缩放的逻辑值。
+- `size` 默认不包含阴影；用 `Resize(cx, cy, bContainShadow, bNeedDpiScale)` 调整大小时要明确是否包含阴影。
+- OpenGL 窗口不能是分层窗口；自绘阴影依赖分层窗口，因此 GL 窗口通常配合系统阴影使用。
+
+---
+
+## 6. 属性与接口参考
+
+以下按“窗口属性表 → C++ 接口”的顺序列出完整参考。属性表中的“关联函数”列是 C++ 设置接口；XML 中直接使用属性名即可。
+
+---
+
 ## 窗口的属性
 | 属性名称          | 属性分类| 默认值  |参数类型| 关联[Window.h](../duilib/Core/Window.h)中的函数| 用途 |
 | :---              | :---    | :---    | :---   |:---                     |:--- |

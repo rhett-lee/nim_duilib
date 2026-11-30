@@ -1,6 +1,221 @@
 English | [简体中文](Window.md)
 
-> Last synced: 2026-11-02
+> Last synced: 2026-11-30
+
+# Window Usage Guide
+
+This guide explains the basic usage of nim_duilib windows, including XML configuration, creation methods, lifecycle, common templates, and the relationship between window size, DPI, and shadows. Complete window attributes and C++ interface tables are in "Window Attribute Reference" below.
+
+- For window shadow configuration, see [WindowShadow.en.md](WindowShadow.en.md).
+- For controls and layout, see [Control.en.md](Control.en.md) and [Box.en.md](Box.en.md).
+- For themes and colors, see [Theme.en.md](Theme.en.md).
+
+## Contents
+
+- [0. Quick Start](#0-quick-start)
+- [1. Window Basics](#1-window-basics)
+- [2. Creation Methods](#2-creation-methods)
+- [3. Lifecycle](#3-lifecycle)
+- [4. Common Window Templates](#4-common-window-templates)
+- [5. Coordinates, DPI, and Shadows](#5-coordinates-dpi-and-shadows)
+- [6. Attribute and Interface Reference](#6-attribute-and-interface-reference)
+
+---
+
+## 0. Quick Start
+
+### 0.1 Window XML
+
+```xml
+<Window size="900,600" min_size="640,480"
+        caption="0,0,0,36" size_box="4,4,4,4"
+        shadow_type="default">
+    <!-- Window content -->
+</Window>
+```
+
+- `size`: initial size; supports fixed values, percentages, and combinations such as fixed width with percentage height.
+- `caption`: draggable title bar area; `0,0,0,36` means the top 36 pixels are draggable.
+- `size_box`: draggable resize area on each edge.
+- `shadow_type`: shadow type; when omitted, the platform default is used.
+
+### 0.2 C++ Main Window
+
+```cpp
+class MainForm : public ui::WindowImplBase
+{
+public:
+    virtual DString GetSkinFolder() override { return _T("my_app"); }
+    virtual DString GetSkinFile() override { return _T("main.xml"); }
+
+    virtual void OnInitWindow() override
+    {
+        ui::WindowImplBase::OnInitWindow();
+        // Find controls and bind events here
+    }
+};
+
+MainForm* pWindow = new MainForm();
+pWindow->CreateWnd(nullptr, ui::WindowCreateParam(_T("My App"), true));
+pWindow->PostQuitMsgWhenClosed(true);
+pWindow->ShowWindow(ui::kSW_SHOW_NORMAL);
+```
+
+Integration steps:
+
+1. Derive from `ui::WindowImplBase` and provide the skin directory and XML file name.
+2. In `OnInitWindow()`, find controls, bind events, and initialize data.
+3. Create a non-modal window with `CreateWnd()`, or a modal window with `DoModal()`.
+4. For the main window, call `PostQuitMsgWhenClosed(true)` to quit the message loop when it closes.
+5. Use `ShowWindow()` to show, hide, maximize, minimize, or restore the window.
+
+---
+
+## 1. Window Basics
+
+| Attribute | Description |
+| :--- | :--- |
+| `size` | Initial size; excludes shadows by default; `size_contain_shadow="true"` includes them |
+| `min_size` / `max_size` | Minimum/maximum size; 0 means unlimited |
+| `size_box` | Draggable resize area on each edge, commonly `4,4,4,4` |
+| `caption` | Draggable title bar area, in left, top, right, bottom order |
+| `use_system_caption` | Whether to use the system title bar; custom title bar is the default |
+| `sys_menu` / `sys_menu_rect` | System menu on title bar right-click and its hit area |
+| `icon` / `text` / `text_id` | Window icon, title, and title multilingual ID |
+| `shadow_type` / `shadow_attached` | Shadow type / whether shadows are enabled |
+| `round_corner` | Window corner radius; usually unnecessary when using custom-drawn shadows |
+| `layered_window` | Whether the window is layered; usually derived automatically from shadows and opacity |
+| `alpha` / `opacity` | Opacity, only effective for layered windows; values below 255 in XML automatically derive a layered window |
+| `render_backend_type` | `CPU` or `GL`; OpenGL windows cannot be layered |
+
+### 1.1 Window Size and Shadows
+
+- `size` usually represents the client area and excludes shadows; the actual outer frame may be larger.
+- Set `size_contain_shadow="true"` when `size` should include shadows.
+- With custom-drawn shadows, the corner radius is determined by the shadow type; usually do not set `round_corner`.
+- With `shadow_type="none_round"`, the framework sets the window corner automatically to avoid black corners.
+- Custom-drawn shadows are hidden automatically when the window is maximized.
+
+### 1.2 Layered Windows and Opacity
+
+- Usually **do not** set `layered_window="true"` manually; shadows, `alpha`, and `opacity` derive it when needed.
+- Calling `SetLayeredWindowAlpha()` / `SetLayeredWindowOpacity()` at runtime does not automatically switch to a layered window; call `SetLayeredWindow()` first.
+- A window with `render_backend_type="GL"` cannot be layered; if layering is also requested, it falls back to CPU rendering.
+- Do not set a layered window manually when using the system title bar.
+
+---
+
+## 2. Creation Methods
+
+| Method | Interface | Characteristics |
+| :--- | :--- | :--- |
+| Non-modal window | `CreateWnd()` | Does not block the calling thread; the window deletes itself in `OnFinalMessage()` by default |
+| Modal window | `DoModal()` | Blocks the parent window and returns a close code; the window object is not deleted automatically and is managed by the caller |
+| Child window | `CreateChildWnd()` | Creates a `WS_CHILD` child window; coordinates are relative to the parent |
+| Fake modal | `ShowModalFake()` | Disables the parent without blocking the calling thread; check with `IsFakeModal()` |
+| Asynchronous close | `CloseWnd()` | Posts a close message; `IsClosingWnd()` is true after the call returns |
+| Synchronous close | `Close()` | Closes the window immediately |
+
+Choosing a creation method:
+
+- Main windows and tool windows: `CreateWnd()`.
+- Settings dialogs and confirmation dialogs: `DoModal()`.
+- Editor/preview areas embedded in another window: `CreateChildWnd()`.
+- Disable the parent without blocking the calling thread: `ShowModalFake()`.
+
+> Do not allocate a `CreateWnd()` window on the stack; the framework deletes it after it closes. With `DoModal()`, the caller manages the object lifetime, usually with a stack object or a smart pointer.
+
+---
+
+## 3. Lifecycle
+
+The main order from creation to destruction:
+
+```text
+PreInitWindow
+  → OnInitWindow
+  → PostInitWindow
+  → OnInitLayout
+  → Show window
+  → OnPreCloseWindow
+  → OnCloseWindow
+  → OnFinalMessage
+```
+
+Common override points:
+
+| Virtual function | Purpose |
+| :--- | :--- |
+| `GetSkinFolder()` / `GetSkinFile()` | Specify the skin directory and window XML |
+| `OnInitWindow()` | Find controls, bind events, and initialize data |
+| `OnInitLayout()` | Adjust controls after the first layout |
+| `OnPreCloseWindow()` | Save state, unregister callbacks, and release resources |
+| `OnCloseWindow()` | Cleanup after the window closes |
+| `OnFinalMessage()` | Last message before destruction; deletes non-modal windows by default |
+| `OnWindowDisplayScaleChanged()` | Update layout when DPI scale changes |
+| `OnWindowActiveChanged()` | Pause animations or notify child controls when activation changes |
+
+Always call the base implementation in `OnInitWindow()`. In `OnPreCloseWindow()`, handle your own resources first and then call the base implementation.
+
+---
+
+## 4. Common Window Templates
+
+### 4.1 Normal Main Window
+
+```xml
+<Window size="900,600" min_size="640,480"
+        caption="0,0,0,36" size_box="4,4,4,4"
+        shadow_type="default" shadow_snap="true">
+    <!-- Window content -->
+</Window>
+```
+
+### 4.2 Dialog
+
+```xml
+<Window size="420,320" min_size="420,320"
+        caption="0,0,0,32" size_box="0,0,0,0"
+        shadow_type="small_round">
+    <!-- Dialog content -->
+</Window>
+```
+
+### 4.3 Child Window
+
+```xml
+<Window size="600,400" use_system_caption="false"
+        shadow_attached="false" size_box="0,0,0,0">
+    <!-- Child window content -->
+</Window>
+```
+
+### 4.4 Popup Menu/Overlay
+
+```xml
+<Window shadow_type="menu_round" shadow_border_size="1"
+        shadow_border_color="border_window">
+    <!-- Menu or overlay content -->
+</Window>
+```
+
+---
+
+## 5. Coordinates, DPI, and Shadows
+
+- `GetClientRect()` gets the client rectangle; `GetWindowRect()` gets the window rectangle in screen coordinates.
+- `ScreenToClient()` / `ClientToScreen()` convert between screen and client coordinates.
+- Sizes and positions in XML are scaled automatically by the current DPI; `round_corner`, `shadow_corner`, and similar attributes use unscaled logical values.
+- `size` excludes shadows by default; when calling `Resize(cx, cy, bContainShadow, bNeedDpiScale)`, specify whether the size includes shadows.
+- OpenGL windows cannot be layered; custom-drawn shadows rely on layered windows, so GL windows usually use system shadows.
+
+---
+
+## 6. Attribute and Interface Reference
+
+The complete reference below lists window attributes first, followed by C++ interfaces. The "Related function" column contains the C++ setter; in XML, use the attribute name directly.
+
+---
 
 ## Window Attributes
 | Attribute name          | Attribute category| Default value  |Parameter type| Function in [Window.h](../duilib/Core/Window.h) | Purpose |

@@ -1,10 +1,39 @@
 English | [简体中文](WindowShadow.md)
 
-> Last synced: 2026-09-29
+> Last synced: 2026-11-30
 
 # Window Shadow Usage Guide
 
 This document introduces the window shadow (Window Shadow) feature in duilib from a user's perspective, including XML configuration, the C++ code interface, available shadow types, and cross-platform compatibility notes, for developers' reference.
+
+## Contents
+
+- [Quick Choice](#quick-choice)
+- [1. Feature Overview](#1-feature-overview)
+- [2. Quick Start](#2-quick-start)
+- [3. XML Configuration Attributes](#3-xml-configuration-attributes)
+- [4. Shadow Types shadow_type](#4-shadow-types-shadow_type)
+- [5. Custom Shadows](#5-custom-shadow-shadow_typecustom)
+- [6. C++ Code Interfaces](#6-c-code-interface)
+- [7. Common Window XML Templates](#7-common-window-xml-templates)
+- [8. Relationship with Other Window Attributes](#8-relationship-with-other-window-attributes)
+- [9. FAQ](#9-frequently-asked-questions)
+- [10. Related Documents and Source Code](#10-related-documentation-and-source-code)
+
+## Quick Choice
+
+| Scenario | Recommended configuration | Notes |
+| :--- | :--- | :--- |
+| Normal window, consistent across platforms | `shadow_type="big_round"` | Self-drawn shadow with rounded corners; stable appearance |
+| Closer to native system windows | `shadow_type="system_default"` | Available on Windows / macOS; falls back on Linux |
+| Win11 rounded system shadow | `shadow_type="system_round"` | Supported on Win11 / macOS only |
+| Menus, dropdowns, tooltips | `shadow_type="menu_round"` | Small shadow suitable for popups |
+| No shadow but keep rounded corners | `shadow_type="none_round"` | The framework clips the corners automatically |
+| No shadow or rounded corners | `shadow_type="none"` or `shadow_attached="false"` | Square window |
+| Custom shadow assets | `shadow_type="custom"` | Requires `shadow_image`, `shadow_corner`, etc. |
+| OpenGL-rendered window | System shadow | GL windows cannot be layered, so self-drawn shadows are unavailable |
+
+The minimal configuration is to set `shadow_type` on `<Window>`. The framework derives shadow enabling, layered-window state, and corner radius as needed.
 
 ---
 
@@ -57,7 +86,7 @@ All the following attributes are configured on the `<Window>` tag.
 | `shadow_type` | - | string | Shadow type; see below for available values. |
 | `shadow_image` | - | string | Custom shadow image, generally only used when `shadow_type="custom"`. For example `file='public/shadow/shadow_big.svg' corner='64,64,68,70'`. |
 | `shadow_corner` | `"0,0,0,0"` | rect | Nine-grid description of the shadow image (left, top, right, bottom), generally only used in `custom` mode. |
-| `shadow_border_round` | `"0,0"` | size | Rounded-corner size of the shadow (width, height), only used in `custom` mode. |
+| `shadow_border_round` | `"0,0"` | size | Rounded-corner size of the shadow (width, height). Used in `custom` mode; `none_round` also uses it for window corners. |
 | `shadow_border_color` | - | string | Border color of the shadow (`#RRGGBB` or theme color name). Defaults to `#FF444444` in dark theme, `#FFB5B5B5` in light theme. |
 | `shadow_border_size` | `2` | int | Pixel size of the shadow border. The actual displayed width is half of this value (e.g. `2` displays 1 pixel). |
 | `shadow_snap` | `true` | bool | When the window is close to the screen edge, whether the corresponding side's shadow is automatically hidden. **Only effective for self-drawn shadows**. |

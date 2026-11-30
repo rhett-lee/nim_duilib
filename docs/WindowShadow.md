@@ -4,6 +4,35 @@
 
 本文从用户使用角度介绍 duilib 中窗口阴影（Window Shadow）的功能，包括 XML 配置、C++ 代码接口、可用的阴影类型以及跨平台兼容性说明等，供开发者参考。
 
+## 目录
+
+- [快速选择](#快速选择)
+- [1. 功能简介](#1-功能简介)
+- [2. 快速上手](#2-快速上手)
+- [3. XML 配置属性](#3-xml-配置属性)
+- [4. 阴影类型 shadow_type](#4-阴影类型-shadow_type)
+- [5. 自定义阴影](#5-自定义阴影shadow_typecustom)
+- [6. C++ 代码接口](#6-c-代码接口)
+- [7. 常用窗口 XML 模板](#7-常用窗口-xml-模板)
+- [8. 与其他窗口属性的关系](#8-与其他窗口属性的关系)
+- [9. 常见问题](#9-常见问题)
+- [10. 相关文档与源码](#10-相关文档与源码)
+
+## 快速选择
+
+| 场景 | 推荐配置 | 说明 |
+| :--- | :--- | :--- |
+| 普通窗口，跨平台一致 | `shadow_type="big_round"` | 自绘阴影，圆角，效果稳定 |
+| 希望贴近系统原生窗口 | `shadow_type="system_default"` | Windows / macOS 可用；Linux 自动回退 |
+| Win11 圆角系统阴影 | `shadow_type="system_round"` | 仅 Win11 / macOS 支持 |
+| 菜单、下拉、Tooltip | `shadow_type="menu_round"` | 小阴影，适合弹出层 |
+| 不需要阴影，但保留圆角 | `shadow_type="none_round"` | 框架自动裁剪圆角 |
+| 完全不要阴影和圆角 | `shadow_type="none"` 或 `shadow_attached="false"` | 直角窗口 |
+| 使用自己的阴影素材 | `shadow_type="custom"` | 需配置 `shadow_image`、`shadow_corner` 等 |
+| OpenGL 渲染窗口 | 系统阴影 | GL 窗口不能是分层窗口，自绘阴影不可用 |
+
+最短配置只需要在 `<Window>` 上设置 `shadow_type`；阴影的开启、分层窗口、圆角等由框架按需推导。
+
 ---
 
 ## 1. 功能简介
@@ -55,7 +84,7 @@ duilib 的窗口阴影为窗口提供"立体悬浮"的视觉外观。实现方�
 | `shadow_type` | - | string | 阴影类型，可选值见下文。 |
 | `shadow_image` | - | string | 自定义阴影图片，一般仅在 `shadow_type="custom"` 时使用。例如 `file='public/shadow/shadow_big.svg' corner='64,64,68,70'`。 |
 | `shadow_corner` | `"0,0,0,0"` | rect | 阴影图片的九宫格描述（左、上、右、下），一般仅在 `custom` 模式时使用。 |
-| `shadow_border_round` | `"0,0"` | size | 阴影的圆角大小（宽、高），仅在 `custom` 模式时使用。 |
+| `shadow_border_round` | `"0,0"` | size | 阴影的圆角大小（宽、高）。`custom` 模式使用；`none_round` 时框架也会用它设置窗口圆角。 |
 | `shadow_border_color` | - | string | 阴影的边框颜色（`#RRGGBB` 或主题颜色名）。深色主题时默认为 `#FF444444`，浅色主题默认为 `#FFB5B5B5`。 |
 | `shadow_border_size` | `2` | int | 阴影边框的像素大小。实际显示宽度为该值的一半（如 `2` 显示 1 像素）。 |
 | `shadow_snap` | `true` | bool | 窗口贴近屏幕边缘时，对应侧的阴影是否自动隐藏。**仅自绘阴影有效**。 |
