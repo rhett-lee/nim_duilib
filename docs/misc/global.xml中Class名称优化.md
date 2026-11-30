@@ -1,4 +1,4 @@
-> 状态：**已完成**（2026-11-30）。第一/二/三组共 42 个类已按建议重命名并保留 Alias；复核阶段另补充修复 4 个遗漏类名（见第七节）；`switch` 采用注释说明方案；`list` / `menu` 经评估保持原名。详细执行记录见 [global.xml注释精简与Global文档重写计划.md](./global.xml注释精简与Global文档重写计划.md) 的 2026-11-30 条目。
+> 状态：**已完成**（2026-11-30）。第一/二/三组共 42 个类已按建议重命名；仅 `main` 分支已发布的旧名保留 Alias，未发布的临时类名别名已精简删除；复核阶段另补充修复 4 个遗漏类名（见第七节）；`switch` 采用注释说明方案；`list` / `menu` 经评估保持原名。详细执行记录见 [global.xml注释精简与Global文档重写计划.md](./global.xml注释精简与Global文档重写计划.md) 的 2026-11-30 条目。
 
 ## 总体判断
 `global.xml` 目前有 244 个 Class，基本保持小写蛇形命名，分组也清晰。主要问题不是“难看”，而是 同类命名规则不统一、个别名称语义缺失 ，后续维护和查找成本较高。
@@ -77,15 +77,15 @@ cascading_select / cascader / cascading_select_popup	同一功能出现两套词
 | 第一组：语义不清 | 19 个类完成重命名（2026-11-29） |
 | 第二组：按钮命名统一 | 10 个类完成：`_button`→`_btn`、`toolbar_check`→`toolbar_checkbox`、popconfirm 补齐按钮词根 |
 | 第三组：词序与缩写 | 13 个类完成：`btn_global_icon_*`、`split_line_*`、`btn_switch_language`、`flyout_description`、`avatar_large_square`、`btn_base` |
-| 兼容性 | 旧类名全部保留 `<Alias>`；既有别名直接指向最终新名，无 Alias 链 |
+| 兼容性 | `main` 已发布的旧类名保留 `<Alias>`；仅在开发分支出现过的临时类名不提供别名；既有别名直接指向最终新名，无 Alias 链 |
 | 保留项 | `switch` / `switch_ios` 保持原名并补注释；`list` / `menu` 保持原名；`popconfirm_cancel` 事件名与 `popconfirm_ok_*` 控件实例名未改 |
-| 验证 | 137 个资源 XML 解析通过；Class 244、Alias 94，无重名/冲突；旧类名零残留；Windows 与 SDL Debug x64 编译通过 |
+| 验证 | 137 个资源 XML 解析通过；Class 244，无重名/冲突；旧类名零残留；Windows 与 SDL Debug x64 编译通过；按 `global.main.xml` 精简未发布别名后 Alias 62 条 |
 
 详细改名清单、配套改动与验证过程见 [global.xml注释精简与Global文档重写计划.md](./global.xml注释精简与Global文档重写计划.md) 的“2026-11-30：Class 名称优化（三组，共 42 个类）”条目。
 
 ## 七、补充遗漏项（2026-11-30）
 
-复核 244 个 Class 后，补充修复以下 4 个类名，旧名均保留 Alias：
+复核 244 个 Class 后，补充修复以下 4 个类名。旧名中仅 `menu_bar_button`、`address_bar_sub_path_button` 在 `main` 已发布并保留 Alias；`menu_selected_square`、`address_bar_sub_path_button_current` 未在 `main` 出现，别名已精简删除：
 
 | 旧类名 | 新类名 | 说明 |
 | --- | --- | --- |

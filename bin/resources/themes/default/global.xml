@@ -178,6 +178,7 @@
     <Font id="system_22" name="system" size="22"/>
 
     <!-- ===================== 兼容别名（已废弃，仅供旧版 XML 兼容使用） ===================== -->
+    <!-- 仅保留 main 分支已发布的旧名；仅在开发分支出现过的临时类名不再提供别名。 -->
     <!-- 颜色属性兼容别名 -->
     <Alias name="darkcolor" value="color_gray_dark"/>
     <Alias name="lightcolor" value="color_gray_light"/>
@@ -210,8 +211,6 @@
     <Alias name="slider_vertical_green" value="slider_vertical_image"/>
 
     <!-- Class 名称兼容别名（旧类名 → 新类名，保证旧版 XML 继续可用） -->
-    <Alias name="btn_global_base" value="btn_base"/>
-    <Alias name="btn_wnd_base" value="btn_window_base"/>
     <Alias name="btn_wnd_min_11" value="btn_window_min"/>
     <Alias name="btn_wnd_max_11" value="btn_window_max"/>
     <Alias name="btn_wnd_restore_11" value="btn_window_restore"/>
@@ -227,9 +226,6 @@
     <Alias name="btn_global_gray_80x30" value="btn_global_icon_neutral"/>
     <Alias name="progress_horizontal_blue" value="progress_horizontal_image"/>
     <Alias name="progress_vertical_blue" value="progress_vertical_image"/>
-    <Alias name="slider_horizontal_blue" value="slider_horizontal_image"/>
-    <Alias name="slider_vertical_blue" value="slider_vertical_image"/>
-    <Alias name="richedit_base" value="rich_edit_base"/>
     <Alias name="rich_edit_spin2" value="rich_edit_spin_border"/>
     <Alias name="rich_edit_spin_btn_up2" value="rich_edit_spin_btn_up_border"/>
     <Alias name="rich_edit_spin_btn_down2" value="rich_edit_spin_btn_down_border"/>
@@ -243,54 +239,21 @@
     <Alias name="simple_border" value="rich_edit_simple_border"/>
     <Alias name="simple_border_bottom" value="rich_edit_simple_border_bottom"/>
     <Alias name="prompt" value="rich_edit_prompt"/>
-    <Alias name="option_default" value="radio_default"/>
-    <Alias name="option_small" value="radio_small"/>
     <Alias name="checkbox_toggle_1" value="checkbox_toggle_default"/>
     <Alias name="checkbox_toggle_2" value="checkbox_toggle_accent"/>
     <Alias name="vscrollbar2" value="vscrollbar_with_button"/>
     <Alias name="hscrollbar2" value="hscrollbar_with_button"/>
     <Alias name="rich_edit_clear_btn_class" value="rich_edit_clear_btn_icon"/>
     <Alias name="rich_edit_show_password_btn_class" value="rich_edit_show_password_btn_icon"/>
-    <Alias name="calendar_day_range" value="calendar_day_range_middle"/>
-    <Alias name="menu_selected_dot" value="menu_mark_dot"/>
-    <Alias name="menu_selected_circle_dot" value="menu_mark_ring"/>
-    <Alias name="menu_selected_check_line" value="menu_mark_check"/>
-    <Alias name="combo_basic" value="combo_visual"/>
-    <Alias name="cascading_select" value="cascader_inline"/>
-    <Alias name="cascading_select_popup" value="cascader_popup"/>
 
-    <!-- 第二组：按钮后缀统一为 _btn，工具条复选按钮对齐 checkbox 家族 -->
-    <Alias name="toolbar_button" value="toolbar_btn"/>
-    <Alias name="toolbar_check" value="toolbar_checkbox"/>
-    <Alias name="pagination_button" value="pagination_page"/>
-    <Alias name="pagination_nav_button" value="pagination_nav_btn"/>
-    <Alias name="address_bar_reset_button" value="address_bar_reset_btn"/>
-    <Alias name="address_bar_history_button" value="address_bar_history_btn"/>
-    <Alias name="popconfirm_cancel" value="popconfirm_btn_cancel"/>
-    <Alias name="popconfirm_ok_default" value="popconfirm_btn_ok_default"/>
-    <Alias name="popconfirm_ok_primary" value="popconfirm_btn_ok_primary"/>
-    <Alias name="popconfirm_ok_danger" value="popconfirm_btn_ok_danger"/>
-
-    <!-- 第三组：词序与缩写统一（旧类名 → 新类名） -->
-    <Alias name="btn_primary_global" value="btn_global_primary"/>
-    <Alias name="btn_global_primary_image" value="btn_global_icon_primary"/>
-    <Alias name="btn_global_secondary_image" value="btn_global_icon_secondary"/>
-    <Alias name="btn_global_danger_image" value="btn_global_icon_danger"/>
-    <Alias name="btn_global_neutral_image" value="btn_global_icon_neutral"/>
+    <!-- 第三组：分割线词序统一（旧类名 → 新类名） -->
     <Alias name="splitline_hor_level1" value="split_line_horizontal_level1"/>
     <Alias name="splitline_hor_level2" value="split_line_horizontal_level2"/>
     <Alias name="splitline_ver_level1" value="split_line_vertical_level1"/>
-    <Alias name="splitline_ver_level2" value="split_line_vertical_level2"/>
-    <Alias name="btn_switch_lang" value="btn_switch_language"/>
-    <Alias name="flyout_desc" value="flyout_description"/>
-    <Alias name="avatar_square_large" value="avatar_large_square"/>
-    <Alias name="btn_common_base" value="btn_base"/>
 
-    <!-- 复核补充：菜单选中标记、菜单栏按钮与地址栏子路径按钮 -->
-    <Alias name="menu_selected_square" value="menu_mark_square"/>
+    <!-- 复核补充：菜单栏按钮与地址栏子路径按钮 -->
     <Alias name="menu_bar_button" value="menu_bar_btn"/>
     <Alias name="address_bar_sub_path_button" value="address_bar_sub_path_btn"/>
-    <Alias name="address_bar_sub_path_button_current" value="address_bar_sub_path_btn_current"/>
 
     <!-- ===================== 控件样式类 ===================== -->
 

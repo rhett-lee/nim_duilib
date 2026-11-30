@@ -1,6 +1,6 @@
 # global.xml 注释精简与 Global.md 重写计划
 
-> 状态：**已完成**（2026-11-30 收尾）。P1/P2/P3/P4 可读性改进、文件头命名速查、Class 分组重排、Class 属性排版统一、`docs/Global.md` 重写、`global.xml` 注释精简与 `docs/Global.en.md` 同步均已完成；Class 名称优化三组共 42 个类及复核补充 4 个类已落地并保留 Alias，短名 `list` / `menu` / `switch` 评估后保持原名；全量 Class 引用一致性核对通过（0 不一致）。
+> 状态：**已完成**（2026-11-30 收尾）。P1/P2/P3/P4 可读性改进、文件头命名速查、Class 分组重排、Class 属性排版统一、`docs/Global.md` 重写、`global.xml` 注释精简与 `docs/Global.en.md` 同步均已完成；Class 名称优化三组共 42 个类及复核补充 4 个类已落地，`main` 已发布的旧名保留 Alias，未发布别名已精简删除，短名 `list` / `menu` / `switch` 保持原名；全量 Class 引用一致性核对通过（0 不一致）；按 `global.main.xml` 精简后 Alias 62 条。
 >
 > 关联文件：
 > - `bin/resources/themes/default/global.xml`
@@ -106,14 +106,14 @@
 | 优先级 | 项目 | 位置 | 处理方案 | 状态 |
 | --- | --- | --- | --- | --- |
 | P1 | 文件头补全命名规范 | `global.xml` 文件头 | 补充前缀、`_base`、变体后缀、`control_name`、`wndinactive_*` 的完整速查 | **已完成**（2026-11-29） |
-| P1 | `btn_global_base` 名不副实 | `btn_global_base` / `btn_global` | 改名为 `btn_common_base`（旧名保留 Alias；2026-11-30 进一步改为 `btn_base`，旧名均保留 Alias） | **已完成**（2026-11-29） |
+| P1 | `btn_global_base` 名不副实 | `btn_global_base` / `btn_global` | 改名为 `btn_common_base`（旧名保留 Alias；2026-11-30 进一步改为 `btn_base`；`btn_global_base` / `btn_common_base` 未在 main 发布，别名已删除） | **已完成**（2026-11-29） |
 | P1 | `control_name` 取值不统一 | `btn_wnd_settings_11` | 类名改为 `btn_window_settings`，`control_name` 由 `settings` 改为 `btn_window_settings`，同步 `ControlForm.cpp` 查找 | **已完成**（2026-11-29） |
 | P2 | `_11` 后缀含义不明且不统一 | `btn_wnd_*_11` | 删除 `_11` 后缀，`btn_wnd_*` 统一改为 `btn_window_*` | **已完成**（2026-11-29） |
 | P2 | 两种“全屏”易混淆 | `btn_wnd_fullscreen_11` / `btn_view_fullscreen_11` | 窗口全屏改为 `btn_window_fullscreen`；页面全屏改为 `btn_page_fullscreen`（`control_name` 仍为 `btn_view_fullscreen`） | **已完成**（2026-11-29） |
-| P2 | 类名写死颜色/尺寸 | `btn_global_*_80x30`、`progress_horizontal_blue`、`slider_*_blue` | 图片按钮改为语义角色：`btn_global_primary_image` / `secondary_image` / `danger_image` / `neutral_image`；图片皮肤进度条与滑块改为 `progress_*_image`、`slider_*_image`（旧名保留 Alias；2026-11-30 图片按钮进一步改为 `btn_global_icon_primary` 等，旧名均保留 Alias） | **已完成**（2026-11-29） |
+| P2 | 类名写死颜色/尺寸 | `btn_global_*_80x30`、`progress_horizontal_blue`、`slider_*_blue` | 图片按钮改为语义角色：`btn_global_primary_image` / `secondary_image` / `danger_image` / `neutral_image`；图片皮肤进度条与滑块改为 `progress_*_image`、`slider_*_image`（旧名保留 Alias；2026-11-30 图片按钮进一步改为 `btn_global_icon_primary` 等；其中 `slider_*_blue`、`btn_global_*_image` 等未在 main 发布的别名已删除，main 已发布的 `btn_global_*_80x30` 等仍保留 Alias） | **已完成**（2026-11-29） |
 | P2 | 拼写风格不一致 | `richedit_base` 与 `rich_edit_*` | 统一为 `rich_edit_*`：`richedit_base` → `rich_edit_base`（旧名保留 Alias） | **已完成**（2026-11-29） |
 | P2 | 无意义数字后缀 | `option_1/2`、`checkbox_1/2`、`rich_edit_spin2` | `radio_default` / `radio_small`、`checkbox_fill` / `checkbox_outline`、`rich_edit_spin_border`（含 `*_btn_up_border` / `*_btn_down_border`），旧名保留 Alias | **已完成**（2026-11-29） |
-| P2 | 同类命名规则不统一 | `global.xml` Class 名称 | 按 `docs/misc/global.xml中Class名称优化.md` 分三组重命名 42 个类（语义化、按钮后缀 `_btn`、词序/缩写统一），复核阶段另补充 4 个遗漏类名，旧名全部保留 Alias | **已完成**（2026-11-30） |
+| P2 | 同类命名规则不统一 | `global.xml` Class 名称 | 按 `docs/misc/global.xml中Class名称优化.md` 分三组重命名 42 个类（语义化、按钮后缀 `_btn`、词序/缩写统一），复核阶段另补充 4 个遗漏类名，main 已发布的旧名保留 Alias；未发布的临时类名别名已于 2026-11-30 精简删除 | **已完成**（2026-11-30） |
 | P2 | 短名 `list` / `menu` / `switch` 风险 | 30+ 资源 XML | 评估后保持原名；`switch` / `switch_ios` 补充注释说明用途与建议，避免误用 | **已完成（评估后保留）**（2026-11-30） |
 | P3 | 继承树不可见 | 按钮、下拉框分组 | 在分组摘要中写明继承链 | **已完成**（2026-11-29） |
 | P3 | 同类变体重复定义 | `progress_*`、`slider_*` | 让变体类继承默认类，只覆盖差异属性 | **已完成**（2026-11-29） |
@@ -136,7 +136,7 @@
 
 ## 8. 执行记录
 
-> 说明：以下执行记录保留当时的类名。后续 2026-11-30 的第三组优化已将其中部分类名进一步调整（如 `btn_common_base` → `btn_base`、图片按钮 → `btn_global_icon_*`、`toolbar_button` → `toolbar_btn`），旧名均保留 Alias；当前规范名以本文件 2026-11-30 记录与 `docs/Global.md` §7.5 为准。
+> 说明：以下执行记录保留当时的类名。后续 2026-11-30 的第三组优化已将其中部分类名进一步调整（如 `btn_common_base` → `btn_base`、图片按钮 → `btn_global_icon_*`、`toolbar_button` → `toolbar_btn`），当前仅 main 已发布的旧名保留 Alias；未发布别名已在文末“精简”记录中删除，当前规范名以本文件 2026-11-30 记录与 `docs/Global.md` §7.5 为准。
 
 ### 2026-11-29：P1/P2 命名改进
 
@@ -479,7 +479,7 @@ XML 注释精简：
 
 验证结果：
 
-- Class 244 个、Alias 98 条，无重名与 Class/Alias 冲突，Alias 链 0；
+- Class 244 个、Alias 98 条（后续按 main 基线精简为 62 条），无重名与 Class/Alias 冲突，Alias 链 0；
 - 137 个资源 XML 解析通过；
 - Windows Debug x64 与 SDL Debug x64 的 `duilib` 目标均编译通过（非 DLL 模式）；
 - 未执行 `git commit`。
@@ -508,4 +508,35 @@ XML 注释精简：
 - `menu_language_select_class` / `menu_theme_select_class` 是 `lang_menu.xml` / `theme_menu.xml` 的局部 Class，`WinImplBase` 加载对应菜单后创建 CheckBox 使用，引用一致。
 
 本轮未修改文件。
+
+### 2026-11-30（精简）：按 main 基线删除未发布 Class 别名
+
+以 `themes/default/global.main.xml` 为基线比对（main：100 个 Class、0 条 Alias），删除当前 `global.xml` 中 36 条未在 main 出现过的 Class 别名，Alias 由 98 条精简为 62 条。
+
+删除的别名：
+
+- 窗口/全局按钮：`btn_global_base`、`btn_wnd_base`、`btn_primary_global`、`btn_global_primary_image`、`btn_global_secondary_image`、`btn_global_danger_image`、`btn_global_neutral_image`、`btn_common_base`、`btn_switch_lang`
+- 滑块/编辑框/选项：`slider_horizontal_blue`、`slider_vertical_blue`、`richedit_base`、`option_default`、`option_small`、`calendar_day_range`
+- 菜单/下拉/级联：`menu_selected_dot`、`menu_selected_circle_dot`、`menu_selected_check_line`、`menu_selected_square`、`combo_basic`、`cascading_select`、`cascading_select_popup`
+- 工具条/分页/地址栏：`toolbar_button`、`toolbar_check`、`pagination_button`、`pagination_nav_button`、`address_bar_reset_button`、`address_bar_history_button`、`address_bar_sub_path_button_current`
+- Popconfirm：`popconfirm_cancel`、`popconfirm_ok_default`、`popconfirm_ok_primary`、`popconfirm_ok_danger`
+- 其他：`splitline_ver_level2`、`flyout_desc`、`avatar_square_large`
+
+保留说明：
+
+- `main` 已发布的旧名继续保留 Alias（如 `simple`、`option_1`、`btn_wnd_min_11`、`btn_global_blue_80x30`、`splitline_hor_level1`、`menu_bar_button`、`address_bar_sub_path_button`）；
+- `popconfirm_cancel` 作为事件名/控件实例名仍保留，仅删除其 Class 别名；
+- 24 条颜色属性别名不属于 Class 名称别名，本轮未删除；
+- `global.xml` 别名区补充说明“仅保留 main 已发布的旧名”。
+
+配套文档：
+
+- `Global.md` / `Global.en.md` 迁移表移除 21 行失效别名项，并修正分割线、地址栏子路径两行；同时恢复因前缀匹配误删的 4 行类名表（`btn_switch_language`、`toolbar_checkbox`、`flyout_description`、`calendar_day_range_middle`）；
+- `docs/misc/global.xml中Class名称优化.md` 更新兼容性说明与 Alias 数量。
+
+验证：
+
+- Alias 62 条，无重名、无 Alias 链；所有 Class 别名目标均存在；
+- 137 个资源 XML 解析通过；
+- 本轮仅资源与文档变更，未重新编译。
 

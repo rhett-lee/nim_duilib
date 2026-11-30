@@ -931,10 +931,10 @@ GlobalManager::Instance().ClearGlobalRenderBackendType();
 
 ### 11.3 旧类名迁移对照
 
+下表仅列出 `main` 分支已发布、当前仍保留 Alias 的旧类名；仅在开发分支出现过的临时类名不提供兼容别名。
+
 | 旧类名 | 新类名 |
 | --- | --- |
-| `btn_global_base` | `btn_base` |
-| `btn_wnd_base` | `btn_window_base` |
 | `btn_wnd_min_11` / `max` / `restore` / `close` | `btn_window_min` / `max` / `restore` / `close` |
 | `btn_wnd_fullscreen_11` | `btn_window_fullscreen` |
 | `btn_wnd_settings_11` | `btn_window_settings` |
@@ -944,35 +944,16 @@ GlobalManager::Instance().ClearGlobalRenderBackendType();
 | `btn_global_red_80x30` | `btn_global_icon_danger` |
 | `btn_global_gray_80x30` | `btn_global_icon_neutral` |
 | `progress_horizontal_blue` / `progress_vertical_blue` | `progress_horizontal_image` / `progress_vertical_image` |
-| `slider_horizontal_blue` / `slider_vertical_blue` | `slider_horizontal_image` / `slider_vertical_image` |
-| `richedit_base` | `rich_edit_base` |
 | `rich_edit_spin2` | `rich_edit_spin_border` |
 | `option_1` / `option_2` | `radio_default` / `radio_small` |
 | `checkbox_1` / `checkbox_2` | `checkbox_fill` / `checkbox_outline` |
 | `simple` / `simple_border` / `simple_border_bottom` / `prompt` | `rich_edit_simple` / `rich_edit_simple_border` / `rich_edit_simple_border_bottom` / `rich_edit_prompt` |
-| `option_default` / `option_small` | `radio_default` / `radio_small` |
 | `checkbox_toggle_1` / `checkbox_toggle_2` | `checkbox_toggle_default` / `checkbox_toggle_accent` |
 | `vscrollbar2` / `hscrollbar2` | `vscrollbar_with_button` / `hscrollbar_with_button` |
 | `rich_edit_clear_btn_class` / `rich_edit_show_password_btn_class` | `rich_edit_clear_btn_icon` / `rich_edit_show_password_btn_icon` |
-| `calendar_day_range` | `calendar_day_range_middle` |
-| `menu_selected_dot` / `menu_selected_circle_dot` / `menu_selected_check_line` | `menu_mark_dot` / `menu_mark_ring` / `menu_mark_check` |
-| `combo_basic` | `combo_visual` |
-| `cascading_select` / `cascading_select_popup` | `cascader_inline` / `cascader_popup` |
-| `toolbar_button` / `toolbar_check` | `toolbar_btn` / `toolbar_checkbox` |
-| `pagination_button` / `pagination_nav_button` | `pagination_page` / `pagination_nav_btn` |
-| `address_bar_reset_button` / `address_bar_history_button` | `address_bar_reset_btn` / `address_bar_history_btn` |
-| `popconfirm_cancel` | `popconfirm_btn_cancel` |
-| `popconfirm_ok_default` / `_primary` / `_danger` | `popconfirm_btn_ok_default` / `_primary` / `_danger` |
-| `btn_primary_global` | `btn_global_primary` |
-| `btn_global_primary_image` / `secondary_image` / `danger_image` / `neutral_image` | `btn_global_icon_primary` / `secondary` / `danger` / `neutral` |
-| `splitline_hor_level1` / `hor_level2` / `ver_level1` / `ver_level2` | `split_line_horizontal_level1` / `horizontal_level2` / `vertical_level1` / `vertical_level2` |
-| `btn_switch_lang` | `btn_switch_language` |
-| `flyout_desc` | `flyout_description` |
-| `avatar_square_large` | `avatar_large_square` |
-| `btn_common_base` | `btn_base` |
-| `menu_selected_square` | `menu_mark_square` |
+| `splitline_hor_level1` / `hor_level2` / `ver_level1` | `split_line_horizontal_level1` / `split_line_horizontal_level2` / `split_line_vertical_level1` |
 | `menu_bar_button` | `menu_bar_btn` |
-| `address_bar_sub_path_button` / `address_bar_sub_path_button_current` | `address_bar_sub_path_btn` / `address_bar_sub_path_btn_current` |
+| `address_bar_sub_path_button` | `address_bar_sub_path_btn` |
 
 ### 11.4 颜色缺失
 
