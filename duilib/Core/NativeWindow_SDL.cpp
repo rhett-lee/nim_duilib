@@ -865,6 +865,10 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
                 if ((pModalChild != nullptr) && pModalChild->SetWindowForeground()) {
                     break;
                 }
+                if (ownerFlag.expired()) {
+                    //窗口在激活回调中被销毁，不能再访问成员
+                    return true;
+                }
             }
             //获取键盘输入焦点
             INativeWindow* pLostFocusWindow = nullptr;//此参数得不到（目前无影响，代码中目前没有使用这个参数的）
@@ -884,6 +888,10 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
                     }
                 }
                 break;
+            }
+            if (ownerFlag.expired()) {
+                //窗口在激活回调中被销毁，不能再访问成员
+                return true;
             }
             //正常获得焦点：清除"忽略失焦通知"的标记
             m_nIgnoreFocusLostUntil = 0;
@@ -909,6 +917,10 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
             if (bRealDeactivate) {
                 //真正失活：通知Parent链上的窗口同步更新激活状态
                 NotifyParentChainDeactivated(pNewFocusWindow);
+                if (ownerFlag.expired()) {
+                    //窗口在失活回调中被销毁，不能再访问成员
+                    return true;
+                }
             }
             if (!IsWindowNoActivate()) {
                 //真正的失活才上报；否则避免主窗口标题栏、边框等错误地切换为非激活外观
@@ -2998,15 +3010,25 @@ bool NativeWindow_SDL::SetWindowForeground()
     if (!IsWindow()) {
         return false;
     }
+    //窗口对象的生命周期标志：激活过程可能触发回调并销毁窗口
+    const bool bHasOwner = (m_pOwner != nullptr);
+    const std::weak_ptr<WeakFlag> ownerFlag = bHasOwner ? m_pOwner->GetWeakFlag() : std::weak_ptr<WeakFlag>();
+    //使用局部窗口指针：回调中窗口可能被销毁，之后不能再访问成员变量m_sdlWindow
+    SDL_Window* pWindow = m_sdlWindow;
     if (IsWindowNoActivate()) {
         //"不抢焦点"的窗口不能激活：只做不激活的置顶。
         //SDL_RaiseWindow 内部会调用 SetForegroundWindow 激活窗口，抢走宿主窗口的键盘焦点，
         //使宿主窗口先失焦、随后又收回焦点，导致弹层被遮挡或被提前关闭
-        return SetWindowPos(nullptr, InsertAfterFlag::kHWND_TOP, 0, 0, 0, 0,
-                            kSWP_NOMOVE | kSWP_NOSIZE | kSWP_NOACTIVATE);
+        bool bRet = SetWindowPos(nullptr, InsertAfterFlag::kHWND_TOP, 0, 0, 0, 0,
+                                 kSWP_NOMOVE | kSWP_NOSIZE | kSWP_NOACTIVATE);
+        return bRet;
     }
-    bool nRet = SDL_RaiseWindow(m_sdlWindow);
-    ASSERT(nRet);
+    bool bRet = SDL_RaiseWindow(pWindow);
+    ASSERT(bRet);
+    if (bHasOwner && ownerFlag.expired()) {
+        //窗口在激活回调中被销毁，不再访问成员
+        return bRet;
+    }
     //macOS平台：窗口激活后，再修正一次弹出式窗口的位置
     AdjustPopupWindowPosition();
 //#ifdef _DEBUG
@@ -3014,7 +3036,7 @@ bool NativeWindow_SDL::SetWindowForeground()
 //    auto pKeyboardFocus = SDL_GetKeyboardFocus();
 //    ASSERT(pKeyboardFocus == m_sdlWindow);
 //#endif
-    return nRet;
+    return bRet;
 }
 
 bool NativeWindow_SDL::IsWindowForeground() const
@@ -3031,12 +3053,21 @@ bool NativeWindow_SDL::SetWindowFocus()
     if (!IsWindow()) {
         return false;
     }
+    //窗口对象的生命周期标志：激活过程可能触发回调并销毁窗口
+    const bool bHasOwner = (m_pOwner != nullptr);
+    const std::weak_ptr<WeakFlag> ownerFlag = bHasOwner ? m_pOwner->GetWeakFlag() : std::weak_ptr<WeakFlag>();
+    //使用局部窗口指针：回调中窗口可能被销毁，之后不能再访问成员变量m_sdlWindow
+    SDL_Window* pWindow = m_sdlWindow;
     SDL_Window* pKeyboardFocus = SDL_GetKeyboardFocus();
-    if (pKeyboardFocus != m_sdlWindow) {
+    if (pKeyboardFocus != pWindow) {
         SetWindowForeground();
+        if (bHasOwner && ownerFlag.expired()) {
+            //窗口在激活回调中被销毁
+            return false;
+        }
         pKeyboardFocus = SDL_GetKeyboardFocus();
     }
-    return (pKeyboardFocus == m_sdlWindow) ? true : false;
+    return (pKeyboardFocus == pWindow) ? true : false;
 }
 
 bool NativeWindow_SDL::IsWindowFocused() const
@@ -3058,19 +3089,32 @@ bool NativeWindow_SDL::IsWindowActive() const
 
 void NativeWindow_SDL::CheckSetWindowFocus()
 {
+    //先保存平台窗口句柄：SetWindowFocus会派发焦点事件，回调中窗口可能被销毁
+#if defined (DUILIB_BUILD_FOR_WIN)
+    HWND hWnd = GetHWND();
+#elif defined (DUILIB_BUILD_FOR_MACOS)
+    void* pNSWindow = GetNSWindow();
+#elif defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+    uint64_t nX11Window = GetX11WindowNumber();
+#endif
     if (!IsWindowFocused()) {
+        const bool bHasOwner = (m_pOwner != nullptr);
+        const std::weak_ptr<WeakFlag> ownerFlag = bHasOwner ? m_pOwner->GetWeakFlag() : std::weak_ptr<WeakFlag>();
         SetWindowFocus();
+        if (bHasOwner && ownerFlag.expired()) {
+            //窗口在激活回调中被销毁
+            return;
+        }
     }
 #if defined (DUILIB_BUILD_FOR_WIN)
     //当存在子窗口时，SDL获取的焦点窗口存在问题，不正确，需要补充检查（影响RichEdit输入）
-    HWND hWnd = GetHWND();
     if (::GetFocus() != hWnd) {
         ::SetFocus(hWnd);
     }
 #elif defined (DUILIB_BUILD_FOR_MACOS)
-    SetFocus_MacOS(GetNSWindow());
+    SetFocus_MacOS(pNSWindow);
 #elif defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
-    SetFocus_Linux(GetX11WindowNumber());
+    SetFocus_Linux(nX11Window);
 #endif
 }
 
@@ -3101,6 +3145,11 @@ bool NativeWindow_SDL::IsOwnedWindow(SDL_Window* pWindow) const
 
 void NativeWindow_SDL::NotifyParentChainDeactivated(SDL_Window* pNewFocusWindow)
 {
+    if (m_pOwner == nullptr) {
+        return;
+    }
+    //当前窗口的生命周期标志：通知回调中可能把当前窗口一并销毁
+    const std::weak_ptr<WeakFlag> selfFlag = m_pOwner->GetWeakFlag();
     //沿SDL窗口的Parent链向上查找，最大深度作为保护，避免异常数据导致死循环
     const int32_t kMaxParentDepth = 64;
     SDL_Window* pParent = SDL_GetWindowParent(m_sdlWindow);
@@ -3110,8 +3159,14 @@ void NativeWindow_SDL::NotifyParentChainDeactivated(SDL_Window* pNewFocusWindow)
             //新焦点窗口属于该Parent(是其自身或被其拥有的窗口)时，该Parent保持激活；
             //否则该Parent确实已不在前台，需要同步切换为非激活状态
             if ((pNewFocusWindow != pParent) && !pParentNative->IsOwnedWindow(pNewFocusWindow)) {
+                //祖先窗口的生命周期标志：回调中可能销毁该祖先窗口
+                const std::weak_ptr<WeakFlag> parentFlag = pParentNative->m_pOwner->GetWeakFlag();
                 bool bHandled = false;
                 pParentNative->m_pOwner->OnNativeActivateMsg(false, NativeMsg(SDL_EVENT_WINDOW_FOCUS_LOST, 0, 0), bHandled);
+                if (selfFlag.expired() || parentFlag.expired()) {
+                    //回调中窗口被销毁，Parent链已不可靠，停止继续访问
+                    return;
+                }
             }
         }
         pParent = SDL_GetWindowParent(pParent);

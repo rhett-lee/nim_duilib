@@ -1199,10 +1199,13 @@ bool NativeWindow_Windows::IsWindowAlwaysOnTop() const
 bool NativeWindow_Windows::SetWindowForeground()
 {
     ASSERT(::IsWindow(m_hWnd));
-    if (::GetForegroundWindow() != m_hWnd) {
-        ::SetForegroundWindow(m_hWnd);
+    //使用局部句柄：SetForegroundWindow会同步派发激活消息，回调中窗口可能被销毁，
+    //之后不能再访问成员变量m_hWnd
+    const HWND hWnd = m_hWnd;
+    if (::GetForegroundWindow() != hWnd) {
+        ::SetForegroundWindow(hWnd);
     }
-    return ::GetForegroundWindow() == m_hWnd;
+    return ::GetForegroundWindow() == hWnd;
 }
 
 bool NativeWindow_Windows::IsWindowForeground() const
@@ -1213,19 +1216,25 @@ bool NativeWindow_Windows::IsWindowForeground() const
 bool NativeWindow_Windows::SetWindowFocus()
 {
     ASSERT(::IsWindow(m_hWnd));
-    if (::GetFocus() != m_hWnd) {
-        ::SetFocus(m_hWnd);
+    //使用局部句柄：SetFocus会同步派发焦点消息，回调中窗口可能被销毁，
+    //之后不能再访问成员变量m_hWnd
+    const HWND hWnd = m_hWnd;
+    if (::GetFocus() != hWnd) {
+        ::SetFocus(hWnd);
     }
-    return ::GetFocus() == m_hWnd;
+    return ::GetFocus() == hWnd;
 }
 
 bool NativeWindow_Windows::KillWindowFocus()
 {
     ASSERT(::IsWindow(m_hWnd));
-    if (::GetFocus() == m_hWnd) {
+    //使用局部句柄：SetFocus会同步派发焦点消息，回调中窗口可能被销毁，
+    //之后不能再访问成员变量m_hWnd
+    const HWND hWnd = m_hWnd;
+    if (::GetFocus() == hWnd) {
         ::SetFocus(nullptr);
     }
-    return ::GetFocus() != m_hWnd;
+    return ::GetFocus() != hWnd;
 }
 
 bool NativeWindow_Windows::IsWindowFocused() const
@@ -2319,6 +2328,9 @@ LRESULT NativeWindow_Windows::ProcessInternalMessage(UINT uMsg, WPARAM wParam, L
     LRESULT lResult = 0;
     bHandled = false;
     bool bInternalMsg = true;
+    //窗口对象的生命周期标志：激活/焦点等消息的处理过程中，回调可能销毁窗口
+    const bool bHasOwner = (m_pOwner != nullptr);
+    const std::weak_ptr<WeakFlag> ownerFlag = bHasOwner ? m_pOwner->GetWeakFlag() : std::weak_ptr<WeakFlag>();
     switch (uMsg)
     {
     case WM_ACTIVATE:           lResult = OnActivateMsg(uMsg, wParam, lParam, bHandled); break;
@@ -2370,6 +2382,10 @@ LRESULT NativeWindow_Windows::ProcessInternalMessage(UINT uMsg, WPARAM wParam, L
     }//end of switch
 
     if (bInternalMsg && !bHandled) {
+        if (bHasOwner && ownerFlag.expired()) {
+            //窗口在处理回调时已被销毁，不再调用默认窗口过程，避免访问已释放的对象
+            return lResult;
+        }
         //调用窗口函数，然后不再继续传递此消息
         bHandled = true;
         lResult = CallDefaultWindowProc(uMsg, wParam, lParam);
@@ -2434,6 +2450,8 @@ LRESULT NativeWindow_Windows::OnActivateMsg(UINT uMsg, WPARAM wParam, LPARAM lPa
     if (m_pOwner == nullptr) {
         return 0;
     }
+    //窗口对象的生命周期标志：回调中可能销毁窗口，之后不能再访问成员
+    const std::weak_ptr<WeakFlag> ownerFlag = m_pOwner->GetWeakFlag();
     if (!bActive) {
         //菜单、下拉框、浮层、Toast等弹出窗口是本窗口所拥有的窗口(Owner链上包含本窗口):
         //它们成为前台窗口时，本窗口只是把前台让给了自己的子窗口，不属于真正的"失去激活"，
@@ -2446,6 +2464,10 @@ LRESULT NativeWindow_Windows::OnActivateMsg(UINT uMsg, WPARAM wParam, LPARAM lPa
         }
         //真正的失活：通知Owner链上的窗口同步更新激活状态
         NotifyOwnerChainDeactivated();
+        if (ownerFlag.expired()) {
+            //窗口在失活回调中被销毁，不能再访问m_pOwner
+            return 0;
+        }
     }
     return m_pOwner->OnNativeActivateMsg(bActive, NativeMsg(uMsg, wParam, lParam), bHandled);
 }
@@ -3453,6 +3475,11 @@ bool NativeWindow_Windows::IsOwnedWindow(HWND hWnd) const
 
 void NativeWindow_Windows::NotifyOwnerChainDeactivated()
 {
+    if (m_pOwner == nullptr) {
+        return;
+    }
+    //当前窗口的生命周期标志：通知回调中可能把当前窗口一并销毁
+    const std::weak_ptr<WeakFlag> selfFlag = m_pOwner->GetWeakFlag();
     const HWND hForeground = ::GetForegroundWindow();
     HWND hOwner = ::GetWindow(m_hWnd, GW_OWNER);
     //沿Owner链向上查找，Owner链的最大深度作为保护，避免异常数据导致死循环
@@ -3467,8 +3494,14 @@ void NativeWindow_Windows::NotifyOwnerChainDeactivated()
             //前台窗口属于该Owner(是其自身或被其拥有的窗口)时，该Owner保持激活；
             //否则该Owner确实已不在前台，需要同步切换为非激活状态
             if ((hForeground != hOwner) && !pOwnerWindow->IsOwnedWindow(hForeground)) {
+                //祖先窗口的生命周期标志：回调中可能销毁该祖先窗口
+                const std::weak_ptr<WeakFlag> ownerFlag = pOwnerWindow->m_pOwner->GetWeakFlag();
                 bool bHandled = false;
                 pOwnerWindow->m_pOwner->OnNativeActivateMsg(false, NativeMsg(WM_ACTIVATE, WA_INACTIVE, 0), bHandled);
+                if (selfFlag.expired() || ownerFlag.expired()) {
+                    //回调中窗口被销毁，Owner链已不可靠，停止继续访问
+                    return;
+                }
             }
         }
         hOwner = ::GetWindow(hOwner, GW_OWNER);
