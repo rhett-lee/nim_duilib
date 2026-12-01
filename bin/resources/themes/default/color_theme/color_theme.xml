@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Window size="85%,90%" min_size="1100,700" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}" size_box="4,4,4,4" text_id="STRID_COLORTHEME_WINDOW_TITLE" text="Theme Color Test - All Controls All States">
+    <!-- 窗口级滚动条颜色覆盖：加深滑块颜色，避免在浅色背景上难以识别（仅作用于本窗口） -->
+    <ThemeColor name="bg_scrollbar_thumb_normal" value="#FF8C8C8C"/>
+    <ThemeColor name="bg_scrollbar_thumb_hovered" value="#FF666666"/>
+    <!-- 本窗口滚动条常显，便于找到滑块 -->
+    <Class name="color_theme_vscrollbar" class="vscrollbar" auto_hide_scroll="false"/>
+    <Class name="color_theme_hscrollbar" class="hscrollbar" auto_hide_scroll="false"/>
     <VBox bkcolor="bg_window_main">
         <HBox class="window_title_bar">
             <HBox margin="0,0,30,0" valign="center" width="auto" height="auto" mouse_enabled="false">
@@ -22,108 +28,121 @@
         <HBox width="stretch" height="stretch">
             <!-- 左侧栏：主题操作与颜色生成参数 -->
             <VBox width="360" height="stretch" bkcolor="bg_window_card">
-                <GroupVBox class="group_box_round" text_id="STRID_COLORTHEME_ACTIONS_GROUP" width="stretch" height="auto" margin="8,8,8,4" padding="10,24,8,10" control_padding="false">
-                    <VBox width="stretch" height="auto" child_margin="6">
-                        <Button class="btn_global_primary" name="open_theme_manager" text_id="STRID_COLORTHEME_BTN_OPEN_THEME_MGR" height="32" width="stretch" text_padding="10,0,10,0" border_round="4,4"/>
-                        <Button class="btn_global" name="open_new_window_as_dark" text_id="STRID_COLORTHEME_BTN_OPEN_WND_AS_DARK" height="32" width="stretch" text_padding="10,0,10,0" border_round="4,4"/>
-                        <Button class="btn_global" name="open_new_window_as_light" text_id="STRID_COLORTHEME_BTN_OPEN_WND_AS_LIGHT" height="32" width="stretch" text_padding="10,0,10,0" border_round="4,4"/>
-                        <CheckBox class="checkbox_fill" name="gen_color_checkbox" text_id="STRID_COLORTHEME_ENABLE_GEN_THEME" selected="true" margin="0,4,0,0"/>
-                        <CheckBox class="checkbox_fill" text_id="STRID_COLORTHEME_SHOW_ALL_COLORS" selected="true" margin="0,2,0,0">
+                <GroupVBox class="group_box_round" text_id="STRID_COLORTHEME_ACTIONS_GROUP" width="stretch" height="auto" margin="6,6,6,2" padding="8,16,8,4" control_padding="false">
+                    <VBox width="stretch" height="auto" child_margin="2">
+                        <Button class="btn_global_primary" name="open_theme_manager" text_id="STRID_COLORTHEME_BTN_OPEN_THEME_MGR" height="28" width="stretch" text_padding="10,0,10,0" border_round="4,4"/>
+                        <Button class="btn_global" name="open_new_window_as_dark" text_id="STRID_COLORTHEME_BTN_OPEN_WND_AS_DARK" height="28" width="stretch" text_padding="10,0,10,0" border_round="4,4"/>
+                        <Button class="btn_global" name="open_new_window_as_light" text_id="STRID_COLORTHEME_BTN_OPEN_WND_AS_LIGHT" height="28" width="stretch" text_padding="10,0,10,0" border_round="4,4"/>
+                        <CheckBox class="checkbox_fill" name="gen_color_checkbox" text_id="STRID_COLORTHEME_ENABLE_GEN_THEME" selected="true" margin="0,0,0,0"/>
+                        <CheckBox class="checkbox_fill" text_id="STRID_COLORTHEME_SHOW_ALL_COLORS" selected="true" margin="0,0,0,0">
                             <Event type="select" receiver="all_colors" apply_attribute="visible='true'" />
                             <Event type="unselect" receiver="all_colors" apply_attribute="visible='false'" />
                         </CheckBox>
                     </VBox>
                 </GroupVBox>
                 <Split class="split_horizontal" name="gen_color_groupbox_split"/>
-                <VScrollBox height="stretch" width="stretch" vscrollbar="true" hscrollbar="false" padding="0,4,0,4">
-        <GroupHBox class="group_box_round" name="gen_color_groupbox" text_id="STRID_COLORTHEME_GEN_GROUP" width="stretch" height="auto" padding="10,24,6,10" control_padding="false"
-                   margin="4,4,4,4" child_margin="10">
-            <VBox name="gen_color_box" width="stretch" height="auto" child_margin="10" enabled="false">
+                <VScrollBox height="stretch" width="stretch" vscrollbar="true" hscrollbar="false" vscrollbar_class="color_theme_vscrollbar" padding="0,0,0,0">
+        <GroupHBox class="group_box_round" name="gen_color_groupbox" text_id="STRID_COLORTHEME_GEN_GROUP" width="stretch" height="auto" padding="8,16,6,4" control_padding="false"
+                   margin="4,2,4,2" child_margin="5">
+            <VBox name="gen_color_box" width="stretch" height="auto" child_margin="5" enabled="false">
                 <!-- 生成模式与操作按钮 -->
                 <HBox height="auto" child_margin="10" valign="center">
                     <Option class="radio_default" name="gen_color_radio_light" group="radio_gen_color" text_id="STRID_COLORTHEME_LIGHT_THEME" selected="true"/>
                     <Option class="radio_default" name="gen_color_radio_dark" group="radio_gen_color" text_id="STRID_COLORTHEME_DARK_THEME"/>
                     <CheckBox class="checkbox_fill" name="gen_color_neutral_mode" text_id="STRID_COLORTHEME_GEN_NEUTRAL_MODE" valign="center"/>
                 </HBox>
-                <Button class="btn_global_primary" name="btn_copty_xml_data" text_id="STRID_COLORTHEME_COPY_XML" height="32" width="stretch" text_padding="10,0,10,0" border_round="4,4"/>
+                <Button class="btn_global_primary" name="btn_copty_xml_data" text_id="STRID_COLORTHEME_COPY_XML" height="28" width="stretch" text_padding="10,0,10,0" border_round="4,4"/>
                 <HBox height="auto" child_margin="8">
-                    <Button class="btn_global" name="btn_save_xml_data" text_id="STRID_COLORTHEME_BTN_SAVE_XML" height="32" width="stretch" text_padding="10,0,10,0" border_round="4,4"/>
-                    <Button class="btn_global" name="btn_reset_gen_params" text_id="STRID_COLORTHEME_BTN_RESET" height="32" width="stretch" text_padding="10,0,10,0" border_round="4,4"/>
+                    <Button class="btn_global" name="btn_save_xml_data" text_id="STRID_COLORTHEME_BTN_SAVE_XML" height="28" width="stretch" text_padding="10,0,10,0" border_round="4,4"/>
+                    <Button class="btn_global" name="btn_reset_gen_params" text_id="STRID_COLORTHEME_BTN_RESET" height="28" width="stretch" text_padding="10,0,10,0" border_round="4,4"/>
                 </HBox>
-                <!-- 生成参数（单列排列，避免窄侧栏下换行错位） -->
-                <VBox height="auto" child_margin="8" width="stretch">
-                    <VBox height="auto" width="stretch" child_margin="2">
-                        <HBox height="auto" child_margin="2" margin="4,0,4,0">
-                            <Label text_id="STRID_COLORTHEME_COLOR_HUE" valign="center" width="stretch" height="auto"/>
-                            <Label name="gen_color_label_hue" text="" valign="center" width="auto" height="auto"/>
-                        </HBox>
-                        <Slider class="slider_horizontal_image" name="gen_color_slider_hue" value="0" min="0" max="3600"/>
+                <!-- 生成参数（双列排列，保证左侧无需滚动即可完整显示） -->
+                <HBox height="auto" width="stretch" child_margin="10">
+                    <VBox height="auto" width="stretch" child_margin="3">
+                        <VBox height="auto" width="stretch" child_margin="0">
+                            <HBox height="auto" child_margin="2" margin="2,0,2,0">
+                                <Label text_id="STRID_COLORTHEME_COLOR_HUE" valign="center" width="stretch" height="auto"/>
+                                <Label name="gen_color_label_hue" text="" valign="center" width="auto" height="auto"/>
+                            </HBox>
+                            <Slider class="slider_horizontal_image" name="gen_color_slider_hue" value="0" min="0" max="3600"/>
+                        </VBox>
+                        <VBox height="auto" width="stretch" child_margin="0">
+                            <HBox height="auto" child_margin="2" margin="2,0,2,0">
+                                <Label text_id="STRID_COLORTHEME_COLOR_BASE_L" valign="center" width="stretch" height="auto"/>
+                                <Label name="gen_color_label_base_chroma" text="" valign="center" width="auto" height="auto"/>
+                            </HBox>
+                            <Slider class="slider_horizontal_image" name="gen_color_slider_base_chroma" value="0" min="0" max="400"/>
+                        </VBox>
+                        <VBox height="auto" width="stretch" child_margin="0">
+                            <HBox height="auto" child_margin="2" margin="2,0,2,0">
+                                <Label text_id="STRID_COLORTHEME_PARAM_BG_LIGHT_L" valign="center" width="stretch" height="auto"/>
+                                <Label name="gen_color_label_bg_l_light" text="" valign="center" width="auto" height="auto"/>
+                            </HBox>
+                            <Slider class="slider_horizontal_image" name="gen_color_slider_bg_l_light" min="500" max="1000" value="970"/>
+                        </VBox>
+                        <VBox height="auto" width="stretch" child_margin="0">
+                            <HBox height="auto" child_margin="2" margin="2,0,2,0">
+                                <Label text_id="STRID_COLORTHEME_PARAM_BG_DARK_L" valign="center" width="stretch" height="auto"/>
+                                <Label name="gen_color_label_bg_l_dark" text="" valign="center" width="auto" height="auto"/>
+                            </HBox>
+                            <Slider class="slider_horizontal_image" name="gen_color_slider_bg_l_dark" min="0" max="500" value="170"/>
+                        </VBox>
+                        <VBox height="auto" width="stretch" child_margin="0">
+                            <HBox height="auto" child_margin="2" margin="2,0,2,0">
+                                <Label text_id="STRID_COLORTHEME_PARAM_FG_LIGHT_L" valign="center" width="stretch" height="auto"/>
+                                <Label name="gen_color_label_fg_l_light" text="" valign="center" width="auto" height="auto"/>
+                            </HBox>
+                            <Slider class="slider_horizontal_image" name="gen_color_slider_fg_l_light" min="0" max="600" value="220"/>
+                        </VBox>
                     </VBox>
-                    <VBox height="auto" width="stretch" child_margin="2">
-                        <HBox height="auto" child_margin="2" margin="4,0,4,0">
-                            <Label text_id="STRID_COLORTHEME_COLOR_BASE_L" valign="center" width="stretch" height="auto"/>
-                            <Label name="gen_color_label_base_chroma" text="" valign="center" width="auto" height="auto"/>
-                        </HBox>
-                        <Slider class="slider_horizontal_image" name="gen_color_slider_base_chroma" value="0" min="0" max="400"/>
+                    <VBox height="auto" width="stretch" child_margin="3">
+                        <VBox height="auto" width="stretch" child_margin="0">
+                            <HBox height="auto" child_margin="2" margin="2,0,2,0">
+                                <Label text_id="STRID_COLORTHEME_PARAM_FG_DARK_L" valign="center" width="stretch" height="auto"/>
+                                <Label name="gen_color_label_fg_l_dark" text="" valign="center" width="auto" height="auto"/>
+                            </HBox>
+                            <Slider class="slider_horizontal_image" name="gen_color_slider_fg_l_dark" min="500" max="1000" value="920"/>
+                        </VBox>
+                        <VBox height="auto" width="stretch" child_margin="0">
+                            <HBox height="auto" child_margin="2" margin="2,0,2,0">
+                                <Label text_id="STRID_COLORTHEME_PARAM_SURFACE_LIGHT_OFFSET" valign="center" width="stretch" height="auto"/>
+                                <Label name="gen_color_label_surface_light_offset" text="" valign="center" width="auto" height="auto"/>
+                            </HBox>
+                            <Slider class="slider_horizontal_image" name="gen_color_slider_surface_light_offset" min="0" max="150" value="25"/>
+                        </VBox>
+                        <VBox height="auto" width="stretch" child_margin="0">
+                            <HBox height="auto" child_margin="2" margin="2,0,2,0">
+                                <Label text_id="STRID_COLORTHEME_PARAM_SURFACE_DARK_OFFSET" valign="center" width="stretch" height="auto"/>
+                                <Label name="gen_color_label_surface_dark_offset" text="" valign="center" width="auto" height="auto"/>
+                            </HBox>
+                            <Slider class="slider_horizontal_image" name="gen_color_slider_surface_dark_offset" min="0" max="200" value="70"/>
+                        </VBox>
+                        <VBox height="auto" width="stretch" child_margin="0">
+                            <HBox height="auto" child_margin="2" margin="2,0,2,0">
+                                <Label text_id="STRID_COLORTHEME_PARAM_ACCENT_L" valign="center" width="stretch" height="auto"/>
+                                <Label name="gen_color_label_accent_l" text="" valign="center" width="auto" height="auto"/>
+                            </HBox>
+                            <Slider class="slider_horizontal_image" name="gen_color_slider_accent_l" min="300" max="900" value="620"/>
+                        </VBox>
+                        <VBox height="auto" width="stretch" child_margin="0">
+                            <HBox height="auto" child_margin="2" margin="2,0,2,0">
+                                <Label text_id="STRID_COLORTHEME_PARAM_ACCENT_C" valign="center" width="stretch" height="auto"/>
+                                <Label name="gen_color_label_accent_c" text="" valign="center" width="auto" height="auto"/>
+                            </HBox>
+                            <Slider class="slider_horizontal_image" name="gen_color_slider_accent_c" min="0" max="400" value="195"/>
+                        </VBox>
                     </VBox>
-                    <VBox height="auto" width="stretch" child_margin="2">
-                        <HBox height="auto" child_margin="2" margin="4,0,4,0">
-                            <Label text_id="STRID_COLORTHEME_PARAM_BG_LIGHT_L" valign="center" width="stretch" height="auto"/>
-                            <Label name="gen_color_label_bg_l_light" text="" valign="center" width="auto" height="auto"/>
-                        </HBox>
-                        <Slider class="slider_horizontal_image" name="gen_color_slider_bg_l_light" min="500" max="1000" value="970"/>
-                    </VBox>
-                    <VBox height="auto" width="stretch" child_margin="2">
-                        <HBox height="auto" child_margin="2" margin="4,0,4,0">
-                            <Label text_id="STRID_COLORTHEME_PARAM_BG_DARK_L" valign="center" width="stretch" height="auto"/>
-                            <Label name="gen_color_label_bg_l_dark" text="" valign="center" width="auto" height="auto"/>
-                        </HBox>
-                        <Slider class="slider_horizontal_image" name="gen_color_slider_bg_l_dark" min="0" max="500" value="170"/>
-                    </VBox>
-                    <VBox height="auto" width="stretch" child_margin="2">
-                        <HBox height="auto" child_margin="2" margin="4,0,4,0">
-                            <Label text_id="STRID_COLORTHEME_PARAM_FG_LIGHT_L" valign="center" width="stretch" height="auto"/>
-                            <Label name="gen_color_label_fg_l_light" text="" valign="center" width="auto" height="auto"/>
-                        </HBox>
-                        <Slider class="slider_horizontal_image" name="gen_color_slider_fg_l_light" min="0" max="600" value="220"/>
-                    </VBox>
-                    <VBox height="auto" width="stretch" child_margin="2">
-                        <HBox height="auto" child_margin="2" margin="4,0,4,0">
-                            <Label text_id="STRID_COLORTHEME_PARAM_FG_DARK_L" valign="center" width="stretch" height="auto"/>
-                            <Label name="gen_color_label_fg_l_dark" text="" valign="center" width="auto" height="auto"/>
-                        </HBox>
-                        <Slider class="slider_horizontal_image" name="gen_color_slider_fg_l_dark" min="500" max="1000" value="920"/>
-                    </VBox>
-                    <VBox height="auto" width="stretch" child_margin="2">
-                        <HBox height="auto" child_margin="2" margin="4,0,4,0">
-                            <Label text_id="STRID_COLORTHEME_PARAM_SURFACE_LIGHT_OFFSET" valign="center" width="stretch" height="auto"/>
-                            <Label name="gen_color_label_surface_light_offset" text="" valign="center" width="auto" height="auto"/>
-                        </HBox>
-                        <Slider class="slider_horizontal_image" name="gen_color_slider_surface_light_offset" min="0" max="150" value="25"/>
-                    </VBox>
-                    <VBox height="auto" width="stretch" child_margin="2">
-                        <HBox height="auto" child_margin="2" margin="4,0,4,0">
-                            <Label text_id="STRID_COLORTHEME_PARAM_SURFACE_DARK_OFFSET" valign="center" width="stretch" height="auto"/>
-                            <Label name="gen_color_label_surface_dark_offset" text="" valign="center" width="auto" height="auto"/>
-                        </HBox>
-                        <Slider class="slider_horizontal_image" name="gen_color_slider_surface_dark_offset" min="0" max="200" value="70"/>
-                    </VBox>
-                    <VBox height="auto" width="stretch" child_margin="2">
-                        <HBox height="auto" child_margin="2" margin="4,0,4,0">
-                            <Label text_id="STRID_COLORTHEME_PARAM_ACCENT_L" valign="center" width="stretch" height="auto"/>
-                            <Label name="gen_color_label_accent_l" text="" valign="center" width="auto" height="auto"/>
-                        </HBox>
-                        <Slider class="slider_horizontal_image" name="gen_color_slider_accent_l" min="300" max="900" value="620"/>
-                    </VBox>
-                    <VBox height="auto" width="stretch" child_margin="2">
-                        <HBox height="auto" child_margin="2" margin="4,0,4,0">
-                            <Label text_id="STRID_COLORTHEME_PARAM_ACCENT_C" valign="center" width="stretch" height="auto"/>
-                            <Label name="gen_color_label_accent_c" text="" valign="center" width="auto" height="auto"/>
-                        </HBox>
-                        <Slider class="slider_horizontal_image" name="gen_color_slider_accent_c" min="0" max="400" value="195"/>
-                    </VBox>
-                </VBox>
-                <GroupVBox class="group_box_round" text_id="STRID_COLORTHEME_COLOR_PREVIEW" height="auto" padding="8,30,4,8" control_padding="false">
+                </HBox>
+            </VBox>
+        </GroupHBox>
+                </VScrollBox>
+            </VBox>
+        <Line class="split_line_vertical_level1" width="1" height="stretch"/>
+        <VScrollBox bkcolor="bg_container" vscrollbar="true" hscrollbar="true" vscrollbar_class="color_theme_vscrollbar" hscrollbar_class="color_theme_hscrollbar" padding="10,0,10,0" height="stretch" width="stretch">
+            <VBox height="auto">
+                <Control height="0000"/>
+                <!-- 主要颜色预览（移至右侧内容区，随内容一起滚动，避免左侧出现滚动条） -->
+                <GroupVBox class="group_box_round" name="gen_color_preview_group" text_id="STRID_COLORTHEME_COLOR_PREVIEW" width="stretch" height="auto" margin="0,4,0,4" padding="10,20,10,10" control_padding="false">
                     <VBox height="auto" child_margin="4" width="stretch">
                         <HBox height="auto" child_margin="4">
                             <Label name="--foreground" bkcolor="bg_window_main" text_id="STRID_COLORTHEME_COLOR_FOREGROUND" width="156" height="40" text_align="hcenter,vcenter" border_round="8,8"/>
@@ -155,14 +174,6 @@
                         </HBox>
                     </VBox>
                 </GroupVBox>
-            </VBox>
-        </GroupHBox>
-                </VScrollBox>
-            </VBox>
-        <Line class="split_line_vertical_level1" width="1" height="stretch"/>
-        <VScrollBox bkcolor="bg_container" vscrollbar="true" hscrollbar="true" padding="10,0,10,0" height="stretch" width="stretch">
-            <VBox height="auto">
-                <Control height="0000"/>
                 <!-- Section 0: All Colors -->
                 <VBox name="all_colors" child_margin="2" height="auto" width="100%" visible="true"/>
 

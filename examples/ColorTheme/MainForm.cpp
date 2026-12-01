@@ -198,6 +198,10 @@ void MainForm::OnInitWindow()
     if (pGenColorGroupBoxSplit != nullptr) {
         pGenColorGroupBoxSplit->SetVisible(pGenColorCheckBox->IsSelected());
     }
+    ui::Control* pGenColorPreviewGroup = FindControl(_T("gen_color_preview_group"));
+    if (pGenColorPreviewGroup != nullptr) {
+        pGenColorPreviewGroup->SetVisible(pGenColorCheckBox->IsSelected());
+    }
 
     pGenColorCheckBox->AttachSelect([this, pGenColorBox](const ui::EventArgs&) {
         ui::Control* pGenColorGroupBox = FindControl(_T("gen_color_groupbox"));
@@ -207,6 +211,10 @@ void MainForm::OnInitWindow()
         ui::Control* pGenColorGroupBoxSplit = FindControl(_T("gen_color_groupbox_split"));
         if (pGenColorGroupBoxSplit != nullptr) {
             pGenColorGroupBoxSplit->SetVisible(true);
+        }
+        ui::Control* pGenColorPreviewGroup = FindControl(_T("gen_color_preview_group"));
+        if (pGenColorPreviewGroup != nullptr) {
+            pGenColorPreviewGroup->SetVisible(true);
         }
         pGenColorBox->SetEnabled(true);
         OnGenColorEnableStateChanged(true);
@@ -223,6 +231,10 @@ void MainForm::OnInitWindow()
         ui::Control* pGenColorGroupBoxSplit = FindControl(_T("gen_color_groupbox_split"));
         if (pGenColorGroupBoxSplit != nullptr) {
             pGenColorGroupBoxSplit->SetVisible(false);
+        }
+        ui::Control* pGenColorPreviewGroup = FindControl(_T("gen_color_preview_group"));
+        if (pGenColorPreviewGroup != nullptr) {
+            pGenColorPreviewGroup->SetVisible(false);
         }
         return true;
         });
