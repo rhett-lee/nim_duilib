@@ -613,34 +613,31 @@ std::string StringConvert::TToMBCS(const DString& input, int32_t code_page)
     return output;
 }
 
+StringConvert::DWindowText StringConvert::ToWindowText(const DString& input)
+{
+#ifdef DUILIB_UNICODE
+    //Unicode编译：Win32接口使用W版，实参为UTF16编码，与DString编码一致
+    return input;
+#else
+    //非Unicode编译：Win32接口使用A版，实参必须是本地Ansi编码
+    return TToMBCS(input);
+#endif
+}
+
+DString StringConvert::FromWindowText(const DWindowText::value_type* input)
+{
+    if (input == nullptr) {
+        return DString();
+    }
+#ifdef DUILIB_UNICODE
+    //Unicode编译：Win32接口返回的是UTF16编码，与DString编码一致
+    return DString(input);
+#else
+    //非Unicode编译：Win32接口返回的是本地Ansi编码，转换为DString使用的UTF8编码
+    return MBCSToT(DWindowText(input));
+#endif
+}
+
 #endif //DUILIB_BUILD_FOR_WIN
-
-#if defined (DUILIB_BUILD_FOR_WIN) && !defined (DUILIB_UNICODE)
-DString StringConvert::TToLocal(const DString& input)
-{
-    DString output;
-    std::wstring temp = UTF8ToWString(input);
-    output = UnicodeToMBCS(temp);
-    return output;
-}
-#else
-const DString& StringConvert::TToLocal(const DString& input)
-{
-    return input;
-}
-#endif
-
-#if defined (DUILIB_BUILD_FOR_WIN) && !defined (DUILIB_UNICODE)
-DString StringConvert::LocalToT(const DString& input)
-{
-    DStringW output = MBCSToUnicode(input);
-    return WStringToUTF8(output);
-}
-#else
-const DString& StringConvert::LocalToT(const DString& input)
-{
-    return input;
-}
-#endif
 
 } //namespace ui

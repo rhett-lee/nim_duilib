@@ -209,32 +209,31 @@ public:
     * @return 返回指定代码页编码的字符串
     */
     static std::string TToMBCS(const DString& input, int32_t code_page = CP_ACP);
+
+    /** 窗口相关的Win32接口（SetWindowText/CreateWindowEx/MessageBox等）使用的字符串类型
+    * Unicode编译时：std::wstring（UTF16），与Win32的W版接口匹配；
+    * 非Unicode编译时：std::string（本地Ansi编码），与Win32的A版接口匹配。
+    * 配合不带A/W后缀的Win32接口名使用（如::SetWindowText），
+    * 可保证任何编译模式下传给Win32接口的编码与该接口期望的编码完全一致。
+    */
+#ifdef DUILIB_UNICODE
+    typedef std::wstring DWindowText;
+#else
+    typedef std::string DWindowText;
 #endif
 
-    /** 将内部字符串编码转换为本地编码
-    * 非Unicode时: input是UTF-8编码，Windows平台返回本地Ansi编码，非Windows平台返回input；
-    * Unicode时: 返回input
-    * @param [in] input 源字符串
-    * @return 返回转换后的字符串（无需转换时返回其引用）
+    /** DString转换为窗口相关的Win32接口所需的字符串（编码与该接口的A/W版本匹配）
+    * @param [in] input 源字符串（DString，非Unicode模式下为UTF8编码）
+    * @return 返回转换后的字符串
     */
-#if defined (DUILIB_BUILD_FOR_WIN) && !defined (DUILIB_UNICODE)
-    static DString TToLocal(const DString& input);
-#else
-    static const DString& TToLocal(const DString& input);
-#endif
+    static DWindowText ToWindowText(const DString& input);
 
-    /** 将本地编码字符串转换为内部字符串编码
-    * 非Unicode时: Windows平台 input 是本地Ansi编码，返回UTF-8编码；
-    *              非Windows平台 input 是本地UTF-8编码，返回UTF-8编码；
-    * Unicode时: 返回input
-    * @param [in] input 源字符串
-    * @return 返回转换后的字符串（无需转换时返回其引用）
+    /** 窗口相关的Win32接口返回的字符串（如GetWindowText）转换为DString
+    * @param [in] input 源字符串（编码与该接口的A/W版本匹配），可以为nullptr
+    * @return 返回转换后的 DString（Unicode 模式下为 UTF16 编码，非Unicode模式下为 UTF8 编码）
     */
-#if defined (DUILIB_BUILD_FOR_WIN) && !defined (DUILIB_UNICODE)
-    static DString LocalToT(const DString& input);
-#else
-    static const DString& LocalToT(const DString& input);
-#endif
+    static DString FromWindowText(const DWindowText::value_type* input);
+#endif //DUILIB_BUILD_FOR_WIN
 };
 
 } //namespace ui

@@ -13,7 +13,7 @@ namespace ui
 
 /** 通知消息的窗口类名称
 */
-#define DUILIB_SYSTEM_NOTIFICATION_WINDOW_CLASS L"SystemNotificationMessageWindow"
+#define DUILIB_SYSTEM_NOTIFICATION_WINDOW_CLASS _T("SystemNotificationMessageWindow")
 
 /** 临时托盘图标的自定义消息ID
 */
@@ -47,11 +47,11 @@ bool CleanupNotification(uint32_t notificationId)
         ::KillTimer(g_notificationWnd, notificationId);
     }
 
-    NOTIFYICONDATAW nid = { 0 };
-    nid.cbSize = sizeof(NOTIFYICONDATAW);
+    NOTIFYICONDATA nid = { 0 };
+    nid.cbSize = sizeof(NOTIFYICONDATA);
     nid.hWnd = g_notificationWnd;
     nid.uID = it->second;
-    ::Shell_NotifyIconW(NIM_DELETE, &nid);
+    ::Shell_NotifyIcon(NIM_DELETE, &nid);
     g_notificationTrayIds.erase(it);
     return true;
 }
@@ -89,15 +89,15 @@ bool EnsureNotificationWindow()
     if (g_notificationWnd != nullptr) {
         return true;
     }
-    HINSTANCE hInstance = ::GetModuleHandleW(nullptr);
-    WNDCLASSEXW wc = { 0 };
-    wc.cbSize = sizeof(WNDCLASSEXW);
+    HINSTANCE hInstance = ::GetModuleHandle(nullptr);
+    WNDCLASSEX wc = { 0 };
+    wc.cbSize = sizeof(WNDCLASSEX);
     wc.lpfnWndProc = NotificationWndProc;
     wc.hInstance = hInstance;
     wc.lpszClassName = DUILIB_SYSTEM_NOTIFICATION_WINDOW_CLASS;
-    ::RegisterClassExW(&wc);
+    ::RegisterClassEx(&wc);
 
-    g_notificationWnd = ::CreateWindowExW(0, DUILIB_SYSTEM_NOTIFICATION_WINDOW_CLASS, L"",
+    g_notificationWnd = ::CreateWindowEx(0, DUILIB_SYSTEM_NOTIFICATION_WINDOW_CLASS, _T(""),
                                           WS_POPUP, 0, 0, 0, 0, HWND_MESSAGE,
                                           nullptr, hInstance, nullptr);
     return g_notificationWnd != nullptr;
@@ -133,29 +133,26 @@ uint32_t SystemNotification::Show(const DString& title, const DString& content,
         notificationId = g_nextNotificationId++;
     }
     const UINT trayId = static_cast<UINT>(notificationId);
-    const std::wstring titleW = StringConvert::TToWString(title);
-    const std::wstring contentW = StringConvert::TToWString(content);
+    //注意：使用不带A/W后缀的Win32接口，文本按编译模式转换为该接口期望的编码
+    const StringConvert::DWindowText titleT = StringConvert::ToWindowText(title);
+    const StringConvert::DWindowText contentT = StringConvert::ToWindowText(content);
 
     //1. 创建一个临时托盘图标，用于承载气泡通知
-    NOTIFYICONDATAW nid = { 0 };
-    nid.cbSize = sizeof(NOTIFYICONDATAW);
+    NOTIFYICONDATA nid = { 0 };
+    nid.cbSize = sizeof(NOTIFYICONDATA);
     nid.hWnd = g_notificationWnd;
     nid.uID = trayId;
     nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
     nid.uCallbackMessage = WM_SYSTEM_NOTIFICATION_MESSAGE;
-#if defined(UNICODE) || defined(_UNICODE)
-    nid.hIcon = ::LoadIconW(nullptr, IDI_APPLICATION);
-#else
     //#define IDI_APPLICATION     MAKEINTRESOURCE(32512)
-    nid.hIcon = ::LoadIconW(nullptr, MAKEINTRESOURCEW(32512));
-#endif
-    StringUtil::StringCopy(nid.szTip, _countof(nid.szTip), titleW.c_str());
+    nid.hIcon = ::LoadIcon(nullptr, MAKEINTRESOURCE(32512));
+    StringUtil::StringCopy(nid.szTip, _countof(nid.szTip), titleT.c_str());
 
-    BOOL bRet = ::Shell_NotifyIconW(NIM_ADD, &nid);
+    BOOL bRet = ::Shell_NotifyIcon(NIM_ADD, &nid);
     if (!bRet) {
         //资源管理器重启等情况下可能添加失败，先删除再重试
-        ::Shell_NotifyIconW(NIM_DELETE, &nid);
-        bRet = ::Shell_NotifyIconW(NIM_ADD, &nid);
+        ::Shell_NotifyIcon(NIM_DELETE, &nid);
+        bRet = ::Shell_NotifyIcon(NIM_ADD, &nid);
     }
     if (!bRet) {
         return 0;
@@ -163,17 +160,17 @@ uint32_t SystemNotification::Show(const DString& title, const DString& content,
     g_notificationTrayIds[notificationId] = trayId;
 
     //2. 通过气泡通知显示内容
-    NOTIFYICONDATAW balloon = { 0 };
-    balloon.cbSize = sizeof(NOTIFYICONDATAW);
+    NOTIFYICONDATA balloon = { 0 };
+    balloon.cbSize = sizeof(NOTIFYICONDATA);
     balloon.hWnd = g_notificationWnd;
     balloon.uID = trayId;
     balloon.uFlags = NIF_INFO;
     balloon.uTimeout = timeoutMs;
     balloon.dwInfoFlags = NIIF_INFO;
-    StringUtil::StringCopy(balloon.szInfoTitle, _countof(balloon.szInfoTitle), titleW.c_str());
-    StringUtil::StringCopy(balloon.szInfo, _countof(balloon.szInfo), contentW.c_str());
+    StringUtil::StringCopy(balloon.szInfoTitle, _countof(balloon.szInfoTitle), titleT.c_str());
+    StringUtil::StringCopy(balloon.szInfo, _countof(balloon.szInfo), contentT.c_str());
 
-    if (::Shell_NotifyIconW(NIM_MODIFY, &balloon) != TRUE) {
+    if (::Shell_NotifyIcon(NIM_MODIFY, &balloon) != TRUE) {
         CleanupNotification(notificationId);
         return 0;
     }

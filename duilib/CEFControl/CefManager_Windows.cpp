@@ -62,7 +62,7 @@ DString CefManager_Windows::GetCefMoudlePath() const
 //
 static void FixContextMenuBug(HWND hwnd)
 {
-    ::CreateWindowW(L"Static", L"", WS_CHILD, 0, 0, 0, 0, hwnd, nullptr, nullptr, nullptr);
+    ::CreateWindow(_T("Static"), _T(""), WS_CHILD, 0, 0, 0, 0, hwnd, nullptr, nullptr, nullptr);
     ::PostMessage(hwnd, WM_CLOSE, 0, 0);
 }
 
@@ -143,7 +143,7 @@ bool CefManager_Windows::Initialize(bool bEnableOffScreenRendering,
     }
 
     if (IsEnableOffScreenRendering()) {
-        HWND hwnd = ::CreateWindowW(L"Static", L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, nullptr, nullptr);
+        HWND hwnd = ::CreateWindow(_T("Static"), _T(""), WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, nullptr, nullptr);
         CefPostTask(TID_UI, base::BindOnce(&FixContextMenuBug, hwnd));
     }
 
@@ -202,9 +202,11 @@ void CefManager_Windows::AddCefDllToPath()
     FilePath cefDllPath = cefDllDir;
     cefDllPath /= FilePath(L"libcef.dll");
     if (!cefDllDir.IsExistsDirectory() || !cefDllPath.IsExistsFile()) {
-        DStringW errMsg = L"Load libcef.dll failed:\n";
-        errMsg += cefDllDir.ToStringW();
-        ::MessageBoxW(nullptr, errMsg.c_str(), L"CefManager Error", MB_OK);
+        //注意：使用不带A/W后缀的Win32接口，提示信息按编译模式转换为该接口期望的编码
+        DString errMsg = _T("Load libcef.dll failed:\n");
+        errMsg += cefDllDir.ToString();
+        ::MessageBox(nullptr, StringConvert::ToWindowText(errMsg).c_str(),
+                     StringConvert::ToWindowText(DString(_T("CefManager Error"))).c_str(), MB_OK);
         exit(0);
     }
     DStringW new_envirom = cefDllDir.ToStringW();

@@ -4,6 +4,7 @@
 
 #include "duilib/Utils/BitmapHelper_Windows.h"
 #include "duilib/Utils/StringUtil.h"
+#include "duilib/Utils/StringConvert.h"
 
 #include "DwmUtil.h"
 #include <shobjidl.h>
@@ -56,8 +57,8 @@ void TaskbarTabItem::UnInit()
 
 void TaskbarTabItem::SetTaskbarTitle(const DString& title)
 {
-    //注意：使用宽字符接口设置窗口标题，避免非Unicode编译时经过本地Ansi编码转换导致字符丢失
-    ::SetWindowTextW(NativeWnd()->GetHWND(), StringConvert::TToWString(title).c_str());
+    //注意：使用不带A/W后缀的Win32接口，标题按编译模式转换为该接口期望的编码
+    ::SetWindowText(NativeWnd()->GetHWND(), StringConvert::ToWindowText(title).c_str());
 }
 
 void TaskbarTabItem::SetTaskbarIcon(HICON hIcon)

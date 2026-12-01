@@ -122,7 +122,7 @@ TrayIconImpl::~TrayIconImpl()
 }
 
 //窗口类的名称
-#define DUILIB_TRAY_MESSAGE_WINDOW_CLASS L"TrayIconMessageWindow"
+#define DUILIB_TRAY_MESSAGE_WINDOW_CLASS _T("TrayIconMessageWindow")
 
 bool TrayIconImpl::Initialize(const Window* pWindow, const DString& iconFilePath, const DString& tooltip)
 {
@@ -133,12 +133,12 @@ bool TrayIconImpl::Initialize(const Window* pWindow, const DString& iconFilePath
     }
     
     // 注册窗口类
-    WNDCLASSEXW wc = { 0 };
-    wc.cbSize = sizeof(WNDCLASSEXW);
+    WNDCLASSEX wc = { 0 };
+    wc.cbSize = sizeof(WNDCLASSEX);
     wc.lpfnWndProc = TrayIconWndProc;
     wc.hInstance = hInstance;
     wc.lpszClassName = DUILIB_TRAY_MESSAGE_WINDOW_CLASS;
-    ATOM ret = ::RegisterClassExW(&wc);
+    ATOM ret = ::RegisterClassEx(&wc);
     ASSERT_UNUSED_VARIABLE(ret != 0 || ::GetLastError() == ERROR_CLASS_ALREADY_EXISTS);
 
     //在模块退出时，注销该ATOM
@@ -146,17 +146,17 @@ bool TrayIconImpl::Initialize(const Window* pWindow, const DString& iconFilePath
     if (!bAddAtExitFunction) {
         bAddAtExitFunction = true;
         GlobalManager::Instance().AddAtExitFunction([hInstance]() {
-            ::UnregisterClassW(DUILIB_TRAY_MESSAGE_WINDOW_CLASS, hInstance);
+            ::UnregisterClass(DUILIB_TRAY_MESSAGE_WINDOW_CLASS, hInstance);
             });
     }
 
-    m_hWnd = ::CreateWindowExW(0, wc.lpszClassName, L"", WS_POPUP, 0, 0, 0, 0, HWND_MESSAGE, nullptr, hInstance, nullptr);
+    m_hWnd = ::CreateWindowEx(0, wc.lpszClassName, _T(""), WS_POPUP, 0, 0, 0, 0, HWND_MESSAGE, nullptr, hInstance, nullptr);
     if (m_hWnd == nullptr) {
         return false;
     }
 
     // 将this指针设置到窗口属性中
-    ::SetPropW(m_hWnd, L"TrayIconImpl", this);
+    ::SetProp(m_hWnd, _T("TrayIconImpl"), this);
 
     m_uID = m_nextID++;
     m_tooltip = tooltip;
@@ -205,8 +205,10 @@ HICON TrayIconImpl::LoadIconFromFile(const Window* pWindow, const DString& iconF
             return nullptr;
         }
         // 尝试从资源路径加载图标
-        HICON hIcon = static_cast<HICON>(::LoadImageW(nullptr, StringConvert::TToWString(iconFullPath.ToStringW()).c_str(),
-                                                      IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE | LR_SHARED));
+        //注意：使用Ansi版本接口加载，路径统一经过NativePathA()转换为本地Ansi编码
+        StringConvert::DWindowText iconFilePathT = StringConvert::ToWindowText(iconFullPath.ToString());
+        HICON hIcon = static_cast<HICON>(::LoadImage(nullptr, iconFilePathT.c_str(),
+                                                     IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE | LR_SHARED));
         if (hIcon != nullptr) {
             return hIcon;
         }
@@ -229,8 +231,8 @@ bool TrayIconImpl::UpdateTrayIcon(DWORD dwMessage)
         return false;
     }
 
-    NOTIFYICONDATAW nid = { 0 };
-    nid.cbSize = sizeof(NOTIFYICONDATAW);
+    NOTIFYICONDATA nid = { 0 };
+    nid.cbSize = sizeof(NOTIFYICONDATA);
     nid.hWnd = m_hWnd;
     nid.uID = m_uID;
     nid.uFlags = NIF_MESSAGE;
@@ -243,15 +245,15 @@ bool TrayIconImpl::UpdateTrayIcon(DWORD dwMessage)
         }
         if (!m_tooltip.empty()) {
             nid.uFlags |= NIF_TIP;
-            StringUtil::StringCopy(nid.szTip, _countof(nid.szTip), StringConvert::TToWString(m_tooltip).c_str());
+            StringUtil::StringCopy(nid.szTip, _countof(nid.szTip), StringConvert::ToWindowText(m_tooltip).c_str());
         }
     }
 
-    BOOL result = ::Shell_NotifyIconW(dwMessage, &nid);
+    BOOL result = ::Shell_NotifyIcon(dwMessage, &nid);
     if (!result && dwMessage == NIM_ADD) {
         // 如果添加失败，尝试先删除再添加
-        ::Shell_NotifyIconW(NIM_DELETE, &nid);
-        result = ::Shell_NotifyIconW(NIM_ADD, &nid);
+        ::Shell_NotifyIcon(NIM_DELETE, &nid);
+        result = ::Shell_NotifyIcon(NIM_ADD, &nid);
     }
     return result == TRUE;
 }
@@ -283,8 +285,8 @@ bool TrayIconImpl::ShowBalloon(const DString& title, const DString& content, uin
         return false;
     }
 
-    NOTIFYICONDATAW nid = { 0 };
-    nid.cbSize = sizeof(NOTIFYICONDATAW);
+    NOTIFYICONDATA nid = { 0 };
+    nid.cbSize = sizeof(NOTIFYICONDATA);
     nid.hWnd = m_hWnd;
     nid.uID = m_uID;
     nid.uFlags = NIF_INFO;
@@ -292,13 +294,13 @@ bool TrayIconImpl::ShowBalloon(const DString& title, const DString& content, uin
     nid.dwInfoFlags = NIIF_INFO;
 
     if (!title.empty()) {
-        StringUtil::StringCopy(nid.szInfoTitle, _countof(nid.szInfoTitle), StringConvert::TToWString(title).c_str());
+        StringUtil::StringCopy(nid.szInfoTitle, _countof(nid.szInfoTitle), StringConvert::ToWindowText(title).c_str());
     }
     if (!content.empty()) {
-        StringUtil::StringCopy(nid.szInfo, _countof(nid.szInfo), StringConvert::TToWString(content).c_str());
+        StringUtil::StringCopy(nid.szInfo, _countof(nid.szInfo), StringConvert::ToWindowText(content).c_str());
     }
 
-    return ::Shell_NotifyIconW(NIM_MODIFY, &nid) == TRUE;
+    return ::Shell_NotifyIcon(NIM_MODIFY, &nid) == TRUE;
 }
 
 bool TrayIconImpl::Hide()
@@ -342,7 +344,7 @@ void* TrayIconImpl::GetTrayHandle() const
 
 LRESULT CALLBACK TrayIconImpl::TrayIconWndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
-    TrayIconImpl* pTrayIcon = reinterpret_cast<TrayIconImpl*>(::GetPropW(hWnd, L"TrayIconImpl"));
+    TrayIconImpl* pTrayIcon = reinterpret_cast<TrayIconImpl*>(::GetProp(hWnd, _T("TrayIconImpl")));
     if (pTrayIcon == nullptr) {
         return ::DefWindowProc(hWnd, uMsg, wParam, lParam);
     }

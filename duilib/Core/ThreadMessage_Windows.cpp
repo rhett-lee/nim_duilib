@@ -40,7 +40,7 @@ LRESULT ThreadMessage::TImpl::WndProcThunk(HWND hwnd, UINT message, WPARAM wpara
         }
         return 1;
     }
-    return ::DefWindowProcW(hwnd, message, wparam, lparam);
+    return ::DefWindowProc(hwnd, message, wparam, lparam);
 }
 
 ThreadMessage::ThreadMessage()
@@ -58,7 +58,7 @@ ThreadMessage::~ThreadMessage()
 }
 
 //窗口类的名称
-#define DUILIB_MESSAGING_WINDOW_CLASS L"duilib_messaging_window"
+#define DUILIB_MESSAGING_WINDOW_CLASS _T("duilib_messaging_window")
 
 void ThreadMessage::Initialize(void* platformData)
 {
@@ -67,14 +67,14 @@ void ThreadMessage::Initialize(void* platformData)
         return;
     }
     auto hInstance = platformData != nullptr ? (HMODULE)platformData : ::GetModuleHandle(nullptr);
-    WNDCLASSEXW wc = { 0 };
+    WNDCLASSEX wc = { 0 };
     wc.cbSize = sizeof(wc);
     wc.lpfnWndProc = ThreadMessage::TImpl::WndProcThunk;
     wc.hInstance = hInstance;
     wc.lpszClassName = DUILIB_MESSAGING_WINDOW_CLASS;
-    ATOM ret = ::RegisterClassExW(&wc);
+    ATOM ret = ::RegisterClassEx(&wc);
     ASSERT_UNUSED_VARIABLE(ret != 0 || ::GetLastError() == ERROR_CLASS_ALREADY_EXISTS);
-    m_impl->m_hMessageWnd = ::CreateWindowW(wc.lpszClassName, 0, 0, 0, 0, 0, 0, HWND_MESSAGE, 0, hInstance, 0);
+    m_impl->m_hMessageWnd = ::CreateWindow(wc.lpszClassName, nullptr, 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, hInstance, nullptr);
     if (::IsWindow(m_impl->m_hMessageWnd)) {
         ::SetWindowLongPtr(m_impl->m_hMessageWnd, GWLP_USERDATA, reinterpret_cast<LPARAM>(this));
         m_impl->m_bTerm = false;
@@ -85,7 +85,7 @@ void ThreadMessage::Initialize(void* platformData)
     if (!bAddAtExitFunction) {
         bAddAtExitFunction = true;
         GlobalManager::Instance().AddAtExitFunction([hInstance]() {
-            ::UnregisterClassW(DUILIB_MESSAGING_WINDOW_CLASS, hInstance);
+            ::UnregisterClass(DUILIB_MESSAGING_WINDOW_CLASS, hInstance);
             });
     }
 }
