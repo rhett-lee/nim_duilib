@@ -32,14 +32,15 @@ namespace
     */
     bool CompareDisplayName(const DirectoryTree::PathInfo& lhs, const DirectoryTree::PathInfo& rhs)
     {
-        return _wcsicmp(lhs.m_displayName.c_str(), rhs.m_displayName.c_str()) < 0;
+        return StringUtil::StringICompare(lhs.m_displayName, rhs.m_displayName) < 0;
     }
 
     /** 将驱动器的类型转换为设备类型
     */
     DirectoryTree::DeviceType GetDeviceTypeFromDrive(const DString& drivePath)
     {
-        switch (::GetDriveTypeW(drivePath.c_str())) {
+        DStringW drivePathW = StringConvert::TToWString(drivePath);
+        switch (::GetDriveTypeW(drivePathW.c_str())) {
         case DRIVE_FIXED:
             return DirectoryTree::DeviceType::HDD;
         case DRIVE_REMOVABLE:
@@ -69,13 +70,14 @@ namespace
         if (bNeedTypeName) {
             flags |= SHGFI_TYPENAME;
         }
-        SHFILEINFO shFileInfo;
+        SHFILEINFOW shFileInfo;
         memset(&shFileInfo, 0, sizeof(shFileInfo));
-        if (SHGetFileInfoW(shellPath.c_str(), 0, &shFileInfo, sizeof(shFileInfo), flags) == 0) {
+        DStringW shellPathW = StringConvert::TToWString(shellPath);
+        if (SHGetFileInfoW(shellPathW.c_str(), 0, &shFileInfo, sizeof(shFileInfo), flags) == 0) {
             return 0;
         }
         if (typeName != nullptr) {
-            *typeName = shFileInfo.szTypeName;
+            *typeName = StringConvert::WStringToT(shFileInfo.szTypeName);
         }
         if (shFileInfo.hIcon == nullptr) {
             return 0;
@@ -197,7 +199,7 @@ bool DirectoryTreeImpl::GetVirtualDirectoryInfo(VirtualDirectoryType type, FileP
     if (pfnSHGetKnownFolderPath != nullptr) {
         PWSTR ppszPath = nullptr;
         if (SUCCEEDED(pfnSHGetKnownFolderPath(folderId, KF_FLAG_DEFAULT, nullptr, &ppszPath)) && (ppszPath != nullptr)) {
-            folder = ppszPath;
+            folder = StringConvert::WStringToT(ppszPath);
             ::CoTaskMemFree(ppszPath);
         }
     }
@@ -206,23 +208,24 @@ bool DirectoryTreeImpl::GetVirtualDirectoryInfo(VirtualDirectoryType type, FileP
     if (folder.empty() && (csidl >= 0)) {
         WCHAR szPath[MAX_PATH] = { 0 };
         if (::SHGetFolderPathW(nullptr, csidl, nullptr, SHGFP_TYPE_CURRENT, szPath) == S_OK) {
-            folder = szPath;
+            folder = StringConvert::WStringToT(szPath);
         }
     }
     if (folder.empty() || !FilePath(folder).IsExistsDirectory()) {
         return false;
     }
-    filePath = folder;
+    filePath = FilePath(folder);
 
     //获取显示名称与图标
-    SHFILEINFO shFileInfo;
+    SHFILEINFOW shFileInfo;
     memset(&shFileInfo, 0, sizeof(shFileInfo));
-    if (SHGetFileInfoW(folder.c_str(), 0, &shFileInfo, sizeof(shFileInfo),
+    DStringW folderW = StringConvert::TToWString(folder);
+    if (SHGetFileInfoW(folderW.c_str(), 0, &shFileInfo, sizeof(shFileInfo),
                        SHGFI_DISPLAYNAME | SHGFI_ICON | SHGFI_SMALLICON) == 0) {
         displayName = folder;
         return true;
     }
-    displayName = shFileInfo.szDisplayName;
+    displayName = StringConvert::WStringToT(shFileInfo.szDisplayName);
     if (shFileInfo.hIcon != nullptr) {
         nIconID = GlobalManager::Instance().Icon().AddIcon(shFileInfo.hIcon);
         ::DestroyIcon(shFileInfo.hIcon);
@@ -233,9 +236,9 @@ bool DirectoryTreeImpl::GetVirtualDirectoryInfo(VirtualDirectoryType type, FileP
 void DirectoryTreeImpl::GetRootPathInfoList(bool bLargeIcon, std::vector<DirectoryTree::PathInfo>& pathInfoList)
 {
     for (wchar_t driveChar = L'C'; driveChar <= L'Z'; ++driveChar) {
-        DString driverName(1, driveChar);
-        driverName += _T(":\\");
-        UINT uDriveType = ::GetDriveTypeW(driverName.c_str());
+        DStringW driverNameW(1, driveChar);
+        driverNameW += L":\\";
+        UINT uDriveType = ::GetDriveTypeW(driverNameW.c_str());
         if ((uDriveType != DRIVE_FIXED) &&
             (uDriveType != DRIVE_REMOVABLE) &&
             (uDriveType != DRIVE_CDROM) &&
@@ -243,18 +246,18 @@ void DirectoryTreeImpl::GetRootPathInfoList(bool bLargeIcon, std::vector<Directo
             continue;
         }
 
-        SHFILEINFO shFileInfo;
+        SHFILEINFOW shFileInfo;
         memset(&shFileInfo, 0, sizeof(shFileInfo));
         DWORD flags = (bLargeIcon ? SHGFI_LARGEICON : SHGFI_SMALLICON);
         flags |= SHGFI_DISPLAYNAME | SHGFI_ICON;
-        if (SHGetFileInfoW(driverName.c_str(), 0, &shFileInfo, sizeof(shFileInfo), flags) == 0) {
+        if (SHGetFileInfoW(driverNameW.c_str(), 0, &shFileInfo, sizeof(shFileInfo), flags) == 0) {
             continue;
         }
 
         DirectoryTree::PathInfo pathInfo;
         pathInfo.m_bFolder = true;
-        pathInfo.m_filePath = driverName;
-        pathInfo.m_displayName = shFileInfo.szDisplayName;
+        pathInfo.m_filePath = FilePath(StringConvert::WStringToT(driverNameW));
+        pathInfo.m_displayName = StringConvert::WStringToT(shFileInfo.szDisplayName);
         if (shFileInfo.hIcon != nullptr) {
             pathInfo.m_nIconID = GlobalManager::Instance().Icon().AddIcon(shFileInfo.hIcon);
             ::DestroyIcon(shFileInfo.hIcon);
@@ -272,7 +275,7 @@ uint32_t DirectoryTreeImpl::GetFolderIconID(bool bLargeIcon)
         DString shellPath;
         WCHAR szWindowsDir[MAX_PATH] = { 0 };
         if (::GetWindowsDirectoryW(szWindowsDir, MAX_PATH) > 0) {
-            shellPath = szWindowsDir;
+            shellPath = StringConvert::WStringToT(szWindowsDir);
         }
         if (shellPath.empty()) {
             shellPath = _T("C:\\");
@@ -332,7 +335,8 @@ void DirectoryTreeImpl::GetFolderContents(const FilePath& path,
 
     WIN32_FIND_DATAW findData;
     memset(&findData, 0, sizeof(findData));
-    HANDLE hFind = ::FindFirstFileW(findPath.c_str(), &findData);
+    DStringW findPathW = StringConvert::TToWString(findPath);
+    HANDLE hFind = ::FindFirstFileW(findPathW.c_str(), &findData);
     if (hFind == INVALID_HANDLE_VALUE) {
         return;
     }
@@ -342,7 +346,7 @@ void DirectoryTreeImpl::GetFolderContents(const FilePath& path,
         if (weakFlag.expired()) {
             break;
         }
-        DString fileName = findData.cFileName;
+        DString fileName = StringConvert::WStringToT(findData.cFileName);
         if ((fileName == _T(".")) || (fileName == _T(".."))) {
             continue;
         }
@@ -464,7 +468,8 @@ bool DirectoryTreeImpl::NeedShowDirPath(const FilePath& path, bool bShowHiddenFi
         return false;
     }
 
-    DWORD attributes = ::GetFileAttributesW(path.NativePath().c_str());
+    DStringW pathW = StringConvert::TToWString(path.NativePath());
+    DWORD attributes = ::GetFileAttributesW(pathW.c_str());
     if (attributes == INVALID_FILE_ATTRIBUTES) {
         return false;
     }
@@ -482,11 +487,11 @@ uint32_t DirectoryTreeImpl::GetMyComputerIconID() const
     if (m_impl->m_nMyComputerIconID == 0) {
         LPITEMIDLIST pidl = nullptr;
         if (SUCCEEDED(::SHGetFolderLocation(nullptr, CSIDL_DRIVES, nullptr, 0, &pidl)) && (pidl != nullptr)) {
-            SHFILEINFO shFileInfo;
+            SHFILEINFOW shFileInfo;
             memset(&shFileInfo, 0, sizeof(shFileInfo));
             HICON hIcon = nullptr;
-            if (SHGetFileInfo((LPCWSTR)pidl, 0, &shFileInfo, sizeof(shFileInfo),
-                              SHGFI_PIDL | SHGFI_ICON | SHGFI_SMALLICON) != 0) {
+            if (SHGetFileInfoW((LPCWSTR)pidl, 0, &shFileInfo, sizeof(shFileInfo),
+                               SHGFI_PIDL | SHGFI_ICON | SHGFI_SMALLICON) != 0) {
                 hIcon = shFileInfo.hIcon;
             }
             ::ILFree(pidl);
