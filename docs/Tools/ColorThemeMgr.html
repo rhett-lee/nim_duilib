@@ -2083,11 +2083,6 @@
             window.openImportFile = function() {
                 document.getElementById('importFileInput').click();
             };
-            
-            window.handleImportFileChanged = function(input) {
-                if (!input.files || !input.files[0]) return;
-                alert('导入文件功能：' + input.files[0].name);
-            };
         })();
     </script>
 
@@ -2107,7 +2102,7 @@
             </div>
         </div>
         <button class="btn btn-import" id="importConfigBtn" onclick="openImportFile();">导入配置</button>
-        <input type="file" id="importFileInput" accept=".json,.xml" onchange="handleImportFileChanged(this);">
+        <input type="file" id="importFileInput" accept=".json,.xml">
         <button class="btn btn-undo" id="undoBtn" disabled title="撤销 (Ctrl+Z)">撤销</button>
         <button class="btn btn-redo" id="redoBtn" disabled title="重做 (Ctrl+Y)">重做</button>
         <button class="btn" id="showHistoryBtn" style="background-color: #8B5CF6;">历史</button>
@@ -2803,6 +2798,43 @@
         let isDarkMode = false;
         let isDarkTheme = false; // 全局主题风格标志：在XML加载时根据<Theme style="dark">设置，true表示深色主题，false表示浅色主题
 
+        // ========== 颜色状态后缀 ==========
+        // 与 bin/resources/themes/color_light|color_dark/global.xml 中实际使用的后缀保持一致，
+        // 新增的 _inactive/_hover/_visited/_on/_off 等后缀也必须能被识别，
+        // 否则颜色会被误判为“无状态”，导致派生计算或主题生成失效。
+        const STATE_SUFFIXES = [
+            '_normal', '_hovered', '_hover', '_pressed', '_press',
+            '_disabled', '_disable', '_focused', '_focus',
+            '_selected', '_checked', '_inactive', '_visited', '_on', '_off'
+        ];
+        const STATE_ALIASES = {
+            hover: 'hovered',
+            press: 'pressed',
+            disable: 'disabled',
+            focus: 'focused',
+            checked: 'selected'
+        };
+
+        /**
+         * 从颜色名称中提取状态后缀和基础名称
+         * 例如：bg_btn_window_close_hovered -> { state: 'hovered', baseName: 'bg_btn_window_close' }
+         * @param {string} name - 颜色名称
+         * @returns {{state: string, baseName: string}}
+         */
+        function extractColorState(name) {
+            const lowerName = (name || '').toLowerCase();
+            for (const suffix of STATE_SUFFIXES) {
+                if (lowerName.endsWith(suffix)) {
+                    const rawState = suffix.slice(1);
+                    return {
+                        state: STATE_ALIASES[rawState] || rawState,
+                        baseName: lowerName.slice(0, -suffix.length)
+                    };
+                }
+            }
+            return { state: 'none', baseName: lowerName };
+        }
+
         // ========== Undo/Redo 历史记录 ==========
         const MAX_HISTORY_LENGTH = 50;
         let historyStack = [];
@@ -2853,7 +2885,8 @@
             }
             if (importConfigBtn && importFileInput && !importConfigBtn.dataset.bound) {
                 importConfigBtn.addEventListener('click', () => importFileInput.click());
-                importFileInput.addEventListener('change', handleImportConfig);
+                // 使用 onchange 而不是 addEventListener，避免与脚本末尾的终极绑定重复触发导入
+                importFileInput.onchange = handleImportConfig;
                 importConfigBtn.dataset.bound = 'true';
             }
 
@@ -3160,7 +3193,10 @@
                 const type = node.getAttribute('type') || 'common';
                 const category = node.getAttribute('category') || 'basic';
                 const fixed = (node.getAttribute('fixed') || 'false') === 'true';
-                const supportAccent = !fixed && (node.getAttribute('support_accent') || 'false') === 'true';
+                // 注意：固定色也可能声明 support_accent（如 bg_progress），
+                // 这里必须按原样读取，不能因为 fixed 就置为 false，
+                // 否则保存 XML 时会把这个属性写丢。
+                const supportAccent = (node.getAttribute('support_accent') || 'false') === 'true';
                 const commentCn = node.getAttribute('comment_cn') || '';
                 const commentEn = node.getAttribute('comment_en') || '';
                 const role = node.getAttribute('role') || '';
@@ -3189,6 +3225,8 @@
                 allColorItems.push(colorItem);
             });
 
+            populateRoleOptions();
+
             groupColors();
             calculateGroupStatistics();
             renderColorCategories();
@@ -3203,6 +3241,46 @@
             saveToHistory('初始加载');
         }
         
+        /**
+         * 补齐颜色属性面板中的角色（Role）下拉选项。
+         * 主题 XML 中的 role 取值会随控件增加而变化，这里根据实际加载的颜色动态补充，
+         * 避免出现“颜色已有 role，但面板下拉框显示为空/无法选择”的情况。
+         */
+        function populateRoleOptions() {
+            const select = document.getElementById('attrRole');
+            if (!select) return;
+
+            const roleLabels = {
+                primary: 'primary (主色调/主题色)',
+                primary_light: 'primary_light (主色浅色变体)',
+                primary_dark: 'primary_dark (主色深色变体)',
+                neutral: 'neutral (中性灰/文字色)',
+                semantic_accent: 'semantic_accent (强调色)',
+                semantic_success: 'semantic_success (成功/正向状态)',
+                semantic_success_light: 'semantic_success_light (成功浅色)',
+                semantic_success_dark: 'semantic_success_dark (成功深色)',
+                semantic_warning: 'semantic_warning (警告提示)',
+                semantic_info: 'semantic_info (信息提示)',
+                semantic_error: 'semantic_error (错误/失败状态)',
+                semantic_error_light: 'semantic_error_light (错误浅色)',
+                semantic_error_dark: 'semantic_error_dark (错误深色)'
+            };
+
+            const existingRoles = new Set(Array.from(select.options).map(option => option.value));
+            const dataRoles = Array.from(new Set(
+                allColorItems.map(item => item.role).filter(role => role && role.trim() !== '')
+            )).sort();
+
+            dataRoles.forEach(role => {
+                if (existingRoles.has(role)) return;
+                const option = document.createElement('option');
+                option.value = role;
+                option.textContent = roleLabels[role] || role;
+                select.appendChild(option);
+                existingRoles.add(role);
+            });
+        }
+
         // ============== 紧急暴露！！！ ==============
         // parseXmlContent函数定义完成，立即暴露到全局！
         // 这是整个页面最关键的一行，用户可能在等这个函数！
@@ -4078,6 +4156,72 @@
         }
 
         /**
+         * 根据两个颜色的原始值推断派生公式（用于 adjust 为空的派生颜色）
+         *
+         * 当前主题中有些派生颜色只声明了 derived_from 而没有 adjust，
+         * 例如 text_link_visited（紫色）派生自 text_link_normal（蓝色）。
+         * 如果简单地把 adjust 为空理解为“等于源色”，就会丢掉紫色偏移；
+         * 这里通过原始值之间的 HSL/Alpha 差值反推公式，既能保持原有色彩关系，
+         * 又能在源色变化后同步更新，避免派生色停留在旧色值上。
+         *
+         * @param {string} sourceArgb - 源颜色原始值
+         * @param {string} targetArgb - 目标颜色原始值
+         * @returns {string} 推导出的派生公式，无法推导时返回空字符串
+         */
+        function inferDerivedFormulaFromColors(sourceArgb, targetArgb) {
+            if (!sourceArgb || !targetArgb) return '';
+            if (!/^#([0-9A-F]{8})$/i.test(sourceArgb) || !/^#([0-9A-F]{8})$/i.test(targetArgb)) return '';
+
+            const sourceRgb = argbToRgb(sourceArgb);
+            const targetRgb = argbToRgb(targetArgb);
+            const sourceHsl = rgbToHsl(sourceRgb.r, sourceRgb.g, sourceRgb.b);
+            const targetHsl = rgbToHsl(targetRgb.r, targetRgb.g, targetRgb.b);
+
+            const parts = [];
+
+            // 色相：仅在两侧都不是灰色时才有意义。
+            // 这里使用未回绕的原始差值，因为 computeDerivedColor 的 hue 运算是
+            // “加上百分比角度后限制在 0–359”，而不是取模；使用最短路径可能跨过边界被截断。
+            if (sourceHsl.s > 0.05 && targetHsl.s > 0.05) {
+                const hueDelta = targetHsl.h - sourceHsl.h;
+                if (Math.abs(hueDelta) >= 0.5) {
+                    // 公式中的 hue 是百分比，100% 对应 360°
+                    const huePercent = hueDelta / 360 * 100;
+                    parts.push(`hue:${huePercent >= 0 ? '+' : ''}${huePercent.toFixed(1)}`);
+                }
+            }
+
+            const saturationDelta = (targetHsl.s - sourceHsl.s) * 100;
+            if (Math.abs(saturationDelta) >= 0.5) {
+                parts.push(`saturation:${saturationDelta >= 0 ? '+' : ''}${saturationDelta.toFixed(1)}`);
+            }
+
+            const lightnessDelta = (targetHsl.l - sourceHsl.l) * 100;
+            if (Math.abs(lightnessDelta) >= 0.5) {
+                parts.push(`lightness:${lightnessDelta >= 0 ? '+' : ''}${lightnessDelta.toFixed(1)}`);
+            }
+
+            const sourceAlpha = parseInt(sourceArgb.slice(1, 3), 16) / 255 * 100;
+            const targetAlpha = parseInt(targetArgb.slice(1, 3), 16) / 255 * 100;
+            if (Math.abs(targetAlpha - sourceAlpha) >= 0.5) {
+                parts.push(`alpha:=${targetAlpha.toFixed(0)}`);
+            }
+
+            return parts.join(',');
+        }
+
+        /**
+         * 推断派生公式（基于颜色项的原始值）
+         * @param {object} sourceItem - 源颜色项
+         * @param {object} targetItem - 目标颜色项
+         * @returns {string}
+         */
+        function inferDerivedFormula(sourceItem, targetItem) {
+            if (!sourceItem || !targetItem) return '';
+            return inferDerivedFormulaFromColors(sourceItem.originalValue, targetItem.originalValue);
+        }
+
+        /**
          * 获取派生关系链
          * @param {string} colorName - 颜色名称
          * @returns {Array} 派生链 [源颜色1, 源颜色2, ...]
@@ -4167,10 +4311,14 @@
                     const sourceColor = currentColorMap.get(current);
 
                     if (sourceColor && sourceColor.value) {
-                        // adjust 为空时，直接等于源颜色；否则按公式计算
-                        const newValue = !child.adjust || child.adjust.trim() === ''
-                            ? sourceColor.value
-                            : computeDerivedColor(sourceColor.value, child.adjust);
+                        // adjust 为空时，优先根据原始颜色关系推断公式（保留类似 text_link_visited 的偏移），
+                        // 无法推断时才直接等于源颜色
+                        const derivedFormula = (child.adjust && child.adjust.trim() !== '')
+                            ? child.adjust
+                            : inferDerivedFormula(sourceColor, child);
+                        const newValue = derivedFormula
+                            ? computeDerivedColor(sourceColor.value, derivedFormula)
+                            : sourceColor.value;
 
                         const oldValue = child.value;
 
@@ -6454,6 +6602,8 @@
                     if (colorData.adjust !== undefined) node.setAttribute('adjust', colorData.adjust);
                     // 保存对比度检查背景色 - 必须导出，即使为空也要保留属性
                     node.setAttribute('contrast_bg', colorData.contrastBg || '');
+                    // 保存强调色支持状态 - 必须导出，否则面板中的修改会丢失
+                    node.setAttribute('support_accent', colorData.supportAccent ? 'true' : 'false');
                     // 保存锁定状态 - 始终导出为"true"或"false"
                     if (colorData.fixed === true) {
                         node.setAttribute('fixed', 'true');
@@ -6463,6 +6613,28 @@
                 }
             });
 
+            // 同步 ThemeMeta：基础色、强调色、明暗属性必须与生成后的颜色一致，
+            // 否则 duilib 读取主题元信息时会得到过时的值。
+            const themeMetaNode = currentXmlDoc.querySelector('ThemeMeta');
+            if (themeMetaNode) {
+                const setMetaProperty = (propName, propValue) => {
+                    if (!propValue) return;
+                    let propNode = null;
+                    themeMetaNode.querySelectorAll('Property').forEach(prop => {
+                        if (prop.getAttribute('name') === propName) propNode = prop;
+                    });
+                    if (!propNode) {
+                        propNode = currentXmlDoc.createElement('Property');
+                        propNode.setAttribute('name', propName);
+                        themeMetaNode.appendChild(propNode);
+                    }
+                    propNode.setAttribute('value', propValue);
+                };
+                setMetaProperty('base_color', currentColorMap.get('bg_window_main')?.value);
+                setMetaProperty('accent_color', currentColorMap.get('color_accent')?.value);
+                setMetaProperty('base_luminance', isDarkTheme ? 'dark' : 'light');
+            }
+
             const serializer = new XMLSerializer();
             let xmlContent = serializer.serializeToString(currentXmlDoc);
             xmlContent = xmlContent.replace(/<\?xml version="1.0" encoding="UTF-8"\?>/, '<?xml version="1.0" encoding="UTF-8"?>\n');
@@ -6471,9 +6643,11 @@
                 type: 'application/xml;charset=utf-8'
             });
             const url = URL.createObjectURL(blob);
+            const themeNode = currentXmlDoc.querySelector('Theme');
+            const themeNameForFile = (themeNode?.getAttribute('name') || 'theme').replace(/[^\w\-]+/g, '_');
             const a = document.createElement('a');
             a.href = url;
-            a.download = `modified_theme_${Date.now()}.xml`;
+            a.download = `${themeNameForFile}_global.xml`;
             a.click();
             URL.revokeObjectURL(url);
 
@@ -6609,10 +6783,9 @@
             baseHslWithTemp.h = (baseHslWithTemp.h + tempAdjust + 360) % 360;
 
             // ============================================================
-            // 第四步：定义颜色状态后缀
-            // 状态后缀用于标识颜色的交互状态，影响亮度计算
+            // 第四步：颜色状态由全局 extractColorState() 统一解析
+            // （状态后缀见文件顶部的 STATE_SUFFIXES 定义）
             // ============================================================
-            const STATE_SUFFIXES = ['_normal', '_hovered', '_pressed', '_disabled', '_focused', '_selected'];
 
             // ============================================================
             // 第五步：初始化颜色分类容器
@@ -6658,29 +6831,17 @@
                 bg_tooltip: [],    // 提示背景
                 bg_address_bar: [], // 地址栏背景
                 bg_property_grid: [], // 属性页背景
+                bg_switch: [],      // 开关控件
+                bg_badge: [],       // 角标控件
+                bg_avatar: [],      // 头像控件
+                bg_tag: [],         // 标签输入框
             };
 
             // ============================================================
-            // 辅助函数：提取颜色名称的状态后缀
-            //
-            // 例如：
+            // 辅助：状态与基础名称由全局 extractColorState() 统一解析
             // - "bg_btn_normal" -> { state: 'normal', baseName: 'bg_btn' }
             // - "text_default" -> { state: 'none', baseName: 'text_default' }
-            //
-            // @param {string} name - 颜色名称
-            // @returns {object} 包含state和baseName的对象
             // ============================================================
-            function extractState(name) {
-                for (const suffix of STATE_SUFFIXES) {
-                    if (name.endsWith(suffix)) {
-                        return {
-                            state: suffix.slice(1),  // 去掉下划线得到状态名
-                            baseName: name.slice(0, -suffix.length)  // 去掉后缀得到基础名称
-                        };
-                    }
-                }
-                return { state: 'none', baseName: name };  // 无状态后缀
-            }
 
             // ============================================================
             // 第六步：遍历所有颜色，按语义分类到对应容器
@@ -6688,11 +6849,15 @@
             // ============================================================
             allColorItems.forEach(item => {
                 const name = item.name.toLowerCase();
-                const { state, baseName } = extractState(name);
+                const { state, baseName } = extractColorState(name);
 
-                // 窗口关闭按钮特殊处理：优先归类到interactive
-                // 窗口关闭按钮通常需要使用红色以表示重要操作
-                if (name.includes('window_close') || name.includes('close_btn')) {
+                // 按 category 修正：个别前景色（如 bg_richedit_caret 光标色）
+                // 名称以 bg_ 开头但实际是文本色，需要按文本色处理
+                if (item.category === 'text_color' && !name.startsWith('text_')) {
+                    categorizedColors.text.push({ item, state, baseName });
+                } else if (name.includes('window_close') || name.includes('close_btn')) {
+                    // 窗口关闭按钮特殊处理：优先归类到interactive
+                    // 窗口关闭按钮通常需要使用红色以表示重要操作
                     categorizedColors.interactive.push({ item, state, baseName });
                 } else if (name.includes('svg')) {
                     // SVG颜色：名称包含svg
@@ -6704,7 +6869,10 @@
                     // 根据按钮颜色的前缀（border_btn_/bg_btn_/text_btn_）进行分类
                     // 纯按钮颜色（如 btn_normal）归类到interactive
                     // --------------------------------------------------------
-                    if (name.startsWith('border_') || baseName.includes('border_btn')) {
+                    if (baseName.includes('danger')) {
+                        // 危险按钮：必须保持红色语义，不能被当作普通按钮染成主题色
+                        categorizedColors.semantic.push({ item, state, baseName });
+                    } else if (name.startsWith('border_') || baseName.includes('border_btn')) {
                         // 按钮边框色：根据按钮类型细分
                         const itemType = item.type || '';
                         categorizedColors.border_button.push({ item, state, baseName, itemType });
@@ -6796,6 +6964,18 @@
                         case 'property_grid':
                             categorizedColors.bg_property_grid.push({ item, state, baseName, itemType });
                             break;
+                        case 'switch':
+                            categorizedColors.bg_switch.push({ item, state, baseName, itemType });
+                            break;
+                        case 'badge':
+                            categorizedColors.bg_badge.push({ item, state, baseName, itemType });
+                            break;
+                        case 'avatar':
+                            categorizedColors.bg_avatar.push({ item, state, baseName, itemType });
+                            break;
+                        case 'tag':
+                            categorizedColors.bg_tag.push({ item, state, baseName, itemType });
+                            break;
                         default:
                             // 未能识别的类型，默认归入bg_control
                             categorizedColors.bg_control.push({ item, state, baseName, itemType });
@@ -6855,7 +7035,8 @@
             const bgCategories = ['bg_window_main', 'bg_window_card', 'bg_titlebar', 'bg_container', 'bg_content', 'bg_menu', 'bg_menu_bar', 'bg_list_box', 'bg_tree_view',
                                   'bg_list_ctrl', 'bg_combo_box', 'bg_richedit', 'bg_tab_ctrl',
                                   'bg_control', 'bg_button', 'bg_progress', 'bg_scrollbar',
-                                  'bg_split_line', 'bg_tooltip', 'bg_address_bar', 'bg_property_grid'];
+                                  'bg_split_line', 'bg_tooltip', 'bg_address_bar', 'bg_property_grid',
+                                  'bg_switch', 'bg_badge', 'bg_avatar', 'bg_tag'];
             const allBgLuminances = [];
             bgCategories.forEach(cat => {
                 if (categorizedColors[cat] && categorizedColors[cat].length > 0) {
@@ -6908,7 +7089,7 @@
                     const isDerivedColor = item.derivedFrom && item.derivedFrom.trim() !== '';
                     if (isDerivedColor) { return; }
 
-                    const isWindowCloseBtn = baseName.startsWith('bg_btn_window_close_');
+                    const isWindowCloseBtn = baseName.startsWith('bg_btn_window_close');
 
                     // 从基础HSL复制，用于生成新颜色
                     let newHsl = { ...baseHslWithTemp };
@@ -6965,14 +7146,20 @@
                     // AA标准：正文文本对比度 >= 4.5:1
                     // 收集所有背景色子分类中的颜色项
                     // --------------------------------------------------
+                    // 注意：角标/头像/标签/开关/按钮等属于小面积装饰色或独立控件，
+                    // 不能参与正文字色的对比度计算，否则正文会被错误地“提亮”成灰色。
+                    const contrastBackgroundCategories = bgCategories.filter(cat =>
+                        !['bg_badge', 'bg_avatar', 'bg_tag', 'bg_switch', 'bg_button',
+                          'bg_progress', 'bg_scrollbar', 'bg_split_line'].includes(cat)
+                    );
                     const allBackgroundItems = [];
-                    bgCategories.forEach(cat => {
+                    contrastBackgroundCategories.forEach(cat => {
                         if (categorizedColors[cat]) {
                             allBackgroundItems.push(...categorizedColors[cat]);
                         }
                     });
                     if (preserveContrast && category === 'text' && allBackgroundItems.length > 0) {
-                        ensureContrastWithAllBackgrounds(newHsl, allBackgroundItems, baseHslWithTemp);
+                        ensureContrastWithAllBackgrounds(newHsl, allBackgroundItems);
                     }
 
                     // --------------------------------------------------
@@ -6980,7 +7167,7 @@
                     // 确保SVG颜色与窗口背景有足够对比度
                     // --------------------------------------------------
                     if (preserveContrast && category === 'svg' && allBackgroundItems.length > 0) {
-                        ensureContrastWithAllBackgrounds(newHsl, allBackgroundItems, baseHslWithTemp);
+                        ensureContrastWithAllBackgrounds(newHsl, allBackgroundItems);
                     }
 
                     // 如果是灰度色且启用保留灰度选项，强制设为纯灰色（H=0, S=0），只保留新的亮度
@@ -7008,88 +7195,100 @@
             });
 
             // 第二阶段：处理所有派生颜色
+            // 派生链可能有多级（例如 border_svg_image_light2 ← border_svg_image_light ← border_svg_image），
+            // 必须按“派生深度”从浅到深处理，否则子颜色会使用尚未更新的源颜色。
+            const derivedEntries = [];
             Object.keys(categorizedColors).forEach(category => {
-                categorizedColors[category].forEach((entry, index) => {
-                    const { item, state, baseName } = entry;
-                    if (item.fixed) { return; }
-                    const isSemanticOrInteractive = (category === 'semantic' || category === 'interactive' || category === 'accent');
-                    const isGrayColor = keepGrayscale && isGrayscaleColor(item.value) && !isSemanticOrInteractive;
-                    const isDerivedColor = item.derivedFrom && item.derivedFrom.trim() !== '';
-                    if (!isDerivedColor) { return; }
-                    
-                    const sourceColor = currentColorMap.get(item.derivedFrom);
-                    let sourceValue;
-                    
-                    if (sourceColor) { 
-                        sourceValue = sourceColor.value; 
-                    } else {
-                        // 修复：生成标准8位ARGB格式，避免无效9位颜色
-                        const baseRgbFromHsl = hslToRgb(baseHslWithTemp.h, baseHslWithTemp.s, baseHslWithTemp.l);
-                        const hex = rgbToHex(baseRgbFromHsl.r) + rgbToHex(baseRgbFromHsl.g) + rgbToHex(baseRgbFromHsl.b);
-                        sourceValue = `#FF${hex}`;
-                    }
-                    
-                    const sourceRgb = argbToRgb(sourceValue);
-                    const sourceHsl = rgbToHsl(sourceRgb.r, sourceRgb.g, sourceRgb.b);
-                    let newAdjustFormula = '';
-
-                    // ===================== 增强版 hover 状态（区分度明显，不刺眼）=====================
-                    if (['hovered', 'hover'].includes(state)) {
-                        // 悬浮：比标准稍强，保证一眼能看到
-                        newAdjustFormula = isDarkTheme ? 'lightness:+12' : 'lightness:-6';
-                        if (item.name === 'bg_btn_window_hovered') {
-                            //窗口按钮
-                            newAdjustFormula = isDarkTheme ? 'lightness:+15' : 'lightness:-12';
-                        }
-                    } 
-                    else if (['pressed', 'press'].includes(state)) {
-                        // 按下：比 hover 再强一档，形成清晰层级
-                        newAdjustFormula = isDarkTheme ? 'lightness:+18' : 'lightness:-10';
-                        if (item.name === 'bg_btn_window_pressed') {
-                            //窗口按钮
-                            newAdjustFormula = isDarkTheme ? 'lightness:+20' : 'lightness:-18';
-                        }
-                    } 
-                    else if (['disabled', 'disable'].includes(state)) {
-                        newAdjustFormula = isDarkTheme ? 'lightness:-10,saturation:-30,alpha:=70' : 'lightness:+10,saturation:-30,alpha:=70';
-                    } 
-                    else if (['focused', 'focus'].includes(state)) {
-                        newAdjustFormula = isDarkTheme ? 'lightness:+6' : 'lightness:-5';
-                    } 
-                    else if (['selected', 'checked'].includes(state)) {
-                        if (item.name === 'bg_tab_ctrl_item_selected') {
-                            //标签选择状态，特殊处理
-                            newAdjustFormula = isDarkTheme ? 'lightness:+10' : 'lightness:+5';
-                        }
-                        else if (item.name === 'bg_list_ctrl_frame_selected') {
-                            // ListCtrl 选中框背景（浅色=淡蓝，深色=通透高亮）
-                            newAdjustFormula = isDarkTheme ? 'lightness:+12' : 'saturation:+40,lightness:+30';
-                        }   
-                        else if (item.name === 'border_list_ctrl_frame_selected') {
-                            // ListCtrl 选中框边框
-                            newAdjustFormula = isDarkTheme ? 'saturation:+90,hue:+58' : 'saturation:+75,lightness:-45,hue:+58';
-                        } else {
-                            newAdjustFormula = isDarkTheme ? 'lightness:+14' : 'lightness:-9';
-                        }
-                    } 
-                    else {
-                        newAdjustFormula = item.adjust;
-                    }
-
-                    if (newAdjustFormula) {
-                        let newArgb = computeDerivedColor(sourceValue, newAdjustFormula);
-                        if (newArgb !== item.value) {
-                            item.value = newArgb;
-                            if (saveDerivedFormulas) {
-                                // 保存派生公式到XML
-                                item.adjust = newAdjustFormula;
-                            }
-                            currentColorMap.set(item.name, item);
-                            updateAllGroupedValues(item.name, newArgb);
-                            modifiedCount++;
-                        }
-                    }
+                categorizedColors[category].forEach(entry => {
+                    const item = entry.item;
+                    if (item.fixed) return;
+                    if (!item.derivedFrom || item.derivedFrom.trim() === '') return;
+                    derivedEntries.push({ ...entry, category });
                 });
+            });
+            // 深度小的先处理（根颜色 → 一级派生 → 二级派生 ...）
+            derivedEntries.sort((a, b) => getDerivationDepth(a.item.name) - getDerivationDepth(b.item.name));
+
+            derivedEntries.forEach((entry) => {
+                const { item, state, baseName } = entry;
+
+                const sourceColor = currentColorMap.get(item.derivedFrom);
+                let sourceValue;
+
+                if (sourceColor) {
+                    sourceValue = sourceColor.value;
+                } else {
+                    // 修复：生成标准8位ARGB格式，避免无效9位颜色
+                    const baseRgbFromHsl = hslToRgb(baseHslWithTemp.h, baseHslWithTemp.s, baseHslWithTemp.l);
+                    const hex = rgbToHex(baseRgbFromHsl.r) + rgbToHex(baseRgbFromHsl.g) + rgbToHex(baseRgbFromHsl.b);
+                    sourceValue = `#FF${hex}`;
+                }
+
+                let newAdjustFormula = '';
+
+                // ===================== 增强版 hover 状态（区分度明显，不刺眼）=====================
+                if (['hovered', 'hover'].includes(state)) {
+                    // 悬浮：比标准稍强，保证一眼能看到
+                    newAdjustFormula = isDarkTheme ? 'lightness:+12' : 'lightness:-6';
+                    if (item.name === 'bg_btn_window_hovered') {
+                        //窗口按钮
+                        newAdjustFormula = isDarkTheme ? 'lightness:+15' : 'lightness:-12';
+                    }
+                }
+                else if (['pressed', 'press'].includes(state)) {
+                    // 按下：比 hover 再强一档，形成清晰层级
+                    newAdjustFormula = isDarkTheme ? 'lightness:+18' : 'lightness:-10';
+                    if (item.name === 'bg_btn_window_pressed') {
+                        //窗口按钮
+                        newAdjustFormula = isDarkTheme ? 'lightness:+20' : 'lightness:-18';
+                    }
+                }
+                else if (['disabled', 'disable'].includes(state)) {
+                    newAdjustFormula = isDarkTheme ? 'lightness:-10,saturation:-30,alpha:=70' : 'lightness:+10,saturation:-30,alpha:=70';
+                }
+                else if (['focused', 'focus'].includes(state)) {
+                    newAdjustFormula = isDarkTheme ? 'lightness:+6' : 'lightness:-5';
+                }
+                else if (['selected', 'checked'].includes(state)) {
+                    if (item.name === 'bg_tab_ctrl_item_selected') {
+                        //标签选择状态，特殊处理
+                        newAdjustFormula = isDarkTheme ? 'lightness:+10' : 'lightness:+5';
+                    }
+                    else if (item.name === 'bg_list_ctrl_frame_selected') {
+                        // ListCtrl 选中框背景（浅色=淡蓝，深色=通透高亮）
+                        newAdjustFormula = isDarkTheme ? 'lightness:+12' : 'saturation:+40,lightness:+30';
+                    }
+                    else if (item.name === 'border_list_ctrl_frame_selected') {
+                        // ListCtrl 选中框边框
+                        newAdjustFormula = isDarkTheme ? 'saturation:+90,hue:+58' : 'saturation:+75,lightness:-45,hue:+58';
+                    } else {
+                        newAdjustFormula = isDarkTheme ? 'lightness:+14' : 'lightness:-9';
+                    }
+                }
+                else {
+                    newAdjustFormula = item.adjust;
+                }
+
+                // 公式为空时：优先根据原始颜色关系推断公式（例如 text_link_visited 的紫色偏移）；
+                // 无法推断（目标与源原本一致）则直接继承源颜色，避免派生色停留在旧值上。
+                if (!newAdjustFormula || newAdjustFormula.trim() === '') {
+                    newAdjustFormula = inferDerivedFormula(sourceColor, item);
+                }
+
+                const newArgb = newAdjustFormula
+                    ? computeDerivedColor(sourceValue, newAdjustFormula)
+                    : sourceValue;
+
+                if (newArgb !== item.value) {
+                    item.value = newArgb;
+                    if (saveDerivedFormulas && newAdjustFormula) {
+                        // 保存派生公式到XML
+                        item.adjust = newAdjustFormula;
+                    }
+                    currentColorMap.set(item.name, item);
+                    updateAllGroupedValues(item.name, newArgb);
+                    modifiedCount++;
+                }
             });
 
             // ============================================================
@@ -7267,6 +7466,10 @@
                 case 'bg_tooltip':
                 case 'bg_address_bar':
                 case 'bg_property_grid':
+                case 'bg_switch':
+                case 'bg_badge':
+                case 'bg_avatar':
+                case 'bg_tag':
                     // --------------------------------------------------------
                     // 背景色处理策略
                     // --------------------------------------------------------
@@ -7275,101 +7478,146 @@
                     const isDarkBgTheme = isDarkTheme;
 
                     // 计算基础亮度（根据控件类型分层）
-                    let baseLuminance = baseHsl.l;
+                    // 表面亮度由主题明暗决定，基础色只负责色相/饱和度：
+                    // 这样即使用户选择一个鲜艳的基础色，窗口/卡片背景也不会变成中间调。
+                    const surfaceBaseLuminance = isDarkBgTheme ? 0.10 : 0.96;
+                    let baseLuminance = surfaceBaseLuminance;
                     let stateSaturation = baseHsl.s * 0.3; // 默认饱和度
 
                     // 根据控件类型设置基础亮度偏移
                     switch(category) {
                         case 'bg_window_main':
-                            // 主窗口背景：使用基准亮度
-                            baseLuminance = baseHsl.l;
+                            // 主窗口背景：主题基准表面
+                            baseLuminance = surfaceBaseLuminance;
                             break;
                         case 'bg_window_card':
-                            // 卡片背景：比主窗口略亮，浅色主题更亮，深色主题更亮以形成层次
-                            baseLuminance = isDarkBgTheme ? Math.min(0.16, baseHsl.l + 0.025) : Math.min(0.98, baseHsl.l + 0.04);
+                            // 卡片背景：比主窗口略亮
+                            baseLuminance = isDarkBgTheme ? 0.125 : 0.98;
                             break;
                         case 'bg_titlebar':
                         case 'bg_tab_ctrl':
                             // 标题栏背景：浅色略暗，深色略亮，形成柔和层次
-                            baseLuminance = isDarkBgTheme ? Math.min(0.15, baseHsl.l + 0.04) : Math.max(0.88, baseHsl.l - 0.04);
+                            baseLuminance = isDarkBgTheme ? 0.14 : 0.918;
                             break;
                         case 'bg_container':
-                            // 容器背景：浅色更亮，深色更亮
-                            baseLuminance = isDarkBgTheme ? Math.min(0.15, baseHsl.l + 0.03) : Math.min(0.98, baseHsl.l + 0.02);
-                            break;
                         case 'bg_content':
-                            // 内容背景：浅色更亮，深色更亮
-                            baseLuminance = isDarkBgTheme ? Math.min(0.15, baseHsl.l + 0.03) : Math.min(0.98, baseHsl.l + 0.02);
+                            // 容器/内容背景
+                            baseLuminance = isDarkBgTheme ? 0.133 : 0.976;
                             break;
                         case 'bg_menu':
-                            // 菜单背景：浅色更亮，深色更亮
-                            baseLuminance = isDarkBgTheme ? Math.min(0.16, baseHsl.l + 0.04) : Math.min(0.98, baseHsl.l + 0.03);
+                            // 菜单背景
+                            baseLuminance = isDarkBgTheme ? 0.14 : 0.98;
                             break;
                         case 'bg_menu_bar':
                             // 菜单栏背景：与窗口一致
-                            baseLuminance = baseHsl.l;
+                            baseLuminance = surfaceBaseLuminance;
                             break;
                         case 'bg_list_box':
                         case 'bg_tree_view':
                         case 'bg_list_ctrl':
-                            // 列表/树控件背景：浅色更亮，深色更亮
-                            baseLuminance = isDarkBgTheme ? Math.min(0.15, baseHsl.l + 0.03) : Math.min(0.98, baseHsl.l + 0.02);
+                            // 列表/树控件背景
+                            baseLuminance = isDarkBgTheme ? 0.133 : 0.976;
                             break;
                         case 'bg_combo_box':
-                            // 下拉框背景：浅色更亮，深色更亮
-                            baseLuminance = isDarkBgTheme ? Math.min(0.16, baseHsl.l + 0.04) : Math.min(0.98, baseHsl.l + 0.03);
+                            // 下拉框背景
+                            baseLuminance = isDarkBgTheme ? 0.14 : 0.98;
                             break;
                         case 'bg_richedit':
-                            // 编辑框背景：浅色更亮，深色更亮
-                            baseLuminance = isDarkBgTheme ? Math.min(0.17, baseHsl.l + 0.05) : Math.min(0.99, baseHsl.l + 0.05);
+                            // 编辑框背景
+                            baseLuminance = isDarkBgTheme ? 0.153 : 0.988;
                             break;
                         case 'bg_control':
                             // 通用控件背景：进一步根据名称细分
                             if (baseName.includes('header')) {
                                 // 页眉背景：与主背景一致
-                                baseLuminance = baseHsl.l;
+                                baseLuminance = surfaceBaseLuminance;
                             } else if (baseName.includes('container') || baseName.includes('content')) {
-                                // 通用容器/内容区域：浅色略暗，深色略亮
-                                baseLuminance = isDarkBgTheme ? Math.min(0.14, baseHsl.l + 0.02) : Math.max(0.92, baseHsl.l - 0.02);
+                                // 通用容器/内容区域
+                                baseLuminance = isDarkBgTheme ? 0.133 : 0.976;
                             } else if (baseName.includes('overlay')) {
-                                // 蒙层背景：透明度不同，亮度单独处理
-                                baseLuminance = isDarkBgTheme ? Math.min(0.18, baseHsl.l + 0.06) : Math.max(0.86, baseHsl.l - 0.06);
+                                // 蒙层背景：透明度由派生公式处理，这里只提供底色
+                                baseLuminance = isDarkBgTheme ? 0.08 : 0.90;
                             } else {
-                                // 其他控件背景：使用基准
-                                baseLuminance = baseHsl.l;
+                                // 其他控件背景
+                                baseLuminance = isDarkBgTheme ? 0.12 : 0.976;
                             }
                             break;
                         case 'bg_button':
-                            // 按钮背景：有自己的独立处理逻辑，这里使用基准
-                            baseLuminance = baseHsl.l;
-                            stateSaturation = baseHsl.s * 0.1;
+                            // 按钮背景：中性风格使用浅灰/深灰（Windows 11 风格），强调色风格继承基础色
+                            if (buttonStyle === 'neutral') {
+                                newHsl.h = 0;
+                                baseLuminance = isDarkBgTheme ? 0.10 : 0.96;
+                                stateSaturation = 0;
+                            } else {
+                                baseLuminance = baseHsl.l;
+                                stateSaturation = baseHsl.s * 0.1;
+                            }
                             break;
                         case 'bg_progress':
-                            // 进度条背景：作为强调色载体，使用基准
-                            baseLuminance = baseHsl.l;
+                            // 进度条背景：作为强调色载体，使用主题基准表面
+                            baseLuminance = surfaceBaseLuminance;
                             break;
                         case 'bg_scrollbar':
-                            // 滚动条背景：深色主题时滑块应更亮以形成对比，浅色主题时略暗
-                            baseLuminance = isDarkBgTheme ? Math.max(0.15, baseHsl.l + 0.05) : Math.min(0.90, baseHsl.l - 0.05);
+                            // 滚动条背景：深色主题时滑块更亮，浅色主题时略暗
+                            baseLuminance = isDarkBgTheme ? 0.20 : 0.90;
                             break;
                         case 'bg_split_line':
                             // 分割线背景：通常接近背景色
-                            baseLuminance = isDarkBgTheme ? Math.max(0.30, baseHsl.l - 0.12) : Math.min(0.85, baseHsl.l + 0.12);
+                            baseLuminance = isDarkBgTheme ? 0.30 : 0.85;
                             break;
                         case 'bg_tooltip':
                             // 提示背景：更亮/暗以突出显示
-                            baseLuminance = isDarkBgTheme ? Math.min(0.22, baseHsl.l + 0.10) : Math.max(0.90, baseHsl.l - 0.10);
+                            baseLuminance = isDarkBgTheme ? 0.204 : 0.98;
                             break;
                         case 'bg_address_bar':
-                            // 地址栏背景：略暗/亮
-                            baseLuminance = isDarkBgTheme ? Math.min(0.15, baseHsl.l + 0.03) : Math.min(0.97, baseHsl.l + 0.03);
-                            break;
                         case 'bg_property_grid':
-                            // 属性页背景：略暗/亮
-                            baseLuminance = isDarkBgTheme ? Math.min(0.15, baseHsl.l + 0.03) : Math.min(0.97, baseHsl.l + 0.03);
+                            // 地址栏/属性页背景
+                            baseLuminance = isDarkBgTheme ? 0.14 : 0.969;
+                            break;
+                        case 'bg_switch':
+                            // 开关控件：选中轨道使用强调色，未选中轨道使用中性色
+                            if (state === 'on' || baseName.includes('track_on')) {
+                                const accentInput = document.getElementById('accentBaseColor');
+                                if (accentInput && accentInput.value) {
+                                    const accentRgbForSwitch = hexToRgb(accentInput.value);
+                                    const accentHslForSwitch = rgbToHsl(accentRgbForSwitch.r, accentRgbForSwitch.g, accentRgbForSwitch.b);
+                                    newHsl = { ...accentHslForSwitch };
+                                } else {
+                                    newHsl.h = 210;
+                                }
+                                baseLuminance = isDarkBgTheme ? 0.52 : 0.48;
+                                stateSaturation = Math.max(0.6, newHsl.s);
+                            } else {
+                                newHsl.h = 0;
+                                baseLuminance = isDarkBgTheme ? 0.298 : 0.91;
+                                stateSaturation = 0.05;
+                            }
+                            break;
+                        case 'bg_badge':
+                            // 角标：默认使用语义错误红色（派生颜色在第二阶段跟随 color_error）
+                            newHsl.h = 0;
+                            baseLuminance = isDarkBgTheme ? 0.50 : 0.47;
+                            stateSaturation = 0.65;
+                            break;
+                        case 'bg_avatar':
+                            // 头像默认背景：中性浅色/深色
+                            newHsl.h = 0;
+                            baseLuminance = isDarkBgTheme ? 0.239 : 0.89;
+                            stateSaturation = 0.05;
+                            break;
+                        case 'bg_tag':
+                            // 标签输入框：中性浅色/深色；关闭按钮需要更深一些以示可点击
+                            newHsl.h = 0;
+                            if (baseName.includes('close')) {
+                                baseLuminance = isDarkBgTheme ? 0.30 : 0.80;
+                                stateSaturation = 0.08;
+                            } else {
+                                baseLuminance = isDarkBgTheme ? 0.227 : 0.95;
+                                stateSaturation = 0.06;
+                            }
                             break;
                         default:
-                            baseLuminance = baseHsl.l;
+                            baseLuminance = surfaceBaseLuminance;
                     }
 
                     // 设置基础亮度
@@ -7414,6 +7662,12 @@
                         newHsl.l = baseLuminance;
                         newHsl.s = stateSaturation; // 使用各控件预设的饱和度
                     }
+
+                    // 中性按钮风格下，按钮背景始终保持灰阶，不受状态饱和度影响
+                    if (buttonStyle === 'neutral' && category === 'bg_button') {
+                        newHsl.h = 0;
+                        newHsl.s = 0;
+                    }
                     break;
 
                 case 'text':
@@ -7439,8 +7693,25 @@
                     // - 浅色主题：L=0.55，S=0.2
                     // --------------------------------------------------------
                     const isDarkTextTheme = isDarkTheme;
-                    
-                    if (itemName.includes('main') || itemName.includes('primary') || itemName.includes('default') ) {
+
+                    // 链接/强调文本必须使用强调色色相，否则当基础色是中性灰时，
+                    // 链接会被生成成灰色，与当前主题的蓝色链接不一致。
+                    const textUsesAccent = itemName.includes('link') || item.supportAccent === true;
+                    let textAccentHsl = null;
+                    if (textUsesAccent) {
+                        const accentInput = document.getElementById('accentBaseColor');
+                        if (accentInput && accentInput.value) {
+                            const accentRgb = hexToRgb(accentInput.value);
+                            textAccentHsl = rgbToHsl(accentRgb.r, accentRgb.g, accentRgb.b);
+                        }
+                    }
+
+                    if (textAccentHsl) {
+                        // 链接文本：亮度跟随强调色，保证既有颜色又可读
+                        newHsl.l = isDarkTextTheme
+                            ? Math.min(0.72, textAccentHsl.l + 0.10)
+                            : Math.max(0.22, textAccentHsl.l - 0.08);
+                    } else if (itemName.includes('main') || itemName.includes('primary') || itemName.includes('default') ) {
                         newHsl.l = isDarkTextTheme ? 0.90 : 0.10;
                     } else if (itemName.includes('second') || itemName.includes('muted')) {
                         newHsl.l = isDarkTextTheme ? 0.70 : 0.45;
@@ -7449,14 +7720,20 @@
                     } else {
                         newHsl.l = isDarkTextTheme ? 0.80 : 0.20;
                     }
+                    if (textAccentHsl) {
+                        // 强调/链接文本：采用强调色的色相与饱和度
+                        newHsl.h = textAccentHsl.h;
+                        newHsl.s = Math.max(0.45, textAccentHsl.s * 0.9);
+                    }
+
                     if (state === 'disabled') {
                         newHsl.l = isDarkTextTheme ? 0.55 : 0.65;
-                        newHsl.s = baseHsl.s * 0.2;
+                        newHsl.s = textUsesAccent ? Math.max(0.05, newHsl.s * 0.5) : baseHsl.s * 0.2;
                     } else {
                         // 使用主题感知的亮度偏移
                         const textLightnessOffset = getLightnessOffset(state, isDarkTextTheme);
                         newHsl.l = Math.max(0.1, Math.min(0.9, newHsl.l + textLightnessOffset));
-                        newHsl.s = baseHsl.s * 0.5;
+                        newHsl.s = textUsesAccent ? Math.max(0.45, newHsl.s) : baseHsl.s * 0.5;
                     }
                     break;
 
@@ -7483,11 +7760,30 @@
                     // 判断是否为中性灰度色
                     const isNeutralGray = itemName.includes('gray') || itemName.includes('white') || itemName.includes('black');
 
-                    if (itemName.includes('success') || itemName.includes('green') || itemName.includes('ok')) {
+                    if (itemName.includes('accent')) {
+                        // 强调色：直接跟随用户配置的强调色
+                        const accentInput = document.getElementById('accentBaseColor');
+                        if (accentInput && accentInput.value) {
+                            const accentRgb = hexToRgb(accentInput.value);
+                            const accentHsl = rgbToHsl(accentRgb.r, accentRgb.g, accentRgb.b);
+                            newHsl.h = accentHsl.h;
+                            newHsl.s = Math.max(0.55, accentHsl.s);
+                            newHsl.l = isDarkTheme ? Math.min(0.75, accentHsl.l + 0.05) : Math.max(0.25, accentHsl.l - 0.05);
+                        } else {
+                            newHsl.h = 210;
+                            newHsl.s = 0.6;
+                            newHsl.l = isDarkTheme ? 0.5 : 0.4;
+                        }
+                    } else if (itemName.includes('success') || itemName.includes('green') || itemName.includes('ok')) {
                         newHsl.h = 120; // 绿色
                         newHsl.s = 0.6;  // 固定饱和度
                         newHsl.l = isDarkTheme ? 0.5 : 0.4; // 根据主题调整亮度
-                    } else if (itemName.includes('error') || itemName.includes('red') || itemName.includes('danger') || itemName.includes('warning')) {
+                    } else if (itemName.includes('warning')) {
+                        // 警告色：保持琥珀/橙色语义
+                        newHsl.h = 40;
+                        newHsl.s = 0.75;
+                        newHsl.l = isDarkTheme ? 0.55 : 0.42;
+                    } else if (itemName.includes('error') || itemName.includes('red') || itemName.includes('danger')) {
                         newHsl.h = 0; // 红色
                         newHsl.s = 0.6; // 固定饱和度
                         newHsl.l = isDarkTheme ? 0.5 : 0.4; // 根据主题调整亮度
@@ -7642,38 +7938,29 @@
                     // - border_svg_image: SVG图片边框，特殊处理
                     // --------------------------------------------------------
                     const isDarkBorderTheme = isDarkTheme;
-                    let borderBaseLuminance = baseHsl.l;
+                    // 边框亮度同样基于主题表面亮度，而不是基础色的亮度，
+                    // 保证选择鲜艳基础色时边框不会变成中间调
+                    const borderSurfaceLuminance = isDarkBorderTheme ? 0.10 : 0.96;
+                    let borderBaseLuminance = borderSurfaceLuminance;
 
                     if (category === 'border_split_line') {
                         // 分割线：比普通边框更淡
-                        borderBaseLuminance = isDarkBorderTheme
-                            ? Math.max(0.20, baseHsl.l + 0.05)
-                            : Math.max(0.75, baseHsl.l - 0.05);
+                        borderBaseLuminance = isDarkBorderTheme ? 0.30 : 0.85;
                     } else if (category === 'border_button') {
                         // 按钮边框：与按钮背景有明显对比度
-                        borderBaseLuminance = isDarkBorderTheme
-                            ? Math.min(0.65, baseHsl.l + 0.20)
-                            : Math.max(0.25, baseHsl.l - 0.15);
+                        borderBaseLuminance = isDarkBorderTheme ? 0.35 : 0.80;
                     } else if (category === 'border_control') {
                         // 控件边框：与背景有适度对比度
-                        borderBaseLuminance = isDarkBorderTheme
-                            ? Math.min(0.50, baseHsl.l + 0.12)
-                            : Math.max(0.40, baseHsl.l - 0.10);
+                        borderBaseLuminance = isDarkBorderTheme ? 0.224 : 0.857;
                     } else if (category === 'border_window') {
-                        // 窗口边框：使用基准亮度
-                        borderBaseLuminance = isDarkBorderTheme
-                            ? Math.min(0.55, baseHsl.l + 0.15)
-                            : Math.max(0.35, baseHsl.l - 0.12);
+                        // 窗口边框
+                        borderBaseLuminance = isDarkBorderTheme ? 0.25 : 0.84;
                     } else if (category === 'border_focus_ring') {
                         // 焦点环：必须保持高对比度
-                        borderBaseLuminance = isDarkBorderTheme
-                            ? Math.min(0.80, baseHsl.l + 0.30)
-                            : Math.max(0.10, baseHsl.l - 0.25);
+                        borderBaseLuminance = isDarkBorderTheme ? 0.40 : 0.71;
                     } else {
                         // 其他边框（combo_box, richedit, tab_ctrl, list_ctrl, svg_image）
-                        borderBaseLuminance = isDarkBorderTheme
-                            ? Math.min(0.55, baseHsl.l + 0.12)
-                            : Math.max(0.38, baseHsl.l - 0.10);
+                        borderBaseLuminance = isDarkBorderTheme ? 0.224 : 0.857;
                     }
 
                     newHsl.l = borderBaseLuminance;
@@ -7757,49 +8044,43 @@
                             // - disabled：动态降低亮度
                             // --------------------------------------------------------
                             const isDarkInteractiveTheme = isDarkTheme;
+                            const neutralSurface = isDarkInteractiveTheme ? 0.10 : 0.96;
 
                             if (['hovered', 'hover'].includes(state)) {
                                 // hovered: 轻微变亮/变暗
                                 newHsl.h = 0;
                                 newHsl.s = 0;
-                                if (isDarkInteractiveTheme) {
-                                    newHsl.l = Math.min(0.35, baseHsl.l + 0.08); // 深色主题：变亮
-                                } else {
-                                    newHsl.l = Math.max(0.85, baseHsl.l - 0.03); // 浅色主题：变暗
-                                }
+                                newHsl.l = isDarkInteractiveTheme
+                                    ? Math.min(0.35, neutralSurface + 0.08)
+                                    : Math.max(0.85, neutralSurface - 0.03);
                             } else if (['pressed', 'press'].includes(state)) {
                                 // pressed: 进一步变亮/变暗
                                 newHsl.h = 0;
                                 newHsl.s = 0;
-                                if (isDarkInteractiveTheme) {
-                                    newHsl.l = Math.min(0.40, baseHsl.l + 0.12); // 深色主题：更亮
-                                } else {
-                                    newHsl.l = Math.max(0.80, baseHsl.l - 0.08); // 浅色主题：更暗
-                                }
+                                newHsl.l = isDarkInteractiveTheme
+                                    ? Math.min(0.40, neutralSurface + 0.12)
+                                    : Math.max(0.80, neutralSurface - 0.08);
                             } else if (['disabled', 'disable'].includes(state)) {
                                 // disabled: 亮度趋近背景，降低对比度
-                                // 浅色主题：若背景亮度>128(0.5)：L+2~3，否则 L-2~3
-                                // 深色主题：若背景亮度>60(0.235)：L-5~8，否则 L+5~8
                                 newHsl.h = 0;
                                 newHsl.s = 0;
-                                const bgL = baseHsl.l * 255;
-                                if (!isDarkInteractiveTheme) {
-                                    if (bgL > 128) { newHsl.l = Math.min(0.95, baseHsl.l + 0.01); }
-                                    else { newHsl.l = Math.max(0.15, baseHsl.l - 0.01); }
-                                } else {
-                                    if (bgL > 60) { newHsl.l = Math.max(0.12, baseHsl.l - 0.03); }
-                                    else { newHsl.l = Math.min(0.40, baseHsl.l + 0.03); }
-                                }
+                                newHsl.l = isDarkInteractiveTheme
+                                    ? Math.min(0.40, neutralSurface + 0.03)
+                                    : Math.min(0.95, neutralSurface + 0.01);
                             } else if (['focused', 'focus'].includes(state)) {
                                 // focused: 轻微提亮
                                 newHsl.h = 0;
                                 newHsl.s = 0.15; // 轻微蓝色边缘
-                                newHsl.l = Math.min(0.95, baseHsl.l + 0.05);
+                                newHsl.l = Math.min(0.95, neutralSurface + 0.05);
                             } else {
-                                // normal: 基准色
+                                // normal: 主要按钮比次要按钮略深一档，形成层级
                                 newHsl.h = 0;
                                 newHsl.s = 0;
-                                newHsl.l = isDarkInteractiveTheme ? 0.25 : 0.90;
+                                if (baseName.includes('primary')) {
+                                    newHsl.l = isDarkInteractiveTheme ? 0.25 : 0.90;
+                                } else {
+                                    newHsl.l = neutralSurface;
+                                }
                             }
                         } else {                           
                             // --------------------------------------------------------
@@ -7958,64 +8239,19 @@
             return newHsl;
         }
 
-        function getBackgroundCategoryForItem(item) {
-            const itemType = item.type || '';
-            const itemName = (item.name || '').toLowerCase();
-            // 特殊处理：标题栏、容器、内容根据名称单独分类
-            if (itemName.includes('titlebar')) {
-                return 'bg_titlebar';
-            }
-            if (itemName.includes('container')) {
-                return 'bg_container';
-            }
-            if (itemName.includes('content')) {
-                return 'bg_content';
-            }
-            // 特殊处理：卡片背景
-            if (itemName.includes('card')) {
-                return 'bg_window_card';
-            }
-            switch(itemType) {
-                case 'window': return 'bg_window_main';
-                case 'menu': return 'bg_menu';
-                case 'menu_bar': return 'bg_menu_bar';
-                case 'list_box': return 'bg_list_box';
-                case 'tree_view': return 'bg_tree_view';
-                case 'list_ctrl': return 'bg_list_ctrl';
-                case 'combo_box': return 'bg_combo_box';
-                case 'richedit': return 'bg_richedit';
-                case 'tab_ctrl': return 'bg_tab_ctrl';
-                case 'control': return 'bg_control';
-                case 'button':
-                case 'button_primary':
-                case 'button_window':
-                case 'button_exit': return 'bg_button';
-                case 'progress': return 'bg_progress';
-                case 'scroll_bar': return 'bg_scrollbar';
-                case 'split_line': return 'bg_split_line';
-                case 'tooltip': return 'bg_tooltip';
-                case 'address_bar': return 'bg_address_bar';
-                case 'property_grid': return 'bg_property_grid';
-                default: return 'bg_control';
-            }
-        }
-
         /**
          * 确保文本色与所有背景色都有足够的对比度
          *
          * @param {object} textHsl - 文本色的HSL对象（会被修改）
-         * @param {array} backgroundItems - 所有背景色项数组
-         * @param {object} baseHsl - 基础色的HSL值，用于生成背景色
+         * @param {array} backgroundItems - 所有背景色项数组（使用其当前已生成的色值）
          *
          * 对比度标准：
          * - 普通文本：至少 4.5:1
-         * - 大文本（>=18pt）：至少 3:1
          *
-         * 算法：对每个背景色计算对比度，如果不足则调整文本亮度
+         * 算法：对每个背景色计算对比度，如果不足则逐步调整文本亮度
          */
-        function ensureContrastWithAllBackgrounds(textHsl, backgroundItems, baseHsl) {
+        function ensureContrastWithAllBackgrounds(textHsl, backgroundItems) {
             const MIN_CONTRAST_NORMAL = 4.5;  // 普通文本对比度
-            const MIN_CONTRAST_LARGE = 3.0;   // 大文本对比度
 
             // 找出最小的对比度
             let worstContrast = Infinity;
@@ -8023,11 +8259,17 @@
 
             for (const entry of backgroundItems) {
                 const bgItem = entry.item || entry;
-                const bgState = entry.state || 'none';
-                const bgBaseName = (entry.baseName || (bgItem.name || '')).toLowerCase();
-                const bgCategory = getBackgroundCategoryForItem(bgItem);
-                const bgHsl = generateSmartColor(baseHsl, bgItem, bgCategory, bgState, bgBaseName, 0, 1, 'monochromatic', 10, false);
-                const bgRgb = hslToRgb(bgHsl.h, bgHsl.s, bgHsl.l);
+                // 半透明背景（如列表斑马纹/蒙层）需要与父背景合成后才能判断，
+                // 直接按自身色值计算会把它们误判为深色背景，导致正文被错误提亮。
+                const bgAlpha = parseInt((bgItem.value || '#FF000000').slice(1, 3), 16);
+                if (bgAlpha < 128) continue;
+                // 选中态背景通常搭配 text_selected / 高对比文本使用，
+                // 若参与普通正文的对比度计算，会把链接等颜色推成纯白/纯黑。
+                const bgNameLower = (bgItem.name || '').toLowerCase();
+                if (bgNameLower.includes('selected')) continue;
+                // 直接使用背景色当前已经生成的值，避免重新推导时因按钮风格等参数
+                // 导致背景亮度判断错误（例如窗口按钮被当成强调色按钮）
+                const bgRgb = argbToRgb(bgItem.value);
                 const textRgb = hslToRgb(textHsl.h, textHsl.s, textHsl.l);
 
                 const bgLuminance = getRelativeLuminance(bgRgb.r, bgRgb.g, bgRgb.b);
@@ -8042,20 +8284,26 @@
                 }
             }
 
-            if (worstContrast < MIN_CONTRAST_NORMAL && worstBgItem) {
-                const worstBgItemName = (worstBgItem.baseName || (worstBgItem.item?.name || '')).toLowerCase();
-                const worstBgCategory = getBackgroundCategoryForItem(worstBgItem.item);
-                const bgHsl = generateSmartColor(baseHsl, worstBgItem.item, worstBgCategory, worstBgItem.state || 'none', worstBgItemName, 0, 1, 'monochromatic', 10, false);
-                const bgRgb = hslToRgb(bgHsl.h, bgHsl.s, bgHsl.l);
+            // 允许 0.05 的误差，避免刚好 4.5 时因浮点误差触发过度调整
+            if (worstContrast < MIN_CONTRAST_NORMAL - 0.05 && worstBgItem) {
+                const worstBgColor = (worstBgItem.item || worstBgItem).value;
+                const bgRgb = argbToRgb(worstBgColor);
                 const bgLuminance = getRelativeLuminance(bgRgb.r, bgRgb.g, bgRgb.b);
 
-                // 根据背景亮度决定文本应该是亮还是暗
-                if (bgLuminance > 0.5) {
-                    // 亮背景：用深色文本
-                    textHsl.l = Math.max(0.05, textHsl.l - 0.25);
-                } else {
-                    // 暗背景：用亮色文本
-                    textHsl.l = Math.min(0.95, textHsl.l + 0.25);
+                // 根据文本与背景的亮度关系决定调整方向：
+                // 文本比背景暗则继续变暗，比背景亮则继续变亮。
+                // 不能简单按“背景亮度是否大于 0.5”判断，否则中等亮度背景（如淡蓝选中态）
+                // 会把深色正文错误地推成浅色。
+                const initialTextRgb = hslToRgb(textHsl.h, textHsl.s, textHsl.l);
+                const initialTextLuminance = getRelativeLuminance(initialTextRgb.r, initialTextRgb.g, initialTextRgb.b);
+                const direction = initialTextLuminance > bgLuminance ? 1 : -1;
+                for (let step = 0; step < 20; step++) {
+                    const textRgb = hslToRgb(textHsl.h, textHsl.s, textHsl.l);
+                    const textLuminance = getRelativeLuminance(textRgb.r, textRgb.g, textRgb.b);
+                    const contrast = (Math.max(bgLuminance, textLuminance) + 0.05) /
+                                     (Math.min(bgLuminance, textLuminance) + 0.05);
+                    if (contrast >= MIN_CONTRAST_NORMAL) break;
+                    textHsl.l = Math.max(0.03, Math.min(0.97, textHsl.l + direction * 0.03));
                 }
             }
         }
@@ -8219,36 +8467,21 @@
             const accentHsl = rgbToHsl(accentRgb.r, accentRgb.g, accentRgb.b);
             const blendRatio = accentIntensity / 100;
 
-            // 状态后缀定义，用于解析颜色名称中的状态信息
+            // 状态后缀由全局 extractColorState() 统一解析
             // 例如：bg_btn_normal -> { state: 'normal', baseName: 'bg_btn' }
-            const STATE_SUFFIXES = ['_normal', '_hovered', '_pressed', '_disabled', '_focused', '_selected'];
-
-            /**
-             * 从颜色名称中提取状态后缀和基础名称
-             * @param {string} name - 小写后的颜色名称
-             * @returns {object} { state: 状态字符串, baseName: 去掉状态后缀的基础名称 }
-             */
-            function extractState(name) {
-                for (const suffix of STATE_SUFFIXES) {
-                    if (name.endsWith(suffix)) {
-                        return { state: suffix.slice(1), baseName: name.slice(0, -suffix.length) };
-                    }
-                }
-                return { state: 'none', baseName: name };
-            }
 
             let modifiedCount = 0;
             allColorItems.forEach(item => {
                 const itemName = item.name.toLowerCase();
-                const { state, baseName } = extractState(itemName);
+                const { state, baseName } = extractColorState(itemName);
 
                 // fixed=true 的颜色不参与主题修改（强制锁定）
                 if (item.fixed) {
                     return;
                 }
 
-                // 判断是否为窗口关闭按钮（名称以 bg_btn_window_close_ 开头）
-                const isWindowCloseBtn = baseName.startsWith('bg_btn_window_close_');
+                // 判断是否为窗口关闭按钮（去掉状态后缀后以 bg_btn_window_close 开头）
+                const isWindowCloseBtn = baseName.startsWith('bg_btn_window_close');
 
                 // 窗口关闭按钮特殊处理：使用红色系
                 // 状态对应亮度：normal=0.50, hovered=0.55, pressed=0.40, disabled=0.45
@@ -8300,6 +8533,8 @@
                         baseName.includes('accent') ||
                         baseName.includes('selected') ||
                         baseName.includes('focused') ||
+                        baseName.includes('focus') ||
+                        baseName.includes('switch') ||
                         baseName.includes('slider_') ||
                         baseName.includes('progress_') ||
                         baseName.includes('toggle_') ||
@@ -8530,28 +8765,17 @@
             const theme = contrastThemes[themeType];
             if (!theme) return;
 
-            const STATE_SUFFIXES = ['_normal', '_hovered', '_pressed', '_disabled', '_focused', '_selected'];
-
-            function extractState(name) {
-                for (const suffix of STATE_SUFFIXES) {
-                    if (name.endsWith(suffix)) {
-                        return { state: suffix.slice(1), baseName: name.slice(0, -suffix.length) };
-                    }
-                }
-                return { state: 'none', baseName: name };
-            }
-
             let modifiedCount = 0;
             allColorItems.forEach(item => {
                 const itemName = item.name.toLowerCase();
-                const { state, baseName } = extractState(itemName);
+                const { state, baseName } = extractColorState(itemName);
 
                 if (item.fixed) {
                     return;
                 }
 
                 let newArgb = item.value;
-                const isWindowCloseBtn = baseName.startsWith('bg_btn_window_close_');
+                const isWindowCloseBtn = baseName.startsWith('bg_btn_window_close');
 
                 if (useRedCloseBtn && isWindowCloseBtn) {
                     const baseHsl = { h: 0, s: 0.85, l: 0.50 };
@@ -8574,8 +8798,10 @@
                     let baseColor = null;
 
                     // -------------------- 修复：强化分类匹配规则 --------------------
-                    const isBg = ['bg', 'background', 'bg_color'].includes(cat) || baseName.startsWith('bg_');
                     const isText = ['text', 'text_color'].includes(cat) || baseName.startsWith('text_');
+                    // 个别前景色（如 bg_richedit_caret）名称以 bg_ 开头但 category 是 text_color，
+                    // 文本分类必须优先，否则会被当成背景色覆盖掉。
+                    const isBg = !isText && (['bg', 'background', 'bg_color'].includes(cat) || baseName.startsWith('bg_'));
                     const isBorder = ['border', 'border_color'].includes(cat) || baseName.startsWith('border_');
                     const isAccent = item.supportAccent;
 
@@ -8587,7 +8813,13 @@
                     const isScrollBarTrack = isScrollBar && !isScrollBarThumb && !isScrollBarBtn && !isScrollBarBtnArrow;
 
                     if (isBg) {
-                        if (isScrollBarThumb) {
+                        if (baseName.includes('badge') || (baseName.includes('switch') && state === 'on')) {
+                            // 角标 / 开关选中轨道：使用强调色，保持可见性
+                            baseColor = theme.accent;
+                        } else if (baseName.includes('switch')) {
+                            // 开关未选中轨道：使用边框色
+                            baseColor = theme.border;
+                        } else if (isScrollBarThumb) {
                             // 滚动条滑块：使用高对比度的强调色，完全不透明
                             baseColor = theme.accent;
                         } else if (isScrollBarTrack) {
@@ -8784,6 +9016,21 @@
             const redLightColor = getColorValue('color_red_light', '#FFD65C5C');
             const blueColor = getColorValue('color_blue', '#FF2966A3');
 
+            // 语义色与新增控件色（与当前主题 XML 保持一致）
+            const successColor = getColorValue('color_success', greenColor);
+            const warningColor = getColorValue('color_warning', '#FFD08700');
+            const errorColor = getColorValue('color_error', redColor);
+            const badgeBg = getColorValue('bg_badge', errorColor);
+            const badgeText = getColorValue('text_badge', '#FFFFFFFF');
+            const switchTrackOn = getColorValue('bg_switch_track_on', blueColor);
+            const switchTrackOff = getColorValue('bg_switch_track_off', '#FFE9E9EA');
+            const progressColor = getColorValue('bg_progress', greenColor);
+            const progressTrackColor = getColorValue('bg_progress_track', borderNormal);
+            const tagBg = getColorValue('bg_tag', containerBg);
+            const richEditBg = getColorValue('bg_richedit', containerBg);
+            const comboBg = getColorValue('bg_combo', containerBg);
+            const accentColor = getColorValue('color_accent', blueColor);
+
             // ========== 获取更多状态颜色 ==========
             // 次要按钮状态
             const btnHoveredBg = getColorValue('bg_btn_hovered', '#FFE5E5E5');
@@ -8900,7 +9147,7 @@
             btnDisabled.style.borderColor = argbToRgbaCss(borderDisabled);
 
             // ========== 输入框样式 ==========
-            inputEl.style.backgroundColor = argbToRgbaCss(containerBg);
+            inputEl.style.backgroundColor = argbToRgbaCss(richEditBg);
             inputEl.style.color = argbToRgbaCss(textDefault);
             inputEl.style.borderColor = argbToRgbaCss(borderNormal);
 
@@ -8939,10 +9186,13 @@
             });
 
             // ========== 开关控件 ==========
-            toggleSwitch.style.backgroundColor = argbToRgbaCss(primaryBtnNormalBg);
+            if (toggleSwitch) {
+                const isToggleOn = toggleSwitch.classList.contains('active');
+                toggleSwitch.style.backgroundColor = argbToRgbaCss(isToggleOn ? switchTrackOn : switchTrackOff);
+            }
 
             // ========== 下拉菜单 ==========
-            dropdownBtn.style.backgroundColor = argbToRgbaCss(containerBg);
+            dropdownBtn.style.backgroundColor = argbToRgbaCss(comboBg);
             dropdownBtn.style.color = argbToRgbaCss(textDefault);
             dropdownBtn.style.borderColor = argbToRgbaCss(borderNormal);
             dropdownMenu.style.backgroundColor = argbToRgbaCss(menuBg);
@@ -8952,17 +9202,17 @@
             });
 
             // ========== 进度条 ==========
-            progressBar.style.backgroundColor = argbToRgbaCss(borderNormal);
-            progressFill.style.backgroundColor = argbToRgbaCss(primaryBtnNormalBg);
+            progressBar.style.backgroundColor = argbToRgbaCss(progressTrackColor);
+            progressFill.style.backgroundColor = argbToRgbaCss(progressColor);
 
             // ========== 滑块 ==========
-            slider.style.background = `linear-gradient(to right, ${argbToRgbaCss(primaryBtnNormalBg)} 0%, ${argbToRgbaCss(primaryBtnNormalBg)} 50%, ${argbToRgbaCss(borderNormal)} 50%, ${argbToRgbaCss(borderNormal)} 100%)`;
+            slider.style.background = `linear-gradient(to right, ${argbToRgbaCss(accentColor)} 0%, ${argbToRgbaCss(accentColor)} 50%, ${argbToRgbaCss(progressTrackColor)} 50%, ${argbToRgbaCss(progressTrackColor)} 100%)`;
 
             // ========== 标签 ==========
             tags.forEach(tag => {
-                tag.style.backgroundColor = argbToRgbaCss(containerBg);
-                tag.style.color = argbToRgbaCss(textLink);
-                tag.style.borderColor = argbToRgbaCss(borderHovered);
+                tag.style.backgroundColor = argbToRgbaCss(tagBg);
+                tag.style.color = argbToRgbaCss(textDefault);
+                tag.style.borderColor = argbToRgbaCss(borderNormal);
             });
 
             // ========== 表格 ==========
@@ -8972,12 +9222,12 @@
             });
 
             // ========== 徽章 ==========
-            badgeSuccess.style.backgroundColor = argbToRgbaCss(greenColor);
-            badgeSuccess.style.color = '#FFFFFF';
-            badgeWarning.style.backgroundColor = argbToRgbaCss(redLightColor);
-            badgeWarning.style.color = '#FFFFFF';
-            badgeError.style.backgroundColor = argbToRgbaCss(redColor);
-            badgeError.style.color = '#FFFFFF';
+            badgeSuccess.style.backgroundColor = argbToRgbaCss(successColor);
+            badgeSuccess.style.color = argbToRgbaCss(badgeText);
+            badgeWarning.style.backgroundColor = argbToRgbaCss(warningColor);
+            badgeWarning.style.color = argbToRgbaCss(badgeText);
+            badgeError.style.backgroundColor = argbToRgbaCss(badgeBg || redColor);
+            badgeError.style.color = argbToRgbaCss(badgeText);
 
             // ========== 提示框 ==========
             const alertInfo = document.getElementById('alertInfo');
@@ -8994,11 +9244,11 @@
                 alertSuccess.style.color = argbToRgbaCss(textDefault);
             }
             if (alertWarning) {
-                alertWarning.style.borderLeftColor = argbToRgbaCss(redLightColor);
+                alertWarning.style.borderLeftColor = argbToRgbaCss(warningColor);
                 alertWarning.style.color = argbToRgbaCss(textDefault);
             }
             if (alertError) {
-                alertError.style.borderLeftColor = argbToRgbaCss(redColor);
+                alertError.style.borderLeftColor = argbToRgbaCss(errorColor || redColor);
                 alertError.style.color = argbToRgbaCss(textDefault);
             }
 
@@ -9761,10 +10011,7 @@
                 recheckBtn.dataset.bound = 'ready';
             }
             
-            // 显示完成提示（如果是从按钮触发的执行）
-            if (window.showToast) {
-                window.showToast('对比度检查已刷新', 'success', 1500);
-            }
+            // 注意：这里不再主动弹出提示，避免每次加载主题时都出现“对比度检查已刷新”的噪声
         }
 
         // ========== 对比度修复功能 ==========
