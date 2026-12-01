@@ -104,6 +104,23 @@ bool FileUtil::ReadFileHeaderData(const FilePath& filePath, uint32_t nReadSize, 
     return isReadOk;
 }
 
+bool FileUtil::ReadFileDataToBuffer(const FilePath& filePath, void* buffer, size_t bufferSize, size_t& nReadSize)
+{
+    nReadSize = 0;
+    ASSERT(buffer != nullptr);
+    if ((buffer == nullptr) || (bufferSize == 0)) {
+        return false;
+    }
+    FILE* f = OpenFileForPath(filePath, "rb");
+    if (f == nullptr) {
+        return false;
+    }
+    const size_t readLen = ::fread(buffer, 1, bufferSize, f);
+    ::fclose(f);
+    nReadSize = readLen;
+    return readLen == bufferSize;
+}
+
 bool FileUtil::WriteFileData(const FilePath& filePath, const std::vector<uint8_t>& fileData)
 {
     bool isWriteOk = false;

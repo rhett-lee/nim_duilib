@@ -29,6 +29,15 @@ public:
     */
     static bool ReadFileHeaderData(const FilePath& filePath, uint32_t nReadSize, std::vector<uint8_t>& fileHeaderData);
 
+    /** 读取文件内容（全部内容）到调用方提供的缓冲区，避免中转缓冲区带来的额外内存拷贝
+    * @param [in] filePath 本地文件路径(绝对路径)
+    * @param [in] buffer 接收数据的缓冲区（由调用方分配）
+    * @param [in] bufferSize 缓冲区大小（单位：字节，必须大于0）
+    * @param [out] nReadSize 实际读取的数据长度（单位：字节）
+    * @return 读取成功且读满bufferSize个字节时返回true；参数无效、打开文件失败或读取长度不完整时返回false
+    */
+    static bool ReadFileDataToBuffer(const FilePath& filePath, void* buffer, size_t bufferSize, size_t& nReadSize);
+
     /** 写入文件内容（二进制数据）
     * @param [in] filePath 本地文件路径(绝对路径)
     * @param [in] fileData 文件数据，按字节原样写入
