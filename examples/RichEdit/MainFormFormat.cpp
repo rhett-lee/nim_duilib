@@ -599,7 +599,7 @@ void MainForm::OnSetFont()
         SetCharFormat(charFormat);
 
         //记录最后一次设置的字体名称（与字体下拉框的选择保持一致），保存设置时使用
-        m_lastFontName = lf.lfFaceName;
+        m_lastFontName = ui::StringConvert::WStringToT(lf.lfFaceName);
 
         //更新颜色
         ui::ComboButton* pColorComboBtn = dynamic_cast<ui::ComboButton*>(FindControl(_T("color_combo_button")));

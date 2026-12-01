@@ -98,7 +98,8 @@ bool DirectoryWatcher::Start(const ui::FilePath& directory, const ChangeCallback
     }
 
     //打开被监听的目录：只需要读取目录内容的权限，并且按异步方式打开（用于Overlapped I/O）
-    HANDLE hDirectory = ::CreateFileW(directoryPath.c_str(), FILE_LIST_DIRECTORY,
+    DStringW directoryPathW = ui::StringConvert::TToWString(directoryPath);
+    HANDLE hDirectory = ::CreateFileW(directoryPathW.c_str(), FILE_LIST_DIRECTORY,
                                       FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                                       nullptr, OPEN_EXISTING,
                                       FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OVERLAPPED, nullptr);

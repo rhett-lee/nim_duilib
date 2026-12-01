@@ -310,7 +310,8 @@ bool MainForm::SaveFile(const ui::FilePath& filePath)
     }
 
     //普通文本统一保存，空文本也允许保存
-    if (!WriteTextFileContent(filePath, m_pRichEdit->GetText(), m_encodingText)) {
+    DStringW textW = ui::StringConvert::TToWString(m_pRichEdit->GetText());
+    if (!WriteTextFileContent(filePath, textW, m_encodingText)) {
         return false;
     }
     return true;

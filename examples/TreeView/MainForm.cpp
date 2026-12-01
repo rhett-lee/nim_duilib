@@ -50,7 +50,8 @@ void RevealInFileManager(const ui::FilePath& filePath)
     DString param(_T("/select,\""));
     param += filePath.ToString();
     param += _T("\"");
-    ::ShellExecuteW(nullptr, L"open", L"explorer.exe", param.c_str(), nullptr, SW_SHOWNORMAL);
+    DStringW paramW = ui::StringConvert::TToWString(param);
+    ::ShellExecuteW(nullptr, L"open", L"explorer.exe", paramW.c_str(), nullptr, SW_SHOWNORMAL);
 #else
     //其他平台（SDL）：打开文件所在的目录
     ui::FilePath parentPath = filePath.GetParentPath();
