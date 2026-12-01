@@ -226,17 +226,19 @@
     <ThemeColor name="bg_switch_thumb_off" value="#FF8A8886" type="switch" category="bg_color" role="neutral" derived_from="" adjust="" fixed="true" support_accent="false" contrast_bg="" comment_cn="开关滑块未选中" comment_en="Switch thumb off"/>
 
     <!-- ===================== 角标控件 (type: badge) ===================== -->
-    <ThemeColor name="bg_badge" value="#FFE85854" type="badge" category="bg_color" role="semantic_error" derived_from="color_error" adjust="" fixed="false" support_accent="false" contrast_bg="bg_window_main, bg_window_card" comment_cn="角标背景（未读数/红点）" comment_en="Badge background (unread count/red dot)"/>
+    <!-- 背景色不声明 contrast_bg（背景对背景不属于文本对比度检查），仅由 text_badge 声明（前景→背景） -->
+    <ThemeColor name="bg_badge" value="#FFE85854" type="badge" category="bg_color" role="semantic_error" derived_from="color_error" adjust="" fixed="false" support_accent="false" contrast_bg="" comment_cn="角标背景（未读数/红点）" comment_en="Badge background (unread count/red dot)"/>
     <ThemeColor name="text_badge" value="#FFFFFFFF" type="badge" category="text_color" role="neutral" derived_from="" adjust="" fixed="true" support_accent="false" contrast_bg="bg_badge" comment_cn="角标数字文本" comment_en="Badge count text"/>
 
     <!-- ===================== 头像控件 (type: avatar) ===================== -->
-    <ThemeColor name="bg_avatar" value="#FFE1E4EA" type="avatar" category="bg_color" role="neutral" derived_from="" adjust="" fixed="false" support_accent="false" contrast_bg="bg_window_main, bg_window_card" comment_cn="头像默认背景（图片/图标头像与关闭调色板时的文字头像）" comment_en="Avatar default background (image/icon avatar and text avatar with palette disabled)"/>
-    <ThemeColor name="bg_avatar_1" value="#FFF56A00" type="avatar" category="bg_color" role="primary" derived_from="" adjust="" fixed="true" support_accent="false" contrast_bg="text_avatar" comment_cn="文字头像调色板 1（橙）" comment_en="Text avatar palette 1 (orange)"/>
-    <ThemeColor name="bg_avatar_2" value="#FF7265E6" type="avatar" category="bg_color" role="primary" derived_from="" adjust="" fixed="true" support_accent="false" contrast_bg="text_avatar" comment_cn="文字头像调色板 2（紫）" comment_en="Text avatar palette 2 (purple)"/>
-    <ThemeColor name="bg_avatar_3" value="#FFD48806" type="avatar" category="bg_color" role="primary" derived_from="" adjust="" fixed="true" support_accent="false" contrast_bg="text_avatar" comment_cn="文字头像调色板 3（金）" comment_en="Text avatar palette 3 (gold)"/>
-    <ThemeColor name="bg_avatar_4" value="#FF007A87" type="avatar" category="bg_color" role="primary" derived_from="" adjust="" fixed="true" support_accent="false" contrast_bg="text_avatar" comment_cn="文字头像调色板 4（青）" comment_en="Text avatar palette 4 (cyan)"/>
-    <ThemeColor name="bg_avatar_5" value="#FF1677FF" type="avatar" category="bg_color" role="primary" derived_from="" adjust="" fixed="true" support_accent="false" contrast_bg="text_avatar" comment_cn="文字头像调色板 5（蓝）" comment_en="Text avatar palette 5 (blue)"/>
-    <ThemeColor name="bg_avatar_6" value="#FF389E0D" type="avatar" category="bg_color" role="primary" derived_from="" adjust="" fixed="true" support_accent="false" contrast_bg="text_avatar" comment_cn="文字头像调色板 6（绿）" comment_en="Text avatar palette 6 (green)"/>
+    <!-- 对比度只由 text_avatar 声明（前景→背景），bg_avatar/bg_avatar_1~6 不反向声明，避免同一配对重复计数 -->
+    <ThemeColor name="bg_avatar" value="#FF6E747E" type="avatar" category="bg_color" role="neutral" derived_from="" adjust="" fixed="false" support_accent="false" contrast_bg="" comment_cn="头像默认背景（图片/图标头像与关闭调色板时的文字头像）" comment_en="Avatar default background (image/icon avatar and text avatar with palette disabled)"/>
+    <ThemeColor name="bg_avatar_1" value="#FFF56A00" type="avatar" category="bg_color" role="primary" derived_from="" adjust="" fixed="true" support_accent="false" contrast_bg="" comment_cn="文字头像调色板 1（橙）" comment_en="Text avatar palette 1 (orange)"/>
+    <ThemeColor name="bg_avatar_2" value="#FF7265E6" type="avatar" category="bg_color" role="primary" derived_from="" adjust="" fixed="true" support_accent="false" contrast_bg="" comment_cn="文字头像调色板 2（紫）" comment_en="Text avatar palette 2 (purple)"/>
+    <ThemeColor name="bg_avatar_3" value="#FFD48806" type="avatar" category="bg_color" role="primary" derived_from="" adjust="" fixed="true" support_accent="false" contrast_bg="" comment_cn="文字头像调色板 3（金）" comment_en="Text avatar palette 3 (gold)"/>
+    <ThemeColor name="bg_avatar_4" value="#FF007A87" type="avatar" category="bg_color" role="primary" derived_from="" adjust="" fixed="true" support_accent="false" contrast_bg="" comment_cn="文字头像调色板 4（青）" comment_en="Text avatar palette 4 (cyan)"/>
+    <ThemeColor name="bg_avatar_5" value="#FF1677FF" type="avatar" category="bg_color" role="primary" derived_from="" adjust="" fixed="true" support_accent="false" contrast_bg="" comment_cn="文字头像调色板 5（蓝）" comment_en="Text avatar palette 5 (blue)"/>
+    <ThemeColor name="bg_avatar_6" value="#FF389E0D" type="avatar" category="bg_color" role="primary" derived_from="" adjust="" fixed="true" support_accent="false" contrast_bg="" comment_cn="文字头像调色板 6（绿）" comment_en="Text avatar palette 6 (green)"/>
     <ThemeColor name="text_avatar" value="#FFFFFFFF" type="avatar" category="text_color" role="neutral" derived_from="" adjust="" fixed="true" support_accent="false" contrast_bg="bg_avatar, bg_avatar_1, bg_avatar_2, bg_avatar_3, bg_avatar_4, bg_avatar_5, bg_avatar_6" comment_cn="头像文字与图标颜色" comment_en="Avatar text and icon color"/>
 
     <!-- ===================== 标签输入框 (type: tag) ===================== -->
