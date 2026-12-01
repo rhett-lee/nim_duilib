@@ -1,13 +1,15 @@
 #include "ThemeGenerator.h"
 #include "duilib/Utils/StringConvert.h"
+#include "duilib/Utils/FileUtil.h"
+#include "duilib/Utils/FilePath.h"
 
 #include "duilib/third_party/xml/pugixml.hpp"
 
 #include <sstream>
 #include <iomanip>
-#include <fstream>
 #include <functional>
 #include <set>
+#include <vector>
 
 namespace ui
 {
@@ -820,18 +822,15 @@ bool ThemeGenerator::LoadConfigFromXml(const std::string& inputXml)
     }
     else {
         //按文件路径加载
-        // 保存原始XML内容，用于后续精确替换value值
-        std::ifstream file(inputXml, std::ios::binary);
-        if (!file.is_open()) {
+        //注意：inputXml是UTF-8编码的路径，不能直接用std::ifstream/pugi的文件接口打开（Windows平台的窄字符文件接口
+        //按本地Ansi编码解释路径，含中文等字符的路径会打开失败），这里统一通过FileUtil读取文件数据
+        std::vector<uint8_t> fileData;
+        if (!FileUtil::ReadFileData(FilePath(inputXml), fileData) || fileData.empty()) {
             return false;
         }
-
-        std::stringstream buffer;
-        buffer << file.rdbuf();
-        m_originalXmlContent = buffer.str();
-        file.close();
-
-        result = doc.load_file(inputXml.c_str());
+        // 保存原始XML内容，用于后续精确替换value值
+        m_originalXmlContent.assign((const char*)fileData.data(), fileData.size());
+        result = doc.load_buffer(m_originalXmlContent.c_str(), m_originalXmlContent.size());
     }
 
     ASSERT(result);

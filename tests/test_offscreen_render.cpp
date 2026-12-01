@@ -529,7 +529,7 @@ void TestBitmapExport(ui::IRenderFactory* pRenderFactory)
                 CHECK(fileData[57] == 0xFF);
             }
             std::error_code ec;
-            std::filesystem::remove(bmpFilePath.NativePath(), ec);
+            std::filesystem::remove(std::filesystem::path(bmpFilePath.ToStringW()), ec);
         }
     }
 

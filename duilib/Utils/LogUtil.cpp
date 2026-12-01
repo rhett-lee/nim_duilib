@@ -1,5 +1,6 @@
 #include "LogUtil.h"
 #include "duilib/Utils/StringUtil.h"
+#include "duilib/Utils/StringConvert.h"
 #include <chrono>
 
 #ifdef DUILIB_BUILD_FOR_SDL
@@ -36,7 +37,9 @@ void LogUtil::Output(const DString& log, bool bPrintTime)
         logMsg = log;
     }
 #ifdef DUILIB_BUILD_FOR_WIN
-    ::OutputDebugString(logMsg.c_str());
+    //注意：使用宽字符接口输出，logMsg是DString（非Unicode编译时为UTF-8编码），
+    //直接使用OutputDebugString（Ansi版本）会导致非ASCII字符显示为乱码
+    ::OutputDebugStringW(StringConvert::TToWString(logMsg).c_str());
 #elif defined (DUILIB_BUILD_FOR_SDL)
     SDL_Log("%s", logMsg.c_str());
 #endif

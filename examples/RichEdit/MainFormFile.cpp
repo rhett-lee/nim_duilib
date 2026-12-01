@@ -239,7 +239,9 @@ bool MainForm::LoadFile(const ui::FilePath& filePath)
     if (m_pRichEdit == nullptr) {
         return false;
     }
-    DString filePathLocal = filePath.NativePath();
+    //注意：不能使用NativePathA()（非Unicode编译时是本地Ansi编码），
+    //含中文等字符的路径会因编码不一致而判断错误或打开失败，这里统一使用内部编码（ToString()）和宽字符文件接口
+    DString filePathLocal = filePath.ToString();
 
     //非富文本模式不支持读取RTF文件，避免把RTF二进制当成文本读取
     if (!m_pRichEdit->IsRichText() && IsRtfFile(filePathLocal)) {
@@ -248,7 +250,7 @@ bool MainForm::LoadFile(const ui::FilePath& filePath)
 
     //RTF文件使用RichEdit的流接口读取，可以保留格式
     if (m_pRichEdit->IsRichText() && IsRtfFile(filePathLocal)) {
-        HANDLE hFile = ::CreateFile(filePathLocal.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
+        HANDLE hFile = ::CreateFileW(filePath.ToStringW().c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
         if (hFile == INVALID_HANDLE_VALUE) {
             return false;
         }
@@ -282,7 +284,9 @@ bool MainForm::SaveFile(const ui::FilePath& filePath)
     if (m_pRichEdit == nullptr) {
         return false;
     }
-    DString filePathLocal = filePath.NativePath();
+    //注意：不能使用NativePathA()（非Unicode编译时是本地Ansi编码），
+    //含中文等字符的路径会因编码不一致而判断错误或打开失败，这里统一使用内部编码（ToString()）和宽字符文件接口
+    DString filePathLocal = filePath.ToString();
 
     //非富文本模式不支持保存为RTF文件
     if (!m_pRichEdit->IsRichText() && IsRtfFile(filePathLocal)) {
@@ -291,7 +295,7 @@ bool MainForm::SaveFile(const ui::FilePath& filePath)
 
     //RTF文件使用RichEdit的流接口保存，可以保留格式
     if (m_pRichEdit->IsRichText() && IsRtfFile(filePathLocal)) {
-        HANDLE hFile = ::CreateFile(filePathLocal.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
+        HANDLE hFile = ::CreateFileW(filePath.ToStringW().c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
         if (hFile == INVALID_HANDLE_VALUE) {
             return false;
         }

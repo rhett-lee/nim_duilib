@@ -86,7 +86,10 @@ bool DirectoryWatcher::Start(const ui::FilePath& directory, const ChangeCallback
         Stop();
         return false;
     }
-    const DString directoryPath = directory.NativePath();
+    //注意：必须使用ToString()（编码跟随DString），不能用NativePathA()：
+    //非Unicode编译时NativePathA()返回本地Ansi编码的字符串，而后续按UTF-8转换为宽字符路径时会转换失败，
+    //导致含中文等字符的目录无法被监听
+    const DString directoryPath = directory.ToString();
     if ((m_pImpl != nullptr) && m_pImpl->m_bWatching && (m_pImpl->m_directory == directoryPath)) {
         //当前监听的目录没有变化：不需要重启监听线程
         return true;

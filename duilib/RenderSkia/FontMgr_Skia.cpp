@@ -1,5 +1,8 @@
 #include "FontMgr_Skia.h"
 #include "duilib/Utils/StringConvert.h"
+#include "duilib/Utils/FileUtil.h"
+#include "duilib/Utils/FilePath.h"
+#include <vector>
 
 #include "SkiaHeaderBegin.h"
 #include "include/core/SkFontMgr.h"
@@ -338,18 +341,16 @@ bool FontMgr_Skia::LoadFontFile(const DString& fontFilePath)
         return false;
     }
 
-    std::string fontFile = StringConvert::TToUTF8(fontFilePath); //转换为UTF8格式的路径
-    ASSERT(!fontFile.empty());
-    if (fontFile.empty()) {
-        return false;
-    }
-    sk_sp<SkTypeface> spTypeface = m_impl->m_pSkFontMgr->makeFromFile(fontFile.c_str());
-    if (spTypeface == nullptr) {
+    //注意：不能使用SkFontMgr::makeFromFile()加载字体文件：
+    //该接口内部使用窄字符文件操作（fopen），非Unicode编译时字体路径为UTF-8编码，Windows平台上无法打开含中文等字符的路径；
+    //Unicode编译时转换为UTF-8路径后同样存在该问题。
+    //因此这里先按本地路径读取文件数据，再从内存数据创建字体，确保任何编码的路径都能正确加载字体。
+    std::vector<uint8_t> fontFileData;
+    if (!FileUtil::ReadFileData(FilePath(fontFilePath), fontFileData) || fontFileData.empty()) {
         //加载失败不加断言
         return false;
     }
-    m_impl->m_fontNameMap.clear();
-    return m_impl->m_fontFileMgr.AddFontTypeface(spTypeface);
+    return LoadFontFileData(fontFileData.data(), fontFileData.size());
 }
 
 bool FontMgr_Skia::LoadFontFileData(const void* data, size_t length)

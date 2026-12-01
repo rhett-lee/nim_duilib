@@ -425,7 +425,9 @@ bool WindowBuilder::ParseXmlFile(const FilePath& xmlFilePath, const FilePath& wi
             isLoaded = true;
         }
         else if (!xmlFileFullPath.IsEmpty()) {
-            pugi::xml_parse_result result = m_xml->load_file(xmlFileFullPath.NativePathA().c_str());
+            //注意：使用宽字符路径（UTF16）加载XML文件，不能使用NativePathA()：
+            //窄字符路径只能表示本地Ansi编码的字符，含中文等字符的路径在部分系统代码页下会打开失败
+            pugi::xml_parse_result result = m_xml->load_file(xmlFileFullPath.ToStringW().c_str());
             if (result.status != pugi::status_ok) {
                 //解析磁盘文件失败：重新读取文件内容，用于计算错误位置的行号和列号
                 uint32_t nLine = 1;

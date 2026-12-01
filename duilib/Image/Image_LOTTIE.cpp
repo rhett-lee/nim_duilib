@@ -2,6 +2,7 @@
 #include "duilib/Core/GlobalManager.h"
 #include "duilib/Render/IRender.h"
 #include "duilib/RenderSkia/FontMgr_Skia.h"
+#include "duilib/Utils/FileUtil.h"
 
 #include "duilib/RenderSkia/SkiaHeaderBegin.h"
 #include "modules/skottie/include/Skottie.h"
@@ -152,8 +153,13 @@ bool Image_LOTTIE::LoadImageFile(std::vector<uint8_t>& fileData,
         m_impl->m_pSkAnimation = skottie::Animation::Builder().setFontManager(*pSkFontMgr).make((const char*)m_impl->m_fileData.data(), m_impl->m_fileData.size());
     }
     else {
-        std::string jsonFilePath = imageFilePath.NativePathA();
-        m_impl->m_pSkAnimation = skottie::Animation::Builder().setFontManager(*pSkFontMgr).makeFromFile((const char*)jsonFilePath.c_str());
+        //从文件加载Lottie动画：
+        //注意：不能使用makeFromFile()，该接口内部使用窄字符文件操作，无法打开含中文等字符的路径
+        //（非Unicode编译时路径为UTF-8编码，Windows平台上会打开失败），因此先读取文件数据，再从内存数据加载
+        std::vector<uint8_t> jsonFileData;
+        if (FileUtil::ReadFileData(imageFilePath, jsonFileData) && !jsonFileData.empty()) {
+            m_impl->m_pSkAnimation = skottie::Animation::Builder().setFontManager(*pSkFontMgr).make((const char*)jsonFileData.data(), jsonFileData.size());
+        }
     }
     if (!m_impl->m_pSkAnimation) {
         //加载失败时，需要恢复原文件数据

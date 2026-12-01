@@ -119,7 +119,8 @@ HRESULT WebView2Control::Impl::CallCreateCoreWebView2EnvironmentWithOptions(PCWS
         runPath.NormalizeDirectoryPath();
         runPath += _T("WebView2Loader.dll");
         if (runPath.IsExistsFile()) {
-            m_hWebView2Loader = ::LoadLibrary(runPath.NativePath().c_str());
+            //使用宽字符接口加载DLL，避免路径中包含非Ansi字符时加载失败
+            m_hWebView2Loader = ::LoadLibraryW(runPath.ToStringW().c_str());
         }        
     }
     ASSERT(m_hWebView2Loader != nullptr);
@@ -1200,11 +1201,9 @@ HRESULT WebView2Control::Impl::CapturePreview(const DString& filePath,
     if (filePath.empty()) {
         return E_FAIL;
     }
-#ifdef DUILIB_UNICODE
-    DString filePathW = filePath;
-#else
-    DStringW filePathW = StringConvert::MBCSToUnicode(filePath);
-#endif
+    //filePath是DString，非Unicode编译时为UTF-8编码，Unicode编译时为UTF16编码，
+    //需按内部字符串编码转换为UTF16，不能用MBCSToUnicode（它按本地Ansi编码解释输入）
+    DStringW filePathW = StringConvert::TToWString(filePath);
     // 创建文件流
     ui::ComPtr<IStream> stream;
     HRESULT hr = ::SHCreateStreamOnFileEx(filePathW.c_str(),

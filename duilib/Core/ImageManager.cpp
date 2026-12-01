@@ -86,7 +86,7 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
         spImageData = iterImageData->second.m_pImage.lock();
 #ifdef OUTPUT_IMAGE_LOG
         DString log = _T("Lock ImageData(reuse): ") + imageKey + _T("\n");
-        ::OutputDebugString(log.c_str());
+        ::OutputDebugStringW(StringConvert::TToWString(log).c_str());
 #endif
         if (spImageData != nullptr) {
             if (!ImageUtil::IsSameImageScale(iterImageData->second.m_fImageSizeScale, fImageSizeScale)) {
@@ -253,7 +253,7 @@ void ImageManager::OnImageInfoCreate(std::shared_ptr<ImageInfo>& pImageInfo)
             m_imageInfoMap[loadKey] = pImageInfo;
 #ifdef OUTPUT_IMAGE_LOG
             DString log = _T("Created ImageInfo: ") + loadKey + _T("\n");
-            ::OutputDebugString(log.c_str());
+            ::OutputDebugStringW(StringConvert::TToWString(log).c_str());
 #endif
         }
     }
@@ -275,7 +275,7 @@ void ImageManager::OnImageInfoDestroy(ImageInfo* pImageInfo)
         delete pImageInfo;
 #ifdef OUTPUT_IMAGE_LOG
         DString log = _T("Removed ImageInfo: ") + loadKey + _T("\n");
-        ::OutputDebugString(log.c_str());
+        ::OutputDebugStringW(StringConvert::TToWString(log).c_str());
 #endif
     }
 }
@@ -287,7 +287,7 @@ void ImageManager::OnImageDataCreate(const DString& imageKey, std::shared_ptr<II
         m_imageDataMap[imageKey] = TImageData(pImage, fImageSizeScale);
 #ifdef OUTPUT_IMAGE_LOG
         DString log = _T("Created ImageData: ") + imageKey + _T("\n");
-        ::OutputDebugString(log.c_str());
+        ::OutputDebugStringW(StringConvert::TToWString(log).c_str());
 #endif
     }
 }
@@ -302,7 +302,7 @@ void ImageManager::OnImageDataDestroy(IImage* pImage)
             if (iter->second.m_pImage.expired()) {
 #ifdef OUTPUT_IMAGE_LOG
                 DString log = _T("Removed ImageData: ") + iter->first + _T("\n");
-                ::OutputDebugString(log.c_str());
+                ::OutputDebugStringW(StringConvert::TToWString(log).c_str());
 #endif
                 iter = m_imageDataMap.erase(iter);
             }

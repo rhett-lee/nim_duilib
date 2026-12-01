@@ -100,20 +100,12 @@ public:
     */
     static DString GetPathSeparatorStr();
 
-    /** 以本机编码的字符串形式获取路径
-    * @return Unicode版本(DString为宽字符)返回UTF16编码的字符串引用；
-    *         非Unicode版本：Windows平台返回Ansi编码的字符串(MBCS)，其他平台返回UTF8编码的字符串；
-    *         路径为空时返回空字符串（非Unicode版本返回的是字符串副本）
-    */
-#ifdef DUILIB_UNICODE
-    const DString& NativePath() const;
-#else
-    DString NativePath() const;
-#endif
-
     /** 以Ansi编码(MBCS)的字符串形式获取路径
     * @return Windows平台返回Ansi编码的字符串(MBCS)，其他平台返回UTF8编码的字符串；
     *         路径为空时返回空字符串
+    * @note 该接口仅供必须接收窄字符路径的第三方库或系统调用使用。Windows平台下，
+    *       若路径中包含系统Ansi代码页无法表示的字符，转换后内容会丢失（甚至得到空字符串），
+    *       因此除上述场景外，应优先使用ToStringW()/ToString()配合宽字符接口。
     */
     DStringA NativePathA() const;
 

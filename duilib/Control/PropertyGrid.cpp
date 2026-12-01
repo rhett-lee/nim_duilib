@@ -1163,7 +1163,7 @@ void PropertyGrid::GetModifiedProperties(std::vector<PropertyGridProperty*>& pro
 
 bool PropertyGrid::SaveValuesToFile(const FilePath& filePath) const
 {
-    if (filePath.NativePath().empty()) {
+    if (filePath.IsEmpty()) {
         return false;
     }
     pugi::xml_document doc;
@@ -1195,16 +1195,18 @@ bool PropertyGrid::SaveValuesToFile(const FilePath& filePath) const
             propertyNode.append_attribute(_T("value")) = propertyValue.c_str();
         }
     }
-    return doc.save_file(filePath.NativePath().c_str());
+    //注意：使用宽字符路径（UTF16）保存，窄字符路径只能表示本地Ansi编码的字符，含中文等字符的路径在部分系统代码页下会保存失败
+    return doc.save_file(filePath.ToStringW().c_str());
 }
 
 bool PropertyGrid::LoadValuesFromFile(const FilePath& filePath)
 {
-    if (filePath.NativePath().empty()) {
+    if (filePath.IsEmpty()) {
         return false;
     }
     pugi::xml_document doc;
-    pugi::xml_parse_result loadResult = doc.load_file(filePath.NativePath().c_str());
+    //注意：使用宽字符路径（UTF16）加载，窄字符路径只能表示本地Ansi编码的字符，含中文等字符的路径在部分系统代码页下会打开失败
+    pugi::xml_parse_result loadResult = doc.load_file(filePath.ToStringW().c_str());
     if (!loadResult) {
         return false;
     }

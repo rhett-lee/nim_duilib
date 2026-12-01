@@ -138,9 +138,9 @@ int main(int argc, char* argv[])
     const std::shared_ptr<ui::ImageInfo> pImageInfo =
         ui::GlobalManager::Instance().Image().GetImage(loadParam, nullptr, bFromCache);
     if ((pImageInfo == nullptr) || !pImageInfo->IsMultiFrameImage() || (pImageInfo->GetFrameCount() < 2)) {
+        const DStringW fullImagePathW = fullImagePath.ToStringW();
         ::printf("[error] failed to load multi-frame image: %s\n",
-                 ui::StringConvert::UTF16ToUTF8(fullImagePath.NativePath().c_str(),
-                                                fullImagePath.NativePath().size()).c_str());
+                 ui::StringConvert::UTF16ToUTF8(fullImagePathW.c_str(), fullImagePathW.size()).c_str());
         return 1;
     }
 

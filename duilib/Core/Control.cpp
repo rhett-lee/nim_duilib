@@ -5443,7 +5443,11 @@ bool Control::LoadImageInfo(Image& duiImage, bool bPaintImage) const
         const FilePath windowXmlPath = pWindow->GetXmlPath();
         FilePath imageFullPath = GlobalManager::Instance().GetExistsResFullPath(windowResPath, windowXmlPath, resPath, this, bLocalPath, bResPath);
         if (!imageFullPath.IsEmpty()) {
-            imageLoadPath.m_imageFullPath = imageFullPath.NativePath();
+            //注意：这里必须直接赋值FilePath，不能经过NativePathA()中转：
+            //非Unicode编译时NativePathA()返回的是本地Ansi编码的字符串，而FilePath的内部数据是UTF16，
+            //把Ansi字符串当作UTF-8字符串转换会导致含中文等字符的路径转换失败（得到空路径），
+            //从而出现"程序路径含中文时图片等资源加载失败"的问题
+            imageLoadPath.m_imageFullPath = imageFullPath;
             if (bLocalPath) {
                 if (bResPath) {
                     imageLoadPath.m_pathType = ImageLoadPathType::kLocalResPath;
@@ -5463,7 +5467,7 @@ bool Control::LoadImageInfo(Image& duiImage, bool bPaintImage) const
     if (imageLoadPath.m_imageFullPath.IsEmpty()) {
         //图片资源文件不存在, 标记加载失败
         duiImage.SetImageError(true);
-        FireImageEvent(&duiImage, imageLoadPath.m_imageFullPath.NativePath(), true, true, false);
+        FireImageEvent(&duiImage, imageLoadPath.m_imageFullPath.ToString(), true, true, false);
         return false;
     }
 
@@ -5522,7 +5526,7 @@ bool Control::LoadImageInfo(Image& duiImage, bool bPaintImage) const
             //检查并启动多线程解码，在子线程中解码图片数据
             if (!bImageDataFromCache) {
                 //重新加载的图片
-                StartAsyncDecodeImage(duiImage, imageInfo, imageLoadPath.m_imageFullPath.NativePath());
+                StartAsyncDecodeImage(duiImage, imageInfo, imageLoadPath.m_imageFullPath.ToString());
             }
             else {
                 //从缓存中获取的图片：如果尚未完成解码，则继续解码
@@ -5530,7 +5534,7 @@ bool Control::LoadImageInfo(Image& duiImage, bool bPaintImage) const
                 if ((pImageData != nullptr) &&
                     pImageData->IsAsyncDecodeEnabled() &&
                     !pImageData->IsAsyncDecodeFinished()) {
-                    StartAsyncDecodeImage(duiImage, imageInfo, imageLoadPath.m_imageFullPath.NativePath());
+                    StartAsyncDecodeImage(duiImage, imageInfo, imageLoadPath.m_imageFullPath.ToString());
                 }
             }
         }
@@ -5542,7 +5546,7 @@ bool Control::LoadImageInfo(Image& duiImage, bool bPaintImage) const
 
     //图片加载结果的回调事件（异步）
     bool bLoadError = (imageInfo == nullptr);
-    FireImageEvent(&duiImage, imageLoadPath.m_imageFullPath.NativePath(), true, bLoadError, false);
+    FireImageEvent(&duiImage, imageLoadPath.m_imageFullPath.ToString(), true, bLoadError, false);
     return imageInfo ? true : false;
 }
 

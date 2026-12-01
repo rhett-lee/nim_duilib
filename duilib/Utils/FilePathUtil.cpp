@@ -94,7 +94,13 @@ bool FilePathUtil::CreateOneDirectory(const DString& filePath)
         if (filePath.empty()) {
             return false;
         }
+        //参数是DString，非Unicode编译时是UTF-8编码，而std::filesystem::path的narrow构造函数按本地Ansi编码解释，
+        //直接构造时含中文等字符的路径会创建失败，因此Windows平台先转换为UTF16编码的路径
+#ifdef DUILIB_BUILD_FOR_WIN
+        bCreated = std::filesystem::create_directory(StringConvert::TToWString(filePath));
+#else
         bCreated = std::filesystem::create_directory(std::filesystem::path(filePath));
+#endif
     }
     catch (...) {
     }
@@ -108,7 +114,13 @@ bool FilePathUtil::CreateDirectories(const DString& filePath)
         if (filePath.empty()) {
             return false;
         }
+        //参数是DString，非Unicode编译时是UTF-8编码，而std::filesystem::path的narrow构造函数按本地Ansi编码解释，
+        //直接构造时含中文等字符的路径会创建失败，因此Windows平台先转换为UTF16编码的路径
+#ifdef DUILIB_BUILD_FOR_WIN
+        bCreated = std::filesystem::create_directories(StringConvert::TToWString(filePath));
+#else
         bCreated = std::filesystem::create_directories(std::filesystem::path(filePath));
+#endif
     }
     catch (...) {
     }

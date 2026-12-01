@@ -205,7 +205,8 @@ bool CursorManager::SetImageCursor(const Window* pWindow, const FilePath& curIma
         }
         else {
             //使用本地文件
-            hCursor = (HCURSOR)::LoadImage(nullptr, cursorFullPath.NativePath().c_str(), IMAGE_CURSOR, 0, 0, LR_DEFAULTSIZE | LR_LOADFROMFILE);
+            //注意：使用宽字符接口加载，避免路径中含非Ansi字符时加载失败（NativePathA()得到的Ansi路径可能已丢失字符或为空）
+            hCursor = (HCURSOR)::LoadImageW(nullptr, cursorFullPath.ToStringW().c_str(), IMAGE_CURSOR, 0, 0, LR_DEFAULTSIZE | LR_LOADFROMFILE);
             ASSERT(hCursor != nullptr);
             if (hCursor != nullptr) {
                 m_impl->m_cursorMap[cursorFullPath] = hCursor;

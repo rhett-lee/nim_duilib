@@ -4234,28 +4234,30 @@ void RichEdit::AddLinkColorTextEx(const DString& str, const DString& color, cons
         return;
     }
 
-    std::string link = StringConvert::TToMBCS(linkInfo);
-    std::string text = StringConvert::TToMBCS(str);
-    std::string font_face;
+    //注意：EM_SETTEXTEX的文本缓冲区固定按UTF16解析，且其中可能包含非ASCII字符（链接文本），
+    //因此RTF文本必须用宽字符构建后传递；不能构建Ansi字符串再强制转换为LPCTSTR，
+    //否则非Unicode编译时会出现乱码（Unicode编译时更是把char缓冲区当作UTF16使用，属于未定义行为）
+    DStringW link = StringConvert::TToWString(linkInfo);
+    DStringW text = StringConvert::TToWString(str);
 
     CHARFORMAT2W cf;
     GetCharFormat(strFontId, cf);
-    font_face = StringConvert::UnicodeToMBCS(cf.szFaceName);
+    DStringW font_face = cf.szFaceName;
     UiColor dwTextColor = GetUiColor(color);
-    static std::string font_format = "{\\fonttbl{\\f0\\fnil\\fcharset%d %s;}}";
-    static std::string color_format = "{\\colortbl ;\\red%d\\green%d\\blue%d;}";
-    static std::string link_format = "{\\rtf1%s%s\\f0\\fs%d{\\field{\\*\\fldinst{HYPERLINK \"%s\"}}{\\fldrslt{\\cf1 %s}}}}";
-    char sfont[255] = { 0 };
-    sprintf_s(sfont, font_format.c_str(), cf.bCharSet, font_face.c_str());
-    char scolor[255] = { 0 };
-    sprintf_s(scolor, color_format.c_str(), dwTextColor.GetR(), dwTextColor.GetG(), dwTextColor.GetB());
-    char slinke[1024] = { 0 };
-    sprintf_s(slinke, link_format.c_str(), sfont, scolor, ((int)(cf.yHeight * 1.5)) / 2 * 2, link.c_str(), text.c_str());
+    static const wchar_t* font_format = L"{\\fonttbl{\\f0\\fnil\\fcharset%d %s;}}";
+    static const wchar_t* color_format = L"{\\colortbl ;\\red%d\\green%d\\blue%d;}";
+    static const wchar_t* link_format = L"{\\rtf1%s%s\\f0\\fs%d{\\field{\\*\\fldinst{HYPERLINK \"%s\"}}{\\fldrslt{\\cf1 %s}}}}";
+    wchar_t sfont[255] = { 0 };
+    _snwprintf_s(sfont, _countof(sfont), _TRUNCATE, font_format, cf.bCharSet, font_face.c_str());
+    wchar_t scolor[255] = { 0 };
+    _snwprintf_s(scolor, _countof(scolor), _TRUNCATE, color_format, dwTextColor.GetR(), dwTextColor.GetG(), dwTextColor.GetB());
+    wchar_t slinke[1024] = { 0 };
+    _snwprintf_s(slinke, _countof(slinke), _TRUNCATE, link_format, sfont, scolor, ((int)(cf.yHeight * 1.5)) / 2 * 2, link.c_str(), text.c_str());
 
-    SETTEXTEX st;
-    st.codepage = ((UINT32)~((UINT32)0));
+    SETTEXTEX st = { 0 };
+    st.codepage = 1200; //CP_UNICODE：文本缓冲区是UTF16编码的Unicode字符串
     st.flags = ST_SELECTION | ST_KEEPUNDO;
-    m_richCtrl.TxSendMessage(EM_SETTEXTEX, (WPARAM)&st, (LPARAM)(LPCTSTR)slinke);
+    m_richCtrl.TxSendMessage(EM_SETTEXTEX, (WPARAM)&st, (LPARAM)slinke);
     return;
 }
 

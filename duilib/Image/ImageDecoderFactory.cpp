@@ -48,7 +48,9 @@ std::unique_ptr<IImage> ImageDecoderFactory::LoadImageData(const ImageDecodePara
 {
     PerformanceUtil statPerformance(_T("ImageDecoderFactory::LoadImageData"));
     const bool bHasFileData = (decodeParam.m_pFileData != nullptr) && !decodeParam.m_pFileData->empty(); //图片文件数据
-    const DString imageFilePath = decodeParam.m_imageFilePath.NativePath(); //图片文件路径
+    //图片文件路径：必须使用ToString()（编码跟随DString，非Unicode时为UTF-8），
+    //不能用NativePathA()（非Unicode时为本地Ansi编码），否则含中文等字符的路径会被错误处理
+    const DString imageFilePath = decodeParam.m_imageFilePath.ToString();
     ASSERT(!imageFilePath.empty() || bHasFileData);
     if (imageFilePath.empty() && !bHasFileData) {
         return nullptr;

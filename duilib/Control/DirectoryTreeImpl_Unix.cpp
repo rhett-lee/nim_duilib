@@ -501,7 +501,7 @@ void DirectoryTreeImpl::GetFolderContents(const FilePath& path,
     FilePath dirPath = path;
     dirPath.NormalizeDirectoryPath();
     std::error_code errorCode;
-    std::filesystem::directory_iterator iter(dirPath.NativePath(), errorCode);
+    std::filesystem::directory_iterator iter(dirPath.ToString(), errorCode);
     if (errorCode) {
         return;
     }
@@ -623,7 +623,7 @@ bool DirectoryTreeImpl::NeedShowDirPath(const FilePath& path, bool bShowHiddenFi
     }
 #if defined (DUILIB_BUILD_FOR_MACOS)
     struct stat statBuffer;
-    if (::stat(path.NativePath().c_str(), &statBuffer) == 0) {
+    if (::stat(path.ToString().c_str(), &statBuffer) == 0) {
         if (!bShowHiddenFiles && (statBuffer.st_flags & UF_HIDDEN)) {
             return false;
         }

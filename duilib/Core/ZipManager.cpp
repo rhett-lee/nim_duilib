@@ -243,7 +243,9 @@ bool ZipManager::GetZipFileList(const FilePath& dirPath,
         return false;
     }
     GlobalManager::Instance().AssertUIThread();
-    DString filePath = dirPath.NativePath();
+    //注意：必须用ToString()（编码跟随DString），不能用NativePathA()：
+    //非Unicode编译时NativePathA()返回本地Ansi编码的字符串，后续按UTF-8处理会导致路径为空或乱码
+    DString filePath = dirPath.ToString();
     if (!filePath.empty() &&
         (filePath[filePath.size() - 1] != _T('\\')) &&
         (filePath[filePath.size() - 1] != _T('/'))) {

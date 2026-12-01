@@ -185,11 +185,12 @@ void CefManager_Windows::AddCefDllToPath()
     }
 
     //获取当前进程的PATH环境变量（PATH的最大长度可达32767，使用动态缓冲区，避免固定缓冲区导致内容被截断）
-    DString path_envirom;
-    DWORD nPathLen = ::GetEnvironmentVariable(_T("path"), nullptr, 0);
+    //注意：统一使用宽字符接口，避免非Unicode编译时Ansi编码转换失败导致PATH内容丢失（PATH中可能包含含中文字符的目录）
+    DStringW path_envirom;
+    DWORD nPathLen = ::GetEnvironmentVariableW(L"path", nullptr, 0);
     if (nPathLen > 0) {
-        std::vector<TCHAR> path_buffer(nPathLen, 0);
-        DWORD nRet = ::GetEnvironmentVariable(_T("path"), path_buffer.data(), nPathLen);
+        std::vector<DStringW::value_type> path_buffer(nPathLen, 0);
+        DWORD nRet = ::GetEnvironmentVariableW(L"path", path_buffer.data(), nPathLen);
         if ((nRet > 0) && (nRet < nPathLen)) {
             path_envirom.assign(path_buffer.data(), nRet);
         }
@@ -206,9 +207,9 @@ void CefManager_Windows::AddCefDllToPath()
         ::MessageBoxW(nullptr, errMsg.c_str(), L"CefManager Error", MB_OK);
         exit(0);
     }
-    DString new_envirom(cefDllDir.NativePath());
-    new_envirom.append(_T(";")).append(path_envirom);
-    ::SetEnvironmentVariable(_T("path"), new_envirom.c_str());
+    DStringW new_envirom = cefDllDir.ToStringW();
+    new_envirom.append(L";").append(path_envirom);
+    ::SetEnvironmentVariableW(L"path", new_envirom.c_str());
 }
 
 #if CEF_VERSION_MAJOR <= 109

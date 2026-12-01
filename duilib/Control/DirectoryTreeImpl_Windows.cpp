@@ -468,7 +468,9 @@ bool DirectoryTreeImpl::NeedShowDirPath(const FilePath& path, bool bShowHiddenFi
         return false;
     }
 
-    DStringW pathW = StringConvert::TToWString(path.NativePath());
+    //注意：使用ToStringW()直接获取UTF16编码的路径，不能写成TToWString(path.NativePathA())：
+    //非Unicode编译时NativePathA()返回本地Ansi编码的字符串，会被当作UTF-8转换而失败，导致含中文等字符的路径判断错误
+    DStringW pathW = path.ToStringW();
     DWORD attributes = ::GetFileAttributesW(pathW.c_str());
     if (attributes == INVALID_FILE_ATTRIBUTES) {
         return false;

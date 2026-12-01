@@ -813,7 +813,9 @@ void MainForm::UpdateStatusBar()
             filePath = ui::GlobalManager::GetTextById(_T("STRID_RICHEDIT_UNTITLED"));
         }
         else {
-            filePath = m_filePath.NativePath();
+            //注意：使用ToString()（编码跟随DString），不能用NativePathA()（非Unicode编译时是本地Ansi编码），
+            //否则含中文等字符的路径在界面上会显示为乱码
+            filePath = m_filePath.ToString();
         }
         if (m_pRichEdit->GetModify()) {
             filePath += _T(" *");

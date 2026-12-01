@@ -132,28 +132,6 @@ DString FilePath::GetPathSeparatorStr()
 #endif
 }
 
-#ifdef DUILIB_UNICODE
-    //Unicode版本
-    const DStringW& FilePath::NativePath() const
-    {
-        return m_filePath.native();
-    }
-#else
-    //非Unicode版本
-    DStringA FilePath::NativePath() const
-    {
-        if (m_filePath.empty()) {
-            return DStringA();
-        }
-        #ifdef DUILIB_BUILD_FOR_WIN
-            //转换为本机编码类型的字符串
-            return StringConvert::UnicodeToMBCS(m_filePath.native());
-        #else
-            return m_filePath.native();
-        #endif
-    }
-#endif
-
 DStringA FilePath::NativePathA() const
 {
     if (m_filePath.empty()) {

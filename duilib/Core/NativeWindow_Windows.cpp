@@ -118,9 +118,11 @@ bool NativeWindow_Windows::CreateWnd(NativeWindow_Windows* pParentWindow,
 
     //注册窗口类
     HMODULE hModule = GetResModuleHandle();
-    DString className = StringConvert::TToLocal(createParam.m_className);
-    WNDCLASSEX wc = { 0 };
-    wc.cbSize = sizeof(WNDCLASSEX);
+    //注意：窗口类名统一转换为UTF16编码，并使用宽字符版本的Win32接口，
+    //避免非Unicode编译时（DString为UTF-8编码）经过本地Ansi编码转换后出现乱码或字符丢失
+    DStringW className = StringConvert::TToWString(createParam.m_className);
+    WNDCLASSEXW wc = { 0 };
+    wc.cbSize = sizeof(WNDCLASSEXW);
     wc.style = createParam.m_dwClassStyle;
     wc.cbClsExtra = 0;
     wc.cbWndExtra = 0;
@@ -133,7 +135,7 @@ bool NativeWindow_Windows::CreateWnd(NativeWindow_Windows* pParentWindow,
     wc.hIcon = nullptr;
     wc.hIconSm = nullptr;
 
-    ATOM ret = ::RegisterClassEx(&wc);
+    ATOM ret = ::RegisterClassExW(&wc);
     bool bRet = (ret != 0 || ::GetLastError() == ERROR_CLASS_ALREADY_EXISTS);
     ASSERT(bRet);
     if (!bRet) {
@@ -142,7 +144,7 @@ bool NativeWindow_Windows::CreateWnd(NativeWindow_Windows* pParentWindow,
 
     //在模块退出时，注销该ATOM
     GlobalManager::Instance().AddAtExitFunction([className, hModule]() {
-        ::UnregisterClass(className.c_str(), hModule);
+        ::UnregisterClassW(className.c_str(), hModule);
         });
 
     //保存参数
@@ -174,8 +176,8 @@ bool NativeWindow_Windows::CreateWnd(NativeWindow_Windows* pParentWindow,
     m_hParentWnd = pParentWindow != nullptr ? pParentWindow->GetHWND() : nullptr;
 
     //窗口标题
-    DString windowTitle = StringConvert::TToLocal(m_createParam.m_windowTitle);
-    HWND hWnd = ::CreateWindowEx(m_createParam.m_dwExStyle,
+    DStringW windowTitle = StringConvert::TToWString(m_createParam.m_windowTitle);
+    HWND hWnd = ::CreateWindowExW(m_createParam.m_dwExStyle,
                                  className.c_str(),
                                  windowTitle.c_str(),
                                  m_createParam.m_dwStyle | WS_CLIPCHILDREN | WS_CLIPSIBLINGS,
@@ -401,9 +403,11 @@ bool NativeWindow_Windows::CreateChildWnd(NativeWindow_Windows* pParentWindow, i
 
     //注册窗口类
     HMODULE hModule = GetResModuleHandle();
-    DString className = StringConvert::TToLocal(pParentWindow->m_createParam.m_className);
-    WNDCLASSEX wc = { 0 };
-    wc.cbSize = sizeof(WNDCLASSEX);
+    //注意：窗口类名统一转换为UTF16编码，并使用宽字符版本的Win32接口，
+    //避免非Unicode编译时（DString为UTF-8编码）经过本地Ansi编码转换后出现乱码或字符丢失
+    DStringW className = StringConvert::TToWString(pParentWindow->m_createParam.m_className);
+    WNDCLASSEXW wc = { 0 };
+    wc.cbSize = sizeof(WNDCLASSEXW);
     wc.style = pParentWindow->m_createParam.m_dwClassStyle;
     wc.cbClsExtra = 0;
     wc.cbWndExtra = 0;
@@ -416,7 +420,7 @@ bool NativeWindow_Windows::CreateChildWnd(NativeWindow_Windows* pParentWindow, i
     wc.hIcon = nullptr;
     wc.hIconSm = nullptr;
 
-    ATOM ret = ::RegisterClassEx(&wc);
+    ATOM ret = ::RegisterClassExW(&wc);
     bool bRet = (ret != 0 || ::GetLastError() == ERROR_CLASS_ALREADY_EXISTS);
     ASSERT(bRet);
     if (!bRet) {
@@ -425,7 +429,7 @@ bool NativeWindow_Windows::CreateChildWnd(NativeWindow_Windows* pParentWindow, i
 
     //在模块退出时，注销该ATOM
     GlobalManager::Instance().AddAtExitFunction([className, hModule]() {
-        ::UnregisterClass(className.c_str(), hModule);
+        ::UnregisterClassW(className.c_str(), hModule);
         });
 
     //保存参数
@@ -462,8 +466,8 @@ bool NativeWindow_Windows::CreateChildWnd(NativeWindow_Windows* pParentWindow, i
     m_bChildWindow = true;
 
     //窗口标题
-    DString windowTitle = StringConvert::TToLocal(m_createParam.m_windowTitle);
-    HWND hWnd = ::CreateWindowEx(m_createParam.m_dwExStyle,
+    DStringW windowTitle = StringConvert::TToWString(m_createParam.m_windowTitle);
+    HWND hWnd = ::CreateWindowExW(m_createParam.m_dwExStyle,
                                  className.c_str(),
                                  windowTitle.c_str(),
                                  m_createParam.m_dwStyle,
@@ -639,8 +643,8 @@ void NativeWindow_Windows::InitNativeWindow()
     RegisterTouchWindowWrapper(hWnd, 0);
 
     if (!m_createParam.m_windowTitle.empty()) {
-        DString windowTitle = StringConvert::TToLocal(m_createParam.m_windowTitle);
-        ::SetWindowText(hWnd, windowTitle.c_str());
+        DStringW windowTitle = StringConvert::TToWString(m_createParam.m_windowTitle);
+        ::SetWindowTextW(hWnd, windowTitle.c_str());
     }
 
     //关联拖放操作
@@ -1447,7 +1451,9 @@ bool NativeWindow_Windows::SetWindowIconByIcoFile(const FilePath& iconFilePath)
     //大图标
     int32_t cxIcon = GetSystemMetricsForDpiWrapper(SM_CXICON, uDpi);
     int32_t cyIcon = GetSystemMetricsForDpiWrapper(SM_CYICON, uDpi);
-    HICON hIcon = (HICON)::LoadImage(nullptr, iconFilePath.NativePath().c_str(), IMAGE_ICON, cxIcon, cyIcon, LR_DEFAULTCOLOR | LR_LOADFROMFILE | LR_SHARED);
+    //注意：使用宽字符接口加载，避免路径中含非Ansi字符时加载失败（NativePathA()得到的Ansi路径可能已丢失字符或为空）
+    DStringW iconFilePathW = iconFilePath.ToStringW();
+    HICON hIcon = (HICON)::LoadImageW(nullptr, iconFilePathW.c_str(), IMAGE_ICON, cxIcon, cyIcon, LR_DEFAULTCOLOR | LR_LOADFROMFILE | LR_SHARED);
     if (StringUtil::IsEqualNoCase(iconFilePath.GetFileExtension(), _T(".ico"))) {
         ASSERT(hIcon != nullptr);
     }    
@@ -1461,7 +1467,7 @@ bool NativeWindow_Windows::SetWindowIconByIcoFile(const FilePath& iconFilePath)
     //小图标
     cxIcon = GetSystemMetricsForDpiWrapper(SM_CXSMICON, uDpi);
     cyIcon = GetSystemMetricsForDpiWrapper(SM_CYSMICON, uDpi);
-    hIcon = (HICON)::LoadImage(nullptr, iconFilePath.NativePath().c_str(), IMAGE_ICON, cxIcon, cyIcon, LR_DEFAULTCOLOR | LR_LOADFROMFILE | LR_SHARED);
+    hIcon = (HICON)::LoadImageW(nullptr, iconFilePathW.c_str(), IMAGE_ICON, cxIcon, cyIcon, LR_DEFAULTCOLOR | LR_LOADFROMFILE | LR_SHARED);
     if (StringUtil::IsEqualNoCase(iconFilePath.GetFileExtension(), _T(".ico"))) {
         ASSERT(hIcon != nullptr);
     }
@@ -1490,27 +1496,22 @@ bool NativeWindow_Windows::SetWindowIcon(const std::vector<uint8_t>& iconFileDat
 void NativeWindow_Windows::SetText(const DString& strText)
 {
     ASSERT(::IsWindow(m_hWnd));
-#ifdef DUILIB_UNICODE
-    ::SetWindowText(m_hWnd, strText.c_str());
-#else
-    //strText是UTF-8编码
-    DString localText = StringConvert::TToLocal(strText);
-    ::SetWindowText(m_hWnd, localText.c_str());
-#endif
+    //统一使用宽字符接口：strText是DString（非Unicode编译时为UTF-8编码），
+    //转换为UTF16后设置，避免经过本地Ansi编码转换导致无法表示的字符变成"?"而丢失
+    ::SetWindowTextW(m_hWnd, StringConvert::TToWString(strText).c_str());
 }
 
 DString NativeWindow_Windows::GetText() const
 {
     ASSERT(::IsWindow(m_hWnd));
     DString text;
-    int nLen = ::GetWindowTextLength(m_hWnd);
+    int nLen = ::GetWindowTextLengthW(m_hWnd);
     if (nLen > 0) {
-        std::vector<TCHAR> szText;
+        std::vector<DStringW::value_type> szText;
         szText.resize((size_t)nLen + 2);
-        memset(szText.data(), 0, szText.size() * sizeof(TCHAR));
-        ::GetWindowText(m_hWnd, szText.data(), (int)szText.size() - 1);
-        DString localText = szText.data();
-        text = StringConvert::LocalToT(localText);
+        memset(szText.data(), 0, szText.size() * sizeof(DStringW::value_type));
+        ::GetWindowTextW(m_hWnd, szText.data(), (int)szText.size() - 1);
+        text = StringConvert::WStringToT(szText.data());
     }
     return text;
 }

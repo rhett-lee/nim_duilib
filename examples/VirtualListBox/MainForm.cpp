@@ -1,5 +1,6 @@
 #include "MainForm.h"
 #include "DataProvider.h"
+#include "duilib/Utils/StringConvert.h"
 
 #include <vector>
 
@@ -528,7 +529,8 @@ DString MainForm::GetEventDisplayInfo(const ui::EventArgs& args, ui::VirtualList
 void MainForm::OutputDebugLog(const DString& logMsg)
 {
 #if defined DUILIB_BUILD_FOR_WIN && defined _DEBUG
-    ::OutputDebugString(logMsg.c_str());
+    //注意：使用宽字符接口输出，避免非Unicode编译时DString(UTF-8)被当作本地Ansi编码显示为乱码
+    ::OutputDebugStringW(ui::StringConvert::TToWString(logMsg).c_str());
 #else
     (void)logMsg;
 #endif

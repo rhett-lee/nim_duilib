@@ -330,7 +330,10 @@ void CefManager::GetCefSetting(CefSettings& settings)
             filePath.Swap(runPath);
             filePath.NormalizeDirectoryPath();
         }
-        appDataRootDir = filePath.NativePath();
+        //注意：必须用ToString()（编码跟随DString），不能用NativePathA()：
+        //非Unicode编译时NativePathA()返回本地Ansi编码的字符串，而CEF要求UTF-8编码的路径，
+        //否则含中文等字符的缓存目录会变成乱码，且创建目录会失败
+        appDataRootDir = filePath.ToString();
         if (!appDataRootDir.empty() && !filePath.IsExistsDirectory()) {
             FilePathUtil::CreateDirectories(appDataRootDir);
         }

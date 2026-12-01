@@ -56,8 +56,8 @@ void TaskbarTabItem::UnInit()
 
 void TaskbarTabItem::SetTaskbarTitle(const DString& title)
 {
-    DString localText = StringConvert::TToLocal(title);
-    ::SetWindowText(NativeWnd()->GetHWND(), localText.c_str());
+    //注意：使用宽字符接口设置窗口标题，避免非Unicode编译时经过本地Ansi编码转换导致字符丢失
+    ::SetWindowTextW(NativeWnd()->GetHWND(), StringConvert::TToWString(title).c_str());
 }
 
 void TaskbarTabItem::SetTaskbarIcon(HICON hIcon)

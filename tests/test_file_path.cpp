@@ -258,6 +258,71 @@ void TestFileReadWrite()
     CHECK(!std::filesystem::exists(tempDir));
 }
 
+// 含中文等非 ANSI 字符的路径（编码回归测试）
+// Windows + MBCS 编译时 DString 内部是 UTF-8，而 std::filesystem::path 的窄字符构造函数
+// 与 fopen 都按本地 ANSI 编码解释；一旦在两者之间混用编码，路径就会在转换中丢失（变成空字符串），
+// 外部表现是程序安装在中文目录下时读不到资源/配置。此处覆盖"创建目录"与"文件读写"两条链路。
+void TestFilePathWithChineseChars()
+{
+    std::error_code ec;
+    const std::filesystem::path tempDir =
+        std::filesystem::temp_directory_path(ec) / "duilib_utils_test_cn";
+    if (ec) {
+        std::cerr << "[SKIP] 无法获取临时目录: " << ec.message() << std::endl;
+        return;
+    }
+    std::filesystem::remove_all(tempDir, ec);
+    if (ec) {
+        std::cerr << "[SKIP] 无法清理临时目录: " << ec.message() << std::endl;
+        return;
+    }
+
+    // 目录名与文件名均含中文，用于验证非 ANSI 字符路径的处理
+#ifdef DUILIB_BUILD_FOR_WIN
+    const ui::FilePath rootDir(std::wstring(tempDir.wstring() + L"\\中文目录"));
+    const ui::FilePath subDir(std::wstring(tempDir.wstring() + L"\\中文目录\\子目录"));
+    const ui::FilePath testFile(std::wstring(tempDir.wstring() + L"\\中文目录\\测试文件.bin"));
+#else
+    const ui::FilePath rootDir(std::string(tempDir.string() + "/中文目录"));
+    const ui::FilePath subDir(std::string(tempDir.string() + "/中文目录/子目录"));
+    const ui::FilePath testFile(std::string(tempDir.string() + "/中文目录/测试文件.bin"));
+#endif
+
+    // 路径构造过程中不应丢失内容
+    CHECK(!rootDir.IsEmpty());
+    CHECK(!testFile.IsEmpty());
+    CHECK(!testFile.ToStringW().empty());
+    CHECK(!testFile.ToString().empty());
+    CHECK(testFile.GetFileName() == DString(_T("测试文件.bin")));
+
+    // 中文路径下的目录创建：多级创建 + 单级创建
+    CHECK(ui::FilePathUtil::CreateDirectories(rootDir.ToString()));
+    CHECK(rootDir.IsExistsDirectory());
+    CHECK(!rootDir.IsExistsFile());
+    CHECK(ui::FilePathUtil::CreateOneDirectory(subDir.ToString()));
+    CHECK(subDir.IsExistsDirectory());
+
+    // 中文路径下的文件写入与读取
+    const std::string content = "chinese path content";
+    CHECK(ui::FileUtil::WriteFileData(testFile, DStringA(content)));
+    CHECK(testFile.IsExistsFile());
+    CHECK_INT(testFile.GetFileSize(), content.size());
+
+    std::vector<uint8_t> fileData;
+    CHECK(ui::FileUtil::ReadFileData(testFile, fileData));
+    CHECK_INT((int)fileData.size(), content.size());
+    CHECK(std::string(fileData.begin(), fileData.end()) == content);
+
+    std::vector<uint8_t> headerData;
+    CHECK(ui::FileUtil::ReadFileHeaderData(testFile, 7, headerData));
+    CHECK_INT((int)headerData.size(), 7);
+    CHECK(std::string(headerData.begin(), headerData.end()) == "chinese");
+
+    // 清理
+    std::filesystem::remove_all(tempDir, ec);
+    CHECK(!std::filesystem::exists(tempDir));
+}
+
 #ifdef DUILIB_BUILD_FOR_WIN
 void TestFileTime()
 {
@@ -311,6 +376,7 @@ int main()
     TestFilePathSubDirectory();
     TestFilePathUtil();
     TestFileReadWrite();
+    TestFilePathWithChineseChars();
 #ifdef DUILIB_BUILD_FOR_WIN
     TestFileTime();
 #endif

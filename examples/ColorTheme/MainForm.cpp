@@ -103,7 +103,9 @@ void MainForm::OnInitWindow()
             //打开主题配色管理器
             ui::FilePath resourcePath = ui::GlobalManager::GetResourceRootPath();
             resourcePath /= ui::FilePath(_T("../../docs/Tools/ColorThemeMgr.html"));
-            ui::SystemUtil::OpenUrl(resourcePath.NativePath());
+            //注意：OpenUrl的参数是DString（编码跟随DString），不能用NativePathA()（非Unicode编译时是本地Ansi编码），
+            //否则含中文等字符的路径无法打开
+            ui::SystemUtil::OpenUrl(resourcePath.ToString());
             return true;
             });
     }

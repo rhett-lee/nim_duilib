@@ -1,26 +1,42 @@
 #include "FileUtil.h"
+#include "duilib/Utils/StringConvert.h"
 #include <stdio.h>
+#include <cstring>
 
 namespace ui
 {
+
+/** 打开文件（Windows平台使用宽字符接口，其他平台使用本地编码接口）
+* Windows平台的窄字符文件接口只能处理本地Ansi编码的路径，当路径中包含Ansi代码页无法表示的字符时（比如程序安装在中文目录、
+* 且系统代码页不是中文代码页时），使用NativePathA()得到的路径可能为空或者内容已经丢失，导致文件打开失败；
+* 而FilePath内部保存的是UTF16编码的路径，直接使用宽字符接口可以正确处理任意路径。
+* @param [in] filePath 文件路径
+* @param [in] mode 打开模式，比如"rb"、"w+b"
+* @return 打开成功时返回文件指针，失败时返回nullptr
+*/
+static FILE* OpenFileForPath(const FilePath& filePath, const char* mode)
+{
+    ASSERT(!filePath.IsEmpty());
+    if (filePath.IsEmpty()) {
+        return nullptr;
+    }
+    FILE* f = nullptr;
+#ifdef DUILIB_BUILD_FOR_WIN
+    //Windows平台：使用宽字符接口，避免路径中的非Ansi字符导致打开失败
+    const DStringW modeW(mode, mode + strlen(mode));
+    ::_wfopen_s(&f, filePath.ToStringW().c_str(), modeW.c_str());
+#else
+    f = ::fopen(filePath.ToString().c_str(), mode);
+#endif
+    return f;
+}
 
 bool FileUtil::ReadFileData(const FilePath& filePath, std::vector<uint8_t>& fileData)
 {
     //先清空输出数据，避免文件为空时返回true但保留调用方上次的旧数据
     fileData.clear();
     bool isReadOk = false;
-    FILE* f = nullptr;
-#ifdef DUILIB_BUILD_FOR_WIN
-    //Windows平台
-    #ifdef DUILIB_UNICODE
-        ::_wfopen_s(&f, filePath.NativePath().c_str(), _T("rb"));
-    #else
-        ::fopen_s(&f, filePath.NativePath().c_str(), _T("rb"));
-    #endif
-#else
-    //Linux平台
-    f = fopen(filePath.NativePath().c_str(), _T("rb"));
-#endif
+    FILE* f = OpenFileForPath(filePath, "rb");
 
     if (f != nullptr) {
         isReadOk = true;
@@ -57,18 +73,7 @@ bool FileUtil::ReadFileHeaderData(const FilePath& filePath, uint32_t nReadSize, 
     //先清空输出数据，避免文件为空时返回true但保留调用方上次的旧数据
     fileHeaderData.clear();
     bool isReadOk = false;
-    FILE* f = nullptr;
-#ifdef DUILIB_BUILD_FOR_WIN
-    //Windows平台
-#ifdef DUILIB_UNICODE
-    ::_wfopen_s(&f, filePath.NativePath().c_str(), _T("rb"));
-#else
-    ::fopen_s(&f, filePath.NativePath().c_str(), _T("rb"));
-#endif
-#else
-    //Linux平台
-    f = fopen(filePath.NativePath().c_str(), _T("rb"));
-#endif
+    FILE* f = OpenFileForPath(filePath, "rb");
 
     if (f != nullptr) {
         isReadOk = true;
@@ -102,18 +107,7 @@ bool FileUtil::ReadFileHeaderData(const FilePath& filePath, uint32_t nReadSize, 
 bool FileUtil::WriteFileData(const FilePath& filePath, const std::vector<uint8_t>& fileData)
 {
     bool isWriteOk = false;
-    FILE* f = nullptr;
-#ifdef DUILIB_BUILD_FOR_WIN
-    //Windows平台
-    #ifdef DUILIB_UNICODE
-        ::_wfopen_s(&f, filePath.NativePath().c_str(), _T("w+b"));
-    #else
-        ::fopen_s(&f, filePath.NativePath().c_str(), _T("w+b"));
-    #endif
-#else
-    //Linux平台
-    f = fopen(filePath.NativePath().c_str(), _T("w+b"));
-#endif
+    FILE* f = OpenFileForPath(filePath, "w+b");
 
     if (f != nullptr) {
         //空内容时，文件已成功创建(或截断为空)，应视为写入成功
@@ -133,18 +127,7 @@ bool FileUtil::WriteFileData(const FilePath& filePath, const std::vector<uint8_t
 bool FileUtil::WriteFileData(const FilePath& filePath, const DStringW& fileData)
 {
     bool isWriteOk = false;
-    FILE* f = nullptr;
-#ifdef DUILIB_BUILD_FOR_WIN
-    //Windows平台
-#ifdef DUILIB_UNICODE
-    ::_wfopen_s(&f, filePath.NativePath().c_str(), _T("w+b"));
-#else
-    ::fopen_s(&f, filePath.NativePath().c_str(), _T("w+b"));
-#endif
-#else
-    //Linux平台
-    f = fopen(filePath.NativePath().c_str(), _T("w+b"));
-#endif
+    FILE* f = OpenFileForPath(filePath, "w+b");
 
     if (f != nullptr) {
         //空内容时，文件已成功创建(或截断为空)，应视为写入成功
@@ -165,18 +148,7 @@ bool FileUtil::WriteFileData(const FilePath& filePath, const DStringW& fileData)
 bool FileUtil::WriteFileData(const FilePath& filePath, const DStringA& fileData)
 {
     bool isWriteOk = false;
-    FILE* f = nullptr;
-#ifdef DUILIB_BUILD_FOR_WIN
-    //Windows平台
-#ifdef DUILIB_UNICODE
-    ::_wfopen_s(&f, filePath.NativePath().c_str(), _T("w+b"));
-#else
-    ::fopen_s(&f, filePath.NativePath().c_str(), _T("w+b"));
-#endif
-#else
-    //Linux平台
-    f = fopen(filePath.NativePath().c_str(), _T("w+b"));
-#endif
+    FILE* f = OpenFileForPath(filePath, "w+b");
 
     if (f != nullptr) {
         //空内容时，文件已成功创建(或截断为空)，应视为写入成功
