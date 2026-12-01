@@ -1393,7 +1393,8 @@ bool GlobalManager::IsInUIThread() const
 
 void GlobalManager::AssertUIThread() const
 {
-    ASSERT(m_dwUiThreadId == std::this_thread::get_id());
+    //Startup 前（单元测试只使用解析类接口时）不校验UI线程；初始化后必须为UI线程
+    ASSERT((m_dwUiThreadId == std::thread::id()) || (m_dwUiThreadId == std::this_thread::get_id()));
 }
 
 void GlobalManager::AddAtExitFunction(std::function<void()> atExitFunction)

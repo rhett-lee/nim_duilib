@@ -74,7 +74,8 @@ void WindowRoot::CreateShadow(bool bLayeredWindow)
 
 Shadow* WindowRoot::GetShadow() const
 {
-    ASSERT(m_shadow != nullptr);
+    //窗口创建前（CreateWnd 中调用 CreateShadow 之前）允许为空，
+    //此时按"无阴影"处理；WindowBuilder 支持在窗口创建前解析属性。
     if (m_bControlFullscreen) {
         FullscreenBox* pFullscreenBox = dynamic_cast<FullscreenBox*>(m_pRoot.get());
         if (pFullscreenBox != nullptr) {

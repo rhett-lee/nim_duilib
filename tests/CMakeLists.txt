@@ -463,6 +463,8 @@ if(WIN32)
     add_test(NAME richedit2_edit
              COMMAND test_richedit2_edit
     )
+    # 剪贴板是桌面全局资源，与其它测试并行时会相互干扰，改为串行执行
+    set_tests_properties(richedit2_edit PROPERTIES RUN_SERIAL TRUE)
 endif()
 
 # ClearAlpha / RestoreAlpha / Render Clear / Render ClearRect 的性能基准

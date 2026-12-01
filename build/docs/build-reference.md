@@ -492,6 +492,7 @@ UCRT64 的产物，也不会漏掉实际存在的 msvcrt 变体。
 | `pack --with-cef` 报缺少所选版本的 wrapper | 编译与打包的 CEF 版本必须一致（如 `build --cef-version 109` 对应 `pack --with-cef --cef-version 109`）；错误信息会指出库目录中实际存在的版本 |
 | `pack --with-examples` 报“bin 的架构与目标 x86/x64 不一致” | Windows 的 `bin/` 被多个架构共用；清理 `bin/` 中其它架构的 exe/dll，或只保留目标架构的构建产物后重新打包 |
 | MinGW 编译或链接（尤其 Debug）报 `out of memory allocating ...` | 降低并行度：`--jobs 2`；链接阶段 GNU ld 已追加 `-Wl,--no-keep-memory`（clang/CLANG64 的 lld 不需要该参数） |
+| MSVC 链接（尤其 Debug）报 `LNK1102: out of memory` | 多个链接任务并行时内存峰值过高：降低并行度，如 `--jobs 2`（或 4）；也可先 `--target duilib` 单独构建，再执行整体构建 |
 | MinGW 关闭静态链接（`DUILIB_MINGW_STATIC=OFF`）后示例启动缺 `libstdc++-6.dll` 等 | 该模式依赖编译器运行库，需把 `libstdc++-6.dll`、`libgcc_s_seh-1.dll`（x86 为 `libgcc_s_dw2-1.dll`）、`libwinpthread-1.dll` 复制到 exe 同级；默认静态链接无此问题 |
 | `deps` 构建 SDL3 时出现 `cl.exe`/`LNK1104`，或切换 MSVC/MinGW 后 `--sdl` 失败 | SDL3 构建目录被其它工具链或运行库使用过；依赖准备会在 CRT 不一致时自动清理，直接重试即可 |
 | MSVC 链接 SDL3 报 LNK2038（`RuntimeLibrary` 值不匹配） | Debug/Release 的 SDL3 静态库同名，新版按变体前缀安装。若 `SDL3/` 下只有旧的单前缀，执行 `python3 build.py deps --force` 生成 `msvc.<arch>.debug`/`msvc.<arch>.release` 等变体；不要手工把 Release 库复制进 Debug 前缀 |

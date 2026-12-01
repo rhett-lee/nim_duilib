@@ -242,6 +242,8 @@ def main():
     # R3：class 引用必须已定义
     # -----------------------------------------------------------------------
     defined_classes = set()
+    class_parents = {}
+    class_control_names = {}
     for path in sorted(p for p in theme_root.rglob("*.xml") if p.is_file()):
         try:
             root = ET.parse(str(path)).getroot()
@@ -251,6 +253,26 @@ def main():
             name = node.get("name")
             if name:
                 defined_classes.add(name)
+                parent = node.get("class")
+                if parent:
+                    class_parents[name] = parent.split()[0]
+                control_name = node.get("control_name")
+                if control_name:
+                    class_control_names[name] = control_name
+
+    def resolve_control_name(class_name, visited=None):
+        """解析 Class 的 control_name（沿基类链查找，避免继承环）。"""
+        if visited is None:
+            visited = set()
+        if class_name in visited:
+            return None
+        visited.add(class_name)
+        if class_name in class_control_names:
+            return class_control_names[class_name]
+        parent = class_parents.get(class_name)
+        if parent:
+            return resolve_control_name(parent, visited)
+        return None
 
     for path, root in documents.items():
         for element in iter_page_elements(root):
@@ -391,6 +413,15 @@ def main():
             name = element.get("name")
             if name:
                 defined_names.add(name)
+            # Class 可通过 control_name 给控件指定默认 name（如 btn_window_settings），
+            # 这类名字不在 XML 的 name 属性里，需要按 class 引用解析出来。
+            control_name = element.get("control_name")
+            if control_name:
+                defined_names.add(control_name)
+            for class_ref in (element.get("class") or "").split():
+                resolved = resolve_control_name(class_ref)
+                if resolved:
+                    defined_names.add(resolved)
 
         # 只校验未限定对象的 FindControl(...)；menu->FindControl(...) 属于其他 XML。
         for match in re.finditer(r'(?<!->)\bFindControl\(_T\("([^"]+)"\)\)', text):

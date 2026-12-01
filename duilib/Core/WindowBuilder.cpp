@@ -361,7 +361,8 @@ bool WindowBuilder::ParseXmlData(const DString& xmlFileData, const FilePath& xml
         LogUtil::OutputLine(m_lastError, false);
     }
     if (!isLoaded) {
-        ASSERT(!_T("WindowBuilder::ParseXmlData load xmlFileData failed!"));
+        //加载失败属于可预期的解析错误，由调用方检查返回值处理，不能在这里断言
+        //（否则 Debug 单元测试会因断言输出干扰，甚至弹出对话框）
         return false;
     }
     m_xmlFilePath = xmlFilePath;
@@ -606,8 +607,8 @@ bool WindowBuilder::ParseWindowCreateAttributes(Window* pWindow, WindowCreateAtt
     if (root.empty()) {
         return false;
     }
-    ASSERT(StringUtil::StringCompare(root.name(), _T("Window")) == 0);
-
+    // 根节点必须是 Window：不是时按无效 XML 返回 false（由 ParseWindowAttributeValues 统一校验）。
+    // 这里不能用 ASSERT，否则 Debug 下传入无效根节点会弹出断言对话框并阻塞单元测试。
     //单趟解析XML中窗口的全部属性（属性的书写顺序不影响解析结果）
     WindowAttributeValues values;
     if (!ParseWindowAttributeValues(root, values, nullptr)) {

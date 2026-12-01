@@ -18,6 +18,10 @@
 #include <iostream>
 #include <string>
 
+#if defined(_WIN32)
+#include <crtdbg.h>
+#endif
+
 namespace
 {
 int32_t g_failedCount = 0;
@@ -992,6 +996,13 @@ void TestParseInvalidNode()
 
 int main()
 {
+#if defined(_WIN32)
+    //断言输出到 stderr，避免 Debug 下弹出对话框阻塞命令行/CI 测试
+    _CrtSetReportMode(_CRT_ASSERT, _CRTDBG_MODE_FILE);
+    _CrtSetReportFile(_CRT_ASSERT, _CRTDBG_FILE_STDERR);
+    _CrtSetReportMode(_CRT_ERROR, _CRTDBG_MODE_FILE);
+    _CrtSetReportFile(_CRT_ERROR, _CRTDBG_FILE_STDERR);
+#endif
     TestParseAllAttributes();
     TestUndefinedAttributes();
     TestAliasesAndCaseInsensitive();

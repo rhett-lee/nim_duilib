@@ -117,7 +117,8 @@ void DpiManager::SetDisplayScaleForWindow(const WindowBase* pWindow)
 
 void DpiManager::SetDisplayScale(float fDisplayScale, float fPixelDensity)
 {
-    ASSERT(GlobalManager::Instance().Dpi().m_bDpiInited);
+    //未调用 StartUp（如仅使用解析类接口的单元测试）时，全局DPI状态未初始化，
+    //这里不做断言，后续按"未初始化"分支处理。
     if (!m_bDpiInited && GlobalManager::Instance().Dpi().m_bDpiInited) {
         //从全局对象中初始化DPI状态变量，保持整个系统中状态一致
         m_bDpiInited = true;

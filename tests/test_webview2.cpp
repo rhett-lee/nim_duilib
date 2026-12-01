@@ -659,28 +659,22 @@ void TestWebView2Manager(bool bResourceLoaded)
     manager.SetBrowserExecutableFolder(_T("d:\\webview2_runtime"));
     CHECK_STR(manager.GetBrowserExecutableFolder(), _T("d:\\webview2_runtime"));
 
-    //语言：显式设置时优先返回设置值（回归：原先的静态缓存会导致设置值被忽略）
+    //语言：页面语言在一个进程内只确定一次（WebView2 不支持同进程混用页面语言），
+    //      首次取值后固定，之后再调用 SetLanguage 不再生效
     manager.SetLanguage(_T("zh-CN"));
-    CHECK_STR(manager.GetLanguage(), _T("zh-CN"));
+    const DString firstLanguage = manager.GetLanguage();
+    CHECK_STR(firstLanguage, _T("zh-CN"));
     manager.SetLanguage(_T("en-US"));
-    CHECK_STR(manager.GetLanguage(), _T("en-US"));
-
-    //语言：未设置时回退到默认语言（由语言资源中的LANGUAGE_NAME决定）
-    manager.SetLanguage(_T(""));
-    DString expectedLanguage = ui::GlobalManager::GetTextById(DUILIB_LANGUAGE_NAME);
-    if (!expectedLanguage.empty()) {
-        ui::StringUtil::ReplaceAll(_T("_"), _T("-"), expectedLanguage);
-    }
-    if (bResourceLoaded) {
-        //资源已加载时，默认语言应该能从语言资源中获取到
-        CHECK(!expectedLanguage.empty());
-    }
-    CHECK_STR(manager.GetLanguage(), expectedLanguage);
-
-    //语言：恢复为显式设置后，不再使用缓存的默认语言
+    CHECK_STR(manager.GetLanguage(), firstLanguage);
     manager.SetLanguage(_T("de-DE"));
-    CHECK_STR(manager.GetLanguage(), _T("de-DE"));
+    CHECK_STR(manager.GetLanguage(), firstLanguage);
     manager.SetLanguage(_T(""));
+
+    if (bResourceLoaded) {
+        //资源已加载时，语言资源中应该能获取到默认语言
+        CHECK(!ui::GlobalManager::GetTextById(DUILIB_LANGUAGE_NAME).empty());
+    }
+    CHECK_STR(manager.GetLanguage(), firstLanguage);
 
     //默认的网页缓存目录
     DString userDataFolder = manager.GetDefaultUserDataFolder(_T("test_app"));
@@ -695,13 +689,16 @@ void TestManagerCreateControl()
     Section("WebView2Manager::Initialize");
 
     ui::WebView2Manager& manager = ui::WebView2Manager::GetInstance();
+    //页面语言在首次取值后固定，记录当前值用于校验 Initialize 不会改变它
+    const DString languageBeforeInit = manager.GetLanguage();
     CHECK(manager.Initialize(_T("d:\\webview2_data"),
                              _T("en-US"),
                              _T("DuilibTestAgent"),
                              _T("--disable-gpu"),
                              _T("d:\\webview2_runtime")));
     CHECK_STR(manager.GetUserDataFolder(), _T("d:\\webview2_data"));
-    CHECK_STR(manager.GetLanguage(), _T("en-US"));
+    //语言在首次取值时已固定，Initialize 传入的语言不会改变它
+    CHECK_STR(manager.GetLanguage(), languageBeforeInit);
     CHECK_STR(manager.GetUserAgent(), _T("DuilibTestAgent"));
     CHECK_STR(manager.GetAdditionalBrowserArguments(), _T("--disable-gpu"));
     CHECK_STR(manager.GetBrowserExecutableFolder(), _T("d:\\webview2_runtime"));

@@ -258,6 +258,13 @@ void CComboWnd::InitComboWnd(Combo* pOwner, bool bActivated)
     }
     else {
         ShowWindow(ui::kSW_SHOW_NA);
+        //非激活弹窗：显示下拉列表会清空宿主的 duilib 焦点。
+        //可编辑的 DropDown 必须把焦点还给编辑框，否则展开后无法继续输入文字。
+        if (pOwner->GetComboType() == Combo::kCombo_DropDown) {
+            if (RichEdit* pEditControl = pOwner->GetEditControl()) {
+                pEditControl->SetFocus();
+            }
+        }
     }
     if (Box::IsValidItemIndex(m_iOldSel)) {
         //展开的时候，确保选择可见
