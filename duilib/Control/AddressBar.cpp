@@ -1834,7 +1834,8 @@ void AddressBar::ShowDefaultContextMenu(const UiPoint& ptMouse)
             DString params = _T("/select,\"");
             params += clickedPath;
             params += _T("\"");
-            ::ShellExecuteW(nullptr, _T("open"), _T("explorer.exe"), params.c_str(), nullptr, SW_SHOWNORMAL);
+            DStringW paramsW = StringConvert::TToWString(params);
+            ::ShellExecuteW(nullptr, L"open", L"explorer.exe", paramsW.c_str(), nullptr, SW_SHOWNORMAL);
 #endif
         }
         else if (nItemIndex == 2) {
@@ -2130,7 +2131,7 @@ void AddressBar::BuildAutoCompleteCandidates(const DString& input)
 bool AddressBar::ScanDirectoryNames(const DString& dirPath, std::vector<DString>& dirNames, std::vector<DString>& fileNames)
 {
     std::error_code ec;
-    const std::filesystem::path path(dirPath.c_str());
+    const std::filesystem::path path(StringConvert::TToWString(dirPath));
     if (!std::filesystem::is_directory(path, ec)) {
         return false;
     }
@@ -2143,7 +2144,7 @@ bool AddressBar::ScanDirectoryNames(const DString& dirPath, std::vector<DString>
             break;
         }
         ++nScanned;
-        DString name = it->path().filename().native();
+        DString name = StringConvert::WStringToT(it->path().filename().native());
         if (name.empty()) {
             continue;
         }
