@@ -234,6 +234,7 @@ private:
     /** @brief 应用颜色调整参数
      *  @param baseColor 基础颜色
      *  @param adjustStr 调整参数字符串，格式："lightness:10,saturation:-5,hue:30"
+     *  @param originColor 基础颜色在输入主题中的原始值（用于确定色相调整的基准，可为空）
      *  @return 调整后的颜色
      *  @details 支持的调整类型：
      *          - lightness: 亮度调整（百分比）
@@ -241,7 +242,8 @@ private:
      *          - hue: 色相调整（度数）
      *          - alpha: 透明度调整（绝对值或相对值）
      */
-    std::string ApplyAdjustments(const std::string& baseColor, const std::string& adjustStr) const;
+    std::string ApplyAdjustments(const std::string& baseColor, const std::string& adjustStr,
+                                 const std::string& originColor = std::string()) const;
 
     /** @brief 检测颜色名称中的状态标识
      *  @param colorName 颜色名称
