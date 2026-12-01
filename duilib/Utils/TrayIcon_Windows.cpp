@@ -205,7 +205,8 @@ HICON TrayIconImpl::LoadIconFromFile(const Window* pWindow, const DString& iconF
             return nullptr;
         }
         // 尝试从资源路径加载图标
-        //注意：使用Ansi版本接口加载，路径统一经过NativePathA()转换为本地Ansi编码
+        //注意：使用不带A/W后缀的Win32接口，路径按编译模式转换为该接口期望的编码；
+        //加载失败时再读取文件数据，从内存加载图标作为兜底
         StringConvert::DWindowText iconFilePathT = StringConvert::ToWindowText(iconFullPath.ToString());
         HICON hIcon = static_cast<HICON>(::LoadImage(nullptr, iconFilePathT.c_str(),
                                                      IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE | LR_SHARED));

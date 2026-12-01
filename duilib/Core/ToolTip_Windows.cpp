@@ -117,8 +117,12 @@ void ToolTip::TImpl::ShowToolTip(const WindowBase* pParentWnd,
     if (newText.size() > TOOLTIP_MAX_LEN) {
         newText.resize(TOOLTIP_MAX_LEN);
 #ifndef DUILIB_UNICODE
-        //非Unicode编译时文本为本地Ansi编码，避免截断在多字节字符的中间导致末尾出现半个字符
-        while (!newText.empty() && ::IsDBCSLeadByteEx(CP_ACP, (BYTE)newText.back())) {
+        //非Unicode编译时文本为本地Ansi编码：截断可能落在多字节字符中间，
+        //逐字节回退，直到剩余内容是当前代码页下的合法字符串。
+        //注意：不能只判断最后一个字节是否为前导字节，因为DBCS的尾字节范围与前导字节范围重叠
+        //（如GBK的尾字节0x40~0xFE），那样会把末尾完整的字符也逐个删掉
+        while (!newText.empty() &&
+               (::MultiByteToWideChar(CP_ACP, MB_ERR_INVALID_CHARS, newText.c_str(), (int)newText.size(), nullptr, 0) == 0)) {
             newText.pop_back();
         }
 #endif
