@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Window size="1190,720" min_size="920,600" snap_layout_menu="true" sys_menu="true" sys_menu_rect="0,0,${SIZE_TITLEBAR_HEIGHT},${SIZE_TITLEBAR_HEIGHT}" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}" size_box="4,4,4,4" icon="public/caption/logo.ico">
+<Window size="1200,720" min_size="920,600" snap_layout_menu="true" sys_menu="true" sys_menu_rect="0,0,${SIZE_TITLEBAR_HEIGHT},${SIZE_TITLEBAR_HEIGHT}" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}" size_box="4,4,4,4" icon="public/caption/logo.ico">
     <VBox bkcolor="bg_window_main" visible="true">
         <!-- 标题栏区域 -->
         <HBox class="window_title_bar">
@@ -52,56 +52,56 @@
                                 <Label name="thread_tid_0" width="46" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_name_0" width="132" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_state_0" width="58" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
-                                <Label name="thread_ostid_0" width="84" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
+                                <Label name="thread_ostid_0" width="120" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_tasks_0" width="stretch" height="100%" mouse_enabled="false" text_align="right,vcenter"/>
                             </HBox>
                             <HBox name="thread_row_1" height="26" padding="6,0,6,0" border_round="3,3" mouse_enabled="true" margin="0,2,0,0">
                                 <Label name="thread_tid_1" width="46" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_name_1" width="132" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_state_1" width="58" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
-                                <Label name="thread_ostid_1" width="84" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
+                                <Label name="thread_ostid_1" width="120" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_tasks_1" width="stretch" height="100%" mouse_enabled="false" text_align="right,vcenter"/>
                             </HBox>
                             <HBox name="thread_row_2" height="26" padding="6,0,6,0" border_round="3,3" mouse_enabled="true" margin="0,2,0,0">
                                 <Label name="thread_tid_2" width="46" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_name_2" width="132" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_state_2" width="58" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
-                                <Label name="thread_ostid_2" width="84" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
+                                <Label name="thread_ostid_2" width="120" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_tasks_2" width="stretch" height="100%" mouse_enabled="false" text_align="right,vcenter"/>
                             </HBox>
                             <HBox name="thread_row_3" height="26" padding="6,0,6,0" border_round="3,3" mouse_enabled="true" margin="0,2,0,0">
                                 <Label name="thread_tid_3" width="46" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_name_3" width="132" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_state_3" width="58" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
-                                <Label name="thread_ostid_3" width="84" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
+                                <Label name="thread_ostid_3" width="120" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_tasks_3" width="stretch" height="100%" mouse_enabled="false" text_align="right,vcenter"/>
                             </HBox>
                             <HBox name="thread_row_4" height="26" padding="6,0,6,0" border_round="3,3" mouse_enabled="true" margin="0,2,0,0" visible="false">
                                 <Label name="thread_tid_4" width="46" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_name_4" width="132" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_state_4" width="58" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
-                                <Label name="thread_ostid_4" width="84" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
+                                <Label name="thread_ostid_4" width="120" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_tasks_4" width="stretch" height="100%" mouse_enabled="false" text_align="right,vcenter"/>
                             </HBox>
                             <HBox name="thread_row_5" height="26" padding="6,0,6,0" border_round="3,3" mouse_enabled="true" margin="0,2,0,0" visible="false">
                                 <Label name="thread_tid_5" width="46" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_name_5" width="132" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_state_5" width="58" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
-                                <Label name="thread_ostid_5" width="84" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
+                                <Label name="thread_ostid_5" width="120" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_tasks_5" width="stretch" height="100%" mouse_enabled="false" text_align="right,vcenter"/>
                             </HBox>
                             <HBox name="thread_row_6" height="26" padding="6,0,6,0" border_round="3,3" mouse_enabled="true" margin="0,2,0,0" visible="false">
                                 <Label name="thread_tid_6" width="46" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_name_6" width="132" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_state_6" width="58" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
-                                <Label name="thread_ostid_6" width="84" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
+                                <Label name="thread_ostid_6" width="120" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_tasks_6" width="stretch" height="100%" mouse_enabled="false" text_align="right,vcenter"/>
                             </HBox>
                             <HBox name="thread_row_7" height="26" padding="6,0,6,0" border_round="3,3" mouse_enabled="true" margin="0,2,0,0" visible="false">
                                 <Label name="thread_tid_7" width="46" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_name_7" width="132" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_state_7" width="58" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
-                                <Label name="thread_ostid_7" width="84" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
+                                <Label name="thread_ostid_7" width="120" height="100%" mouse_enabled="false" text_align="left,vcenter"/>
                                 <Label name="thread_tasks_7" width="stretch" height="100%" mouse_enabled="false" text_align="right,vcenter"/>
                             </HBox>
                         </VBox>
