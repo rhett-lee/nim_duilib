@@ -319,10 +319,53 @@ bool MainForm::OnThemeChanged()
     return bRet;
 }
 
+void MainForm::OnSelectTheme(ui::Control* pBtnSelectTheme)
+{
+    //“切换主题”按钮切换的是全局颜色主题，而窗口级生成主题的优先级更高，会覆盖全局主题；
+    //若不先关闭生成预览，选择新主题后本窗口的颜色不会变化，表现为“切换主题失效”。
+    ui::CheckBox* pGenColorCheckBox = dynamic_cast<ui::CheckBox*>(FindControl(_T("gen_color_checkbox")));
+    if ((pGenColorCheckBox != nullptr) && pGenColorCheckBox->IsSelected()) {
+        //触发取消选中事件：清除生成的主题数据、恢复窗口主题并还原界面状态
+        pGenColorCheckBox->Selected(false, true);
+    }
+    BaseClass::OnSelectTheme(pBtnSelectTheme);
+}
+
 void MainForm::OnGenColorEnableStateChanged(bool bEnabled)
 {
     if (bEnabled) {
-        OpenColorTheme(ui::FilePath(DUILIB_LIGHT_COLOR_PATH));
+        //按当前主题的深浅风格开启生成功能（此前固定按浅色主题开启）
+        const bool bDarkMode = IsColorThemeDarkMode();
+
+        //以当前主题为生成基础重新加载生成器配置，避免沿用其他主题的派生色基准
+        m_pThemeGenerator.reset();
+        CreateThemeGenerator();
+        if (m_pThemeGenerator != nullptr) {
+            //重新创建生成器后参数为默认值，恢复“仅使用中性色”选项
+            ui::CheckBox* pNeutralMode = dynamic_cast<ui::CheckBox*>(FindControl(_T("gen_color_neutral_mode")));
+            if ((pNeutralMode != nullptr) && pNeutralMode->IsSelected()) {
+                m_pThemeGenerator->SetBgColored(false);
+                m_pThemeGenerator->SetFgColored(false);
+                m_pThemeGenerator->SetSurfaceColored(false);
+            }
+        }
+
+        //同步“浅色/深色主题”单选项：OnGenColorParamChanged 依据该选项的选中状态决定生成风格，
+        //若不在这里同步，生成结果会始终使用 XML 中默认选中的浅色主题
+        ui::Option* pLightOption = dynamic_cast<ui::Option*>(FindControl(_T("gen_color_radio_light")));
+        ui::Option* pDarkOption = dynamic_cast<ui::Option*>(FindControl(_T("gen_color_radio_dark")));
+        if (bDarkMode) {
+            if (pDarkOption != nullptr) {
+                pDarkOption->Selected(true);
+            }
+        }
+        else {
+            if (pLightOption != nullptr) {
+                pLightOption->Selected(true);
+            }
+        }
+
+        OpenColorTheme(ui::FilePath(bDarkMode ? DUILIB_DARK_COLOR_PATH : DUILIB_LIGHT_COLOR_PATH));
 
         //更新当前页面的配置
         OnGenColorParamChanged();

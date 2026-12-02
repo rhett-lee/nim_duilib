@@ -37,6 +37,11 @@ public:
     */
     virtual bool OnThemeChanged() override;
 
+protected:
+    /** 选择全局颜色主题
+    */
+    virtual void OnSelectTheme(ui::Control* pBtnSelectTheme) override;
+
 private:
     /** 生成主题颜色的功能开关
     */
