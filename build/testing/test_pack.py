@@ -368,6 +368,24 @@ class IntegrationFilesTest(_TempDirTest):
         self.assertTrue(meta['has_sdl'])
         self.assertEqual(meta['sdl_kind'], 'static')
 
+    def test_dll_shared_sdl_keeps_shared_kind(self):
+        # 回归：Windows 的 SDL3 已改为共享库（lib/SDL3.lib + bin/SDL3.dll）。
+        # DLL 模式下曾把 sdl_kind 一律拍成 static，导致下游按 SDL3-static.lib
+        # 链接（包里并没有该文件）而 LNK1104。
+        collector = pack.Collector()
+        collector.add('bin/duilib.dll',
+                      self._touch('bin/duilib.dll',
+                                  pack.SDL_EXPORT_MARKER.encode('ascii')))
+        collector.add('lib/SDL3.lib', self._touch('lib/SDL3.lib'))
+        collector.add('bin/SDL3.dll', self._touch('bin/SDL3.dll', b'MZ'))
+        meta = pack.build_package_meta(
+            collector, '1.0.0', 'win', 'x64', 'Release', 'msvc',
+            False, 'latest', 'auto', with_sdl=True)
+        self.assertTrue(meta['has_sdl'])
+        self.assertEqual(meta['sdl_kind'], 'shared')
+        # SDL3.dll 是运行期依赖，必须出现在下游复制清单里。
+        self.assertIn('SDL3.dll', meta['runtime_dlls'])
+
     def test_dll_without_sdl_ignores_with_sdl(self):
         # DLL 本身没有 SDL 时，即使包内带 SDL 库也要按 HAS_SDL=0 生成元数据。
         collector = pack.Collector()
@@ -1268,14 +1286,15 @@ class SdlPrefixSelectionTests(_TempDirTest):
     """SDL3 安装前缀解析：Windows 按变体子目录，显式 --sdl-dir 视为单前缀。"""
 
     def _resolve(self, config='Release', toolchain='msvc', mingw_variant=None,
-                 md_mode=False, windows=True, explicit=None):
+                 md_mode=False, windows=True, explicit=None, dll_mode=None):
         old_root = pack.SDL3_SRC_ROOT
         old_win = pack.is_windows_host
         try:
             pack.SDL3_SRC_ROOT = self.tmp
             pack.is_windows_host = lambda: windows
             return pack.resolve_sdl_prefix(explicit, config, 'x64', toolchain,
-                                           mingw_variant, md_mode)
+                                           mingw_variant, md_mode,
+                                           dll_mode=dll_mode)
         finally:
             pack.SDL3_SRC_ROOT = old_root
             pack.is_windows_host = old_win
@@ -1290,25 +1309,34 @@ class SdlPrefixSelectionTests(_TempDirTest):
     def test_variant_prefix_wins_over_root(self):
         self._prefix('')
         variant = self._prefix('msvc.x64.release')
-        self.assertEqual(self._resolve(config='Release'), variant)
+        self.assertEqual(self._resolve(config='Release', dll_mode=False), variant)
 
     def test_debug_uses_debug_variant(self):
-        self._prefix('msvc.x64.release')
+        """MSVC 的 Debug/Release 使用各自变体，避免 /MTd 与 /MT 混链。"""
         variant = self._prefix('msvc.x64.debug')
-        self.assertEqual(self._resolve(config='Debug'), variant)
+        self.assertEqual(self._resolve(config='Debug', dll_mode=False), variant)
 
-    def test_md_suffix_follows_md_mode(self):
+    def test_md_mode_uses_md_variant(self):
+        """--md 使用 .md / .mdd 变体目录。"""
         variant = self._prefix('msvc.x64.release.md')
-        self.assertEqual(self._resolve(config='Release', md_mode=True), variant)
+        self.assertEqual(
+            self._resolve(config='Release', md_mode=True, dll_mode=False), variant)
+
+    def test_shared_variant_for_dll_mode(self):
+        """DLL 模式期望共享导入库。"""
+        variant = self._prefix('msvc.x64.release.md', lib_name='SDL3.lib')
+        self.assertEqual(
+            self._resolve(config='Release', md_mode=True, dll_mode=True), variant)
 
     def test_fallback_to_single_prefix(self):
         self._prefix('')
-        self.assertEqual(self._resolve(config='Debug'), self.tmp)
+        self.assertEqual(self._resolve(config='Debug', dll_mode=False), self.tmp)
 
     def test_mingw_shares_release_variant(self):
         variant = self._prefix('mingw64-gcc.x64.release', lib_name='libSDL3.a')
         self.assertEqual(
-            self._resolve(config='Debug', toolchain='mingw', mingw_variant='gcc'),
+            self._resolve(config='Debug', toolchain='mingw', mingw_variant='gcc',
+                          dll_mode=False),
             variant)
 
     def test_non_windows_uses_root(self):
@@ -1322,15 +1350,16 @@ class SdlPrefixSelectionTests(_TempDirTest):
 
     def test_missing_prefix_raises(self):
         with self.assertRaises(pack.PackageError) as ctx:
-            self._resolve(config='Debug')
+            self._resolve(config='Debug', dll_mode=False)
         self.assertIn('msvc.x64.debug', str(ctx.exception))
 
     def test_toolchain_library_filter(self):
-        """MinGW 只认 .a：只有 .lib 的变体目录不可用，回退 <root>。"""
+        """MinGW 只认 .a：只有 MSVC .lib 的变体目录不可用，回退 <root>。"""
         self._prefix('mingw64-gcc.x64.release', lib_name='SDL3-static.lib')
         self._prefix('', lib_name='libSDL3.a')
         self.assertEqual(
-            self._resolve(config='Release', toolchain='mingw', mingw_variant='gcc'),
+            self._resolve(config='Release', toolchain='mingw', mingw_variant='gcc',
+                          dll_mode=False),
             self.tmp)
 
     def test_mingw_msys2_guess_mismatch_still_resolves(self):
@@ -1341,7 +1370,7 @@ class SdlPrefixSelectionTests(_TempDirTest):
         可能指向 CMake 并未安装的目录（如 gcc.msvcrt.*），此时应继续尝试同组
         的其他候选，而不是直接判定为缺少 SDL3。
         """
-        variant = self._prefix('mingw64-gcc.x64.release', lib_name='libSDL3.a')
+        variant = self._prefix('mingw64-gcc.x64.release', lib_name='libSDL3.dll.a')
         old_env = pack._msys2_env_name
         pack._msys2_env_name = lambda: 'mingw64'
         try:
@@ -1360,7 +1389,9 @@ class SdlPrefixSelectionTests(_TempDirTest):
 class CollectSdlVariantTests(_TempDirTest):
     """collect_sdl 从选中的变体前缀收集库、头文件与许可证。"""
 
-    def _collect(self, config='Debug'):
+    def _collect(self, config='Release', dll_mode=False, md_mode=None):
+        if md_mode is None:
+            md_mode = dll_mode
         old_root = pack.SDL3_SRC_ROOT
         old_win = pack.is_windows_host
         try:
@@ -1368,38 +1399,57 @@ class CollectSdlVariantTests(_TempDirTest):
             pack.is_windows_host = lambda: True
             collector = pack.Collector()
             pack.collect_sdl(collector, None, config, True, arch_tag='x64',
-                             toolchain='msvc')
+                             toolchain='msvc', md_mode=md_mode,
+                             dll_mode=dll_mode)
             return collector
         finally:
             pack.SDL3_SRC_ROOT = old_root
             pack.is_windows_host = old_win
 
-    def test_debug_variant_library_is_packaged(self):
-        prefix = 'msvc.x64.debug'
+    def test_static_library_is_packaged_without_dll(self):
+        """非 DLL 模式收集静态库，不需要也不包含 SDL3.dll。"""
+        prefix = 'msvc.x64.release'
         self._touch(prefix + '/lib/SDL3-static.lib')
         self._touch(prefix + '/include/SDL3/SDL.h')
         self._touch(prefix + '/share/licenses/SDL3/LICENSE.txt')
-        collector = self._collect(config='Debug')
+        collector = self._collect(config='Release', dll_mode=False)
         rels = [rel for rel, _abs in collector.items]
         self.assertIn('lib/SDL3-static.lib', rels)
+        self.assertNotIn('bin/SDL3.dll', rels)
         self.assertIn('include/SDL3/SDL.h', rels)
         self.assertIn('LICENSES/SDL3/LICENSE.txt', rels)
-        abs_lib = dict(collector.items)['lib/SDL3-static.lib']
+        self.assertEqual(collector.critical, [])
+
+    def test_shared_library_and_license_are_packaged(self):
+        """DLL 模式从共享变体收集导入库与运行库 DLL。"""
+        prefix = 'msvc.x64.release.md'
+        self._touch(prefix + '/lib/SDL3.lib')
+        self._touch(prefix + '/bin/SDL3.dll')
+        self._touch(prefix + '/include/SDL3/SDL.h')
+        self._touch(prefix + '/share/licenses/SDL3/LICENSE.txt')
+        collector = self._collect(config='Release', dll_mode=True)
+        rels = [rel for rel, _abs in collector.items]
+        self.assertIn('lib/SDL3.lib', rels)
+        self.assertIn('bin/SDL3.dll', rels)
+        self.assertIn('include/SDL3/SDL.h', rels)
+        self.assertIn('LICENSES/SDL3/LICENSE.txt', rels)
+        self.assertEqual(collector.critical, [])
+        abs_lib = dict(collector.items)['lib/SDL3.lib']
         self.assertIn(os.path.normcase(os.path.join(self.tmp, prefix)),
                       os.path.normcase(abs_lib))
 
     def test_dynamic_import_library_requires_dll(self):
-        prefix = 'msvc.x64.release'
+        prefix = 'msvc.x64.release.md'
         self._touch(prefix + '/lib/SDL3.lib')
-        collector = self._collect(config='Release')
+        collector = self._collect(config='Release', dll_mode=True)
         self.assertTrue(any('SDL3' in item and 'DLL' in item
                             for item in collector.critical))
 
     def test_dynamic_import_library_with_dll(self):
-        prefix = 'msvc.x64.release'
+        prefix = 'msvc.x64.release.md'
         self._touch(prefix + '/lib/SDL3.lib')
         self._touch(prefix + '/bin/SDL3.dll')
-        collector = self._collect(config='Release')
+        collector = self._collect(config='Release', dll_mode=True)
         rels = [rel for rel, _abs in collector.items]
         self.assertIn('lib/SDL3.lib', rels)
         self.assertIn('bin/SDL3.dll', rels)

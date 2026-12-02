@@ -209,7 +209,11 @@ BinCommonSettingsWebView2.props
 - `SDLLibDir`: `$(SDL3RootDir)\$(SDLVariant)\lib` (`$(SDL3RootDir)\lib` when there
   is no variant)
 - `SDLLibs`: SDL dependency library list
-  (`SDL3-static.lib;Version.lib;Winmm.lib;Imm32.lib;Setupapi.lib`)
+  (`SDL3-static.lib;Version.lib;Winmm.lib;Imm32.lib;Setupapi.lib`; DLL mode switches
+  to the `SDL3.lib` import library)
+- `SDLRuntimeDir` / `SDLCopyRuntime`: in DLL mode, copy that prefix's `bin\SDL3.dll`
+  into `$(SolutionDir)\..\bin` after building `duilib` (a warning is emitted when
+  missing; static mode does not copy it)
 
 **Note:** SDL3 does not set `DEBUG_POSTFIX`, so the Debug and Release static
 libraries share the same file name, and the `RuntimeLibrary` of `MT/MTd/MD/MDd`

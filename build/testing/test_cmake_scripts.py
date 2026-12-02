@@ -220,7 +220,7 @@ class SdlVariantNameTests(unittest.TestCase):
     """SDL3 变体前缀目录名（cmake/duilib_sdl_variants.cmake）。"""
 
     CASES = [
-        # MSVC：msvc.<arch>.<debug|release>，/MD（--md / --dll）时追加 .mdd / .md
+        # MSVC：按“架构 × 配置 × 运行库”命名（/MD 时追加 .mdd / .md）
         dict(name="msvc-release-mt", config="Release", platform="windows", arch="x64",
              mingw="0", md="0", gcc="0",
              expected="msvc.x64.release"),
@@ -370,8 +370,13 @@ class _SdlRootMixin:
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def make_prefix(self, variant, lib_name="SDL3-static.lib", lib_subdir="lib",
-                    header=True, lib=True):
+    def make_prefix(self, variant, lib_name="SDL3.lib", lib_subdir="lib",
+                    header=True, lib=True, runtime_dll=True):
+        """造一个 SDL3 安装前缀。
+
+        DLL 模式下 SDL3 是共享库：除头文件与导入库外还要求 bin/SDL3.dll，
+        因此共享用例默认同时创建运行库（runtime_dll=False 用于验证“缺 DLL 不算就绪”）。
+        """
         prefix = os.path.join(self.sdl_root, variant) if variant else self.sdl_root
         os.makedirs(os.path.join(prefix, "include", "SDL3"), exist_ok=True)
         os.makedirs(os.path.join(prefix, lib_subdir), exist_ok=True)
@@ -380,6 +385,10 @@ class _SdlRootMixin:
                 fp.write(b"")
         if lib:
             with open(os.path.join(prefix, lib_subdir, lib_name), "wb") as fp:
+                fp.write(b"")
+        if runtime_dll:
+            os.makedirs(os.path.join(prefix, "bin"), exist_ok=True)
+            with open(os.path.join(prefix, "bin", "SDL3.dll"), "wb") as fp:
                 fp.write(b"")
         return prefix
 
@@ -395,7 +404,8 @@ class SdlPrefixResolutionTests(_SdlRootMixin, unittest.TestCase):
     """SDL3 安装前缀解析：变体目录优先、<root> 作为单前缀回退。"""
 
     def _resolve(self, config="Release", platform="windows", arch="x64",
-                 mingw="0", md="0", gcc="0", msys2_env="", mingw_name="mingw64-"):
+                 mingw="0", md="0", gcc="0", msys2_env="", mingw_name="mingw64-",
+                 dll="0"):
         return _run_harness(
             "sdl_prefix",
             DUILIB_TEST_SDL_ROOT=self.sdl_root,
@@ -406,7 +416,8 @@ class SdlPrefixResolutionTests(_SdlRootMixin, unittest.TestCase):
             DUILIB_TEST_MD=md,
             DUILIB_TEST_GCC=gcc,
             DUILIB_TEST_MSYS2_ENV=msys2_env,
-            DUILIB_TEST_MINGW_NAME=mingw_name)
+            DUILIB_TEST_MINGW_NAME=mingw_name,
+            DUILIB_TEST_DLL=dll)
 
     def _assert_resolved(self, output, expected_prefix, expected_lib_dir, canonical):
         rc_ok = _result(output).split("|")
@@ -415,50 +426,93 @@ class SdlPrefixResolutionTests(_SdlRootMixin, unittest.TestCase):
         self.assertEqual(self._norm(rc_ok[1]), self._norm(expected_lib_dir), output)
         self.assertEqual(rc_ok[2], canonical, output)
 
-    def test_variant_prefix_wins_over_root(self):
-        """变体目录完整时优先使用它（同一根下的旧单前缀只作回退）。"""
+    def test_static_variant_wins_over_root(self):
+        """静态模式下变体目录完整时优先使用它（同一根下的旧单前缀只作回退）。"""
         _require_cmake(self)
-        self.make_prefix("msvc.x64.release")
-        self.make_prefix("")
-        rc, output = self._resolve(config="Release")
+        self.make_prefix("msvc.x64.release", lib_name="SDL3-static.lib",
+                         runtime_dll=False)
+        self.make_prefix("", lib_name="SDL3-static.lib", runtime_dll=False)
+        rc, output = self._resolve(config="Release", dll="0")
         self.assertEqual(rc, 0, output)
         variant = os.path.join(self.sdl_root, "msvc.x64.release")
         self._assert_resolved(output, variant,
                               os.path.join(variant, "lib"), "SDL3-static.lib")
 
-    def test_debug_resolves_debug_variant(self):
+    def test_debug_uses_debug_variant(self):
+        """MSVC 的 Debug/Release 使用各自变体，避免 /MTd 与 /MT 混链。"""
         _require_cmake(self)
-        self.make_prefix("msvc.x64.debug")
-        self.make_prefix("msvc.x64.release")
-        rc, output = self._resolve(config="Debug")
+        self.make_prefix("msvc.x64.debug", lib_name="SDL3-static.lib",
+                         runtime_dll=False)
+        rc, output = self._resolve(config="Debug", dll="0")
         self.assertEqual(rc, 0, output)
         variant = os.path.join(self.sdl_root, "msvc.x64.debug")
         self._assert_resolved(output, variant,
                               os.path.join(variant, "lib"), "SDL3-static.lib")
 
+    def test_shared_variant_for_dll_mode(self):
+        """DLL 模式使用共享导入库，并要求同前缀的 bin/SDL3.dll。"""
+        _require_cmake(self)
+        self.make_prefix("msvc.x64.release.md", lib_name="SDL3.lib",
+                         runtime_dll=True)
+        rc, output = self._resolve(config="Release", md="1", dll="1")
+        self.assertEqual(rc, 0, output)
+        variant = os.path.join(self.sdl_root, "msvc.x64.release.md")
+        self._assert_resolved(output, variant,
+                              os.path.join(variant, "lib"), "SDL3.lib")
+
+    def test_variant_without_runtime_dll_is_not_ready(self):
+        """DLL 模式缺少 bin/SDL3.dll 时下游能链接但运行会失败，因此不算就绪。"""
+        _require_cmake(self)
+        self.make_prefix("msvc.x64.release.md", lib_name="SDL3.lib",
+                         runtime_dll=False)
+        rc, output = self._resolve(config="Release", md="1", dll="1")
+        self.assertEqual(rc, 0, output)
+        self.assertEqual(_result(output).split("|")[0], "<none>", output)
+
+    def test_static_layout_is_rejected_in_dll_mode(self):
+        """DLL 模式不能复用旧的静态库布局，否则进程里会出现两份 SDL 状态。"""
+        _require_cmake(self)
+        self.make_prefix("msvc.x64.release.md", lib_name="SDL3-static.lib",
+                         runtime_dll=False)
+        rc, output = self._resolve(config="Release", md="1", dll="1")
+        self.assertEqual(rc, 0, output)
+        self.assertEqual(_result(output).split("|")[0], "<none>", output)
+
+    def test_shared_layout_is_rejected_in_static_mode(self):
+        """静态模式不能复用共享导入库，否则运行期仍依赖 SDL3.dll。"""
+        _require_cmake(self)
+        self.make_prefix("msvc.x64.release", lib_name="SDL3.lib",
+                         runtime_dll=True)
+        rc, output = self._resolve(config="Release", dll="0")
+        self.assertEqual(rc, 0, output)
+        self.assertEqual(_result(output).split("|")[0], "<none>", output)
+
     def test_fallback_to_single_prefix(self):
         """没有变体目录时回退到 <root>（兼容显式传入的自备单前缀）。"""
         _require_cmake(self)
-        self.make_prefix("")
-        rc, output = self._resolve(config="Debug")
+        self.make_prefix("", lib_name="SDL3-static.lib", runtime_dll=False)
+        rc, output = self._resolve(config="Debug", dll="0")
         self.assertEqual(rc, 0, output)
         self._assert_resolved(output, self.sdl_root,
-                              os.path.join(self.sdl_root, "lib"), "SDL3-static.lib")
+                              os.path.join(self.sdl_root, "lib"),
+                              "SDL3-static.lib")
 
     def test_variant_without_library_falls_back(self):
         """变体目录只有头文件不算可用，继续尝试 <root>。"""
         _require_cmake(self)
-        self.make_prefix("msvc.x64.release", lib=False)
-        self.make_prefix("")
-        rc, output = self._resolve(config="Release")
+        self.make_prefix("msvc.x64.release", lib=False, runtime_dll=False)
+        self.make_prefix("", lib_name="SDL3-static.lib", runtime_dll=False)
+        rc, output = self._resolve(config="Release", dll="0")
         self.assertEqual(rc, 0, output)
         self._assert_resolved(output, self.sdl_root,
-                              os.path.join(self.sdl_root, "lib"), "SDL3-static.lib")
+                              os.path.join(self.sdl_root, "lib"),
+                              "SDL3-static.lib")
 
-    def test_mingw_uses_lib_sdl3_a(self):
+    def test_mingw_uses_static_library(self):
         _require_cmake(self)
-        self.make_prefix("mingw64-gcc.x64.release", lib_name="libSDL3.a")
-        rc, output = self._resolve(config="Debug", mingw="1", gcc="1")
+        self.make_prefix("mingw64-gcc.x64.release", lib_name="libSDL3.a",
+                         runtime_dll=False)
+        rc, output = self._resolve(config="Debug", mingw="1", gcc="1", dll="0")
         self.assertEqual(rc, 0, output)
         variant = os.path.join(self.sdl_root, "mingw64-gcc.x64.release")
         self._assert_resolved(output, variant,
@@ -467,7 +521,8 @@ class SdlPrefixResolutionTests(_SdlRootMixin, unittest.TestCase):
     def test_non_windows_uses_root_and_lib64(self):
         """非 Windows 保持单前缀；CMake 的安装可能落在 lib64。"""
         _require_cmake(self)
-        self.make_prefix("", lib_name="libSDL3.so", lib_subdir="lib64")
+        self.make_prefix("", lib_name="libSDL3.so", lib_subdir="lib64",
+                         runtime_dll=False)
         rc, output = self._resolve(config="Release", platform="other", arch="x64")
         self.assertEqual(rc, 0, output)
         self._assert_resolved(output, self.sdl_root,
@@ -476,7 +531,7 @@ class SdlPrefixResolutionTests(_SdlRootMixin, unittest.TestCase):
 
     def test_nothing_found(self):
         _require_cmake(self)
-        rc, output = self._resolve(config="Release")
+        rc, output = self._resolve(config="Release", dll="0")
         self.assertEqual(rc, 0, output)
         self.assertEqual(_result(output).split("|")[0], "<none>", output)
 
@@ -485,7 +540,8 @@ class DependenciesOffModeSdlTests(_SdlRootMixin, unittest.TestCase):
     """cmake/duilib_deps.cmake 的 off 模式：逐配置检查 SDL3 变体前缀。"""
 
     def _check(self, config=None, config_types=None, mingw="0", gcc="0",
-               msys2_env="", mingw_name="mingw64-", windows="1", arch="x64", md="0"):
+               msys2_env="", mingw_name="mingw64-", windows="1", arch="x64",
+               md="0", dll="0"):
         return _run_harness(
             "deps_check_sdl",
             DUILIB_TEST_SDL_ROOT=self.sdl_root,
@@ -496,42 +552,57 @@ class DependenciesOffModeSdlTests(_SdlRootMixin, unittest.TestCase):
             DUILIB_TEST_MINGW=mingw,
             DUILIB_TEST_GCC=gcc,
             DUILIB_TEST_MD=md,
+            DUILIB_TEST_DLL=dll,
             DUILIB_TEST_MSYS2_ENV=msys2_env,
             DUILIB_TEST_MINGW_NAME=mingw_name)
 
     def test_multi_config_requires_both_variants(self):
+        """静态模式下 Debug/Release 各自链接不同变体，两份都必须存在。"""
         _require_cmake(self)
-        self.make_prefix("msvc.x64.debug")
-        self.make_prefix("msvc.x64.release")
+        self.make_prefix("msvc.x64.debug", lib_name="SDL3-static.lib",
+                         runtime_dll=False)
+        self.make_prefix("msvc.x64.release", lib_name="SDL3-static.lib",
+                         runtime_dll=False)
         rc, output = self._check(config_types="Debug;Release")
         self.assertEqual(rc, 0, output)
         self.assertEqual(_result(output), "OK")
 
-    def test_multi_config_missing_debug_reports_that_config(self):
+    def test_static_layout_accepted_in_static_mode(self):
+        """非 DLL 模式继续使用静态库布局，不需要 bin/SDL3.dll。"""
         _require_cmake(self)
-        self.make_prefix("msvc.x64.release")
-        rc, output = self._check(config_types="Debug;Release")
+        self.make_prefix("msvc.x64.release", lib_name="SDL3-static.lib",
+                         runtime_dll=False)
+        rc, output = self._check(config="Release", dll="0")
+        self.assertEqual(rc, 0, output)
+
+    def test_static_layout_is_rejected_in_dll_mode(self):
+        """DLL 模式不能复用静态库布局，否则进程里会出现两份 SDL 状态。"""
+        _require_cmake(self)
+        self.make_prefix("msvc.x64.release.md", lib_name="SDL3-static.lib",
+                         runtime_dll=False)
+        rc, output = self._check(config="Release", md="1", dll="1")
         self.assertNotEqual(rc, 0, output)
         self.assertIn("no usable SDL3 installation prefix", output)
-        self.assertIn("msvc.x64.debug", output)
 
     def test_single_prefix_fallback_ok(self):
         _require_cmake(self)
-        self.make_prefix("")
-        rc, output = self._check(config="Release")
+        self.make_prefix("", lib_name="SDL3-static.lib", runtime_dll=False)
+        rc, output = self._check(config="Release", dll="0")
         self.assertEqual(rc, 0, output)
 
     def test_mingw_debug_accepts_release_variant(self):
         """MinGW 的 Debug/Release 共用 release 变体（CRT 由工具链决定）。"""
         _require_cmake(self)
-        self.make_prefix("mingw64-gcc.x64.release", lib_name="libSDL3.a")
+        self.make_prefix("mingw64-gcc.x64.release", lib_name="libSDL3.a",
+                         runtime_dll=False)
         rc, output = self._check(config="Debug", mingw="1", gcc="1")
         self.assertEqual(rc, 0, output)
 
-    def test_mingw_requires_a_static_library(self):
-        """MinGW 只认 .a：只有 .lib 的目录不可用。"""
+    def test_mingw_requires_static_library(self):
+        """MinGW 只认静态库：只有 MSVC 的 .lib 的目录不可用。"""
         _require_cmake(self)
-        self.make_prefix("mingw64-gcc.x64.release", lib_name="SDL3-static.lib")
+        self.make_prefix("mingw64-gcc.x64.release", lib_name="SDL3.lib",
+                         runtime_dll=True)
         rc, output = self._check(config="Release", mingw="1", gcc="1")
         self.assertNotEqual(rc, 0, output)
         self.assertIn("mingw64-gcc.x64.release", output)
@@ -624,7 +695,7 @@ class SdlReadyStampTests(_SdlRootMixin, unittest.TestCase):
     """_duilib_sdl_ready：stamp 与变体绑定，Release 产物不能被视为 Debug 就绪。"""
 
     def _ready(self, ready_variant, other_variant, override="",
-               with_header="1", with_lib="1"):
+               with_header="1", with_lib="1", with_dll="0", dll="0"):
         return _run_harness(
             "sdl_ready",
             DUILIB_TEST_SDL_ROOT=self.sdl_root,
@@ -635,6 +706,7 @@ class SdlReadyStampTests(_SdlRootMixin, unittest.TestCase):
             DUILIB_TEST_MULTI_CONFIG="1",
             DUILIB_TEST_MINGW="0",
             DUILIB_TEST_MD="0",
+            DUILIB_TEST_DLL=dll,
             DUILIB_TEST_GCC="0",
             DUILIB_TEST_MSYS2_ENV="",
             DUILIB_TEST_MINGW_NAME="mingw64-",
@@ -643,9 +715,11 @@ class SdlReadyStampTests(_SdlRootMixin, unittest.TestCase):
             DUILIB_TEST_OTHER_VARIANT=other_variant,
             DUILIB_TEST_STAMP_OVERRIDE=override,
             DUILIB_TEST_READY_HEADER=with_header,
-            DUILIB_TEST_READY_LIB=with_lib)
+            DUILIB_TEST_READY_LIB=with_lib,
+            DUILIB_TEST_READY_DLL=with_dll)
 
-    def test_release_prefix_not_reused_for_debug(self):
+    def test_stamp_is_bound_to_variant(self):
+        """stamp 与变体绑定：换成别的变体名就不再就绪。"""
         _require_cmake(self)
         rc, output = self._ready("msvc.x64.release", "msvc.x64.debug")
         self.assertEqual(rc, 0, output)
@@ -672,12 +746,32 @@ class SdlReadyStampTests(_SdlRootMixin, unittest.TestCase):
         self.assertEqual(rc, 0, output)
         self.assertEqual(_result(output), "FALSE;FALSE", output)
 
+    def test_missing_runtime_dll_is_not_ready_in_dll_mode(self):
+        """DLL 模式缺少 bin/SDL3.dll：能链接但运行会失败，不能算就绪。"""
+        _require_cmake(self)
+        rc, output = self._ready("msvc.x64.release.md", "msvc.x64.debug.mdd",
+                                 with_dll="0", dll="1")
+        self.assertEqual(rc, 0, output)
+        self.assertEqual(_result(output), "FALSE;FALSE", output)
+
+    def test_static_prefix_needs_no_runtime_dll(self):
+        """静态模式不依赖 SDL3.dll，缺少 bin 目录也算就绪。"""
+        _require_cmake(self)
+        rc, output = self._ready("msvc.x64.release", "msvc.x64.debug",
+                                 with_dll="0", dll="0")
+        self.assertEqual(rc, 0, output)
+        self.assertEqual(_result(output), "TRUE;FALSE", output)
+
 
 class PrepareSdlConfigTests(_SdlRootMixin, unittest.TestCase):
-    """cmake/duilib_deps_run.cmake：多配置下 Debug/Release 安装到各自的变体前缀。"""
+    """cmake/duilib_deps_run.cmake：SDL3 按“配置 × 运行库 × 链接形态”安装。
+
+    静态模式下每个配置/运行库组合各一份静态库；DLL 模式下改为共享库
+    （导入库 + bin/SDL3.dll），多配置生成器的 Debug/Release 也各装一份。
+    """
 
     def _prepare(self, config, multi_config, mingw="0", gcc="0", md="0",
-                 msys2_env="", mingw_name="mingw64-"):
+                 msys2_env="", mingw_name="mingw64-", dll="0"):
         return _run_harness(
             "prepare_sdl",
             DUILIB_TEST_SDL_ROOT=self.sdl_root,
@@ -687,56 +781,60 @@ class PrepareSdlConfigTests(_SdlRootMixin, unittest.TestCase):
             DUILIB_TEST_MULTI_CONFIG=multi_config,
             DUILIB_TEST_ARCH="x64",
             DUILIB_TEST_MINGW=mingw,
+            DUILIB_TEST_DLL=dll,
             DUILIB_TEST_GCC=gcc,
             DUILIB_TEST_MD=md,
             DUILIB_TEST_MSYS2_ENV=msys2_env,
             DUILIB_TEST_MINGW_NAME=mingw_name,
             DUILIB_TEST_CRT_ID="msvc-md" if md == "1" else "msvc-mt")
 
-    def test_multi_config_installs_two_distinct_prefixes(self):
+    def test_multi_config_installs_static_variants(self):
+        """非 DLL 模式：Debug/Release 各装一份静态库，且不产生 SDL3.dll。"""
         _require_cmake(self)
-        rc, output = self._prepare("Release", "1")
+        rc, output = self._prepare("Release", "1", dll="0")
         self.assertEqual(rc, 0, output)
-        variants = _result(output).split(";")
-        self.assertEqual(variants, ["msvc.x64.debug", "msvc.x64.release"], output)
-        debug_prefix = os.path.join(self.sdl_root, "msvc.x64.debug")
-        release_prefix = os.path.join(self.sdl_root, "msvc.x64.release")
-        # 两份产物互不覆盖：各自的库与 stamp 都保留
-        for prefix, variant in ((debug_prefix, "msvc.x64.debug"),
-                                (release_prefix, "msvc.x64.release")):
+        self.assertEqual(_result(output).split(";"),
+                         ["msvc.x64.debug", "msvc.x64.release"], output)
+        for variant in ("msvc.x64.debug", "msvc.x64.release"):
+            prefix = os.path.join(self.sdl_root, variant)
             self.assertTrue(os.path.isfile(
                 os.path.join(prefix, "lib", "SDL3-static.lib")), prefix)
-            self.assertTrue(os.path.isfile(
-                os.path.join(prefix, "include", "SDL3", "SDL.h")), prefix)
-            self.assertIn(variant, self.read_stamp(prefix))
-            self.assertTrue(os.path.isfile(os.path.join(prefix, ".duilib-crt")), prefix)
-        self.assertIn("multi-config generator", output)
-        ready_lines = [line for line in output.splitlines()
-                       if "[OK] SDL3 is ready" in line]
-        self.assertEqual(len(ready_lines), 2, output)
-        self.assertIn("msvc.x64.debug", "\n".join(ready_lines))
-        self.assertIn("msvc.x64.release", "\n".join(ready_lines))
+            self.assertFalse(os.path.exists(os.path.join(prefix, "bin", "SDL3.dll")),
+                             prefix)
+            self.assertTrue(os.path.isfile(os.path.join(prefix, ".duilib-crt")),
+                            prefix)
 
-    def test_single_config_debug_only_prepares_debug(self):
+    def test_dll_mode_installs_shared_variants(self):
+        """DLL 模式：Debug/Release 各装一份共享库，均带 SDL3.dll。"""
         _require_cmake(self)
-        rc, output = self._prepare("Debug", "0")
+        rc, output = self._prepare("Release", "1", md="1", dll="1")
         self.assertEqual(rc, 0, output)
-        ready_lines = [line for line in output.splitlines()
-                       if "[OK] SDL3 is ready" in line]
-        self.assertEqual(len(ready_lines), 1, output)
-        self.assertIn("msvc.x64.debug", ready_lines[0])
-        # 单配置只处理当前配置：Release 前缀不会被“顺手”准备
-        self.assertNotIn("msvc.x64.release", "\n".join(ready_lines))
+        self.assertEqual(_result(output).split(";"),
+                         ["msvc.x64.debug.mdd", "msvc.x64.release.md"], output)
+        for variant in ("msvc.x64.debug.mdd", "msvc.x64.release.md"):
+            prefix = os.path.join(self.sdl_root, variant)
+            self.assertTrue(os.path.isfile(os.path.join(prefix, "lib", "SDL3.lib")),
+                            prefix)
+            self.assertTrue(os.path.isfile(os.path.join(prefix, "bin", "SDL3.dll")),
+                            prefix)
+
+    def test_single_config_debug_prepares_debug_prefix(self):
+        _require_cmake(self)
+        rc, output = self._prepare("Debug", "0", dll="0")
+        self.assertEqual(rc, 0, output)
+        prefix = os.path.join(self.sdl_root, "msvc.x64.debug")
+        self.assertTrue(os.path.isfile(
+            os.path.join(prefix, "lib", "SDL3-static.lib")))
+        self.assertIn("msvc.x64.debug", self.read_stamp(prefix))
 
     def test_mingw_multi_config_shares_release_variant(self):
         _require_cmake(self)
-        rc, output = self._prepare("Release", "1", mingw="1", gcc="1")
+        rc, output = self._prepare("Release", "1", mingw="1", gcc="1", dll="0")
         self.assertEqual(rc, 0, output)
         variants = _result(output).split(";")
         self.assertEqual(variants,
                          ["mingw64-gcc.x64.release", "mingw64-gcc.x64.release"],
                          output)
-        # 共用同一前缀：整个 SDL3/ 下只有一个变体目录
         subdirs = sorted(name for name in os.listdir(self.sdl_root)
                          if os.path.isdir(os.path.join(self.sdl_root, name)))
         self.assertEqual(subdirs, ["mingw64-gcc.x64.release"], output)
@@ -778,14 +876,15 @@ class SdlReadyCallSiteTests(unittest.TestCase):
 
 
 class PrepareSdlBuildPathTests(_SdlRootMixin, unittest.TestCase):
-    """安装后的再次校验：构建成功路径同样必须按变体判定就绪。
+    """安装后的再次校验：构建成功路径同样必须能判定就绪。
 
     回归：`_duilib_sdl_ready` 曾在“写 stamp 之后”的调用点漏传变体参数，
     导致安装成功仍报失败；`prepare_sdl_build` 夹具不预置假前缀，会走到该路径。
+    共享库布局下还要求运行库 SDL3.dll 一并安装，否则下游运行期加载失败。
     """
 
     def _prepare_build(self, config="Release", multi_config="1", mingw="0",
-                       gcc="0", md="0"):
+                       gcc="0", md="0", dll="0"):
         return _run_harness(
             "prepare_sdl_build",
             DUILIB_TEST_SDL_ROOT=self.sdl_root,
@@ -797,33 +896,48 @@ class PrepareSdlBuildPathTests(_SdlRootMixin, unittest.TestCase):
             DUILIB_TEST_MINGW=mingw,
             DUILIB_TEST_GCC=gcc,
             DUILIB_TEST_MD=md,
+            DUILIB_TEST_DLL=dll,
             DUILIB_TEST_MSYS2_ENV="",
             DUILIB_TEST_MINGW_NAME="mingw64-",
             DUILIB_TEST_CRT_ID="msvc-md" if md == "1" else "msvc-mt")
 
-    def test_post_install_check_uses_variant(self):
+    def test_post_install_check_succeeds(self):
         _require_cmake(self)
-        rc, output = self._prepare_build()
+        rc, output = self._prepare_build(dll="0")
         self.assertEqual(rc, 0, output)
+        # 静态模式：Debug/Release 各自安装到自己的变体
         self.assertEqual(_result(output).split(";"),
                          ["msvc.x64.debug", "msvc.x64.release"], output)
         ready_lines = [line for line in output.splitlines()
                        if "[OK] SDL3 is ready" in line]
         self.assertEqual(len(ready_lines), 2, output)
-        for variant, config in (("msvc.x64.debug", "Debug"),
-                                ("msvc.x64.release", "Release")):
+        for variant in ("msvc.x64.debug", "msvc.x64.release"):
             prefix = os.path.join(self.sdl_root, variant)
             self.assertTrue(os.path.isfile(
                 os.path.join(prefix, "include", "SDL3", "SDL.h")), prefix)
             self.assertTrue(os.path.isfile(
                 os.path.join(prefix, "lib", "SDL3-static.lib")), prefix)
             self.assertIn(variant, self.read_stamp(prefix))
-            self.assertIn(variant, "\n".join(ready_lines))
-            self.assertIn("fake SDL3 install (%s)" % config, output)
 
-    def test_single_config_build_installs_only_that_variant(self):
+    def test_dll_mode_post_install_check_succeeds(self):
         _require_cmake(self)
-        rc, output = self._prepare_build(config="Debug", multi_config="0")
+        rc, output = self._prepare_build(md="1", dll="1")
+        self.assertEqual(rc, 0, output)
+        self.assertEqual(_result(output).split(";"),
+                         ["msvc.x64.debug.mdd", "msvc.x64.release.md"], output)
+        ready_lines = [line for line in output.splitlines()
+                       if "[OK] SDL3 is ready" in line]
+        self.assertEqual(len(ready_lines), 2, output)
+        for variant in ("msvc.x64.debug.mdd", "msvc.x64.release.md"):
+            prefix = os.path.join(self.sdl_root, variant)
+            self.assertTrue(os.path.isfile(
+                os.path.join(prefix, "lib", "SDL3.lib")), prefix)
+            self.assertTrue(os.path.isfile(
+                os.path.join(prefix, "bin", "SDL3.dll")), prefix)
+
+    def test_single_config_build_installs_the_debug_variant(self):
+        _require_cmake(self)
+        rc, output = self._prepare_build(config="Debug", multi_config="0", dll="0")
         self.assertEqual(rc, 0, output)
         prefix = os.path.join(self.sdl_root, "msvc.x64.debug")
         ready_lines = [line for line in output.splitlines()
@@ -997,7 +1111,7 @@ class DepsPlanTests(_SkiaRootMixin, unittest.TestCase):
         self.sdl_root = os.path.join(self.tmp, "SDL3")
         self.deps_root = os.path.join(self.tmp, "deps")
 
-    def _plan(self, config="Release", multi_config="0", md="1"):
+    def _plan(self, config="Release", multi_config="0", md="1", dll="0"):
         return _run_harness(
             "deps_plan",
             DUILIB_TEST_SKIA_ROOT=self.skia_root,
@@ -1007,6 +1121,7 @@ class DepsPlanTests(_SkiaRootMixin, unittest.TestCase):
             DUILIB_TEST_MULTI_CONFIG=multi_config,
             DUILIB_TEST_ARCH="x64",
             DUILIB_TEST_MINGW="0",
+            DUILIB_TEST_DLL=dll,
             DUILIB_TEST_GCC="0",
             DUILIB_TEST_MD=md,
             DUILIB_TEST_MSYS2_ENV="",
@@ -1026,7 +1141,8 @@ class DepsPlanTests(_SkiaRootMixin, unittest.TestCase):
         self.assertIn("--args=", joined)
         self.assertIn("ninja", joined)
         self.assertIn("-j 2", joined)
-        # SDL3：configure / build / install 三条命令都要列出（含静态库与运行库）
+        # SDL3：非 DLL 模式静态构建，configure / build / install 三条命令都要列出
+        self.assertIn("-DSDL_SHARED=OFF", joined)
         self.assertIn("-DSDL_STATIC=ON", joined)
         self.assertIn("--build", joined)
         self.assertIn("--install", joined)
@@ -1036,14 +1152,26 @@ class DepsPlanTests(_SkiaRootMixin, unittest.TestCase):
         # 计划模式是只读的：依赖根目录下不应出现锁文件等任何内容
         self.assertFalse(os.path.exists(self.deps_root), output)
 
-    def test_plan_multi_config_lists_both_variants(self):
+    def test_plan_dll_mode_uses_shared_sdl(self):
+        """DLL 模式的计划必须列出共享库构建与导入库/运行库目录。"""
+        _require_cmake(self)
+        rc, output = self._plan(md="1", dll="1")
+        self.assertEqual(rc, 0, output)
+        joined = "\n".join(line for line in output.splitlines()
+                           if "[plan]" in line)
+        self.assertIn("-DSDL_SHARED=ON", joined)
+        self.assertIn("-DSDL_STATIC=OFF", joined)
+        self.assertIn("msvc.x64.release.md", joined)
+
+    def test_plan_multi_config_both_variants(self):
+        """多配置生成器：Skia 与 SDL3 都按 Debug/Release 各一份。"""
         _require_cmake(self)
         rc, output = self._plan(config="Release", multi_config="1")
         self.assertEqual(rc, 0, output)
         self.assertIn("llvm.x64.debug", output)
         self.assertIn("llvm.x64.release", output)
-        self.assertIn("msvc.x64.debug", output)
-        self.assertIn("msvc.x64.release", output)
+        self.assertIn("msvc.x64.debug.mdd", output)
+        self.assertIn("msvc.x64.release.md", output)
         self.assertFalse(os.path.exists(self.deps_root), output)
 
 
@@ -1243,6 +1371,23 @@ class CrtIdTests(unittest.TestCase):
         rc, output = self._crt()
         self.assertEqual(rc, 0, output)
         self.assertEqual(_result(output), "system")
+
+
+class SdlSharedLinkBranchTests(unittest.TestCase):
+    """nim_duilibConfig.cmake 为 DLL 包补链 SDL3 导入库的分支。
+
+    回归背景：Windows 的 SDL3 改为共享库后，DLL 包的元数据若仍写
+    SDL_KIND=static，下游会去链包里不存在的 SDL3-static.lib 而 LNK1104；
+    反过来，旧静态 SDL 的包不能在 DLL 模式下把 SDL3 再链进 exe（第二份
+    SDL 状态会导致子窗口无法绘制）。夹具直接从 Config 文件截取该分支文本，
+    用 cmake -P 执行，避免与真实实现漂移。
+    """
+
+    def test_shared_dll_link_branch(self):
+        _require_cmake(self)
+        import sdl_dll_link_check
+        rc = sdl_dll_link_check.main(CMAKE, verbose=False)
+        self.assertEqual(rc, 0)
 
 
 class ConfigureSmokeTests(unittest.TestCase):

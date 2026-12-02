@@ -25,7 +25,8 @@
 #     以及各平台/工具链的库目录与规范库文件名。
 #
 #   DUILIB_TEST_MODE=deps_check_sdl
-#     验证 cmake/duilib_deps.cmake 的 off 模式 SDL3 检查（逐配置、按变体前缀）。
+#     验证 cmake/duilib_deps.cmake 的 off 模式 SDL3 检查（共享库：按变体前缀 +
+#     bin/SDL3.dll；Windows 各配置共用同一个 release 变体）。
 #
 #   DUILIB_TEST_MODE=deps_auto
 #     验证 auto 模式下 DUILIB_SDL_AUTOBUILD 能传出函数作用域（子目录里的
@@ -33,11 +34,11 @@
 #
 #   DUILIB_TEST_MODE=sdl_ready
 #     验证 cmake/duilib_deps_run.cmake 的 _duilib_sdl_ready：stamp 必须与
-#     变体匹配（Release 产物不能被视为 Debug 就绪）。
+#     变体匹配，且共享库的头文件、导入库、SDL3.dll 三者齐备才算就绪。
 #
 #   DUILIB_TEST_MODE=prepare_sdl
-#     验证 SDL3 多配置安装：Debug/Release 各装到自己的变体前缀，互不覆盖；
-#     MinGW 的 Debug/Release 共用 release 变体。用假安装前缀让流程直接“采纳”。
+#     验证 SDL3 安装：Windows 上是共享库，只装一份 release 变体前缀，Debug 与
+#     Release 共用（MinGW 同理）。用假安装前缀让流程直接“采纳”。
 #
 #   DUILIB_TEST_MODE=prepare_sdl_build
 #     同上，但不预置假前缀：真实构建与 git 对齐用桩替代，走“安装 → 写 stamp →
@@ -55,6 +56,25 @@ cmake_minimum_required(VERSION 3.24)
 get_filename_component(DUILIB_TEST_REPO_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
 set(DUILIB_LANG "en")
 
+# 造一个“共享库布局”的假 SDL3 安装前缀：include/SDL3/SDL.h + lib/<导入库> +
+# bin/SDL3.dll。DLL 模式下 SDL3 是共享库，三者缺一都不能算就绪；静态模式不要求 DLL。
+# 参数：prefix mingw(是否MinGW) header(0/1) lib(0/1) dll(0/1)
+function(_duilib_test_fake_sdl_prefix prefix mingw header lib dll)
+    duilib_sdl_lib_dir("${prefix}" "windows" _lib_dir)
+    file(MAKE_DIRECTORY "${prefix}/include/SDL3" "${_lib_dir}" "${prefix}/bin")
+    if(header)
+        file(WRITE "${prefix}/include/SDL3/SDL.h" "")
+    endif()
+    if(lib)
+        duilib_sdl_lib_names("${mingw}" _names)
+        list(GET _names 0 _name)
+        file(WRITE "${_lib_dir}/${_name}" "")
+    endif()
+    if(dll)
+        file(WRITE "${prefix}/bin/SDL3.dll" "")
+    endif()
+endfunction()
+
 if("${DUILIB_TEST_MODE}" STREQUAL "candidates")
     set(DUILIB_MD "${DUILIB_TEST_MD}")
     set(DUILIB_COMPILER_GCC "${DUILIB_TEST_GCC}")
@@ -71,6 +91,7 @@ elseif("${DUILIB_TEST_MODE}" STREQUAL "sdl_variant")
     set(DUILIB_COMPILER_GCC "${DUILIB_TEST_GCC}")
     set(DUILIB_MSYS2_ENV "${DUILIB_TEST_MSYS2_ENV}")
     set(DUILIB_MINGW_NAME "${DUILIB_TEST_MINGW_NAME}")
+    set(DUILIB_DLL "${DUILIB_TEST_DLL}")
     include("${DUILIB_TEST_REPO_ROOT}/cmake/duilib_sdl_variants.cmake")
     duilib_sdl_variant_name("${DUILIB_TEST_CONFIG}" "${DUILIB_TEST_PLATFORM}"
                             "${DUILIB_TEST_ARCH}" "${DUILIB_TEST_MINGW}" _sdl_variant)
@@ -86,6 +107,7 @@ elseif("${DUILIB_TEST_MODE}" STREQUAL "sdl_include")
 elseif("${DUILIB_TEST_MODE}" STREQUAL "sdl_prefix")
     # 前缀解析：变体目录优先，<root> 作为显式单前缀的兼容回退
     set(DUILIB_MD "${DUILIB_TEST_MD}")
+    set(DUILIB_DLL "${DUILIB_TEST_DLL}")
     set(DUILIB_COMPILER_GCC "${DUILIB_TEST_GCC}")
     set(DUILIB_MSYS2_ENV "${DUILIB_TEST_MSYS2_ENV}")
     set(DUILIB_MINGW_NAME "${DUILIB_TEST_MINGW_NAME}")
@@ -106,7 +128,7 @@ elseif("${DUILIB_TEST_MODE}" STREQUAL "sdl_prefix")
         set(_sdl_resolved "<none>")
     endif()
     duilib_sdl_lib_dir("${_sdl_resolved}" "${DUILIB_TEST_PLATFORM}" _sdl_lib_dir)
-    duilib_sdl_static_lib_names("${DUILIB_TEST_MINGW}" _sdl_lib_names)
+    duilib_sdl_lib_names("${DUILIB_TEST_MINGW}" _sdl_lib_names)
     list(GET _sdl_lib_names 0 _sdl_canonical)
     message(STATUS "RESULT:${_sdl_resolved}|${_sdl_lib_dir}|${_sdl_canonical}")
 
@@ -142,6 +164,7 @@ elseif("${DUILIB_TEST_MODE}" STREQUAL "deps_check_sdl")
     set(DUILIB_MSYS2_ENV "${DUILIB_TEST_MSYS2_ENV}")
     set(DUILIB_MINGW_NAME "${DUILIB_TEST_MINGW_NAME}")
     set(DUILIB_MD "${DUILIB_TEST_MD}")
+    set(DUILIB_DLL "${DUILIB_TEST_DLL}")
     if("${DUILIB_TEST_CONFIGURATION_TYPES}" STREQUAL "")
         set(CMAKE_BUILD_TYPE "${DUILIB_TEST_CONFIG}")
         set(CMAKE_CONFIGURATION_TYPES "")
@@ -184,6 +207,7 @@ elseif("${DUILIB_TEST_MODE}" STREQUAL "sdl_ready")
     set(DUILIB_DEPS_PLATFORM "windows")
     set(DUILIB_MINGW "${DUILIB_TEST_MINGW}")
     set(DUILIB_MD "${DUILIB_TEST_MD}")
+    set(DUILIB_DLL "${DUILIB_TEST_DLL}")
     set(DUILIB_COMPILER_GCC "${DUILIB_TEST_GCC}")
     set(DUILIB_MSYS2_ENV "${DUILIB_TEST_MSYS2_ENV}")
     set(DUILIB_MINGW_NAME "${DUILIB_TEST_MINGW_NAME}")
@@ -198,15 +222,10 @@ elseif("${DUILIB_TEST_MODE}" STREQUAL "sdl_ready")
     include("${DUILIB_TEST_REPO_ROOT}/cmake/duilib_deps_run.cmake")
 
     set(_ready_prefix "${DUILIB_SDL_ROOT}/${DUILIB_TEST_READY_VARIANT}")
-    file(MAKE_DIRECTORY "${_ready_prefix}/include/SDL3" "${_ready_prefix}/lib")
-    if(NOT "${DUILIB_TEST_READY_HEADER}" STREQUAL "0")
-        file(WRITE "${_ready_prefix}/include/SDL3/SDL.h" "")
-    endif()
-    if(NOT "${DUILIB_TEST_READY_LIB}" STREQUAL "0")
-        duilib_sdl_static_lib_names("${DUILIB_MINGW}" _lib_names)
-        list(GET _lib_names 0 _lib_name)
-        file(WRITE "${_ready_prefix}/lib/${_lib_name}" "")
-    endif()
+    _duilib_test_fake_sdl_prefix("${_ready_prefix}" "${DUILIB_MINGW}"
+                                 "${DUILIB_TEST_READY_HEADER}"
+                                 "${DUILIB_TEST_READY_LIB}"
+                                 "${DUILIB_TEST_READY_DLL}")
     _duilib_sdl_stamp_value(_stamp "${DUILIB_TEST_READY_VARIANT}")
     if(NOT "${DUILIB_TEST_STAMP_OVERRIDE}" STREQUAL "")
         set(_stamp "${DUILIB_TEST_STAMP_OVERRIDE}")
@@ -270,6 +289,7 @@ elseif("${DUILIB_TEST_MODE}" STREQUAL "prepare_skia")
     set(DUILIB_DEPS_PLATFORM "windows")
     set(DUILIB_MINGW "${DUILIB_TEST_MINGW}")
     set(DUILIB_MD "${DUILIB_TEST_MD}")
+    set(DUILIB_DLL "${DUILIB_TEST_DLL}")
     set(DUILIB_COMPILER_GCC "${DUILIB_TEST_GCC}")
     set(DUILIB_MSYS2_ENV "${DUILIB_TEST_MSYS2_ENV}")
     set(DUILIB_MINGW_NAME "${DUILIB_TEST_MINGW_NAME}")
@@ -317,6 +337,7 @@ elseif("${DUILIB_TEST_MODE}" STREQUAL "prepare_sdl")
     set(DUILIB_DEPS_PLATFORM "windows")
     set(DUILIB_MINGW "${DUILIB_TEST_MINGW}")
     set(DUILIB_MD "${DUILIB_TEST_MD}")
+    set(DUILIB_DLL "${DUILIB_TEST_DLL}")
     set(DUILIB_COMPILER_GCC "${DUILIB_TEST_GCC}")
     set(DUILIB_MSYS2_ENV "${DUILIB_TEST_MSYS2_ENV}")
     set(DUILIB_MINGW_NAME "${DUILIB_TEST_MINGW_NAME}")
@@ -330,19 +351,19 @@ elseif("${DUILIB_TEST_MODE}" STREQUAL "prepare_sdl")
 
     include("${DUILIB_TEST_REPO_ROOT}/cmake/duilib_deps_run.cmake")
 
-    # 先造“已就绪”的假安装前缀（include + 静态库 + 与变体匹配的 stamp），
-    # 让 duilib_prepare_sdl 直接采纳而不触发真实编译。Debug/Release 的变体
-    # 目录由共享规则给出，测试本身不复制命名规则。
+    # 先造“已就绪”的假安装前缀（include + 导入库 + SDL3.dll + 与变体匹配的
+    # stamp），让 duilib_prepare_sdl 直接采纳而不触发真实编译。Debug/Release 的
+    # 变体目录由共享规则给出，测试本身不复制命名规则。
     set(_sdl_variants "")
     foreach(_cfg IN ITEMS "Debug" "Release")
         _duilib_sdl_variant_for("${_cfg}" _variant)
         _duilib_sdl_prefix_for("${_cfg}" _prefix)
         _duilib_sdl_stamp_value(_stamp "${_variant}")
-        file(MAKE_DIRECTORY "${_prefix}/include/SDL3" "${_prefix}/lib")
-        file(WRITE "${_prefix}/include/SDL3/SDL.h" "")
-        duilib_sdl_static_lib_names("${DUILIB_MINGW}" _lib_names)
-        list(GET _lib_names 0 _lib_name)
-        file(WRITE "${_prefix}/lib/${_lib_name}" "")
+        if(DUILIB_DLL)
+            _duilib_test_fake_sdl_prefix("${_prefix}" "${DUILIB_MINGW}" 1 1 1)
+        else()
+            _duilib_test_fake_sdl_prefix("${_prefix}" "${DUILIB_MINGW}" 1 1 0)
+        endif()
         file(WRITE "${_prefix}/.duilib-sdl" "${_stamp}")
         list(APPEND _sdl_variants "${_variant}")
     endforeach()
@@ -365,6 +386,7 @@ elseif("${DUILIB_TEST_MODE}" STREQUAL "prepare_sdl_build")
     set(DUILIB_DEPS_PLATFORM "windows")
     set(DUILIB_MINGW "${DUILIB_TEST_MINGW}")
     set(DUILIB_MD "${DUILIB_TEST_MD}")
+    set(DUILIB_DLL "${DUILIB_TEST_DLL}")
     set(DUILIB_COMPILER_GCC "${DUILIB_TEST_GCC}")
     set(DUILIB_MSYS2_ENV "${DUILIB_TEST_MSYS2_ENV}")
     set(DUILIB_MINGW_NAME "${DUILIB_TEST_MINGW_NAME}")
@@ -380,14 +402,13 @@ elseif("${DUILIB_TEST_MODE}" STREQUAL "prepare_sdl_build")
 
     include("${DUILIB_TEST_REPO_ROOT}/cmake/duilib_deps_run.cmake")
 
-    # 桩替换真实构建：只在调用方给出的安装前缀里造头文件与库文件
+    # 桩替换真实构建：只在调用方给出的安装前缀里造头文件、导入库与 SDL3.dll
     function(_duilib_sdl_build_one build_dir config install_prefix)
-        duilib_sdl_static_lib_names("${DUILIB_MINGW}" _names)
-        list(GET _names 0 _name)
-        duilib_sdl_lib_dir("${install_prefix}" "${DUILIB_DEPS_PLATFORM}" _lib_dir)
-        file(MAKE_DIRECTORY "${install_prefix}/include/SDL3" "${_lib_dir}")
-        file(WRITE "${install_prefix}/include/SDL3/SDL.h" "")
-        file(WRITE "${_lib_dir}/${_name}" "")
+        if(DUILIB_DLL)
+            _duilib_test_fake_sdl_prefix("${install_prefix}" "${DUILIB_MINGW}" 1 1 1)
+        else()
+            _duilib_test_fake_sdl_prefix("${install_prefix}" "${DUILIB_MINGW}" 1 1 0)
+        endif()
         message(STATUS "[test] fake SDL3 install (${config}) -> ${install_prefix}")
     endfunction()
 
@@ -423,6 +444,7 @@ elseif("${DUILIB_TEST_MODE}" STREQUAL "deps_plan")
     set(DUILIB_DEPS_PLATFORM "windows")
     set(DUILIB_MINGW "${DUILIB_TEST_MINGW}")
     set(DUILIB_MD "${DUILIB_TEST_MD}")
+    set(DUILIB_DLL "${DUILIB_TEST_DLL}")
     set(DUILIB_COMPILER_GCC "${DUILIB_TEST_GCC}")
     set(DUILIB_MSYS2_ENV "${DUILIB_TEST_MSYS2_ENV}")
     set(DUILIB_MINGW_NAME "${DUILIB_TEST_MINGW_NAME}")

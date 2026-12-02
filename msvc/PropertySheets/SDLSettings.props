@@ -41,10 +41,37 @@
         <SDLLibDir Condition="'$(SDLEnabled)' != '0' And '$(SDLVariant)' != ''">$(SDL3RootDir)\$(SDLVariant)\lib</SDLLibDir>
         <SDLLibDir Condition="'$(SDLEnabled)' != '0' And '$(SDLVariant)' == ''">$(SDL3RootDir)\lib</SDLLibDir>
 
-        <!-- SDL的lib列表 -->
-        <SDLLibs Condition="'$(SDLEnabled)' != '0'">SDL3-static.lib;Version.lib;Winmm.lib;Imm32.lib;Setupapi.lib</SDLLibs>
+        <!-- 链接形态：DLL 模式（duilib_dll.flag 存在，/MD）使用共享 SDL3，
+             需要导入库和 SDL3.dll；其余情况使用静态 SDL3，运行期不需要 DLL。 -->
+        <SDLShared Condition="'$(SDLEnabled)' != '0' And Exists('$(MSBuildThisFileDirectory)duilib_dll.flag')">1</SDLShared>
+        <SDLShared Condition="'$(SDLEnabled)' == '0' Or !Exists('$(MSBuildThisFileDirectory)duilib_dll.flag')">0</SDLShared>
+
+        <!-- SDL的lib列表：DLL 模式为导入库，静态模式为静态库；系统库两种模式共用 -->
+        <SDLLibs Condition="'$(SDLEnabled)' != '0' And '$(SDLShared)' == '1'">SDL3.lib;Version.lib;Winmm.lib;Imm32.lib;Setupapi.lib</SDLLibs>
+        <SDLLibs Condition="'$(SDLEnabled)' != '0' And '$(SDLShared)' != '1'">SDL3-static.lib;Version.lib;Winmm.lib;Imm32.lib;Setupapi.lib</SDLLibs>
         <SDLLibs Condition="'$(SDLEnabled)' == '0'"></SDLLibs>
 
+        <!-- SDL3.dll 所在目录（共享库安装前缀的 bin/，与 lib/ 同级） -->
+        <SDLRuntimeDir Condition="'$(SDLShared)' == '1' And '$(SDLVariant)' != ''">$(SDL3RootDir)\$(SDLVariant)\bin</SDLRuntimeDir>
+        <SDLRuntimeDir Condition="'$(SDLShared)' == '1' And '$(SDLVariant)' == ''">$(SDL3RootDir)\bin</SDLRuntimeDir>
+
     </PropertyGroup>
+
+    <!-- DLL 模式的 SDL3 是共享库：把 SDL3.dll 复制到共享 bin/，供 duilib.dll
+         与示例程序共同加载（同一进程只应有一份 SDL 状态）。只在 duilib 工程
+         执行，避免多个示例并行复制同一个文件；静态模式不复制。 -->
+    <Target Name="SDLCopyRuntime" AfterTargets="Build"
+            Condition="'$(SDLShared)' == '1' And '$(ProjectName)' == 'duilib'">
+        <ItemGroup>
+            <_SDLRuntimeDll Include="$(SDLRuntimeDir)\SDL3.dll"
+                            Condition="Exists('$(SDLRuntimeDir)\SDL3.dll')" />
+        </ItemGroup>
+        <Copy SourceFiles="@(_SDLRuntimeDll)"
+              DestinationFolder="$(SolutionDir)\..\bin"
+              SkipUnchangedFiles="true"
+              Condition="'@(_SDLRuntimeDll)' != ''" />
+        <Warning Condition="'@(_SDLRuntimeDll)' == ''"
+                 Text="未找到 SDL3.dll：$(SDLRuntimeDir)\SDL3.dll（请先执行 build.py deps --sdl --dll 安装共享库版本的 SDL3）" />
+    </Target>
 
 </Project>

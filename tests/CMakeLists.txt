@@ -21,6 +21,14 @@ if(DUILIB_ENABLE_SDL AND DUILIB_OS_WINDOWS)
     list(APPEND DUILIB_SDL_LIBS Version Winmm Setupapi Hid Mincore Dinput8)
 endif()
 
+# DLL 模式（DUILIB_DLL=ON）下 duilib.dll 只导出公共 ABI。少数测试直接调用内部实现
+# （ui::ColorConvert、ui::DrawSkiaImage、ui::SkUTF、ui::CefMemoryBlock），这些符号在
+# 静态库构建中与测试同处一个模块、可见；DLL 构建中它们没有导出，链接必然失败。
+#
+# 处理原则：这类测试只在静态构建中注册（`if(NOT DUILIB_DLL)`），而不是给内部实现补
+# DUILIB_API —— 那会把实现细节固化成对外 ABI，与 DLL 只暴露公共接口的设计相悖。
+# 下方每个受影响的测试旁边都注明了它用到的内部类型，便于以后新增测试时按同一规则判断。
+#
 # AddressBar 路径解析：覆盖盘符、UNC、扩展长度路径、相对路径与"~"展开
 add_executable(test_address_bar_path
     test_address_bar_path.cpp
@@ -220,34 +228,37 @@ add_test(NAME window_attributes
 )
 
 # ColorConvert：HSV/HSL 与 RGB 的互转、取色缓冲区生成（GetRGB/HSV_*/HSL_*）
-add_executable(test_color_convert
-    test_color_convert.cpp
-)
-target_include_directories(test_color_convert PRIVATE
-    "${CMAKE_CURRENT_LIST_DIR}/../"
-)
-target_link_libraries(test_color_convert PRIVATE duilib)
-if(WIN32)
-    target_link_directories(test_color_convert PRIVATE
-        "${DUILIB_LIB_PATH}"
-        "${DUILIB_SKIA_LIB_PATH}"
+# 直接调用内部实现 ui::ColorConvert（未导出），仅静态构建注册
+if(NOT DUILIB_DLL)
+    add_executable(test_color_convert
+        test_color_convert.cpp
     )
-    target_link_libraries(test_color_convert PRIVATE
-        ${DUILIB_LIBS} ${DUILIB_SKIA_LIBS} ${DUILIB_SDL_LIBS}
-        Comctl32 Imm32 Opengl32 User32 shlwapi WinInet
+    target_include_directories(test_color_convert PRIVATE
+        "${CMAKE_CURRENT_LIST_DIR}/../"
     )
-    if(DUILIB_ENABLE_CEF)
-        target_link_directories(test_color_convert PRIVATE "${DUILIB_CEF_LIB_PATH}")
-        target_link_libraries(test_color_convert PRIVATE ${DUILIB_CEF_LIBS})
+    target_link_libraries(test_color_convert PRIVATE duilib)
+    if(WIN32)
+        target_link_directories(test_color_convert PRIVATE
+            "${DUILIB_LIB_PATH}"
+            "${DUILIB_SKIA_LIB_PATH}"
+        )
+        target_link_libraries(test_color_convert PRIVATE
+            ${DUILIB_LIBS} ${DUILIB_SKIA_LIBS} ${DUILIB_SDL_LIBS}
+            Comctl32 Imm32 Opengl32 User32 shlwapi WinInet
+        )
+        if(DUILIB_ENABLE_CEF)
+            target_link_directories(test_color_convert PRIVATE "${DUILIB_CEF_LIB_PATH}")
+            target_link_libraries(test_color_convert PRIVATE ${DUILIB_CEF_LIBS})
+        endif()
+        target_compile_definitions(test_color_convert PRIVATE UNICODE _UNICODE)
     endif()
-    target_compile_definitions(test_color_convert PRIVATE UNICODE _UNICODE)
+    if(MSVC)
+        target_compile_options(test_color_convert PRIVATE /utf-8)
+    endif()
+    add_test(NAME color_convert
+             COMMAND test_color_convert
+    )
 endif()
-if(MSVC)
-    target_compile_options(test_color_convert PRIVATE /utf-8)
-endif()
-add_test(NAME color_convert
-         COMMAND test_color_convert
-)
 
 # Calendar 日期工具：日期比较、范围判断、字符串解析/格式化、time_t 互转
 add_executable(test_calendar_date
@@ -507,7 +518,8 @@ endif()
 # 评测请使用 Release 配置：
 #   python build/build.py build --offline --target bench_image_scale_cache
 #   out/x64/Release/tests/bench_image_scale_cache.exe --iterations 1000
-if(WIN32)
+# 统计缓存命中依赖 ui::DrawSkiaImage 的内部计数接口（未导出），仅静态构建可用
+if(WIN32 AND NOT DUILIB_DLL)
     add_executable(bench_image_scale_cache
         bench_image_scale_cache.cpp
     )
@@ -842,38 +854,41 @@ endif()
 # 创建/Resize/超大尺寸、绘制与像素正确性、快照、Clone、多后端能力查询、
 # 线程与生命周期、窗口控件迁移回归（需窗口，打印 SKIP）。
 # 该测试不创建窗口，仅在 Windows 平台构建。
+# 缩放缓存相关用例需要 ui::DrawSkiaImage 的内部计数接口（未导出），仅静态构建可用
 if(WIN32)
-    add_executable(test_offscreen_render
-        test_offscreen_render.cpp
-    )
-    target_include_directories(test_offscreen_render PRIVATE
-        "${CMAKE_CURRENT_LIST_DIR}/../"
-        "${DUILIB_SKIA_SRC_ROOT_DIR}"
-    )
-    target_link_directories(test_offscreen_render PRIVATE
-        "${DUILIB_LIB_PATH}"
-        "${DUILIB_SKIA_LIB_PATH}"
-    )
-    target_link_libraries(test_offscreen_render PRIVATE
-        duilib
-        ${DUILIB_LIBS} ${DUILIB_SKIA_LIBS} ${DUILIB_SDL_LIBS}
-        Comctl32 Imm32 Opengl32 User32 shlwapi WinInet
-    )
-    if(DUILIB_ENABLE_CEF)
-        target_link_directories(test_offscreen_render PRIVATE "${DUILIB_CEF_LIB_PATH}")
-        target_link_libraries(test_offscreen_render PRIVATE ${DUILIB_CEF_LIBS})
+    if(NOT DUILIB_DLL)
+        add_executable(test_offscreen_render
+            test_offscreen_render.cpp
+        )
+        target_include_directories(test_offscreen_render PRIVATE
+            "${CMAKE_CURRENT_LIST_DIR}/../"
+            "${DUILIB_SKIA_SRC_ROOT_DIR}"
+        )
+        target_link_directories(test_offscreen_render PRIVATE
+            "${DUILIB_LIB_PATH}"
+            "${DUILIB_SKIA_LIB_PATH}"
+        )
+        target_link_libraries(test_offscreen_render PRIVATE
+            duilib
+            ${DUILIB_LIBS} ${DUILIB_SKIA_LIBS} ${DUILIB_SDL_LIBS}
+            Comctl32 Imm32 Opengl32 User32 shlwapi WinInet
+        )
+        if(DUILIB_ENABLE_CEF)
+            target_link_directories(test_offscreen_render PRIVATE "${DUILIB_CEF_LIB_PATH}")
+            target_link_libraries(test_offscreen_render PRIVATE ${DUILIB_CEF_LIBS})
+        endif()
+        target_compile_definitions(test_offscreen_render PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+        # 默认资源目录：源码树的 bin/resources
+        target_compile_definitions(test_offscreen_render PRIVATE
+            DUILIB_TEST_RESOURCE_DIR="${CMAKE_SOURCE_DIR}/bin/resources"
+        )
+        if(MSVC)
+            target_compile_options(test_offscreen_render PRIVATE /utf-8)
+        endif()
+        add_test(NAME offscreen_render
+                 COMMAND test_offscreen_render
+        )
     endif()
-    target_compile_definitions(test_offscreen_render PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
-    # 默认资源目录：源码树的 bin/resources
-    target_compile_definitions(test_offscreen_render PRIVATE
-        DUILIB_TEST_RESOURCE_DIR="${CMAKE_SOURCE_DIR}/bin/resources"
-    )
-    if(MSVC)
-        target_compile_options(test_offscreen_render PRIVATE /utf-8)
-    endif()
-    add_test(NAME offscreen_render
-             COMMAND test_offscreen_render
-    )
 
     # GL 多窗口冒烟测试：两个真实窗口的GL渲染、交替绘制、窗口缩放、
     # 运行过程中切换后端（GL/CPU）、离屏GPU渲染复用窗口上下文。
@@ -1366,39 +1381,42 @@ add_test(NAME layout
 # FastVector 的容量管理与移动语义、SkiaTextData 的字符枚举、
 # TextGlyphRunList 的 run 构建（含 positions 模式）、
 # 位图渲染的像素读写与快照裁剪、MeasureString 的行间距规则
-add_executable(test_render_skia
-    test_render_skia.cpp
-)
-target_include_directories(test_render_skia PRIVATE
-    "${CMAKE_CURRENT_LIST_DIR}/../"
-    "${DUILIB_SKIA_SRC_ROOT_DIR}"
-)
-target_link_libraries(test_render_skia PRIVATE duilib)
-# 该测试直接使用 Skia 接口（位图像素、快照），静态库模式下需要补齐第三方依赖
-if(WIN32)
-    target_link_directories(test_render_skia PRIVATE
-        "${DUILIB_LIB_PATH}"
-        "${DUILIB_SKIA_LIB_PATH}"
+# 直接调用内部实现 ui::SkUTF 等（未导出），仅静态构建注册
+if(NOT DUILIB_DLL)
+    add_executable(test_render_skia
+        test_render_skia.cpp
     )
-    target_link_libraries(test_render_skia PRIVATE
-        ${DUILIB_LIBS} ${DUILIB_SKIA_LIBS} ${DUILIB_SDL_LIBS}
-        Comctl32 Imm32 Opengl32 User32 shlwapi WinInet
+    target_include_directories(test_render_skia PRIVATE
+        "${CMAKE_CURRENT_LIST_DIR}/../"
+        "${DUILIB_SKIA_SRC_ROOT_DIR}"
     )
-    if(DUILIB_ENABLE_CEF)
-        target_link_directories(test_render_skia PRIVATE "${DUILIB_CEF_LIB_PATH}")
-        target_link_libraries(test_render_skia PRIVATE ${DUILIB_CEF_LIBS})
+    target_link_libraries(test_render_skia PRIVATE duilib)
+    # 该测试直接使用 Skia 接口（位图像素、快照），静态库模式下需要补齐第三方依赖
+    if(WIN32)
+        target_link_directories(test_render_skia PRIVATE
+            "${DUILIB_LIB_PATH}"
+            "${DUILIB_SKIA_LIB_PATH}"
+        )
+        target_link_libraries(test_render_skia PRIVATE
+            ${DUILIB_LIBS} ${DUILIB_SKIA_LIBS} ${DUILIB_SDL_LIBS}
+            Comctl32 Imm32 Opengl32 User32 shlwapi WinInet
+        )
+        if(DUILIB_ENABLE_CEF)
+            target_link_directories(test_render_skia PRIVATE "${DUILIB_CEF_LIB_PATH}")
+            target_link_libraries(test_render_skia PRIVATE ${DUILIB_CEF_LIBS})
+        endif()
+        target_compile_definitions(test_render_skia PRIVATE UNICODE _UNICODE)
     endif()
-    target_compile_definitions(test_render_skia PRIVATE UNICODE _UNICODE)
+    if(MSVC)
+        target_compile_options(test_render_skia PRIVATE /utf-8)
+    endif()
+    target_compile_definitions(test_render_skia PRIVATE
+        DUILIB_TEST_RESOURCE_DIR="${CMAKE_SOURCE_DIR}/bin/resources"
+    )
+    add_test(NAME render_skia
+             COMMAND test_render_skia
+    )
 endif()
-if(MSVC)
-    target_compile_options(test_render_skia PRIVATE /utf-8)
-endif()
-target_compile_definitions(test_render_skia PRIVATE
-    DUILIB_TEST_RESOURCE_DIR="${CMAKE_SOURCE_DIR}/bin/resources"
-)
-add_test(NAME render_skia
-         COMMAND test_render_skia
-)
 
 # Image 目录：覆盖 ImageUtil 的缩放比例/尺寸偏移换算、像素行翻转与像素缩放、
 # GetBestImageScale 的最佳加载比例（含单边超出目标区域的回归用例）、
@@ -1439,7 +1457,8 @@ add_test(NAME image_core
 # 尺寸变化重建、PaintData 的目标区域与裁剪、MakeImageSnapshot 的尺寸调整与参数校验，
 # 以及 CefUnregistedCallbackList / CefAutoUnregister 的回调注册、注销、清空与析构语义。
 # 该测试不启动 CEF 浏览器进程，只使用离屏渲染校验像素数据。
-if(DUILIB_ENABLE_CEF)
+# 直接调用内部实现 ui::CefMemoryBlock 等（未导出），仅静态构建注册
+if(DUILIB_ENABLE_CEF AND NOT DUILIB_DLL)
     add_executable(test_cef_control
         test_cef_control.cpp
     )
@@ -1634,4 +1653,38 @@ if(NOT DUILIB_OS_WINDOWS)
         target_link_directories(${_duilib_test_target} PRIVATE ${_duilib_test_link_dirs})
         target_link_libraries(${_duilib_test_target} PRIVATE ${_duilib_test_platform_libs})
     endforeach()
+endif()
+
+# DLL 模式的 SDL3 是共享库，测试 exe 与示例一样在运行期需要 SDL3.dll。
+# 示例的那份由 duilib 目标复制到 bin/，测试 exe 在 <build>/tests 下，这里单独复制，
+# 否则 ctest 与直接运行都会因为缺少 SDL3.dll 起不来。静态模式不复制。
+# 用单独目标 + 依赖，而不是各目标 POST_BUILD：并行构建时多个进程同时写同一个
+# SDL3.dll 会出现偶发失败。
+if(DUILIB_SDL_RUNTIME_DLL)
+    # 多配置生成器（Visual Studio）的测试 exe 在 <binary>/<Config>/，单配置生成器
+    # （Ninja）直接在 <binary>/：按生成器选择复制目录，否则 DLL 会落到 exe 的上一级。
+    if(CMAKE_CONFIGURATION_TYPES)
+        set(_duilib_tests_runtime_dir "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>")
+    else()
+        set(_duilib_tests_runtime_dir "${CMAKE_CURRENT_BINARY_DIR}")
+    endif()
+    add_custom_target(duilib_tests_sdl_runtime ALL
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${DUILIB_SDL_RUNTIME_DLL}" "${_duilib_tests_runtime_dir}/SDL3.dll"
+        COMMENT "Copying SDL3.dll to ${_duilib_tests_runtime_dir}"
+        VERBATIM)
+    # 首次构建时依赖还没安装出来：等依赖准备完成后再复制
+    if(TARGET duilib_deps)
+        add_dependencies(duilib_tests_sdl_runtime duilib_deps)
+    endif()
+    get_property(_duilib_test_exe_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+    foreach(_duilib_test_exe IN LISTS _duilib_test_exe_targets)
+        get_target_property(_duilib_test_exe_type ${_duilib_test_exe} TYPE)
+        if(_duilib_test_exe_type STREQUAL "EXECUTABLE")
+            add_dependencies(${_duilib_test_exe} duilib_tests_sdl_runtime)
+        endif()
+    endforeach()
+    unset(_duilib_test_exe_targets)
+    unset(_duilib_tests_runtime_dir)
+    unset(_duilib_test_exe_type)
 endif()

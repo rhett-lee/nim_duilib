@@ -190,8 +190,10 @@ To let downstream builds **compile, link and run**, `MANIFEST.txt` records:
      DLL packages link `turbojpeg.lib` inside duilib.dll and ship only
      `bin/turbojpeg.dll` (no static library); MinGW packages omit this
      MSVC-only library
-   - SDL (optional): `SDL3-static` (MSVC static) / `SDL3` import library plus
-     `bin/SDL3.dll` (dynamic) / `libSDL3.a` (MinGW static); on Unix `SDL3`
+   - SDL (optional): non-DLL builds keep the static library — MSVC ships
+     `SDL3-static`, MinGW ships `libSDL3.a`; DLL builds use the shared library —
+     MSVC ships the `SDL3` import library plus `bin/SDL3.dll` (MinGW does not
+     support DLL mode); on Unix `SDL3`
    - CEF (optional): on Windows `libcef` + `libcef_dll_wrapper[_109]`; on
      Linux `-L<SDK>/bin/libcef_linux -lcef -lcef_dll_wrapper` (`libcef.so` ships
      in `bin/libcef_linux/` and is not duplicated into `lib/`); macOS does not
@@ -208,7 +210,8 @@ To let downstream builds **compile, link and run**, `MANIFEST.txt` records:
    Runtime installed on the system;
    `bin/duilib*.dll` must sit next to the executable when duilib
    is built in DLL mode; DLL packages also need `bin/turbojpeg.dll`;
-   copy `bin/SDL3.dll` for dynamic SDL3 on Windows;
+   copy `bin/SDL3.dll` for Windows DLL packages that use the shared SDL3
+   (static packages do not need it);
    on Unix `libSDL3.so*` must be findable (`LD_LIBRARY_PATH`
    etc.); for macOS App Bundles `duilib_cef_macos.cmake` copies the dylib into
    `Contents/Frameworks/` and sets a relative rpath (see
@@ -312,11 +315,13 @@ The property sheet also derives the link inputs from the package metadata. These
   `Version`/`Winmm`/`Setupapi`/`Hid`/`Mincore`/`Dinput8`, WebView2 packages add `WinInet`;
 - static packages: the whole Skia set (`skia`/`svg`/`skshaper`/`skottie`/`sksg`/`jsonreader`,
   plus `bentleyottmann`/`expat`/`skcms`/`skresources` when present in the package), the
-  optional `SDL3-static` / `turbojpeg-static` / `WebView2LoaderStatic` / `libcef` +
-  `libcef_dll_wrapper[_109]`, and `duilib`/`duilib-cximage`/`duilib-png`/`duilib-webp`/
-  `duilib-zlib`;
+  optional `SDL3-static` (static packages) / `turbojpeg-static` / `WebView2LoaderStatic` /
+  `libcef` + `libcef_dll_wrapper[_109]`, and
+  `duilib`/`duilib-cximage`/`duilib-png`/`duilib-webp`/`duilib-zlib`;
 - DLL packages link only the `duilib.lib` import library plus the system libraries; every
-  other dependency already lives inside `duilib.dll`;
+  other dependency already lives inside `duilib.dll`; when SDL3 is shared they also link the
+  `SDL3` import library so application code can call SDL APIs directly and share the one
+  `SDL3.dll` with `duilib.dll`;
 - static + CEF packages add `/DELAYLOAD:libcef.dll`; static Debug packages add
   `/NODEFAULTLIB:"libcmt.lib"` so third-party prebuilt libraries do not trigger LNK4098.
 

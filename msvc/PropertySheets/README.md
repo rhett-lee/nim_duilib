@@ -201,7 +201,10 @@ BinCommonSettingsWebView2.props
 - `SDLIncludeDir`：`$(SDL3RootDir)\$(SDLVariant)\include`（无变体时
   `$(SDL3RootDir)\include`）
 - `SDLLibDir`：`$(SDL3RootDir)\$(SDLVariant)\lib`（无变体时 `$(SDL3RootDir)\lib`）
-- `SDLLibs`：SDL 依赖库列表（`SDL3-static.lib;Version.lib;Winmm.lib;Imm32.lib;Setupapi.lib`）
+- `SDLLibs`：SDL 依赖库列表（`SDL3-static.lib;Version.lib;Winmm.lib;Imm32.lib;Setupapi.lib`；
+  DLL 模式自动切换为 `SDL3.lib` 导入库）
+- `SDLRuntimeDir` / `SDLCopyRuntime`：DLL 模式下构建 `duilib` 后把该前缀的
+  `bin\SDL3.dll` 复制到 `$(SolutionDir)\..\bin`（缺文件时给出警告；静态模式不复制）
 
 **注意：** SDL3 源码不设置 `DEBUG_POSTFIX`，Debug/Release 静态库同名，且
 `MT/MTd/MD/MDd` 的 `RuntimeLibrary` 互斥（混链报 LNK2038），因此按配置与

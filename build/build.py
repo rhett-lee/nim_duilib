@@ -1500,7 +1500,8 @@ def cmd_doctor(args, messages) -> int:
                 _info_line(f"sdl prefix not built yet: {sdl_root} ("
                            f"{'offline: cannot build it' if offline else 'build.py deps will build it'})")
         else:
-            # Windows 下按“架构 × 配置 × 运行库”安装到 <root>/<variant> 变体前缀。
+            # Windows 上 SDL3 的形态由 DUILIB_DLL 决定：静态模式按“架构 × 配置 ×
+            # 运行库”使用独立静态库前缀，DLL 模式使用共享库（导入库 + SDL3.dll）。
             # 变体命名只有一份规则（cmake/duilib_sdl_variants.cmake），这里复用
             # pack.py 中的同一实现，避免医生检查与实际安装/打包口径不一致。
             import pack
@@ -1512,22 +1513,31 @@ def cmd_doctor(args, messages) -> int:
             if adapt == "mingw":
                 cc = (toolchain.env.get("CC") if toolchain else os.environ.get("CC")) or ""
                 mingw_variant = "llvm" if "clang" in Path(cc).name.lower() else "gcc"
-            # /MD（含 DLL 模式）的 SDL3 与 /MT 不可混链，变体名带 .md/.mdd
-            md_mode = bool(getattr(args, "md", False) or getattr(args, "dll", False)
-                           or MSVC_DLL_FLAG.is_file())
+            # 变体命名重新包含配置与运行库：DLL 模式隐含 /MD，其余按 --md。
+            dll_mode = bool(getattr(args, "dll", False) or MSVC_DLL_FLAG.is_file())
+            md_mode = bool(getattr(args, "md", False) or dll_mode)
             configs = [args.config]
             if toolchain and toolchain.generator.startswith("Visual Studio"):
-                # 多配置生成器一次准备 Debug 与 Release 两个变体前缀
+                # 多配置生成器：Debug/Release 使用不同的变体前缀，逐个检查
                 configs = ["Debug", "Release"]
+
+            def _sdl_prefix_ok(prefix):
+                """与 CMake 的 duilib_sdl_prefix_ready 同口径：头文件 + 当前模式
+                对应的库；DLL 模式还要求同前缀的 bin/SDL3.dll。"""
+                chosen = pack._sdl_prefix_lib(prefix, adapt, dll_mode)
+                if chosen is None:
+                    return False
+                if not (prefix / "include" / "SDL3" / "SDL.h").is_file():
+                    return False
+                return not chosen[1] or (prefix / "bin" / "SDL3.dll").is_file()
+
             for config in configs:
                 # 候选顺序与 pack.py 一致（首个为规范变体名，最后为 <root> 回退）：
                 # MinGW 的 MSYS2 判定在两侧口径可能不同，逐个探测才不会漏报。
                 candidates = [Path(p) for p in pack._sdl_prefix_candidates(
                     config, arch, adapt, mingw_variant, md_mode, root=sdl_root)]
                 prefix = candidates[0]
-                found = next((p for p in candidates
-                              if pack._sdl_prefix_lib(p, adapt)
-                              and (p / "include" / "SDL3" / "SDL.h").is_file()), None)
+                found = next((p for p in candidates if _sdl_prefix_ok(p)), None)
                 if found is None:
                     # 首次构建前变体前缀必然不存在，由 deps 生成
                     _info_line(f"sdl prefix {config} not built yet: {prefix} ("

@@ -364,6 +364,8 @@ EXCLUDE_LIB_SUFFIXES = (
 )
 
 # 运行时 dll：示例程序运行必需（非 CEF 部分）。
+# 注意 bin/SDL3.dll 不在此列：它随 SDL3 安装前缀由 collect_sdl 收集
+# （与 lib/SDL3.lib 成对），由 deps 前缀统一提供，不从构建产物目录捞。
 INCLUDE_RUNTIME_DLLS = (
     'WebView2Loader.dll',
 )
@@ -1089,7 +1091,7 @@ def _sdl_variant_name(config, arch_tag, toolchain=None, mingw_variant=None,
     if not (is_windows_host() if windows is None else windows):
         return ''
     if toolchain == 'mingw':
-        # SDL3 的 MinGW 静态库只有 release 一份：取 Skia release 候选的第一项，
+        # SDL3 的 MinGW 产物只有 release 一份：取 Skia release 候选的第一项，
         # 保证 msvcrt / UCRT64 / 独立 MinGW 的目录命名与 Skia 完全一致。
         # windows 必须一路传下去：调用方显式传入 windows=True（跨宿主判断/测试）时，
         # is_windows_host() 仍返回 False，否则会取到非 Windows 的 llvm/gcc 名字。
@@ -1148,23 +1150,33 @@ def resolve_skia_lib_dir(explicit_dir, config, arch_tag, toolchain=None,
                           ', '.join(available) if available else T('pkg.none')))
 
 
-# Windows SDL3 库文件 → 是否还需要同前缀的 bin/SDL3.dll（动态导入库）
-_SDL_LIB_FILES = {
-    'msvc': (('SDL3-static.lib', False), ('SDL3.lib', True)),
-    'mingw': (('libSDL3.dll.a', True), ('libSDL3.a', False)),
+# Windows SDL3 库文件 → 是否还需要同前缀的 bin/SDL3.dll。
+# dll_mode 为 True 时只认共享导入库；False 时只认静态库；None（测试/未知）
+# 时两种都探测，优先共享（命名规则与 CMake 侧一致）。
+_SDL_LIB_FILES_SHARED = {
+    'msvc': (('SDL3.lib', True),),
+    'mingw': (('libSDL3.dll.a', True),),
 }
-_SDL_LIB_FILES_ANY = (('SDL3-static.lib', False), ('SDL3.lib', True),
-                      ('libSDL3.dll.a', True), ('libSDL3.a', False))
+_SDL_LIB_FILES_STATIC = {
+    'msvc': (('SDL3-static.lib', False),),
+    'mingw': (('libSDL3.a', False),),
+}
+_SDL_LIB_FILES_ANY = (('SDL3.lib', True), ('libSDL3.dll.a', True),
+                      ('SDL3-static.lib', False), ('libSDL3.a', False))
 
 
-def _sdl_lib_files(toolchain):
-    return _SDL_LIB_FILES.get(toolchain, _SDL_LIB_FILES_ANY)
+def _sdl_lib_files(toolchain, dll_mode=None):
+    if dll_mode is None:
+        return _SDL_LIB_FILES_ANY
+    table = _SDL_LIB_FILES_SHARED if dll_mode else _SDL_LIB_FILES_STATIC
+    return table.get(toolchain, tuple(
+        entry for files in table.values() for entry in files))
 
 
-def _sdl_prefix_lib(prefix, toolchain):
+def _sdl_prefix_lib(prefix, toolchain, dll_mode=None):
     """在安装前缀里找一个可打包的 SDL3 库，返回 (名称, 是否需要 DLL, 完整路径) 或 None。"""
     lib_dir = os.path.join(prefix, 'lib')
-    for name, needs_dll in _sdl_lib_files(toolchain):
+    for name, needs_dll in _sdl_lib_files(toolchain, dll_mode):
         full = os.path.join(lib_dir, name)
         if os.path.isfile(full):
             return name, needs_dll, full
@@ -1176,8 +1188,8 @@ def _sdl_prefix_candidates(config, arch_tag, toolchain=None, mingw_variant=None,
     """SDL3 安装前缀候选（顺序即优先级，最后一项为 <root> 单前缀回退）。
 
     MSVC 只有一个变体名（msvc.<arch>.<debug|release>[.mdd|.md]）；MinGW 的变体
-    名来自 Skia 的 release 候选（deps 按同一规则安装）。两侧的 MSYS2 判定口径
-    已统一（都依据编译器安装位置），但仍逐个尝试候选：直接运行 pack.py 时
+    名来自 Skia 的 release 候选（deps 按同一规则安装）。两侧的 MSYS2 判定
+    口径已统一（都依据编译器安装位置），但仍逐个尝试候选：直接运行 pack.py 时
     PATH 上可能没有 MSYS2 编译器（从 cmd/PowerShell 打包），候选末尾的
     gcc.msvcrt.<arch>.release 兜底才能命中 deps 实际安装的 msvcrt 变体。
     """
@@ -1201,13 +1213,16 @@ def _sdl_prefix_candidates(config, arch_tag, toolchain=None, mingw_variant=None,
 
 
 def resolve_sdl_prefix(explicit_dir, config, arch_tag, toolchain=None,
-                       mingw_variant=None, md_mode=False, windows=None):
+                       mingw_variant=None, md_mode=False, windows=None,
+                       dll_mode=None):
     """解析 SDL3 安装前缀（完整安装目录：include/、lib/、share/licenses）。
 
     显式 --sdl-dir 视为自备的单前缀；默认在 <deps-root>/SDL3 下按 Windows 的
     “架构 × 配置 × 运行库”变体子目录解析（<root>/<variant>），变体不完整时
-    回退 <root>（兼容旧布局与单前缀）。命名规则与
-    cmake/duilib_sdl_variants.cmake 一致（build/testing/test_cmake_scripts.py 逐项比对）。
+    回退 <root>（兼容旧布局与单前缀）。dll_mode 决定期望的库类型：
+    True 只认共享导入库，False 只认静态库，None 两种都探测。
+    命名规则与 cmake/duilib_sdl_variants.cmake 一致
+    （build/testing/test_cmake_scripts.py 逐项比对）。
     """
     if explicit_dir:
         path = explicit_dir if os.path.isabs(explicit_dir) \
@@ -1227,37 +1242,39 @@ def resolve_sdl_prefix(explicit_dir, config, arch_tag, toolchain=None,
     candidates = _sdl_prefix_candidates(config, arch_tag, toolchain,
                                         mingw_variant, md_mode)
     for path in candidates:
-        if _sdl_prefix_lib(path, toolchain):
+        if _sdl_prefix_lib(path, toolchain, dll_mode):
             return path
     raise PackageError(T('pkg.sdl_libs_missing')
                        % (' / '.join(_rel(path) for path in candidates),
-                          ', '.join(n for n, _ in _sdl_lib_files(toolchain))))
+                          ', '.join(n for n, _ in _sdl_lib_files(toolchain, dll_mode))))
 
 
 def collect_sdl(collector, sdl_dir, config, with_sdl, arch_tag=None,
-                toolchain=None, mingw_variant=None, md_mode=False):
+                toolchain=None, mingw_variant=None, md_mode=False, dll_mode=None):
     """收集 SDL3 库、头文件与许可证（P4-B3/B4）。
 
     Windows 默认不打包，仅 --with-sdl 时收集；Unix 始终收集。
-    默认在 <deps-root>/SDL3 下按“架构 × 配置 × 运行库”的变体前缀解析
-    （<root>/<variant>，每个变体都是完整安装前缀）；--sdl-dir 视为显式单前缀。
+    默认在 <deps-root>/SDL3 下按变体前缀解析（<root>/<variant>，每个变体都是
+    完整安装前缀；静态模式为 SDL3-static.lib/libSDL3.a，DLL 模式为共享导入库
+    与 bin/SDL3.dll）；--sdl-dir 视为显式单前缀。
     """
     is_windows = is_windows_host()
     if is_windows and not with_sdl:
         return 0
 
     root = resolve_sdl_prefix(sdl_dir, config, arch_tag, toolchain,
-                              mingw_variant, md_mode)
+                              mingw_variant, md_mode, dll_mode=dll_mode)
 
     count = 0
     if is_windows:
-        # 按工具链产物依次探测：MSVC 静态 SDL3-static.lib；MSVC 动态 SDL3.lib；
-        # MinGW 动态导入库 libSDL3.dll.a；MinGW 静态库 libSDL3.a。
-        chosen = _sdl_prefix_lib(root, toolchain)
+        # 按构建模式探测：静态模式只认 SDL3-static.lib / libSDL3.a；
+        # DLL 模式只认 SDL3.lib / libSDL3.dll.a（需要 bin/SDL3.dll）。
+        chosen = _sdl_prefix_lib(root, toolchain, dll_mode)
         if chosen is None:
             raise PackageError(T('pkg.sdl_libs_missing')
                                % (_rel(root),
-                                  ', '.join(n for n, _ in _sdl_lib_files(toolchain))))
+                                  ', '.join(n for n, _ in
+                                            _sdl_lib_files(toolchain, dll_mode))))
         name, needs_dll, full = chosen
         if collector.add('lib/' + name, full):
             count += 1
@@ -1395,8 +1412,9 @@ def binary_references_dll(path, dll_name):
     return dll_name.lower().encode('ascii') in data.lower()
 
 
-# DLL 模式下的 SDL 支持只能从产物本身确认：SDL 是静态链接进 duilib.dll 的，
-# lib/ 里有没有 SDL3-static.lib 取决于打包参数，不能代表 DLL 的真实功能。
+# DLL 模式下的 SDL 支持只能从产物本身确认：lib/ 里有没有 SDL 库取决于打包
+# 参数（--with-sdl），不能代表 duilib.dll 的真实功能；SDL3 的静态/共享形态也
+# 无法从库文件名反推。
 # WindowBase::GetVideoDriverName() 仅在 DUILIB_BUILD_FOR_SDL 时编译，其导出名
 # 稳定存在于 DLL 的导出表中，可作为可靠标记。
 SDL_EXPORT_MARKER = '?GetVideoDriverName@WindowBase@ui@@'
@@ -1910,9 +1928,10 @@ def build_package_meta(collector, version, sys_tag, arch_tag, config,
     """汇总发布包的接入元数据（VS props 与 CMake package info 共用）。
 
     所有特性均以“实际进了包的文件”为准，而不是命令行开关，
-    避免声明了 SDL/CEF 但包里没有对应库。DLL 模式例外：SDL 已静态链接进
-    duilib.dll，是否启用必须从 DLL 本身判断，否则下游的 DUILIB_SDL 宏与
-    DLL 的真实类布局不一致（Control/WindowBase 含 SDL 专有成员）。
+    避免声明了 SDL/CEF 但包里没有对应库。DLL 模式例外：是否启用 SDL 必须从
+    duilib.dll 本身判断（与静态/共享的链接方式无关），否则下游的 DUILIB_SDL
+    宏与 DLL 的真实类布局不一致（Control/WindowBase 含 SDL 专有成员）。
+    SDL 的库形态（static/shared）仍按包里实际收集到的库文件判定。
     """
     lib_names = _package_lib_names(collector)
     stems = _package_lib_stems(lib_names)
@@ -1945,7 +1964,14 @@ def build_package_meta(collector, version, sys_tag, arch_tag, config,
             if not dll_sdl and with_sdl:
                 collector.warn(T('pkg.dll_sdl_not_used'))
             has_sdl = dll_sdl
-            sdl_kind = 'static' if dll_sdl else ''
+            # 库形态不能跟着“DLL 是否含 SDL”一起拍成 static：DLL 模式的 SDL3 为
+            # 共享库，包里是 SDL3.lib + bin/SDL3.dll；静态模式的包才是
+            # SDL3-static.lib。下游据此选链接库（nim_duilib.props /
+            # nim_duilibConfig.cmake），写错会直接 LNK1104。
+            if dll_sdl:
+                sdl_kind = 'shared' if sdl_shared else 'static'
+            else:
+                sdl_kind = ''
         if runtime_dll and binary_references_dll(runtime_dll, 'libcef.dll') \
                 and not with_cef:
             collector.warn(T('pkg.dll_cef_flag_missing'))
@@ -3006,7 +3032,8 @@ def main(argv=None):
         n_skia = collect_skia_libs(collector, skia_dir, toolchain)
         n_sdl = collect_sdl(collector, args.sdl_dir, config, args.with_sdl,
                             arch_tag=arch_tag, toolchain=toolchain,
-                            mingw_variant=mingw_variant, md_mode=md_mode)
+                            mingw_variant=mingw_variant, md_mode=md_mode,
+                            dll_mode=dll_mode)
         n_wv2 = collect_webview2_loader(collector, arch_tag, toolchain)
         n_dll = collect_duilib_runtime_dll(collector, arch_tag, config)
         n_jpeg = collect_jpeg_turbo(collector, arch_tag, toolchain,

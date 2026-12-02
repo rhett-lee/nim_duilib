@@ -368,6 +368,23 @@ else()
     endif()
 endif()
 
+# DLL 模式且 SDL3 为共享库：下游/示例直接调用 SDL API（如 ChildWindow 的
+# SDL_CreateRenderer）时需要导入库；链接后与 duilib.dll 共用同一个 SDL3.dll。
+# 静态 SDL 的旧包不补链，否则 exe 里会出现第二份 SDL 状态（渲染器拿不到窗口）。
+if(NIM_DUILIB_PACKAGE_IS_DLL AND NIM_DUILIB_PACKAGE_HAS_SDL
+        AND NIM_DUILIB_PACKAGE_SDL_KIND STREQUAL "shared" AND WIN32)
+    if(NIM_DUILIB_PACKAGE_TOOLCHAIN STREQUAL "mingw")
+        set(_nim_sdl_import "${nim_duilib_LIB_DIR}/libSDL3.dll.a")
+    else()
+        set(_nim_sdl_import "${nim_duilib_LIB_DIR}/SDL3.lib")
+    endif()
+    if(NOT EXISTS "${_nim_sdl_import}")
+        message(FATAL_ERROR
+            "SDK 的 SDL3 为共享库（DLL 模式），但缺少导入库：${_nim_sdl_import}")
+    endif()
+    list(APPEND _nim_link "${_nim_sdl_import}")
+endif()
+
 set(_nim_compile_options "")
 if(MSVC)
     # 与 VS 属性表一致：头文件含 UTF-8 中文注释，显式指定源码编码

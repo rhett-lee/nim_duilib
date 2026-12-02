@@ -204,6 +204,18 @@
 
 ### 变更
 
+- Windows 上的 SDL3 依赖按构建模式区分：**非 DLL 模式保持静态库**（MSVC
+  `SDL3-static.lib`、MinGW `libSDL3.a`，安装布局继续按“架构 × 配置 × 运行库”拆分变体
+  前缀）；**仅 DLL 模式改为共享库**（`SDL_SHARED=ON / SDL_STATIC=OFF`，MSVC 为
+  `lib/SDL3.lib` 导入库 + `bin/SDL3.dll`）。这样 `duilib.dll` 与示例加载同一份
+  `SDL3.dll`，进程内只有一份 SDL 状态，修复 DLL 模式下子窗口无法绘制的问题。
+  DLL 模式的复制目标挂在 `duilib` 库上（`duilib` 依赖该目标），因此整树构建、
+  `build.py build --target X`、`--no-examples` 三种路径都会先把 `SDL3.dll` 放到 `bin/`；
+  静态模式不产生也不复制 DLL。`msvc/PropertySheets/SDLSettings.props` 按
+  `duilib_dll.flag` 在静态库/导入库之间切换，并只在 DLL 模式复制 DLL。
+  `docs/Deployment(.en).md`、`docs/Release(.en).md` 与
+  `msvc/PropertySheets/README(.en).md` 同步说明：静态包不需要 `SDL3.dll`，
+  DLL 包需要。
 - 构建工具链版本要求明确化：主工程需 gcc 10+ / clang 12+，编译 Skia 需 clang 12+ 或
   gcc 11+（`ml3`/`ml4` 固定使用 `-march=x86-64-v3` / `x86-64-v4`）。根 README、
   `build/README(.en).md`、`build/docs/build-reference(.en).md`、
@@ -368,6 +380,34 @@
 
 ### 修复
 
+- `ChildWindow` 示例在 SDL + DLL 模式下子窗口无法绘制：`SDL_CreateRenderer` 返回 `nullptr`
+  （D3D11 后端从窗口属性表取 HWND 失败，报 `Couldn't get window handle`），此前示例用
+  `#ifdef DUILIB_DLL` 直接放弃绘制。根因是静态链接的 SDL3 让 exe 与 `duilib.dll` 各持一份
+  SDL 状态（窗口属性表是模块内 static 哈希表），界面库创建的子窗口与渲染器在应用层不可见；
+  DLL 模式下 SDL3 改为共享库后 `SDL_GetRenderer` 可直接取到该渲染器，示例恢复正常绘制并移除了
+  `#ifdef DUILIB_DLL` 分支。
+- DLL 包的 SDL 形态元数据写错：`pack.py` 原先在 DLL 模式下把 `SDL_KIND` 一律写成
+  `static`，而 DLL 模式的 SDL3 为共享库（包内为 `lib/SDL3.lib` + `bin/SDL3.dll`），
+  下游据此去链不存在的 `SDL3-static.lib` 会 `LNK1104`。现按包内实际收集到的库文件判定，
+  `shared` 时 `nim_duilib.props` / `nim_duilibConfig.cmake` 在 DLL 模式下也补链
+  `SDL3` 导入库（`SDL3.lib` / `libSDL3.dll.a`），应用代码可直接调用 SDL API 并与
+  `duilib.dll` 共用同一个 `SDL3.dll`（旧静态 SDL 的包仍不补链，避免把第二份 SDL 状态
+  带进 exe）；`bin/SDL3.dll` 同时进入元数据 `RUNTIME_DLLS`，`nim_duilib_copy_runtime`
+  会复制它。新增 `build/testing/sdl_dll_link_check.py` 与 `SdlSharedLinkBranchTests`
+  回归覆盖该分支（直接从 Config 截取代码执行，避免与实现漂移）。
+- DLL 模式下 `tests/` 有 5 个目标链接失败（`test_color_convert`、`test_render_skia`、
+  `test_offscreen_render`、`test_cef_control`、`bench_image_scale_cache`），使
+  `build.py build --dll` 整体构建失败。根因是它们直接调用未导出的内部实现
+  （`ui::ColorConvert`、`ui::SkUTF`、`ui::DrawSkiaImage`、`ui::CefMemoryBlock`）：
+  静态构建时与测试同处一个模块，DLL 构建时不在导出表中。这类测试现改为只在静态
+  构建中注册（`tests/CMakeLists.txt` 内 `if(NOT DUILIB_DLL)`），而不是给内部实现补
+  `DUILIB_API`——那会把实现细节固化成对外 ABI。
+- 静态构建配置失败（`Unknown CMake command "duilib_add_sdl_runtime_copy"`）：调用点写在
+  `duilib/CMakeLists.txt`，但函数所在的 `cmake/duilib_common.cmake` 原先只在 DLL 模式下
+  被包含。改为在调用前按需包含该模块。
+- 测试程序运行期缺少 `SDL3.dll`：SDL3 改为共享库后，`<build>/tests/*.exe` 与示例一样需要
+  该 DLL，而此前只复制到 `bin/`，`ctest` 或直接运行测试会因缺库启动失败。现在测试输出目录
+  也复制一份（单独目标 + 各测试目标依赖，避免并行构建写同一个文件）。
 - `OptionHBox`、`OptionVBox` 补齐 XML 节点注册：两者此前只有类型串与 `GetType()` 特化，`WindowBuilder` 的工厂表里漏了注册，
   XML 中写 `<OptionHBox>` / `<OptionVBox>` 会创建失败（与已注册的 `CheckBoxHBox` / `CheckBoxVBox` 不一致）；现已注册，可直接使用。
 - `Option` 的同组互斥改用 `dynamic_cast`：`OptionTemplate::Selected()` 原先把组内控件按 `static_cast` 转成

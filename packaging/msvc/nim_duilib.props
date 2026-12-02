@@ -63,14 +63,19 @@
         <NimDuilibLinkLibs Condition="'$(NimDuilibPackageIsDll)'!='1' And Exists('$(NimDuilibLibDir)\skcms.lib')">$(NimDuilibLinkLibs);skcms.lib</NimDuilibLinkLibs>
         <NimDuilibLinkLibs Condition="'$(NimDuilibPackageIsDll)'!='1' And Exists('$(NimDuilibLibDir)\skresources.lib')">$(NimDuilibLinkLibs);skresources.lib</NimDuilibLinkLibs>
         <NimDuilibLinkLibs Condition="'$(NimDuilibPackageHasSdl)'=='1' And '$(NimDuilibPackageIsDll)'!='1'">$(NimDuilibLinkLibs);$(NimDuilibSdlLib)</NimDuilibLinkLibs>
+        <!-- DLL 模式且 SDL3 为共享库：下游/示例直接调用 SDL API（如 ChildWindow 的
+             SDL_CreateRenderer）时需要导入库，链接后与 duilib.dll 共用同一个 SDL3.dll。
+             静态 SDL 的旧包不能在这里补链，否则 exe 里会出现第二份 SDL 状态。 -->
+        <NimDuilibLinkLibs Condition="'$(NimDuilibPackageHasSdl)'=='1' And '$(NimDuilibPackageIsDll)'=='1' And '$(NimDuilibPackageSdlKind)'=='shared'">$(NimDuilibLinkLibs);$(NimDuilibSdlLib)</NimDuilibLinkLibs>
         <NimDuilibLinkLibs Condition="'$(NimDuilibPackageHasJpeg)'=='1' And '$(NimDuilibPackageIsDll)'!='1'">$(NimDuilibLinkLibs);turbojpeg-static.lib</NimDuilibLinkLibs>
         <NimDuilibLinkLibs Condition="'$(NimDuilibPackageHasWebView2)'=='1' And '$(NimDuilibPackageIsDll)'!='1'">$(NimDuilibLinkLibs);WebView2LoaderStatic.lib</NimDuilibLinkLibs>
         <NimDuilibLinkLibs Condition="'$(NimDuilibPackageHasCef)'=='1' And '$(NimDuilibPackageIsDll)'!='1'">$(NimDuilibLinkLibs);libcef.lib;$(NimDuilibPackageCefWrapper).lib</NimDuilibLinkLibs>
         <NimDuilibLinkLibs Condition="'$(NimDuilibPackageIsDll)'!='1'">$(NimDuilibLinkLibs);duilib.lib;duilib-cximage.lib;duilib-png.lib;duilib-webp.lib;duilib-zlib.lib</NimDuilibLinkLibs>
         <NimDuilibLinkLibs Condition="'$(NimDuilibPackageIsDll)'!='1'">$(NimDuilibLinkLibs);$(NimDuilibSystemLibs)</NimDuilibLinkLibs>
 
-        <!-- DLL 模式：只链导入库 + 系统库，其余依赖已在 duilib.dll 内 -->
-        <NimDuilibLinkLibs Condition="'$(NimDuilibPackageIsDll)'=='1'">duilib.lib;$(NimDuilibSystemLibs)</NimDuilibLinkLibs>
+        <!-- DLL 模式：只链导入库 + 系统库，其余依赖已在 duilib.dll 内。
+             必须保留前面已追加的项（共享 SDL3 的导入库），否则上面的追加会被覆盖。 -->
+        <NimDuilibLinkLibs Condition="'$(NimDuilibPackageIsDll)'=='1'">$(NimDuilibLinkLibs);duilib.lib;$(NimDuilibSystemLibs)</NimDuilibLinkLibs>
     </PropertyGroup>
 
     <ItemDefinitionGroup>

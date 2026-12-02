@@ -80,6 +80,7 @@ function(_duilib_deps_script_args out_var)
         "-DDUILIB_MSYS2_ENV=${DUILIB_MSYS2_ENV}"
         "-DDUILIB_MINGW_NAME=${DUILIB_MINGW_NAME}"
         "-DDUILIB_MD=${DUILIB_MD}"
+        "-DDUILIB_DLL=${DUILIB_DLL}"
         "-DDUILIB_CRT_ID=${DUILIB_CRT_ID}"
         "-DDUILIB_ENABLE_SDL=${DUILIB_ENABLE_SDL}"
         "-DDUILIB_ENABLE_CEF=${DUILIB_ENABLE_CEF}"

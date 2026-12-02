@@ -246,6 +246,20 @@ Version numbers are maintained in `duilib/duilib_version.h` in
 
 ### Changed
 
+- SDL3 on Windows now depends on the build mode: **non-DLL builds keep the static
+  library** (MSVC `SDL3-static.lib`, MinGW `libSDL3.a`, with variant prefixes still split
+  by "architecture × configuration × runtime library"); **only DLL builds switch to the
+  shared library** (`SDL_SHARED=ON / SDL_STATIC=OFF`, MSVC `lib/SDL3.lib` import library
+  plus `bin/SDL3.dll`). The examples and `duilib.dll` then load the same `SDL3.dll`, so
+  the process holds a single SDL state, which fixes child-window painting in DLL mode.
+  The copy target hangs off the `duilib` library target (which depends on it), so a full
+  build, `build.py build --target X` and `--no-examples` all place `SDL3.dll` in `bin/`
+  first; static builds neither produce nor copy the DLL.
+  `msvc/PropertySheets/SDLSettings.props` switches between the static and import library
+  based on `duilib_dll.flag` and only copies the DLL in DLL mode.
+  `docs/Deployment(.en).md`, `docs/Release(.en).md` and
+  `msvc/PropertySheets/README(.en).md` now state that static packages do not need
+  `SDL3.dll` while DLL packages do.
 - Build toolchain requirements are now explicit: gcc 10+ / clang 12+ for the main
   project, and clang 12+ or gcc 11+ to build Skia (`ml3`/`ml4` always use
   `-march=x86-64-v3` / `-march=x86-64-v4`). The root README,
@@ -367,6 +381,42 @@ Version numbers are maintained in `duilib/duilib_version.h` in
 
 ### Fixed
 
+- The `ChildWindow` example could not paint its child window in SDL + DLL mode:
+  `SDL_CreateRenderer` returned `nullptr` (the D3D11 backend failed to read the HWND from
+  the window property table and reported `Couldn't get window handle`), and the example
+  simply gave up painting behind `#ifdef DUILIB_DLL`. The root cause was that statically
+  linked SDL3 gave the exe and `duilib.dll` separate SDL states (the window property table
+  is a module-local static hash table), so the child window and renderer created by the UI
+  library were invisible to the application layer. With the shared SDL3 in DLL mode,
+  `SDL_GetRenderer` finds that renderer, painting works again, and the `#ifdef DUILIB_DLL`
+  branch is gone.
+- Wrong SDL flavour metadata for DLL packages: `pack.py` used to force `SDL_KIND` to
+  `static` in DLL mode, while SDL3 is shared in DLL mode (the package holds
+  `lib/SDL3.lib` + `bin/SDL3.dll`), so consumers linked the missing `SDL3-static.lib` and
+  failed with `LNK1104`. The flavour now follows the library files actually collected, and
+  when it is `shared`, `nim_duilib.props` / `nim_duilibConfig.cmake` also link the `SDL3`
+  import library (`SDL3.lib` / `libSDL3.dll.a`) in DLL mode, so application code can call
+  SDL APIs directly while sharing the one `SDL3.dll` with `duilib.dll` (legacy static-SDL
+  packages are still not linked, to avoid a second SDL state inside the exe).
+  `bin/SDL3.dll` is now part of the `RUNTIME_DLLS` metadata, so `nim_duilib_copy_runtime`
+  copies it. `build/testing/sdl_dll_link_check.py` and `SdlSharedLinkBranchTests` cover
+  this branch (they run the code extracted from the real Config file to avoid drift).
+- Five `tests/` targets failed to link in DLL mode (`test_color_convert`, `test_render_skia`,
+  `test_offscreen_render`, `test_cef_control`, `bench_image_scale_cache`), which made
+  `build.py build --dll` fail as a whole. They call internal implementations that are not
+  exported (`ui::ColorConvert`, `ui::SkUTF`, `ui::DrawSkiaImage`, `ui::CefMemoryBlock`):
+  visible inside the same module in a static build, absent from the DLL export table. These
+  tests are now registered only for static builds (`if(NOT DUILIB_DLL)` in
+  `tests/CMakeLists.txt`) instead of adding `DUILIB_API` to the internals, which would turn
+  implementation details into public ABI.
+- Static builds failed to configure (`Unknown CMake command "duilib_add_sdl_runtime_copy"`):
+  the call site is in `duilib/CMakeLists.txt`, but the module defining it
+  (`cmake/duilib_common.cmake`) used to be included only in DLL mode. The module is now
+  included on demand before the call.
+- Tests failed to start at run time because `SDL3.dll` was missing: with SDL3 as a shared
+  library, `<build>/tests/*.exe` need it just like the examples, but it was only copied to
+  `bin/`, so `ctest` and direct runs could not load. The test output directory now gets its
+  own copy (one target plus per-test dependencies, to avoid parallel writes to one file).
 - `OptionHBox` and `OptionVBox` now have XML node factories: they already had type strings and `GetType()` specializations,
   but were missing from the `WindowBuilder` factory table, so `<OptionHBox>` / `<OptionVBox>` failed to create in XML
   (inconsistent with the already-registered `CheckBoxHBox` / `CheckBoxVBox`); both are registered and usable now.

@@ -154,8 +154,9 @@ nim_duilib-<版本>-<系统>-<架构>[-特性]/
    - JPEG（Windows MSVC）：静态包为 `turbojpeg-static`（`/MT`）；DLL 包中
      duilib.dll 已链接 `turbojpeg.lib` 导入库，只随包 `bin/turbojpeg.dll`，
      不再提供静态库；MinGW 包不包含该 MSVC 库
-   - SDL（可选）：`SDL3-static`（MSVC 静态）/ `SDL3` 导入库 + `bin/SDL3.dll`
-     （动态）/ `libSDL3.a`（MinGW 静态）；Unix 为 `SDL3`
+   - SDL（可选）：非 DLL 模式保持静态库——MSVC 为 `SDL3-static`，MinGW 为
+     `libSDL3.a`；DLL 模式改用共享库——MSVC 为 `SDL3` 导入库 + `bin/SDL3.dll`
+     （MinGW 不支持 DLL 模式）；Unix 为 `SDL3`
    - CEF（可选）：Windows 为 `libcef.lib` + `libcef_dll_wrapper[_109].lib`；
      Linux 为 `-Lbin/libcef_linux -lcef -lcef_dll_wrapper`（`libcef.so` 随包在
      `bin/libcef_linux/`，不重复放入 `lib/`）；macOS 不在 SDK 包内，手动配置
@@ -169,7 +170,8 @@ nim_duilib-<版本>-<系统>-<架构>[-特性]/
    Runtime；
    duilib 以 DLL 模式构建时 `bin/duilib*.dll` 需与可执行文件同级；
    DLL 模式还需要 `bin/turbojpeg.dll`（JPEG 随包时）；
-   Windows 动态 SDL3 需复制 `bin/SDL3.dll`；
+   Windows 上 DLL 模式的包需要配合 `bin/SDL3.dll`（SDL3 为共享库，静态模式
+   使用静态库、不依赖该 DLL）；
    Unix 的 `libSDL3.so*` 需可被找到（`LD_LIBRARY_PATH` 等）；
    macOS 的 App Bundle 由 `duilib_cef_macos.cmake` 自动复制到
    `Contents/Frameworks/` 并设置相对 rpath（见“macOS：下游手动配置 CEF”）。
@@ -263,10 +265,12 @@ SDL/WebView2/JPEG/CEF、MSVC 运行库、运行期 DLL），无需手工抄写�
 - 系统库：`Comctl32`、`Imm32`、`Opengl32`、`User32`、`shlwapi`；SDL 包再加
   `Version`/`Winmm`/`Setupapi`/`Hid`/`Mincore`/`Dinput8`，WebView2 包再加 `WinInet`；
 - 静态包：Skia 全套（`skia`/`svg`/`skshaper`/`skottie`/`sksg`/`jsonreader`，包内存在时
-  再补 `bentleyottmann`/`expat`/`skcms`/`skresources`）、可选的 `SDL3-static` /
+  再补 `bentleyottmann`/`expat`/`skcms`/`skresources`）、可选的 `SDL3-static`（静态包）/
   `turbojpeg-static` / `WebView2LoaderStatic` / `libcef` + `libcef_dll_wrapper[_109]`，
   以及 `duilib`/`duilib-cximage`/`duilib-png`/`duilib-webp`/`duilib-zlib`；
-- DLL 包：只链导入库 `duilib.lib` + 系统库，其余依赖已在 `duilib.dll` 内；
+- DLL 包：只链导入库 `duilib.lib` + 系统库，其余依赖已在 `duilib.dll` 内；SDL3 为共享库时
+  再补 `SDL3` 导入库，让应用代码可直接调用 SDL API（与 `duilib.dll` 共用同一份
+  `SDL3.dll`）；
 - 静态 + CEF 包自动加 `/DELAYLOAD:libcef.dll`；静态 Debug 包自动加
   `/NODEFAULTLIB:"libcmt.lib"`，避免第三方预编译库触发 LNK4098。
 

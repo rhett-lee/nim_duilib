@@ -72,7 +72,9 @@ The integration file:
    `DUILIB_CEF`, `DUILIB_WEBVIEW2`, `DUILIB_JPEG_TURBO`, `DUILIB_LIB_PAG=0`;
    DLL packages also add `DUILIB_DLL`;
 3. adds the link list (Skia, `duilib-*` and optional SDL/JPEG/WebView2/CEF for
-   static packages; DLL packages link only the import library plus system libraries)
+   static packages; DLL packages link only the import library plus system libraries,
+   plus `SDL3.lib` when the DLL package uses the shared SDL3, so application code may
+   call SDL APIs directly)
    and delay-loads `libcef.dll`;
 4. aligns `RuntimeLibrary` with the package (`/MT` or `/MD`;
    set `NimDuilibForceRuntimeLibrary=0` to keep your own setting);
@@ -120,7 +122,8 @@ On macOS a `.app` target can use `FRAMEWORKS` to copy `lib/libSDL3*.dylib` into
 | :--- | :--- | :--- |
 | `<exe dir>/resources/` | **Yes** (unless the app ships its own) | The framework reads `global.xml` and themes at startup; copy `bin/resources/` together with programs taken from `bin/` |
 | `WebView2Loader.dll` | Only for dynamic-loader packages | A static loader (`WebView2LoaderStatic.lib`) needs no DLL; WebView2 also requires the Edge WebView2 Evergreen Runtime |
-| `duilib*.dll`, `turbojpeg.dll`, `SDL3.dll` | DLL / dynamic-SDL packages only | Must sit next to the executable; the same names in `lib/` are import libraries |
+| `duilib*.dll`, `turbojpeg.dll` | DLL packages only | Must sit next to the executable; the same names in `lib/` are import libraries |
+| `SDL3.dll` | Windows DLL packages that use the shared SDL3 | Must sit next to the executable; `lib/SDL3.lib` is the import library. Non-DLL builds use static SDL3 (`SDL3-static.lib`) and do not need this DLL |
 | `bin/libcef_win[_109]/<arch>/` | `--with-cef` packages using CEF | Copy the whole directory next to the executable; **do not flatten it**: the framework looks for `libcef.dll` in `<exe dir>/<that subdirectory>` |
 | MSVC runtime | `/MD` builds | The target machine needs the matching VC++ Redistributable; `/MT` packages need nothing |
 | MinGW runtime | When the consumer does not link with `-static` | gcc: `libstdc++-6.dll`, `libgcc_s_*.dll`, `libwinpthread-1.dll`; llvm-mingw: `libc++.dll` etc. |

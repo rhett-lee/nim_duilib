@@ -174,18 +174,14 @@ bool ChildWindowPaint::PaintChildWindow(const ui::UiRect& rcPaint, const ui::Nat
     if (sdlWindow == nullptr) {
         return false;
     }
+    //优先使用界面库已为子窗口创建的渲染器：Windows 上 SDL3 以共享库方式链接，
+    //exe 与 duilib.dll 加载同一个 SDL3.dll，整个进程只有一份 SDL 状态，因此这里
+    //可以直接取到界面库创建的窗口与渲染器（静态链接时两侧各持一份 SDL 状态，
+    //此调用会失败）。取不到时再按需创建，兼容自备的单模块链接方式。
     SDL_Renderer* renderer = SDL_GetRenderer(sdlWindow);
     if (renderer == nullptr) {
         renderer = SDL_CreateRenderer(sdlWindow, nullptr);
     }
-
-#ifdef DUILIB_DLL
-    //DLL模式下，子窗口SDL无法支持绘制, 因为SDL库不支持跨模块使用，其内使用了大量的static变量。
-    if (renderer == nullptr) {
-        return false;
-    }
-#endif
-
     ASSERT(renderer != nullptr);
     if (renderer == nullptr) {
         return false;

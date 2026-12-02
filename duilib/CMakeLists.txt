@@ -337,6 +337,16 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
         # Enable SDL support for windows
         target_compile_definitions(${PROJECT_NAME} PRIVATE DUILIB_SDL=1)
     endif()
+    # DLL 模式下 SDL3 是共享库，运行期必须有 SDL3.dll 与 exe/duilib.dll 同目录。
+    # 复制目标挂在库目标上（而不是示例目标）：整树构建、`--target X`、`--no-examples`
+    # 三种路径都会先完成复制（细节见 cmake/duilib_common.cmake 中的函数说明）。
+    # 静态模式使用静态 SDL3，不复制 DLL，也不需要在这里额外包含 duilib_common。
+    if(DUILIB_DLL)
+        if(NOT COMMAND duilib_add_sdl_runtime_copy)
+            include("${DUILIB_SRC_ROOT_DIR}/cmake/duilib_common.cmake")
+        endif()
+        duilib_add_sdl_runtime_copy()
+    endif()
 endif()
 
 if(NOT DUILIB_ENABLE_CEF)

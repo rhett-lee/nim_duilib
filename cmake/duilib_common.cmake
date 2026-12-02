@@ -156,6 +156,9 @@ set(DUILIB_LIBS duilib duilib-cximage duilib-webp duilib-png duilib-zlib)
 # 避免在链接处引用未定义的变量（开关关闭时为空展开）
 set(DUILIB_CEF_LIBS "")
 set(DUILIB_SDL_LIBS "")
+# SDL3 运行库（Windows 的 SDL3.dll）：仅 DLL 模式的共享库需要，
+# 由 duilib_add_sdl_runtime_copy() 复制到 bin/；静态模式与其他平台为空。
+set(DUILIB_SDL_RUNTIME_DLL "")
 if(DUILIB_ENABLE_CEF)
     if(DUILIB_OS_WINDOWS)
         # Windows 平台：运行时目录按架构区分（x86 -> Win32）
@@ -463,12 +466,13 @@ if(NOT DUILIB_SKIA_LIB_PATH MATCHES "\\$<")
 endif()
 
 # 把某个 SDL3 安装前缀转换为链接项：
-# Windows 静态库写绝对路径（Ninja 才会把库文件记为链接依赖，SDL3 重新编译后
-# 会重新链接）；Unix 仍使用库名，避免把构建机路径写进 dylib 的 install_name。
+# Windows 写库文件绝对路径（Ninja 才会把库文件记为链接依赖，SDL3 重新编译后
+# 会重新链接）：静态模式为 SDL3-static.lib，DLL 模式为导入库 SDL3.lib；
+# Unix 仍使用库名，避免把构建机路径写进 dylib 的 install_name。
 function(_duilib_sdl_link_items prefix platform mingw out_var)
     if("${platform}" STREQUAL "windows")
         duilib_sdl_lib_dir("${prefix}" "${platform}" _lib_dir)
-        duilib_sdl_static_lib_names("${mingw}" _lib_names)
+        duilib_sdl_lib_names("${mingw}" _lib_names)
         set(_found "")
         foreach(_lib_name IN LISTS _lib_names)
             if(EXISTS "${_lib_dir}/${_lib_name}")
@@ -487,13 +491,55 @@ function(_duilib_sdl_link_items prefix platform mingw out_var)
     endif()
 endfunction()
 
+# 把 SDL3 运行库（Windows 的 SDL3.dll）复制到可执行文件所在目录（bin/）。
+#
+# 仅 DLL 模式需要：duilib.dll 与示例程序都从同一份 SDL3.dll 导入符号，整个进程
+# 因此只有一份 SDL 状态，应用层才能直接绘制界面库创建的子窗口。静态模式下
+# SDL3 编译进各自模块，不需要也不应该复制 DLL。
+# 定义成独立的 ALL 目标而不是各目标的 POST_BUILD：多个示例并行构建时，若各自
+# 复制同一个 SDL3.dll，会出现同文件并发写入的偶发失败。
+# 必须在 duilib 库目标所在目录（duilib/CMakeLists.txt）调用：函数内部会让该目标
+# 依赖复制目标，见下方说明。
+function(duilib_add_sdl_runtime_copy)
+    if(NOT DUILIB_ENABLE_SDL OR NOT DUILIB_OS_WINDOWS OR NOT DUILIB_DLL)
+        return()
+    endif()
+    if("${DUILIB_SDL_RUNTIME_DLL}" STREQUAL "")
+        return()
+    endif()
+    get_property(_defined GLOBAL PROPERTY DUILIB_SDL_RUNTIME_COPY_DEFINED)
+    if(_defined)
+        return()
+    endif()
+    set_property(GLOBAL PROPERTY DUILIB_SDL_RUNTIME_COPY_DEFINED TRUE)
+
+    add_custom_target(duilib_sdl_runtime ALL
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${DUILIB_BIN_PATH}"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${DUILIB_SDL_RUNTIME_DLL}" "${DUILIB_BIN_PATH}/SDL3.dll"
+        COMMENT "Copying SDL3.dll to ${DUILIB_BIN_PATH}"
+        VERBATIM)
+    # 首次构建时 SDL3.dll 还没安装出来：等依赖准备完成后再复制
+    if(TARGET duilib_deps)
+        add_dependencies(duilib_sdl_runtime duilib_deps)
+    endif()
+    # ALL 目标只在整树构建时执行：`build.py build --target X`、`--no-examples` 等
+    # 只构建依赖闭环，不会带上 ALL 目标，示例会因缺 SDL3.dll 而启动失败。
+    # 让 duilib 目标显式依赖它：凡链接 duilib 的目标都会先完成复制。
+    # 本函数由 duilib/CMakeLists.txt 调用，PROJECT_NAME 即 duilib 库目标。
+    if(TARGET ${PROJECT_NAME})
+        add_dependencies(${PROJECT_NAME} duilib_sdl_runtime)
+    endif()
+endfunction()
+
 #SDL库根目录，lib文件目录（Windows系统可选，其他平台必选）
 #
 # Windows 上 SDL3 按“架构 × 配置 × MSVC 运行库”安装到各自的前缀
-# （<root>/<variant>，规则见 cmake/duilib_sdl_variants.cmake）：SDL3 不设置
-# DEBUG_POSTFIX，Debug/Release 的静态库同名；MT/MTd/MD/MDd 的 RuntimeLibrary
-# 又互斥，混链会在链接期报 LNK2038。这里按配置解析各自的变体前缀；变体目录
-# 不存在时回退到 <root>（兼容显式传入的单前缀）并给出告警。
+# （<root>/<variant>，规则见 cmake/duilib_sdl_variants.cmake）：静态模式下
+# SDL3 不设置 DEBUG_POSTFIX，Debug/Release 的静态库同名；MT/MTd/MD/MDd 的
+# RuntimeLibrary 又互斥，混链会在链接期报 LNK2038。DLL 模式改用共享 SDL3
+# （导入库 + bin/SDL3.dll），目录仍按配置区分。这里按配置解析各自的变体前缀；
+# 变体目录不存在时回退到 <root>（兼容显式传入的单前缀）并给出告警。
 if(DUILIB_ENABLE_SDL)
     set(_duilib_sdl_platform "other")
     if(DUILIB_OS_WINDOWS)
@@ -588,13 +634,17 @@ if(DUILIB_ENABLE_SDL)
                             "  Hint: ${_duilib_sdl_missing_hint}")
     endif()
 
-    # CRT 标记比对：没有标记的旧产物允许迁移，有标记则必须与当前工具链一致
-    foreach(_duilib_sdl_prefix IN ITEMS "${_duilib_sdl_debug_prefix}"
-                                        "${_duilib_sdl_release_prefix}")
-        if(NOT _duilib_sdl_prefix STREQUAL "" AND EXISTS "${_duilib_sdl_prefix}")
-            _duilib_check_deps_crt("SDL3" "${_duilib_sdl_prefix}")
-        endif()
-    endforeach()
+    # CRT 标记比对：没有标记的旧产物允许迁移，有标记则必须与当前工具链一致。
+    # DLL 模式下 SDL3 是共享库，与消费者的 /MT、/MD 无关，不参与比对；
+    # 静态模式下 SDL3 会编进 duilib 与示例，必须与当前 CRT 一致。
+    if(NOT (DUILIB_OS_WINDOWS AND DUILIB_DLL))
+        foreach(_duilib_sdl_prefix IN ITEMS "${_duilib_sdl_debug_prefix}"
+                                            "${_duilib_sdl_release_prefix}")
+            if(NOT _duilib_sdl_prefix STREQUAL "" AND EXISTS "${_duilib_sdl_prefix}")
+                _duilib_check_deps_crt("SDL3" "${_duilib_sdl_prefix}")
+            endif()
+        endforeach()
+    endif()
 
     # 头文件在各变体中内容相同，但目录必须与各自链接的库变体一致：多配置生成器下
     # Debug/Release 使用各自的变体前缀（否则 IDE 会把 Debug 的 include 写进所有配置）。
@@ -655,6 +705,33 @@ if(DUILIB_ENABLE_SDL)
                                "${DUILIB_MINGW}" DUILIB_SDL_LIBS)
         duilib_sdl_lib_dir("${_duilib_sdl_release_prefix}" "${_duilib_sdl_platform}"
                            DUILIB_SDL_LIB_PATH)
+    endif()
+
+    # 运行库路径（仅 Windows 的 DLL 模式）：多配置生成器下 Debug/Release 使用
+    # 各自变体的 SDL3.dll，用生成器表达式按配置选择。
+    if(DUILIB_OS_WINDOWS AND DUILIB_DLL)
+        set(_duilib_sdl_debug_runtime "")
+        set(_duilib_sdl_release_runtime "")
+        if(NOT _duilib_sdl_debug_prefix STREQUAL "")
+            duilib_sdl_runtime_dll("${_duilib_sdl_debug_prefix}"
+                                   "${_duilib_sdl_platform}" _duilib_sdl_debug_runtime)
+        endif()
+        if(NOT _duilib_sdl_release_prefix STREQUAL "")
+            duilib_sdl_runtime_dll("${_duilib_sdl_release_prefix}"
+                                   "${_duilib_sdl_platform}" _duilib_sdl_release_runtime)
+        endif()
+        if(NOT _duilib_sdl_debug_runtime STREQUAL ""
+           AND NOT _duilib_sdl_release_runtime STREQUAL ""
+           AND NOT _duilib_sdl_debug_runtime STREQUAL _duilib_sdl_release_runtime)
+            set(DUILIB_SDL_RUNTIME_DLL
+                "$<$<CONFIG:Debug>:${_duilib_sdl_debug_runtime}>$<$<NOT:$<CONFIG:Debug>>:${_duilib_sdl_release_runtime}>")
+        elseif(NOT _duilib_sdl_debug_runtime STREQUAL "")
+            set(DUILIB_SDL_RUNTIME_DLL "${_duilib_sdl_debug_runtime}")
+        elseif(NOT _duilib_sdl_release_runtime STREQUAL "")
+            set(DUILIB_SDL_RUNTIME_DLL "${_duilib_sdl_release_runtime}")
+        endif()
+        unset(_duilib_sdl_debug_runtime)
+        unset(_duilib_sdl_release_runtime)
     endif()
     unset(_duilib_sdl_candidates)
     unset(_duilib_sdl_candidates_text)

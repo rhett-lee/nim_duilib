@@ -872,12 +872,14 @@ endfunction()
 # ---------------------------------------------------------------------------
 # SDL3
 #
-# Windows 上每个“架构 × 配置 × MSVC 运行库”组合都安装到独立前缀
+# 非 DLL 模式的 Windows 上每个“架构 × 配置 × MSVC 运行库”组合都安装到独立前缀
 # （<root>/<variant>，规则见 cmake/duilib_sdl_variants.cmake）：SDL3 源码不设置
 # DEBUG_POSTFIX，Debug/Release 的静态库同名；MT/MTd/MD/MDd 的 RuntimeLibrary
 # 又互斥（混链报 LNK2038）。多配置生成器下两份都安装到各自的前缀，不会再出现
-# “Release 覆盖 Debug”。MinGW 的 CRT 由工具链决定，Debug/Release 共用 release
-# 变体；其他平台只有一份 Release 共享库，继续使用单前缀。
+# “Release 覆盖 Debug”。DLL 模式下 SDL3 改为共享库（导入库 + SDL3.dll），
+# 目录名仍按配置与运行库区分，但不再区分 MT/MD（DLL 隐含 /MD）。
+# MinGW 的 CRT 由工具链决定，Debug/Release 共用 release 变体且始终静态链接；
+# 其他平台只有一份 Release 共享库，继续使用单前缀。
 # ---------------------------------------------------------------------------
 function(_duilib_sdl_stamp_value out_var variant)
     # 源码提交参与 stamp：本地仓库可能停在别的分支/标签（例如 SDL 源码停在
@@ -889,6 +891,11 @@ function(_duilib_sdl_stamp_value out_var variant)
     # 无谓地重新编译 SDL3。
     set(_stamp
         "${DUILIB_SDL_REF_VALUE}|${_sdl_commit}|${DUILIB_ARCH}|${DUILIB_CRT_ID}|${DUILIB_DEPS_PLATFORM}")
+    # 静态 /MD 与共享 /MD 的变体目录名相同：追加链接形态，切换模式时触发重建，
+    # 避免把静态库当成共享导入库复用。静态模式保持旧 stamp 不变。
+    if(DUILIB_DLL)
+        string(APPEND _stamp "|shared")
+    endif()
     if(NOT "${variant}" STREQUAL "")
         string(APPEND _stamp "|${variant}")
     endif()
@@ -947,7 +954,16 @@ function(_duilib_sdl_configure_args out_var build_dir config install_prefix)
     if(DUILIB_DEPS_PLATFORM STREQUAL "windows")
         list(APPEND _args -G Ninja "-DCMAKE_BUILD_TYPE=${config}")
         if(DUILIB_MINGW)
+            # MinGW 不支持 DLL 模式：始终构建静态库
             list(APPEND _args -DSDL_SHARED=OFF -DSDL_STATIC=ON)
+        elseif(DUILIB_DLL)
+            # DLL 模式：共享 SDL3，整个进程只保留一份 SDL 状态
+            list(APPEND _args -DSDL_SHARED=ON -DSDL_STATIC=OFF)
+            if(config STREQUAL "Debug")
+                list(APPEND _args "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDebugDLL")
+            else()
+                list(APPEND _args "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL")
+            endif()
         else()
             list(APPEND _args -DSDL_SHARED=OFF -DSDL_STATIC=ON)
             if(DUILIB_MD)

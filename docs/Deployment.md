@@ -65,7 +65,8 @@ SDK 是**免安装**的：解压到任意目录即可，不需要写注册表、
 2. 按包的能力写入宏：`DUILIB_SDL`、`DUILIB_CEF`、`DUILIB_WEBVIEW2`、
    `DUILIB_JPEG_TURBO`、`DUILIB_LIB_PAG=0`，DLL 包再加 `DUILIB_DLL`；
 3. 写入链接列表（静态包含 Skia、`duilib-*`、可选 SDL/JPEG/WebView2/CEF，
-   DLL 包只链导入库 + 系统库）与 `libcef.dll` 的延迟加载；
+   DLL 包只链导入库 + 系统库；DLL 包且 SDL3 为共享库时另加 `SDL3.lib` 导入库，
+   供应用代码直接调用 SDL API）与 `libcef.dll` 的延迟加载；
 4. 按包元数据把 `RuntimeLibrary` 对齐到 `/MT` 或 `/MD`（`NimDuilibForceRuntimeLibrary=0` 可关闭）；
 5. 按 `Platform` 嵌入包内的 Common Controls manifest；
 6. 构建后把 `bin/*.dll` 复制到输出目录（`NimDuilibCopyRuntime=0` 可关闭），
@@ -108,7 +109,8 @@ macOS 的 `.app` 目标可加 `FRAMEWORKS`，把 `lib/libSDL3*.dylib` 复制到
 | :--- | :--- | :--- |
 | `<exe 同级>/resources/` | **必需**（应用未自带资源时） | 框架启动即读取 `global.xml` 与主题；从 `bin/` 取程序时请连同 `bin/resources/` 一起复制 |
 | `WebView2Loader.dll` | 仅动态 loader 的包 | 静态 loader（`WebView2LoaderStatic.lib`）无需 DLL；WebView2 还要求系统装有 Edge WebView2 Evergreen Runtime |
-| `duilib*.dll`、`turbojpeg.dll`、`SDL3.dll` | 仅 DLL / 动态 SDL 包 | 放在可执行文件同级；`lib/` 中的同名库是导入库 |
+| `duilib*.dll`、`turbojpeg.dll` | 仅 DLL 包 | 放在可执行文件同级；`lib/` 中的同名库是导入库 |
+| `SDL3.dll` | Windows 上使用共享 SDL3 的 DLL 包 | 放在可执行文件同级；`lib/SDL3.lib` 为导入库。非 DLL 模式使用静态 SDL3（`SDL3-static.lib`），不需要该 DLL |
 | `bin/libcef_win[_109]/<arch>/` | `--with-cef` 且用 CEF 时 | 整体复制到可执行文件同级，**不要摊平**：框架按“可执行文件目录 + 该子目录”定位 `libcef.dll` |
 | MSVC 运行库 | `/MD` 构建 | 目标机需安装对应版本的 VC++ Redistributable；`/MT` 包不需要 |
 | MinGW 运行库 | 下游未用 `-static` | gcc：`libstdc++-6.dll`、`libgcc_s_*.dll`、`libwinpthread-1.dll`；llvm-mingw：`libc++.dll` 等 |

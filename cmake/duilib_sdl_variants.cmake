@@ -1,23 +1,25 @@
 # SDL3 变体前缀目录名的唯一规则（配置期解析 / 依赖检查 / 依赖准备 / 打包共用）
 #
-# Windows 上的 SDL3 静态库必须按“架构 × 配置 × MSVC 运行库”分开存放，否则：
-#   * Debug/Release 同名覆盖（/MTd 与 /MT、/MDd 与 /MD 混链）；
-#   * MT/MTd/MD/MDd 四种 RuntimeLibrary 互斥（链接期 LNK2038）；
-#   * x86 / x64 / arm64 的目标文件不能混用。
-# 每个变体目录都是一个完整安装前缀（include/、lib/、share/licenses），库文件名
-# 在各变体内保持 SDL3-static.lib（MinGW 为 libSDL3.a）不变，由目录区分配置与运行库。
+# Windows 上 SDL3 的链接形态由 DUILIB_DLL 决定：
+#   * DUILIB_DLL=OFF（静态 duilib）：使用静态 SDL3，库文件为 SDL3-static.lib
+#     （MinGW 为 libSDL3.a），运行期不产生、也不依赖 SDL3.dll；
+#   * DUILIB_DLL=ON（duilib.dll，隐含 /MD）：使用共享 SDL3，库文件为导入库
+#     SDL3.lib（MinGW 不支持 DLL 模式），并需要同前缀的 bin/SDL3.dll。
+#     静态链接时 exe 与 duilib.dll 各持一份 SDL 状态，界面库创建的子窗口/渲染器
+#     应用层无法使用；共享库让整个进程只有一份 SDL 状态。
 #
 # 目录名规则（<deps-root>/SDL3/<variant>）：
-#   MSVC：msvc.<arch>.<debug|release>，/MD（DUILIB_MD）时追加 .mdd / .md
+#   MSVC：msvc.<arch>.<debug|release>，/MD（DUILIB_MD）时追加 .mdd / .md。
+#          静态与共享共用同一套变体名；当前模式的库文件不存在时 deps 会重建。
 #   MinGW：直接复用 Skia 的 release 变体名（MinGW 的 CRT 由工具链决定，
-#          Debug/Release 可共用同一份静态库）：
+#          Debug/Release 共用同一份静态库）：
 #     独立 MinGW-w64 : mingw64-<gcc|llvm>.<arch>.release
 #     MSYS2 MINGW64  : gcc.msvcrt.<arch>.release（msvcrt 与 UCRT64 的产物不兼容）
 #     MSYS2          : <gcc|llvm>.<arch>.release
 #   非 Windows：返回空串，表示沿用 <deps-root>/SDL3 单前缀（共享库只有 Release）
 #
-# 读取调用方作用域内的 DUILIB_MD、DUILIB_COMPILER_GCC、DUILIB_MSYS2_ENV、
-# DUILIB_MINGW_NAME（与 duilib_skia_variants.cmake 相同的变量）。
+# 读取调用方作用域内的 DUILIB_DLL、DUILIB_MD、DUILIB_COMPILER_GCC、
+# DUILIB_MSYS2_ENV、DUILIB_MINGW_NAME（与 duilib_skia_variants.cmake 相同的变量）。
 # build/testing/test_cmake_scripts.py 会用同一组用例比对 build/pack.py 的打包侧实现
 # （_sdl_variant_name），防止两侧再次漂移。
 
@@ -54,12 +56,15 @@ function(duilib_sdl_variant_name config platform arch mingw out_var)
     set(${out_var} "${_variant}" PARENT_SCOPE)
 endfunction()
 
-# SDL3 静态库文件名（Windows）：规范名排在首位，其余为兼容探测的旧名字。
-# SDL3 源码不设置 DEBUG_POSTFIX，Debug/Release 的静态库同名，因此不能靠文件名
-# 区分配置；早期脚本按 MSVC 习惯猜测过 SDL3-staticd.lib，保留兼容探测。
-function(duilib_sdl_static_lib_names mingw out_var)
+# SDL3 库文件名（Windows）：静态模式为静态库，DLL 模式为共享库的导入库。
+# 规范名排在首位，其余为兼容探测的旧名字（SDL3 源码不设置 DEBUG_POSTFIX，
+# Debug/Release 的库同名，因此不能靠文件名区分配置）。
+function(duilib_sdl_lib_names mingw out_var)
     if(mingw)
+        # MinGW 不支持 DLL 模式，始终使用静态库
         set(${out_var} "libSDL3.a" "libSDL3d.a" PARENT_SCOPE)
+    elseif(DUILIB_DLL)
+        set(${out_var} "SDL3.lib" PARENT_SCOPE)
     else()
         set(${out_var} "SDL3-static.lib" "SDL3-staticd.lib" PARENT_SCOPE)
     endif()
@@ -76,19 +81,25 @@ function(duilib_sdl_lib_dir prefix platform out_var)
     endif()
 endfunction()
 
-# 判断一个安装前缀是否完整可用（头文件 + 当前平台/工具链的库文件）。
+# 判断一个安装前缀是否完整可用（头文件 + 当前平台/工具链/链接模式的库文件）。
+# Windows 的 DLL 模式还要求同前缀的 bin/SDL3.dll；静态模式不需要。
 function(duilib_sdl_prefix_ready prefix platform mingw out_var)
     set(_ok FALSE)
     if(EXISTS "${prefix}/include/SDL3/SDL.h")
         duilib_sdl_lib_dir("${prefix}" "${platform}" _lib_dir)
         if("${platform}" STREQUAL "windows")
-            duilib_sdl_static_lib_names("${mingw}" _lib_names)
+            duilib_sdl_lib_names("${mingw}" _lib_names)
             foreach(_lib_name IN LISTS _lib_names)
                 if(EXISTS "${_lib_dir}/${_lib_name}")
                     set(_ok TRUE)
                     break()
                 endif()
             endforeach()
+            if(_ok AND DUILIB_DLL)
+                if(NOT EXISTS "${prefix}/bin/SDL3.dll")
+                    set(_ok FALSE)
+                endif()
+            endif()
         elseif("${platform}" STREQUAL "macos")
             # macOS 的安装产物是 .dylib；只看 .so 会把已完成的构建误判为缺失
             if(EXISTS "${_lib_dir}/libSDL3.dylib")
@@ -101,6 +112,16 @@ function(duilib_sdl_prefix_ready prefix platform mingw out_var)
         endif()
     endif()
     set(${out_var} ${_ok} PARENT_SCOPE)
+endfunction()
+
+# SDL3 运行库路径：仅 Windows 的 DLL 模式需要 bin/SDL3.dll；
+# 静态模式与非 Windows 返回空串。
+function(duilib_sdl_runtime_dll prefix platform out_var)
+    if("${platform}" STREQUAL "windows" AND DUILIB_DLL)
+        set(${out_var} "${prefix}/bin/SDL3.dll" PARENT_SCOPE)
+    else()
+        set(${out_var} "" PARENT_SCOPE)
+    endif()
 endfunction()
 
 # SDL3 头文件目录（供根工程与独立示例子工程共用）
