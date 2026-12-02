@@ -223,7 +223,7 @@ public:
     /** 窗口是否处于激活状态（前台活动窗口）
     * @note 窗口尚未创建或尚未收到激活消息时返回true，避免创建/显示瞬间外观跳变
     */
-    bool IsWindowActive() const { return m_bWindowActive; }
+    virtual bool IsWindowActive() const override { return m_bWindowActive; }
 
     /** 检查并确保当前窗口为焦点窗口
     */
