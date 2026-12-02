@@ -83,7 +83,7 @@ Windows 7 compatibility comes from the library configuration ([duilib/duilib_con
 | Git | any recent version | Fetches Skia/SDL3 sources and CEF archives |
 | Ninja | build backend | Located automatically by `build.py`: PATH → the copy bundled with Visual Studio → the copy bundled in the Skia patch archive, so installing it separately is usually unnecessary; manual CMake invocations need it on PATH |
 | macOS extras | `brew install cmake ninja`, and build `gn` from source | The Skia build needs `gn` |
-| FreeBSD extras | `sudo pkg install git unzip python3 cmake ninja gn llvm fontconfig freetype2` | Installs the toolchain and font dependencies in one go |
+| FreeBSD extras | `sudo pkg install git unzip python3 cmake ninja gn llvm fontconfig freetype2 libX11 libXext mesa-libs` | Installs the toolchain, X11/GL and font dependencies in one go |
 
 ### Compiler and CMake version requirements
 

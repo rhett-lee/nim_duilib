@@ -83,7 +83,7 @@ Windows 7 的兼容性来自库自身配置（[duilib/duilib_config.h](duilib/du
 | Git | 任意较新版本 | 获取 Skia/SDL3 源码与 CEF 归档 |
 | Ninja | 构建后端 | 由 `build.py` 自动定位：PATH → Visual Studio 自带 → Skia 补丁归档自带的副本，通常无需单独安装；手工调用 CMake 时需在 PATH 中 |
 | macOS 额外 | `brew install cmake ninja`，并从源码安装 `gn` | Skia 构建需要 `gn` |
-| FreeBSD 额外 | `sudo pkg install git unzip python3 cmake ninja gn llvm fontconfig freetype2` | 一次性装齐工具链与字体依赖 |
+| FreeBSD 额外 | `sudo pkg install git unzip python3 cmake ninja gn llvm fontconfig freetype2 libX11 libXext mesa-libs` | 一次性装齐工具链、X11/GL 与字体依赖 |
 
 ### 编译器与 CMake 版本要求
 

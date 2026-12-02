@@ -25,7 +25,7 @@ Chinese version: [build-reference.md](build-reference.md)
 | Windows | Visual Studio 2022+ with the C++ workload, or MSYS2 / MinGW-w64 |
 | Linux | gcc 10+ or clang 12+, plus X11/font development packages |
 | macOS | Xcode command line tools 13.5+, cmake/ninja/gn via Homebrew |
-| FreeBSD | clang, cmake, ninja, gn, fontconfig, freetype2 |
+| FreeBSD | clang, cmake, ninja, gn, fontconfig, freetype2, libX11, mesa-libs |
 
 ### Compiler and CMake version requirements
 
@@ -421,7 +421,10 @@ no macOS CEF development files; build from the source tree as described in
 Per-distribution system packages are listed above; Skia is built automatically by
 `build.py deps`, so no manual preparation is needed. macOS needs
 `brew install cmake ninja` and `gn` built from source; FreeBSD uses
-`sudo pkg install git unzip python3 cmake ninja gn llvm fontconfig freetype2`.
+`sudo pkg install git unzip python3 cmake ninja gn llvm fontconfig freetype2 libX11 libXext mesa-libs`.
+X11 is a hard requirement of the root project's `find_package(X11 REQUIRED)`, and
+the SDL3 X11/OpenGL backends need the matching development packages (`libX11`
+and `mesa-libs` provide the headers and libraries).
 
 Note: the gcc/clang/cmake in the distribution repositories are too old (NFSChina ships CMake 3.18.4, clang 11.0.1 and gcc 10.2.1; UOS ships gcc older than 11 and a CMake older than 3.24). They cannot build the project, so after running the commands above you still need to install clang 12+ (recommended) or gcc 11+; **you must also install CMake 3.24+ manually (3.25+ recommended), otherwise configuration fails with `CMake 3.24 or higher is required` and the build cannot proceed**.
 

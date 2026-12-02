@@ -790,6 +790,22 @@ W-B13/W-P13 未复跑（历史通过记录保留）；W-B17（MINGW32）仍不�
 本轮同时修正文档命令错误：打包不支持 `--md`，W-P07/W-P08 的 `pack.py` 示例改为
 `--msvc-runtime md`（`--md` 仅是 `build.py` 的构建开关）。
 
+### 2026-12-03 macOS / Linux / FreeBSD 静态复核
+
+本机只有 Windows（WSL 不可用），未执行 Unix 构建；本轮对 `build.py`、`pack.py`、
+`release.py` 的平台分支做了代码级复核，并运行了覆盖 Unix 逻辑的单元测试
+（400 项通过、skipped=2，含 Linux CEF 随包、macOS App Bundle、平台包名与归档等用例）。
+
+- 包名（Unix 默认 `tgz`、Unix 不追加 `-sdl`）、库目录 `lib/<Config>`、CEF 支持矩阵
+  （MinGW/FreeBSD 不支持、macOS 仅示例 Bundle、Linux 运行时 `bin/libcef_linux/`）
+  与文档一致。
+- 归档会保留符号链接与可执行位，`--verify` 对 `.a`/导入库、SHA256SUMS 与文档链接的
+  校验适用于 Unix 产物；`release.py` 在非 Windows 上不做 DLL 预判。
+- 本轮代码改动（静态模式清理残留 DLL、DLL 名称精确匹配）均只在 Windows 分支生效，
+  未改变 Unix 行为。
+
+Unix 实机结果沿用第 5～6 节的历史记录；未在本轮重新执行。
+
 ### 已知缺口与风险
 
 1. MinGW `DUILIB_MINGW_STATIC=OFF` 的包不包含 `libstdc++-6.dll` 等运行库，分发前需手工补齐。

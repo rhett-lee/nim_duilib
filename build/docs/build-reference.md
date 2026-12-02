@@ -19,7 +19,7 @@
 | Windows | Visual Studio 2022 及以上（含 C++ 工作负载），或 MSYS2 / MinGW-w64 |
 | Linux | gcc 10+ 或 clang 12+，以及 X11/字体等开发包 |
 | macOS | Xcode 命令行工具 13.5+，Homebrew 安装 cmake/ninja/gn |
-| FreeBSD | clang、cmake、ninja、gn、fontconfig、freetype2 |
+| FreeBSD | clang、cmake、ninja、gn、fontconfig、freetype2、libX11、mesa-libs |
 
 ### 编译器与 CMake 版本要求
 
@@ -375,7 +375,9 @@ Linux 各发行版所需的系统包（字体、GL、X11、ibus 等）参考下�
 
 各发行版的系统包命令见上表；Skia 由 `build.py deps` 自动编译，无需手工准备。
 macOS 需要 `brew install cmake ninja` 并从源码安装 `gn`；FreeBSD 执行
-`sudo pkg install git unzip python3 cmake ninja gn llvm fontconfig freetype2`。
+`sudo pkg install git unzip python3 cmake ninja gn llvm fontconfig freetype2 libX11 libXext mesa-libs`。
+其中 X11 是根工程 `find_package(X11 REQUIRED)` 的硬依赖；SDL3 的 X11/OpenGL 后端
+也需要对应的开发包（`libX11`、`mesa-libs` 提供头文件与库）。
 
 ### 强制指定编译器
 
