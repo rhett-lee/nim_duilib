@@ -281,7 +281,7 @@
   `--with-examples`）、4 次 `sdk_package_test.py`（含两次 `--run-examples` 的 C10
   示例启动）与 `doctor`/`test`/`test_build`/`test_pack`/`test_sdk_package`/
   `test_autotest`/`autotest` 全部通过；`pack.py --with-cef` 按预期报错
-  （FreeBSD 不支持 CEF）。测试矩阵与结论见 `build/docs/test-matrix.md` §4。
+  （FreeBSD 不支持 CEF）。测试矩阵与结论见 `build/testing/docs/test-matrix.md` §4。
 - Windows 示例包的包内启动冒烟（C10）已覆盖 5 个包（2026-10-29）：x64 Release 的
   静态 CEF 包（`win-x64-cef-examples.zip`，1318 条目 / 328.2 MB）、SDL 包
   （`win-x64-sdl-cef-examples.zip`，1398 / 352.9 MB）、无 CEF 包
@@ -956,7 +956,7 @@
   当前实现（`cmake.in_tree_build` + Hint），Q1 的平台报错改为
   `unsupported platform`（旧版为 `Unknown OS`）；`build/docs/build-reference.md` 的
   macOS CEF 回退日志改为中文渲染并在括号内注明英文原文，`build-reference.en.md`
-  保持英文；`build/docs/sdk-package-test.md` 补充说明该用例工程的提示固定为中文。
+  保持英文；`build/testing/docs/sdk-package-test.md` 补充说明该用例工程的提示固定为中文。
   另外在 `cmake/README*.md` 的「构建消息目录」中列出有意不接入目录的位置
   （内部守卫、构建标记脚本、键值 dump、随包分发的 `packaging/cmake/*`），
   并在 `Packaging-Follow-Up-Items.md` 新增 P2-6 记录包内提示语言的决策。
@@ -976,11 +976,11 @@
 - 新增 `build/testing/test_docs.py`：`build.py test` 现在会校验维护范围内 Markdown 的相对
   链接（先剔除代码块与行内代码）以及 `docs/` 顶层文档的中英成对，历史目录
   `docs/misc/` 不参与；`docs/Summary(.en).md` 中指向已迁移头文件的链接同步修正。
-- 测试文档与实现对齐：`build/docs/sdk-package-test.md` 的 CEF 维度取值由 CEF 142 改为
+- 测试文档与实现对齐：`build/testing/docs/sdk-package-test.md` 的 CEF 维度取值由 CEF 142 改为
   当前默认 156（`pack.py --cef-version` 仍提供 `latest`/`109`），前置表的 Python
   要求写为 3.8+，P02 的“必需文件”由 10 项改为 `check_layout()` 实际的 11 项，
   并补上遗漏的 `--lang` 参数说明、把 `--keep` 的删除目录写法改为实际使用的
-  `<out>/<NN>`；`build/docs/arm64-test-plan.md` 的现状表不再把
+  `<out>/<NN>`；`build/testing/docs/arm64-test-plan.md` 的现状表不再把
   CEF 109 出包记为“未测”（W-A07/W-P25 已通过），并注明 142 是出包当时清单的
   默认版本、当前默认已升至 156。
 - 构建文档补全：`build/README(.en).md` 的包名规则补上 `-mingw-gcc|-mingw-llvm`
@@ -998,7 +998,7 @@
   `detect_toolchain()`、`build_block_reason()`（改用 `startswith("Visual Studio")`）
   与 `check_negative_arch()` 统一使用它，并新增 `test_build.VsGeneratorTests` 3 项、
   `test_sdk_package.BuildBlockReasonTest` 4 项；`docs/Release(.en).md`、
-  `build/docs/sdk-package-test.md`、`TRAE.md`/`WORKBUDDY.md` 里的 VS 生成器示例也注明
+  `build/testing/docs/sdk-package-test.md`、`TRAE.md`/`WORKBUDDY.md` 里的 VS 生成器示例也注明
   生成器名随本机 VS 版本变化（VS 2022 为 `Visual Studio 17 2022`，VS 2026 为
   `Visual Studio 18 2026`）。
 - 消息目录只有“引用了不存在的键”检查，反向的“死键”（`messages.json` 里留下但

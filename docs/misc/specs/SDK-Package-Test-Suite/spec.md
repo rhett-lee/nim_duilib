@@ -6,7 +6,7 @@
 
 - `build/testing/test_build.py`：构建入口的参数解析、目录推导等纯函数；
 - `build/testing/test_pack.py` / `build/testing/autotest.py`：打包脚本的收集规则、结构与 `--verify`；
-- `build/docs/test-matrix.md`：人工回归矩阵。
+- `build/testing/docs/test-matrix.md`：人工回归矩阵。
 
 缺少的是对**成品 SDK 包**的独立验证：解包后能否被下游工程正确消费。下游最常见的
 失败并非打包脚本报错，而是包内元数据、接入文件、头文件、库或运行期文件组合错误，
@@ -34,7 +34,7 @@
 | `build/sdk_test/header_webview2.cpp` | WebView2 头文件用例（仅 `HAS_WEBVIEW2=1` 时参与编译） |
 | `build/testing/sdk_package_test.py` | 用例编排器：解包、Python 结构用例、CMake 消费用例、负向用例、报告 |
 | `build/testing/test_sdk_package.py` | 编排器纯函数单元测试（由 `build.py test` 自动发现） |
-| `build/docs/sdk-package-test.md` | 测试方法与用途文档（中文） |
+| `build/testing/docs/sdk-package-test.md` | 测试方法与用途文档（中文） |
 | `build/README.md`（修改） | 文件概览表登记新增文件 |
 
 所有临时产物（解包目录、CMake 构建树、报告）默认写到
@@ -147,7 +147,7 @@ python3 build/testing/sdk_package_test.py --package dist/<包> [--package <包2>
 - 默认使用 Ninja（可用时），否则交给 CMake 选择默认生成器；`--jobs` 传给
   `cmake --build --parallel`。
 
-## 6. 文档 `build/docs/sdk-package-test.md`
+## 6. 文档 `build/testing/docs/sdk-package-test.md`
 
 章节：目的与定位（与其它测试的分工）、前置条件、快速开始、场景说明表、
 消费者工程单独用法、结果解读与报告结构、常见失败排查、扩展新场景的方法、

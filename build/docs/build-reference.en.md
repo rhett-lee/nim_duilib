@@ -561,7 +561,7 @@ sure the Skia libraries are the `mingw64-llvm.<arch>` variant.
 | MSVC fails to link SDL3 with LNK2038 (`RuntimeLibrary` mismatch) | Debug and Release SDL3 static libraries share the same file name and are now installed into variant prefixes. If `SDL3/` still holds only a legacy single prefix, run `python3 build.py deps --force` to create `msvc.<arch>.debug`/`msvc.<arch>.release` variants; do not copy Release libraries into a Debug prefix |
 
 Historical verification records (measured results per platform, toolchain, architecture and
-feature combination) live in [test-matrix.md](test-matrix.md); the background of fixed
+feature combination) live in [test-matrix.md](../testing/docs/test-matrix.md); the background of fixed
 issues is in the root [CHANGELOG.en.md](../../CHANGELOG.en.md).
 
 ## 11. Differences from the legacy scripts
@@ -578,4 +578,4 @@ The Visual Studio solutions (`build/duilib.sln`, `examples.sln`, ...) are kept; 
 `python3 build/build.py deps` before opening them.
 
 The full build/pack regression matrix, per-platform status and suggested order are in
-[test-matrix.md](test-matrix.md) (Chinese).
+[test-matrix.md](../testing/docs/test-matrix.md) (Chinese).

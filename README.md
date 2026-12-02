@@ -113,7 +113,7 @@ Linux 上还需要发行版提供的 X11、字体、OpenGL/EGL、DBus/ibus 等�
 | Linux x64 | VMware 虚拟机、CMake 3.31、gcc（另测 clang） | 已验证；Ubuntu 之外的发行版待确认 |
 | FreeBSD x64 | FreeBSD 虚拟机、系统 clang | 已验证 |
 
-仍标注 **待确认** 的项目：Linux arm64、macOS arm64、Ubuntu 之外 Linux 发行版的实际验证、macOS 最低系统版本。详细用例、命令与结果见 [build/docs/test-matrix.md](build/docs/test-matrix.md)。
+仍标注 **待确认** 的项目：Linux arm64、macOS arm64、Ubuntu 之外 Linux 发行版的实际验证、macOS 最低系统版本。详细用例、命令与结果见 [build/testing/docs/test-matrix.md](build/testing/docs/test-matrix.md)。
 
 ## 快速开始
 
@@ -281,7 +281,7 @@ nim_duilib_copy_runtime(my_app RESOURCES)
 | `examples/` | 仓库附带多个可直接运行的示例，覆盖基础窗口、控件演示、渲染、布局与 WebView 等场景；清单见 [docs/Examples.md](docs/Examples.md) |
 | `bin/` | 示例程序输出目录，包含 `resources/` 皮肤与语言资源、CEF 运行时（构建后） |
 | `docs/` | 控件、布局、事件、部署等文档与截图，索引见 [docs/Summary.md](docs/Summary.md) |
-| `build/` | 统一构建入口 `build.py`、出包与发布脚本、VS 解决方案；说明文档在 `build/docs/`、测试脚本在 `build/testing/`（[构建参考手册](build/docs/build-reference.md)、[Linux 系统依赖](build/docs/linux-dependencies.md)、[平台测试矩阵](build/docs/test-matrix.md)） |
+| `build/` | 统一构建入口 `build.py`、出包与发布脚本、VS 解决方案；对外说明文档在 `build/docs/`，测试脚本与内部回归测试文档在 `build/testing/`（[构建参考手册](build/docs/build-reference.md)、[Linux 系统依赖](build/docs/linux-dependencies.md)、[平台测试矩阵](build/testing/docs/test-matrix.md)） |
 | `cmake/` | 公共 CMake 模块与第三方版本清单 |
 | `msvc/` | Windows 清单文件与 VS 工程公共配置（如 libpag 开关） |
 | `packaging/` | SDK 接入层（CMake 包与 MSVC props/targets） |

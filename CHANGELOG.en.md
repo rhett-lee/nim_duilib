@@ -338,7 +338,7 @@ Version numbers are maintained in `duilib/duilib_version.h` in
   example startups), and `doctor`/`test`/`test_build`/`test_pack`/
   `test_sdk_package`/`test_autotest`/`autotest` all pass; `pack.py --with-cef`
   fails fast as expected (CEF is not supported on FreeBSD). See
-  `build/docs/test-matrix.md` §4 for the matrix and results.
+  `build/testing/docs/test-matrix.md` §4 for the matrix and results.
 - Windows example packages now get an in-package startup smoke test (C10), first
   run on 2026-10-29 across five packages: the x64 Release static CEF package
   (`win-x64-cef-examples.zip`, 1318 entries / 328.2 MB), the SDL package
@@ -1060,7 +1060,7 @@ Version numbers are maintained in `duilib/duilib_version.h` in
   `unsupported platform` (it was `Unknown OS`), the macOS CEF fallback line in
   `build/docs/build-reference.md` is rendered in Chinese with the English original in
   parentheses (`build-reference.en.md` stays English), and
-  `build/docs/sdk-package-test.md` notes that the test project's messages are fixed
+  `build/testing/docs/sdk-package-test.md` notes that the test project's messages are fixed
   Chinese. The "Build message catalog" sections of `cmake/README*.md` also list
   the places that deliberately bypass the catalog (internal guards, the build
   stamp script, key/value dumps, the packaged `packaging/cmake/*` files), and
@@ -1088,13 +1088,13 @@ Version numbers are maintained in `duilib/duilib_version.h` in
   Chinese/English pairing for top-level `docs/` documents; the historical
   `docs/misc/` tree is excluded. Links in `docs/Summary(.en).md` that pointed to
   moved headers were fixed as well.
-- Test documentation now matches the implementation: `build/docs/sdk-package-test.md`
+- Test documentation now matches the implementation: `build/testing/docs/sdk-package-test.md`
   lists the current default CEF 156 instead of CEF 142 (`pack.py --cef-version`
   still accepts `latest`/`109`), states Python 3.8+, and describes the 11 required
   files that `check_layout()` really verifies instead of 10; the previously
   undocumented `--lang` option is listed as well, and `--keep` now describes the
   real `<out>/<NN>` directory name. The status table in
-  `build/docs/arm64-test-plan.md` no longer says CEF 109 packaging is untested
+  `build/testing/docs/arm64-test-plan.md` no longer says CEF 109 packaging is untested
   (W-A07/W-P25 passed) and notes that 142 was the manifest default at the time,
   while 156 is the current default.
 - Build documentation completed: the package-name rule in `build/README(.en).md`
@@ -1117,7 +1117,7 @@ Version numbers are maintained in `duilib/duilib_version.h` in
   (now testing `startswith("Visual Studio")`) and `check_negative_arch()`; new
   `test_build.VsGeneratorTests` (3 cases) and
   `test_sdk_package.BuildBlockReasonTest` (4 cases). The Visual Studio generator
-  examples in `docs/Release(.en).md`, `build/docs/sdk-package-test.md` and
+  examples in `docs/Release(.en).md`, `build/testing/docs/sdk-package-test.md` and
   `TRAE.md`/`WORKBUDDY.md` now note that the generator name follows the installed
   VS version (VS 2022: `Visual Studio 17 2022`, VS 2026: `Visual Studio 18 2026`).
 - The message catalog only checked for references to missing keys; dead keys

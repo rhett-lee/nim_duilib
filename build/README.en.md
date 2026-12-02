@@ -12,14 +12,14 @@ and troubleshooting, see [docs/build-reference.en.md](docs/build-reference.en.md
 | Package and release | `python3 build/pack.py`, `python3 build/release.py check`; downstream integration in [docs/Release.en.md](../docs/Release.en.md) |
 | Look up platform dependencies | Linux: [docs/linux-dependencies.en.md](docs/linux-dependencies.en.md); macOS App Bundle: [docs/macos-app-bundle.en.md](docs/macos-app-bundle.en.md) |
 | Look up all options | `python3 build/build.py --help`, or [docs/build-reference.en.md](docs/build-reference.en.md) |
-| Read test reports and plans | [docs/test-matrix.md](docs/test-matrix.md), [docs/sdk-package-test.md](docs/sdk-package-test.md), [docs/arm64-test-plan.md](docs/arm64-test-plan.md) |
+| Read test reports and plans | [testing/docs/test-matrix.md](testing/docs/test-matrix.md), [testing/docs/sdk-package-test.md](testing/docs/sdk-package-test.md), [testing/docs/arm64-test-plan.md](testing/docs/arm64-test-plan.md) |
 | Self-test before committing | `python3 build/build.py test` (cases live in [testing/](testing/)) |
 
 ## Files you do not need to read
 
 | Path | Purpose (for reference only) |
 | :--- | :--- |
-| `testing/` | unit tests and automation scripts (`test_*.py`, `autotest.py`, `sdk_package_test.py`), driven by `build.py test` or `testing/autotest.py` |
+| `testing/` | unit tests and automation scripts (`test_*.py`, `autotest.py`, `sdk_package_test.py`), driven by `build.py test` or `testing/autotest.py`; internal regression documents live in `testing/docs/` |
 | `testing/tests/` | CMake rule fixture `skia_variants_check.cmake`, run only by `testing/test_cmake_scripts.py` through `cmake -P` |
 | `*.sln` | Visual Studio solutions for opening in the IDE; use `build.py` for command-line builds |
 | `sdk_test/` | SDK consumer test projects, used only by `testing/sdk_package_test.py` |
@@ -38,10 +38,11 @@ build/
 │   ├── build-reference.md / build-reference.en.md
 │   ├── linux-dependencies.md / linux-dependencies.en.md
 │   ├── macos-app-bundle.md / macos-app-bundle.en.md
-│   ├── test-matrix.md
-│   ├── sdk-package-test.md
-│   └── arm64-test-plan.md
 ├── testing/                  # unit tests, automation and SDK package tests
+│   ├── docs/                 # internal regression documents (Chinese, not shipped)
+│   │   ├── test-matrix.md
+│   │   ├── sdk-package-test.md
+│   │   └── arm64-test-plan.md
 │   ├── test_*.py             # unit tests (discovered by build.py test)
 │   ├── autotest.py           # local packaging automation
 │   ├── sdk_package_test.py   # SDK package layout and artifact tests
@@ -59,7 +60,8 @@ Entries in detail:
 | `i18n.py` | shared language resolution and message catalog for the build entry points (single source: `cmake/i18n/messages.json`, same order as `cmake/duilib_i18n.cmake`) |
 | `pack.py` | produces SDK packages (collects existing artifacts, never builds) |
 | `release.py` | release orchestration: checks, packaging, verification (no commit/tag/push) |
-| `docs/` | build and test references: build manual, Linux dependencies, macOS App Bundle, test matrix, SDK package test, arm64 test plan |
+| `docs/` | user-facing build references: build manual, Linux dependencies, macOS App Bundle |
+| `testing/docs/` | internal regression documents: test matrix, SDK package test, arm64 test plan (not shipped as user docs) |
 | `testing/` | unit tests, automation and SDK package test scripts, plus the CMake fixture in `testing/tests/` |
 | `sdk_test/` | SDK consumer test projects (depend only on the unpacked SDK) |
 | `duilib.sln` / `duilib_no_cef.sln` | Visual Studio solutions (library only) |
@@ -242,7 +244,7 @@ and four packages that were packed and package-tested (Release without CEF, Rele
 CEF, Release with CEF 109, Debug with CEF; all artifacts being PE `0xAA64`; packing was
 measured on 2026-10-28 when the default CEF version was 142, and arm64 packing has not been
 re-run after the 156 upgrade); steps and results are in the
-[arm64 test plan](docs/arm64-test-plan.md) (Chinese).
+[arm64 test plan](testing/docs/arm64-test-plan.md) (Chinese).
 
 ### Downstream integration
 

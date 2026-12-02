@@ -34,5 +34,5 @@
       `--lang en`）非 ASCII 字符数均为 0；CJK 扫描确认输出上下文无中文。
 - [x] T11 文档：本目录 `spec.md` 与 `tasks.md` 改写为双语设计；
       `docs/misc/Packaging-Follow-Up-Items.md` 的 P3-3 勾选；
-      `build/docs/test-matrix.md` 第 11 条更新；中英 `CHANGELOG` 增补条目。
+      `build/testing/docs/test-matrix.md` 第 11 条更新；中英 `CHANGELOG` 增补条目。
 - [x] T12 汇报改动文件与验证结果（不提交、不编译 Release）。

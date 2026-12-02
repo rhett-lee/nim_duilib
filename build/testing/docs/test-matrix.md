@@ -1,6 +1,6 @@
 # 构建与打包测试矩阵
 
-> 导航：[build 文档索引](../README.md)
+> 导航：[build 文档索引](../../README.md)
 
 本文档汇总 nim_duilib 统一构建入口（`build/build.py`）与打包脚本（`build/pack.py`）的
 全部测试组合，供后续版本回归测试直接参照。矩阵按平台、工具链、架构、配置和功能开关
@@ -609,7 +609,7 @@ x86/ARM64/DLL）、`--dll` 的 x86/arm64 组合、W-B07（`--md --sdl` Debug）�
 | `bundle.no_theme_dir` 消息自带 `[deps]` 前缀，但它在 configure 期以裸 `message(STATUS)` 输出，不在依赖准备区 | 文案去掉 `[deps]`，改为与同区域 `bundle.macos_res_entry_skipped` 一致的 `duilib_configure_macos_bundle:` 前缀（中英同步） | `messages.json` 仍为 705 键；`MessageCatalogTests`、`test_cmake_scripts` 全通过 |
 | `build/docs/macos-app-bundle(.en).md` 的 root path 回退、zip 路径与“清空目录”描述与实现不符 | root path 改为“返回 Bundle 内 `Contents/Resources/duilib/resources/`，该目录不存在时回退到第 2 种”；新增 zip 路径说明（Bundle 内为 `.../duilib/resources.zip`、Bundle 外为 exe 同目录）；“清空目录”改为“删除清单之外的文件（空目录可能保留）” | 与 `duilib_copy_bundle_resources.cmake`、`GlobalManager.cpp` 逐句比对 |
 | `docs/Summary(.en).md` 指向已不存在/已迁移的头文件（`WindowDropTarget.h`、`RichEdit_SDL.h`、`Control/ControlDragable.h`） | 改为 `WindowDropTarget_Windows.h`（并注明 SDL 构建用 `WindowDropTarget_SDL.h`）、`RichEdit2.h`（并注明非 SDL Windows 用 `RichEdit_Windows.h`）、`Core/ControlDragable.h` | 全仓库相对链接复扫 0 失效（剔除代码块与行内代码后） |
-| `build/docs/arm64-test-plan.md` 的 Phase 0 期望基线仍写 227 项 | 改为“当前基线：342 项通过、2 项按平台跳过；用例数随新增用例变化”（§11 历史行不动） | 与 `build.py test` 实测一致 |
+| `build/testing/docs/arm64-test-plan.md` 的 Phase 0 期望基线仍写 227 项 | 改为“当前基线：342 项通过、2 项按平台跳过；用例数随新增用例变化”（§11 历史行不动） | 与 `build.py test` 实测一致 |
 | 文档一致性缺少回归测试，链接失效只能靠人工发现 | 新增 `build/testing/test_docs.py`：维护范围（根、`build/`、`docs/`、`.trae/`、`.workbuddy/`）内的 Markdown 相对链接必须指向存在的文件（先剔除代码块与行内代码），`docs/*.md` 与 `docs/*.en.md` 双向成对（`docs/misc/` 历史文档按约定排除） | 单独运行 `python -m unittest build.testing.test_docs` 2 项通过；并入 `build.py test` 后基线 342 项（skipped=2） |
 | `build/README(.en).md` 的文件表尚未登记 `test_docs.py` | 在 `testing/tests/skia_variants_check.cmake` 行后补充一行（中英成对） | 与 `build/build.py test` 的 `unittest discover -s build/testing -p test_*.py` 发现规则一致 |
 | `duilib_preflight_tools.cmake` 的 Linux 系统库注释写“可选，缺失只告警”，实际缺失库会进入错误列表并以 `FATAL_ERROR` 结束配置；同时 `_duilib_pf_warnings` 定义后从未使用 | 注释改为“pkg-config 本身缺失只告警；库缺失按必需依赖一次性报错”，删除无用的 `_duilib_pf_warnings` 变量 | 逐行对照 `duilib_preflight_tools.cmake` 第 303–326 行与末尾的 `FATAL_ERROR` |
@@ -618,12 +618,12 @@ x86/ARM64/DLL）、`--dll` 的 x86/arm64 组合、W-B07（`--md --sdl` Debug）�
 | 文档里的 Python 版本要求写作“Python 3”，而 `build.py` 的实际门槛是 3.8（`sys.version_info < (3, 8)`） | `build/README(.en).md`、`build/docs/build-reference(.en).md`、`build/docs/linux-dependencies(.en).md`、根 `README(.en).md`、`TRAE.md`/`WORKBUDDY.md` 统一改为 Python 3.8+ | 与 `build.py:1609`、`build.python_missing`/`preflight.python_missing` 的“3.8+”一致 |
 | `cmake/README(.en).md` 说 `duilib_bootstrap_ninja()` 从“VS 安装目录与补丁归档”取 ninja，但该脚本实际依次尝试 `DUILIB_NINJA_EXECUTABLE`、`skia/bin`、PATH、补丁归档（VS 目录由 `build.py` 查找） | 表格描述改为实际查找顺序 | 逐行对照 `cmake/duilib_bootstrap.cmake` 第 55–107 行 |
 | `cmake/README(.en).md` 说阶段 B 预检覆盖“架构、工具链、系统库”且“错误一次性汇总”，实际是 MSVC/GCC/Clang 版本、Skia CPU 架构匹配、CEF+MinGW 不兼容，命中即 `FATAL_ERROR` | 表格描述改为实际校验项与失败方式 | 逐行对照 `cmake/duilib_preflight.cmake` |
-| `build/docs/sdk-package-test.md` §9.1 的 CEF 维度取值仍写“无 / CEF 142 / CEF 109”，而清单默认已是 156 | 改为“无 / CEF 156（默认）/ CEF 109” | 对照 `cmake/third_party_versions.json` 的 `cef.default`=156 与 `pack.py --cef-version` 的 `latest`/`109` 取值 |
-| `build/docs/sdk-package-test.md` §2.1 前置表的 Python 要求写“Python 3”，与仓库统一的 3.8+ 口径不一致 | 改为“Python 3.8+”（该脚本仅用标准库，无 3.8 之后的新语法） | 与 `build/docs/build-reference.md` §1、`build/README.md` 的前置依赖一致 |
-| `build/docs/sdk-package-test.md` §4 的 P02 判定写“必需文件 10 项”，`check_layout()` 的 `required` 列表实际为 11 项（`THIRD-PARTY-NOTICES.en.md` 与 4 个 `lib/cmake/nim_duilib/*.cmake`） | 改为 11 项并逐项列出 | 逐行对照 `build/testing/sdk_package_test.py:593-605` |
-| `build/docs/sdk-package-test.md` §3.3 参数表缺 `--lang`（脚本确实提供该参数，且决定 `pack.py --verify` 的比对语言） | 补一行：默认 `auto`，依次取 `DUILIB_LANG`、`LC_ALL`/`LC_MESSAGES`/`LANG`、系统区域，最后回退英文 | 对照 `sdk_package_test.py` 的 `--lang` 定义与 `build/i18n.py:resolve_language()` |
-| `build/docs/sdk-package-test.md` §3.3 的 `--keep` 说明写“删除 `<out>/<NN>-<包名>`”，而输出目录已只用两位序号（同文件 §6.3 就写明“不再拼接包名”） | 改为“删除 `<out>/<NN>` 整个目录”并指向第 6.3 节 | 对照 `sdk_package_test.py:1804` 的 `package_out = out_root / ("%02d" % ...)` 与 `main()` 末尾的清理循环 |
-| `build/docs/arm64-test-plan.md` §0 现状写“CEF109 仍『未测』”，与同文档 §11 的 W-A07 通过、`test-matrix.md` 的 W-P25 通过矛盾；§0 的“已出包”仍写 CEF142 而未说明版本切换；§9 的回填清单漏了 W-P25/W-P26 | §0 改为 W-P25 已回填通过，142 后补注“出包当时默认版本，2026-10-30 起默认 156”；§9 补 W-P25/W-P26 | 与 §11 执行结果、`test-matrix.md` W-P24/W-P25/W-P26 行核对 |
+| `build/testing/docs/sdk-package-test.md` §9.1 的 CEF 维度取值仍写“无 / CEF 142 / CEF 109”，而清单默认已是 156 | 改为“无 / CEF 156（默认）/ CEF 109” | 对照 `cmake/third_party_versions.json` 的 `cef.default`=156 与 `pack.py --cef-version` 的 `latest`/`109` 取值 |
+| `build/testing/docs/sdk-package-test.md` §2.1 前置表的 Python 要求写“Python 3”，与仓库统一的 3.8+ 口径不一致 | 改为“Python 3.8+”（该脚本仅用标准库，无 3.8 之后的新语法） | 与 `build/docs/build-reference.md` §1、`build/README.md` 的前置依赖一致 |
+| `build/testing/docs/sdk-package-test.md` §4 的 P02 判定写“必需文件 10 项”，`check_layout()` 的 `required` 列表实际为 11 项（`THIRD-PARTY-NOTICES.en.md` 与 4 个 `lib/cmake/nim_duilib/*.cmake`） | 改为 11 项并逐项列出 | 逐行对照 `build/testing/sdk_package_test.py:593-605` |
+| `build/testing/docs/sdk-package-test.md` §3.3 参数表缺 `--lang`（脚本确实提供该参数，且决定 `pack.py --verify` 的比对语言） | 补一行：默认 `auto`，依次取 `DUILIB_LANG`、`LC_ALL`/`LC_MESSAGES`/`LANG`、系统区域，最后回退英文 | 对照 `sdk_package_test.py` 的 `--lang` 定义与 `build/i18n.py:resolve_language()` |
+| `build/testing/docs/sdk-package-test.md` §3.3 的 `--keep` 说明写“删除 `<out>/<NN>-<包名>`”，而输出目录已只用两位序号（同文件 §6.3 就写明“不再拼接包名”） | 改为“删除 `<out>/<NN>` 整个目录”并指向第 6.3 节 | 对照 `sdk_package_test.py:1804` 的 `package_out = out_root / ("%02d" % ...)` 与 `main()` 末尾的清理循环 |
+| `build/testing/docs/arm64-test-plan.md` §0 现状写“CEF109 仍『未测』”，与同文档 §11 的 W-A07 通过、`test-matrix.md` 的 W-P25 通过矛盾；§0 的“已出包”仍写 CEF142 而未说明版本切换；§9 的回填清单漏了 W-P25/W-P26 | §0 改为 W-P25 已回填通过，142 后补注“出包当时默认版本，2026-10-30 起默认 156”；§9 补 W-P25/W-P26 | 与 §11 执行结果、`test-matrix.md` W-P24/W-P25/W-P26 行核对 |
 | `build/README(.en).md` 的包名规则漏了 `-mingw-gcc\|-mingw-llvm` 与 `-dll`，与 `pack.py:build_package_name()`、`docs/Release(.en).md` 不一致 | 补全为 `nim_duilib-<版本>-<系统>-<架构>[-mingw-gcc\|-mingw-llvm][-sdl][-cef\|-cef109][-examples][-dll][-debug]` | 与 `build/pack.py:547-572`、`docs/Release.md` 第 95 行同规则比对 |
 | `cmake/README(.en).md` 目录树里 `duilib_bootstrap.cmake` 仍写“PATH 上没有 ninja 时取用 VS 目录或补丁归档”（VS 目录由 `build.py` 查找，脚本本身不含该来源） | 树内注释改为实际顺序 `DUILIB_NINJA_EXECUTABLE → skia/bin → PATH → 补丁归档` | 与 `cmake/duilib_bootstrap.cmake:55-107` 及同文档明细表一致 |
 | `cmake/README(.en).md` 明细表里阶段 A 预检的工具清单只列 cmake/ninja/git/python/`vswhere`，漏了 make、cc/cxx（gcc/clang）、gn、curl/wget | 清单补全为 cmake、python、git、`vswhere`、make、cc/cxx 或 gcc/clang、gn、ninja、curl/wget | 逐项对照 `duilib_preflight_tools.cmake` 的 `preflight.*` 检查分支 |
@@ -631,7 +631,7 @@ x86/ARM64/DLL）、`--dll` 的 x86/arm64 组合、W-B07（`--md --sdl` Debug）�
 | `sdk_package_test.py` 的 `build_block_reason()` 用 `tc.generator == "Visual Studio 17 2022"` 判断“本机没有 MinGW 编译器”，VS 2026 环境下 MinGW 包会从 SKIP 变成 configure 后 FAIL | 改为 `tc.generator.startswith("Visual Studio")`（与同文件 1100/1115 行的写法一致） | 新增 `test_sdk_package.BuildBlockReasonTest` 4 项：`Visual Studio 17 2022` / `Visual Studio 18 2026` 均判 `sdk.no_mingw_compiler`，Ninja 生成器与 msvc 包放行，工具链缺失时 SKIP |
 | `sdk_package_test.py:check_negative_arch()` 的负向用例显式传入生成器 `Visual Studio 17 2022`，只装 VS 2026 时会以“生成器不可用”而不是“架构不匹配”失败 | 改为 `load_builder_module().vs_generator_name(toolchain.vs_install)`，与 `build.py` 共用同一映射 | `build.py doctor --arch x64` 实测 `visual studio C:\Program Files\Microsoft Visual Studio\18\Community`，对应生成器名 `Visual Studio 18 2026` |
 | 消息目录没有“死键”检查：`messages.json` 里不再被引用的键不会被任何用例发现（`test_referenced_keys_exist` 只查反方向） | `MessageCatalogTests` 新增 `test_no_orphan_keys`：键名必须作为字符串出现在 `cmake/**/*.cmake`、根与 `duilib/CMakeLists.txt`、`build/*.py`（不含测试）；键名作为数据传递（如 `SCENARIO_ORDER` 的 `sdk.scn_p01`）也算引用，因此不复用调用点正则 | 当时 705 个键全部有引用（孤儿键 0）；本次收口后为 706 键（新增 `rel.pack_output_missing`），仍为 0 孤儿键 |
-| 文档里的 VS 生成器示例固定写 `Visual Studio 17 2022`，只装 VS 2026 的用户照抄会配置失败 | `docs/Release(.en).md` 多配置生成器示例、`build/docs/sdk-package-test.md` 的 VS 生成器示例、`TRAE.md`/`WORKBUDDY.md` 的单示例构建都补充“生成器名按本机 VS 版本（`Visual Studio 17 2022` / `Visual Studio 18 2026`）” | 与 `build.py:vs_generator_name()` 的映射一致；`verify_docs.py` 扫描 14 个文档全部命中 |
+| 文档里的 VS 生成器示例固定写 `Visual Studio 17 2022`，只装 VS 2026 的用户照抄会配置失败 | `docs/Release(.en).md` 多配置生成器示例、`build/testing/docs/sdk-package-test.md` 的 VS 生成器示例、`TRAE.md`/`WORKBUDDY.md` 的单示例构建都补充“生成器名按本机 VS 版本（`Visual Studio 17 2022` / `Visual Studio 18 2026`）” | 与 `build.py:vs_generator_name()` 的映射一致；`verify_docs.py` 扫描 14 个文档全部命中 |
 | `build/docs/build-reference(.en).md` 的“常用参数”表漏了 `pack` 子命令的 `--pack-arg`（其余 `build.py` 参数都已登记） | 补一行：原样追加到 `pack.py` 命令行（可重复），示例 `--pack-arg=--list` / `--pack-arg=--allow-missing`，值以 `-` 开头时写在等号后 | 逐项对照 `build.py` 的 `pack_parser.add_argument("--pack-arg", ...)` 与 `pack.py` 的 `--list`/`--allow-missing` |
 | `release.py package` 预判包名时没有传 `is_dll`，DLL 模式下 dry-run 显示的包名缺 `-dll`（与实际产物不符） | 新增 `_expected_runtime_dll()`：按 `pack.collect_duilib_runtime_dll()` 的规则（x86 为 `duilib32[_d].dll`、Debug 带 `_d`）判断是否 DLL 模式，结果传给 `build_package_name(is_dll=...)` | 新增 `build/testing/test_release.py` 5 项（非 Windows 恒为静态、x64/x86 各自命名、Debug 不回退到 Release 的 `duilib.dll`、`-dll` 后缀） |
 | `release.py package` 打包后的体检只按“预测的文件名”打开归档：macOS 的 `-cef` 需真的收集到 CEF 示例 App Bundle、交叉出包时 PE 架构不符的 DLL 不会收集，预测名可能与实际包名不同，体检会以“包不存在”失败 | 改为体检“输出目录中本次新增的归档”（打包前先快照已有归档），仍无新增时输出新消息 `rel.pack_output_missing`（`messages.json` 706 键） | `python build/release.py package --config Release --arch x64 --dry-run` 输出 `nim_duilib-1.0.2026.1023-win-x64.zip`（静态构建，无 `-dll`）；`build/testing/test_release.py` 的 `_find_archives` 用例只挑出 `.zip`/`.tar.gz`/`.tar.bz2` |
@@ -707,7 +707,7 @@ x86/ARM64/DLL）、`--dll` 的 x86/arm64 组合、W-B07（`--md --sdl` Debug）�
    与 CEF109 出包（W-A07/W-P25）也已补齐。Windows on ARM 真机运行验证不具备条件
    （无设备），标记未测、不跟进；x64 主机运行 ARM64 程序报 `WinError 216`，C01 因此
    按架构 SKIP。ARM64 没有 WGL，Skia 恒走 CPU 绘制；步骤与剩余项见
-   `build/docs/arm64-test-plan.md`。
+   `build/testing/docs/arm64-test-plan.md`。
 6. `bin/` 被多架构共用，切换架构后仍需手工清理另一种架构的 exe/dll，否则打包会因 PE
    架构校验失败（这是预期保护，不是缺陷）。工具链/VS 版本切换已由 `build.py` 自动清理
    `out/`、`lib/`、`build/build_temp` 与 `bin/` 中的编译产物（W-B31），无需手工处理。

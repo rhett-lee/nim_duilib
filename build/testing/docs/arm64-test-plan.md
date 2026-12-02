@@ -1,8 +1,8 @@
 # arm64 测试计划（Windows）
 
-> 导航：[build 文档索引](../README.md)
+> 导航：[build 文档索引](../../README.md)
 
-目标：给出一份可直接执行、结果可直接回填 `build/docs/test-matrix.md` 的 arm64 验证清单。
+目标：给出一份可直接执行、结果可直接回填 `build/testing/docs/test-matrix.md` 的 arm64 验证清单。
 
 **范围决策（2026-10-28）**：本次 arm64 支持只验证 Windows；macOS / Linux / FreeBSD 均无
 真机环境，**不安排测试**，相应矩阵项标记为「不安排」而不是「未测」。
@@ -134,10 +134,10 @@ W-A08 的 C01 若因工具链缺失 SKIP，说明 arm64 工具集未装好，回
 
 | 位置 | 回填内容 |
 | :--- | :--- |
-| `build/docs/test-matrix.md` | W-B18、W-P23、W-P24、W-P25、W-P26 按结果更新（通过 / 部分 / 未测）；§0 基线补 arm64 工具链；L-B04、M-B03 改为「不安排（无真机）」；Windows on ARM 真机运行项标记「未测、不跟进」；§7 进展表与已知缺口同步 |
+| `build/testing/docs/test-matrix.md` | W-B18、W-P23、W-P24、W-P25、W-P26 按结果更新（通过 / 部分 / 未测）；§0 基线补 arm64 工具链；L-B04、M-B03 改为「不安排（无真机）」；Windows on ARM 真机运行项标记「未测、不跟进」；§7 进展表与已知缺口同步 |
 | `build/README.md` / `README.en.md` | arm64 支持范围注明「仅 Windows 实测，其他平台无真机」 |
 | `CHANGELOG.md` / `.en.md` | 工具链探测、Skia 路径等修复按「修复」条目记录 |
-| `build/docs/test-matrix.md` §7 | 本轮新发现的问题按「本轮发现与修复」表格记录 |
+| `build/testing/docs/test-matrix.md` §7 | 本轮新发现的问题按「本轮发现与修复」表格记录 |
 
 ## 10. 执行顺序与耗时估算
 
@@ -165,9 +165,9 @@ Windows arm64 构建 + 出包 + 包测试        1–2 h
 | W-A07 | 通过 | `build.py --arch arm64 --cef-version 109`（779/779 目标）；`pack.py --arch arm64 --with-examples --with-cef --cef-version 109`：1131 条目 / 252.1 MB，`--verify` 全匹配；包内 `bin/libcef_win_109/arm64/libcef.dll` 为 `0xAA64`（165.5 MB），开发库仅 `lib/libcef_dll_wrapper_109.lib`（119.2 MB）；SDK 测试 PASS=14 FAIL=0 SKIP=5 |
 | W-A08 | 通过（C01 按架构 SKIP） | 三个包均 `PASS=14 FAIL=0 SKIP=5`；C01 已完成配置/编译/链接，因 x64 主机不能执行 ARM64 程序而 SKIP；C02 由 C01 覆盖，C06 缺 g++，C10 未开 `--run-examples`，C11 仅 macOS |
 | W-A09 / W-A10 / R-01 ~ R-04 | 未测（不跟进） | 无 Windows on ARM 设备，不具备测试条件；不列入待办 |
-| W-A11 | 通过（Release + Debug） | VS 解决方案 ARM64 配置：Release `lib/arm64/Release` 7 个库（`duilib.lib` 828.5 MB LTCG）+ 23 个示例；Debug `lib/arm64/Debug` 7 个库 + `bin/*_d.exe` 23 个；46 个 exe 均 PE `0xAA64`、清单 `processorArchitecture="ARM64"`；4 个 `.sln` 的 ARM64 配置经校验，其中 `duilib_no_cef.sln` / `examples_no_cef.sln` 的 Release/Debug 也实际编译通过（各 19 个示例）；构建问题（libwebp NEON、`libcef_dll_wrapper_109` 依赖、`C1060`）见 `build/docs/test-matrix.md` §「2026-10-28 VS 工程 ARM64 支持」 |
+| W-A11 | 通过（Release + Debug） | VS 解决方案 ARM64 配置：Release `lib/arm64/Release` 7 个库（`duilib.lib` 828.5 MB LTCG）+ 23 个示例；Debug `lib/arm64/Debug` 7 个库 + `bin/*_d.exe` 23 个；46 个 exe 均 PE `0xAA64`、清单 `processorArchitecture="ARM64"`；4 个 `.sln` 的 ARM64 配置经校验，其中 `duilib_no_cef.sln` / `examples_no_cef.sln` 的 Release/Debug 也实际编译通过（各 19 个示例）；构建问题（libwebp NEON、`libcef_dll_wrapper_109` 依赖、`C1060`）见 `build/testing/docs/test-matrix.md` §「2026-10-28 VS 工程 ARM64 支持」 |
 | W-A12 | 通过（Release + Debug） | 创建 `duilib_dll.flag` 后 `msbuild build\duilib.sln /p:Configuration=Release /p:Platform=ARM64 /m:2`（Debug 同）：`bin/duilib.dll` 17.3 MB、`duilib_d.dll` 27.3 MB，均为 PE `0xAA64`；导入库 `lib/arm64/<Config>/duilib.lib` 4.15 / 4.17 MB；flag 已删除。Debug 首次因 E: 盘写满报 `C2471`/`FTK1005`，清理 `build_temp` 与 PDB 后重跑 0 error |
 
-本轮修复（详见 `build/docs/test-matrix.md` §7）：Skia ARM64 无 WGL（`Render_Skia_Windows`
+本轮修复（详见 `build/testing/docs/test-matrix.md` §7）：Skia ARM64 无 WGL（`Render_Skia_Windows`
 固定 CPU 绘制）、arm64 manifest 选错、`nim_duilibConfig.cmake` 交叉架构识别、
 `_can_run_arch` 使 C01 按架构 SKIP。

@@ -85,7 +85,7 @@ configure step. Typical messages:
 
 ## 4. To be confirmed
 
-- **Distributions other than Ubuntu**: the test matrix ([test-matrix.md](test-matrix.md), Chinese)
+- **Distributions other than Ubuntu**: the test matrix ([test-matrix.md](../testing/docs/test-matrix.md), Chinese)
   records build and packaging results for Linux x64 (a VMware virtual machine)
   without recording the distribution per case. The commands for distributions
   other than Ubuntu come from the build reference and have not been tested one by

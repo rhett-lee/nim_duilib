@@ -29,7 +29,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
-DOC_PATTERNS = ("*.md", "build/*.md", "build/docs/*.md", "docs/*.md")
+DOC_PATTERNS = ("*.md", "build/*.md", "build/docs/*.md",
+                "build/testing/docs/*.md", "docs/*.md")
 # 中文撰写的技能/工作文档：无法表示中文的控制台环境下不参与检查
 _CHINESE_DOC_PATTERNS = (".trae/**/*.md", ".workbuddy/**/*.md")
 

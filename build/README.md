@@ -11,14 +11,14 @@
 | 打包与发布 | `python3 build/pack.py`、`python3 build/release.py check`；下游接入见 [docs/Release.md](../docs/Release.md) |
 | 查平台依赖 | Linux 见 [docs/linux-dependencies.md](docs/linux-dependencies.md)；macOS App Bundle 见 [docs/macos-app-bundle.md](docs/macos-app-bundle.md) |
 | 查全部参数 | `python3 build/build.py --help`，或 [docs/build-reference.md](docs/build-reference.md) |
-| 看测试报告与测试计划 | [docs/test-matrix.md](docs/test-matrix.md)、[docs/sdk-package-test.md](docs/sdk-package-test.md)、[docs/arm64-test-plan.md](docs/arm64-test-plan.md) |
+| 看测试报告与测试计划 | [testing/docs/test-matrix.md](testing/docs/test-matrix.md)、[testing/docs/sdk-package-test.md](testing/docs/sdk-package-test.md)、[testing/docs/arm64-test-plan.md](testing/docs/arm64-test-plan.md) |
 | 提交前自测 | `python3 build/build.py test`（用例在 [testing/](testing/)） |
 
 ## 不需要阅读的文件
 
 | 路径 | 作用（了解即可） |
 | :--- | :--- |
-| `testing/` | 单元测试与自动化脚本（`test_*.py`、`autotest.py`、`sdk_package_test.py`），由 `build.py test` 或 `testing/autotest.py` 调用 |
+| `testing/` | 单元测试与自动化脚本（`test_*.py`、`autotest.py`、`sdk_package_test.py`），由 `build.py test` 或 `testing/autotest.py` 调用；内部回归测试文档在 `testing/docs/` |
 | `testing/tests/` | CMake 规则测试夹具 `skia_variants_check.cmake`，仅由 `testing/test_cmake_scripts.py` 以 `cmake -P` 执行 |
 | `*.sln` | Visual Studio 解决方案，供 IDE 打开；命令行构建请用 `build.py` |
 | `sdk_test/` | SDK 消费者用例工程，只被 `testing/sdk_package_test.py` 使用 |
@@ -37,10 +37,11 @@ build/
 │   ├── build-reference.md / build-reference.en.md
 │   ├── linux-dependencies.md / linux-dependencies.en.md
 │   ├── macos-app-bundle.md / macos-app-bundle.en.md
-│   ├── test-matrix.md
-│   ├── sdk-package-test.md
-│   └── arm64-test-plan.md
 ├── testing/                  # 单元测试、自动化与 SDK 包测试
+│   ├── docs/                 # 内部回归测试文档（中文，不随用户文档发布）
+│   │   ├── test-matrix.md
+│   │   ├── sdk-package-test.md
+│   │   └── arm64-test-plan.md
 │   ├── test_*.py             # 单元测试（由 build.py test 发现）
 │   ├── autotest.py           # 本地打包自动化
 │   ├── sdk_package_test.py   # SDK 包结构与产物测试
@@ -58,7 +59,8 @@ build/
 | `i18n.py` | 构建入口共用的语言解析与消息目录（唯一维护点 `cmake/i18n/messages.json`，判定顺序与 `cmake/duilib_i18n.cmake` 一致） |
 | `pack.py` | 生成 SDK 包（只收集已构建产物，不参与编译） |
 | `release.py` | 发布流程编排：预检、打包、校验（不做 commit/tag/push） |
-| `docs/` | 构建与测试参考文档：编译参考、Linux 依赖、macOS App Bundle、测试矩阵、SDK 包测试、arm64 测试计划 |
+| `docs/` | 面向用户的构建参考：编译参考、Linux 依赖、macOS App Bundle |
+| `testing/docs/` | 库内部回归测试文档：测试矩阵、SDK 包测试、arm64 测试计划（不随用户文档发布） |
 | `testing/` | 单元测试、自动化与 SDK 包测试脚本，以及 CMake 夹具 `testing/tests/` |
 | `sdk_test/` | SDK 消费者用例工程（仅依赖解包后的 SDK） |
 | `duilib.sln` / `duilib_no_cef.sln` | Visual Studio 解决方案（只含库） |
@@ -238,7 +240,7 @@ Windows on ARM 真机启动验证无设备，未测、不跟进）。Windows arm
 构建、DLL 模式，以及四个包的出包/包测试（Release 无 CEF、Release CEF、Release CEF 109、
 Debug CEF；产物均为 PE `0xAA64`；出包实测于 2026-10-28，当时默认 CEF 版本为 142，
 升级 156 后未复测 arm64 出包）；步骤与结果见
-[arm64 测试计划](docs/arm64-test-plan.md)。
+[arm64 测试计划](testing/docs/arm64-test-plan.md)。
 
 ### 下游接入
 

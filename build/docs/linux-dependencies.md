@@ -65,7 +65,7 @@
 
 ## 4. 待确认事项
 
-- **Ubuntu 之外的发行版实测**：测试矩阵（[test-matrix.md](test-matrix.md)）记录的是 Linux x64（VMware 虚拟机）的构建与打包结果，未按发行版逐一记录；Ubuntu 之外的发行版命令来自构建文档，未逐一实测。
+- **Ubuntu 之外的发行版实测**：测试矩阵（[test-matrix.md](../testing/docs/test-matrix.md)）记录的是 Linux x64（VMware 虚拟机）的构建与打包结果，未按发行版逐一记录；Ubuntu 之外的发行版命令来自构建文档，未逐一实测。
 
 ## 5. 相关文档
 

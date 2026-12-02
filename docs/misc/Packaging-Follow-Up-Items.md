@@ -123,7 +123,7 @@
   `bin/basic`），`build.py doctor/test`、`test_build.py`、`test_pack.py`、
   `test_sdk_package.py`、`test_autotest.py`、`autotest.py` 亦全部通过；
   `--with-cef` 按不支持的平台直接报错（属预期的负向结果）。命令与结果见
-  `build/docs/test-matrix.md` §4。
+  `build/testing/docs/test-matrix.md` §4。
 - macOS x64 实测（2026-10-28 真机复测）：Release/Debug 构建、6 个出包、8 次包测试
   （含两次 `--run-examples`）与全部脚本测试通过；`basic.app` 的 `Info.plist`、
   仅改资源的增量同步与 CEF 示例 Bundle 均已验证。arm64 无真机，不安排。
@@ -461,7 +461,7 @@
   都发布 `windowsarm64` 预编译包，仓库 `libcef_win[_109]/lib/arm64/libcef.lib` 已入库；
   `pack.py` 按 `lib/arm64` 收集导入库、按 `bin/libcef_win[_109]/arm64/` 收集运行时，
   `third_party_versions.json` 补 109 的 `windows/arm64` 归档，`test_pack.py` 由
-  「报错」改为「收集」用例；执行步骤见 `build/docs/arm64-test-plan.md`（W-A06/W-A07）。
+  「报错」改为「收集」用例；执行步骤见 `build/testing/docs/arm64-test-plan.md`（W-A06/W-A07）。
 - 现状（2026-10-28，范围收敛）：arm64 本轮**只验证 Windows**——macOS / Linux / FreeBSD
   均无真机，不安排测试。Windows 侧 VS 2022 已装 MSVC 14.44.35207 ARM64 交叉工具，
   `build.py doctor --arch arm64` 通过；`build.py` 的 `vcvarsall` 参数此前固定传 `arm64`
@@ -481,7 +481,7 @@
 - 验收：Windows Release/Debug 构建、VS ARM64 静态与 DLL 模式、四个包的出包/包测试
   均已通过；DLL 模式（W-B28/W-B29）与 CEF109（W-A07/W-P25）已补齐。Windows on ARM
   真机运行验证无设备，标记未测、不跟进（不再列入待办）。计划与结果见
-  `build/docs/arm64-test-plan.md`。
+  `build/testing/docs/arm64-test-plan.md`。
 
 #### P2-5 Unix 共享库（.so/.dylib）
 
@@ -530,7 +530,7 @@
   每个包均先 `pack.py --verify`（SHA 全匹配），再
   `sdk_package_test.py --scenarios C10 --run-examples`，结果均为
   `[PASS] C10 examples.smoke`（`bin/basic.exe` 启动 3 秒后仍在运行，
-  PASS=1 / FAIL=0 / SKIP=0）；证据已回填 `build/docs/test-matrix.md` §2/§7。
+  PASS=1 / FAIL=0 / SKIP=0）；证据已回填 `build/testing/docs/test-matrix.md` §2/§7。
   DLL 回归后已执行 DLL → 静态恢复构建（`bin/duilib*.dll` 由 `build.py` 自动清理）。
 
 #### P3-2 x86 + SDL3 出包组合
@@ -543,7 +543,7 @@
   SDL3 79 项、21 个示例、CEF 库按未请求跳过）→ `pack.py --verify` 844 条目
   SHA 全匹配 → `sdk_package_test.py --run-examples`：PASS=16 / FAIL=0 / SKIP=3
   （含 `[PASS] C10 examples.smoke`，`bin/basic.exe` 启动 3 秒后仍在运行）。
-  证据已回填 `build/docs/test-matrix.md` 的 W-B30、W-P27、§2/§7 与已知缺口第 10 条；
+  证据已回填 `build/testing/docs/test-matrix.md` 的 W-B30、W-P27、§2/§7 与已知缺口第 10 条；
   P0-1 随之收口。测试后已恢复 x64 静态基线，并重新构建 x64 `SDL3-static.lib`。
 
 #### P3-3 `build/` 脚本控制台输出双语化（简体中文 / 英文）

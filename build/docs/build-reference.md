@@ -498,7 +498,7 @@ UCRT64 的产物，也不会漏掉实际存在的 msvcrt 变体。
 | MSVC 链接 SDL3 报 LNK2038（`RuntimeLibrary` 值不匹配） | Debug/Release 的 SDL3 静态库同名，新版按变体前缀安装。若 `SDL3/` 下只有旧的单前缀，执行 `python3 build.py deps --force` 生成 `msvc.<arch>.debug`/`msvc.<arch>.release` 等变体；不要手工把 Release 库复制进 Debug 前缀 |
 | MinGW Debug 链接报 `No space left on device` | MinGW Debug 示例单个约 200–280 MB，全部示例约 10 GB；清理 `bin/` 后重试，或改用 Release 配置 |
 
-历史验证记录（各平台、工具链、架构与特性组合的实测结论）见 [test-matrix.md](test-matrix.md)；
+历史验证记录（各平台、工具链、架构与特性组合的实测结论）见 [test-matrix.md](../testing/docs/test-matrix.md)；
 已修复问题的来龙去脉见根目录 [CHANGELOG.md](../../CHANGELOG.md)。
 
 ## 11. 与旧脚本的差异
@@ -514,4 +514,4 @@ UCRT64 的产物，也不会漏掉实际存在的 msvcrt 变体。
 VS 解决方案文件（`build/duilib.sln`、`examples.sln` 等）仍保留，使用前先运行
 `python3 build/build.py deps` 准备依赖。
 
-回归测试的全部构建/打包组合、各平台状态与执行顺序见 [test-matrix.md](test-matrix.md)。
+回归测试的全部构建/打包组合、各平台状态与执行顺序见 [test-matrix.md](../testing/docs/test-matrix.md)。

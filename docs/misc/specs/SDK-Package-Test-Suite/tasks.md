@@ -30,7 +30,7 @@
 
 ## T4 文档
 
-- [x] 新建 `build/docs/sdk-package-test.md`（目的、前置条件、快速开始、场景表、
+- [x] 新建 `build/testing/docs/sdk-package-test.md`（目的、前置条件、快速开始、场景表、
       消费者工程用法、报告与排障、扩展方法、覆盖矩阵）。
 - [x] `build/README.md` 文件概览表登记 `sdk_package_test.py`、`sdk_test/`、
       `test_sdk_package.py` 与 `sdk-package-test.md`。
