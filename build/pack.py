@@ -2288,7 +2288,7 @@ def write_manifest(collector, pkg_root_name, version, sys_tag, arch_tag,
     section('目录结构')
     lines.append('  include/duilib/**.h   对外头文件，保持仓库根相对路径')
     lines.append('                         用法：#include "duilib/duilib.h"')
-    lines.append('  lib/                  静态库（.lib / .a），平面结构')
+    lines.append('  lib/                  库文件（静态库 .lib/.a 或 SDL3 导入库），平面结构')
     lines.append('  bin/                  运行期 DLL；--with-examples 时还含示例程序')
     lines.append('  bin/resources/        主题、语言、字体资源（与示例程序同级）')
     if cef_runtime_present:

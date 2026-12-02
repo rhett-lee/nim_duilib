@@ -2,37 +2,37 @@
 
 - 审查日期：2026-12-02
 - 审查对象：工作区未提交改动（对应 `nim_duilib_commit_msg.txt` / `nim_duilib_commit_msg2.txt` 描述的
-  “Windows 改用共享 SDL3、修复 DLL 模式下子窗口无法绘制”改动集，24 个修改文件 + 1 个新增
-  `build/testing/sdl_dll_link_check.py`）
-- 审查结论：主线逻辑自洽，未发现会导致主流程构建失败的明显错误；存在若干一致性、兼容性与注释文档问题
-- 说明：本次仅审查，未修改代码
+  “修复 DLL 模式下子窗口无法绘制”改动集，24 个修改文件 + 1 个新增
+  `build/testing/sdl_dll_link_check.py`；审查后已按意见恢复为“非 DLL 静态 SDL3、DLL 共享 SDL3”）
+- 审查结论：主线逻辑自洽，未发现会导致主流程构建失败的明显错误；发现的一致性问题已在后续修复中全部处理
+- 说明：本报告现作为审查与修复记录保留，所有待处理项已关闭
 
 ## 一、验证结果
 
 | 验证项 | 结果 |
 | :--- | :--- |
-| `python -m unittest discover -s build/testing` | 379 tests OK（skipped=2） |
+| `python -m unittest discover -s build/testing` | 393 tests OK（skipped=2） |
 | `python build/testing/sdl_dll_link_check.py` | 6 项全部 PASS |
 
 ---
 
 ## 二、需要关注的问题
 
-### 1. `build.py doctor` 与 CMake 的 SDL 前缀判定不一致（中等）
+### 1. `build.py doctor` 与 CMake 的 SDL 前缀判定（已修复）
 
-[build.py](../../build/build.py#L1523-L1531) 的 `_sdl_prefix_ok()` 复用了
-`pack._sdl_prefix_lib()`，而 [pack.py](../../build/pack.py#L1151-L1158) 为了兼容旧包，
-MSVC 仍会接受 `SDL3-static.lib`（`needs_dll=False`）。结果：
+原先 `_sdl_prefix_ok()` 与 CMake 的判定口径不一致：doctor 可能接受只有
+`SDL3-static.lib` 的前缀，而 CMake 在 DLL 模式下只认 `SDL3.lib` + `bin/SDL3.dll`。
 
-- 只有 `SDL3-static.lib`（旧的静态布局）时，doctor 判定为**可用**；
-- 但 CMake 侧的 [duilib_sdl_prefix_ready](../../cmake/duilib_sdl_variants.cmake#L84-L100)
-  只认 `SDL3.lib` + `bin/SDL3.dll`，会直接 FATAL_ERROR。
+现已将判定提取为模块级 [build.py](../../build/build.py#L1414-L1429) 的
+`_doctor_sdl_prefix_ok(prefix, toolchain, dll_mode)`，与
+[duilib_sdl_prefix_ready](../../cmake/duilib_sdl_variants.cmake)
+保持同口径：
 
-这与 doctor 注释里“与 CMake 的 duilib_sdl_prefix_ready 同口径”的声明相反。
+- 静态模式：头文件 + `SDL3-static.lib` / `libSDL3.a`，不要求 `bin/SDL3.dll`；
+- DLL 模式：头文件 + `SDL3.lib` / `libSDL3.dll.a`，并要求同前缀的 `bin/SDL3.dll`。
 
-建议：doctor 在 Windows 上改用严格判定（只接受共享导入库并检查 `bin/SDL3.dll`），
-或显式排除 `needs_dll == False` 的静态回退。当前也没有针对 `_sdl_prefix_ok` 的单测，
-建议补一条。
+新增 [test_build.py](../../build/testing/test_build.py) 的 `DoctorSdlPrefixTests`
+（5 个用例），覆盖静态/共享、缺少 DLL、模式错配与缺少头文件等场景。
 
 ### 2. VS 属性表路线：SDL 不向示例暴露（已确认，保留原样）
 
@@ -44,48 +44,52 @@ SDL 属于 duilib 库的内部实现，除 ChildWindow 这个特例（子窗口�
 因此不再给公共属性表补 SDL 链接项，`BinCommonSettings.props` 保持原样；
 ChildWindow 这类特例由示例自身（或用户工程）单独处理 SDL 依赖。
 
-### 3. 旧 SDL 前缀的迁移兼容性（低）
+### 3. 旧 SDL 前缀的迁移兼容性（已修复）
 
-- CMake 与 [SDLSettings.props](../../msvc/PropertySheets/SDLSettings.props#L19-L22) 都不再识别
-  `msvc.x64.debug` / `.md` / `.mdd` 旧前缀。若用户机器上只有旧前缀且未重新执行
-  `build.py deps --sdl`：
-  - CMake 会给出明确错误；
-  - MSBuild 侧 `SDLVariant` 为空后会回退 `$(SDL3RootDir)\lib`，表现为找不到头文件 /
-    `LNK1104`，提示不够直接。
-- 反过来，`pack.py` 仍保留 `SDL3-static.lib` 兼容探测，可能出现“能打旧静态包，但 CMake
-  拒绝在该前缀上构建”的不对称。这属于有意保留的兼容策略，建议在文档中说明：
-  “旧前缀仅供打包兼容，构建前请先重建”。
+此前 CMake 与 [SDLSettings.props](../../msvc/PropertySheets/SDLSettings.props) 不再识别
+`msvc.x64.debug` / `.md` / `.mdd` 旧前缀，且 `pack.py` 保留静态库兼容探测，形成
+“能打旧包但 CMake 拒绝该前缀”的不对称。
 
-### 4. 注释/文案残留（低，不影响运行）
+现已在恢复“非 DLL 静态 SDL3”时同步恢复变体命名规则：CMake 与 `SDLSettings.props`
+重新识别 `msvc.<arch>.<debug|release>[.md|.mdd]`，非 DLL 模式继续使用旧的静态前缀；
+`pack.py` 在构建模式明确时按 `static` / `shared` 精确选择库文件，仅在模式未知的
+测试调用中保留兼容探测，不再与构建侧冲突。
 
-- [duilib_root_options.cmake](../../cmake/duilib_root_options.cmake#L431-L441) 仍写
-  “按架构 × 配置 × 运行库 / `SDL3-static.lib`、`libSDL3.a`”，与新共享库规则矛盾。
-- [tests/CMakeLists.txt](../../tests/CMakeLists.txt#L17-L19) 注释仍说
-  “SDL3 静态库在 Windows 上……”，实际已改为导入库（追加系统库的行为可保留，注释需更新）。
-- [pack.py](../../build/pack.py#L2275) 生成的 MANIFEST 仍写
-  “lib/ 静态库（.lib / .a），平面结构”，现在 `lib/` 还包含导入库。
-- [duilib_deps_run.cmake](../../cmake/duilib_deps_run.cmake#L1026) 注释
-  “安装到该配置的变体前缀”已不准确，现在所有配置映射到同一个 release 前缀。
-- [sdl_dll_link_check.py](../../build/testing/sdl_dll_link_check.py#L5-L10) docstring 写
-  “四种元数据组合”，实际是 6 种。
+### 4. 注释/文案残留（已修复）
 
-### 5. 测试运行库复制目录的隐含假设（低）
+以下内容已同步为最终行为：
 
-[tests/CMakeLists.txt](../../tests/CMakeLists.txt#L1663-L1680) 按
-`CMAKE_CURRENT_BINARY_DIR`（多配置加 `/$<CONFIG>`）复制 `SDL3.dll`，前提是测试 exe
-使用默认运行输出目录。当前根工程确实未设置 `CMAKE_RUNTIME_OUTPUT_DIRECTORY`，所以没问题；
-但如果以后通过 `-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=...` 或 CI 全局改动输出目录，DLL 会复制到
-exe 之外的位置。可考虑按目标属性推导，或加注释说明该前提。
+- [duilib_root_options.cmake](../../cmake/duilib_root_options.cmake#L431-L441) 恢复
+  “按架构 × 配置 × 运行库 / `SDL3-static.lib`、`libSDL3.a`”的静态模式说明；
+- [tests/CMakeLists.txt](../../tests/CMakeLists.txt#L1658-L1660) 明确“仅 DLL 模式复制
+  `SDL3.dll`，静态模式不复制”；
+- [pack.py](../../build/pack.py#L2291) 的 MANIFEST 改为
+  “库文件（静态库 .lib/.a 或 SDL3 导入库）”；
+- [duilib_deps_run.cmake](../../cmake/duilib_deps_run.cmake) 恢复按配置安装变体前缀的
+  注释（DLL 模式仍按配置区分）；
+- [sdl_dll_link_check.py](../../build/testing/sdl_dll_link_check.py#L5-L6) 的
+  docstring 改为“六种元数据组合”。
+
+### 5. 测试运行库复制目录的隐含假设（已修复）
+
+[tests/CMakeLists.txt](../../tests/CMakeLists.txt#L1663-L1699) 原先按
+`CMAKE_CURRENT_BINARY_DIR`（多配置加 `/$<CONFIG>`）推导测试 exe 目录，依赖
+“未设置 `CMAKE_RUNTIME_OUTPUT_DIRECTORY`”这一前提。
+
+现已改为对每个测试可执行目标使用 `$<TARGET_FILE_DIR:目标>` 生成复制命令：
+无论默认输出目录、全局 `CMAKE_RUNTIME_OUTPUT_DIRECTORY` 还是目标级
+`RUNTIME_OUTPUT_DIRECTORY`，`SDL3.dll` 都会落到 exe 实际所在目录；所有复制命令
+放在同一个自定义目标内串行执行，避免并行写同一文件的偶发失败。
 
 ---
 
 ## 三、已确认正确的关键点
 
-- `duilib_add_sdl_runtime_copy()` 的全局属性去重、`duilib` 目标 order-only 依赖、静态模式
-  按需 include `duilib_common.cmake`，能覆盖整树构建 / `--target X` / `--no-examples`
-  三种路径。
-- `duilib_sdl_lib_names` 各工具链只认自己的导入库，`duilib_sdl_prefix_ready` 统一追加
-  `bin/SDL3.dll` 检查。
+- `duilib_add_sdl_runtime_copy()` 的全局属性去重、`duilib` 目标 order-only 依赖，以及
+  仅在 DLL 模式注册复制目标，能覆盖整树构建 / `--target X` / `--no-examples`
+  三种路径，静态模式不产生额外目标。
+- `duilib_sdl_lib_names` 按 `DUILIB_DLL` 在静态库与共享导入库之间切换，且各工具链
+  只认自己的文件名；`duilib_sdl_prefix_ready` 仅在 DLL 模式追加 `bin/SDL3.dll` 检查。
 - `pack.py` 的 `sdl_kind` 已按实际收集到的库文件判定为 `shared`，DLL + shared 时
   `nim_duilib.props` / `nim_duilibConfig.cmake` 才补链导入库，旧静态包不补链，避免第二份
   SDL 状态。
@@ -168,9 +172,9 @@ exe 之外的位置。可考虑按目标属性推导，或加注释说明该前�
   - `static`：链接 `SDL3-static.lib`（MinGW 为 `libSDL3.a`），不复制、不声明 `SDL3.dll`；
   - `shared`：链接 `SDL3.lib` 导入库，并复制 / 声明 `bin/SDL3.dll`。
 
-### 4.6 为实现上述预期需要回退/调整的当前实现点
+### 4.6 修复记录（以下调整均已落地）
 
-| 当前实现 | 期望调整 |
+| 修复前实现 | 实际调整 |
 | :--- | :--- |
 | [duilib_sdl_variant_name](../../cmake/duilib_sdl_variants.cmake#L38-L52) 固定 `msvc.<arch>.release` | 恢复 `msvc.<arch>.<debug\|release>[.md\|.mdd]`，并让 `DUILIB_DLL=ON` 走共享、`OFF` 走静态 |
 | [duilib_sdl_lib_names](../../cmake/duilib_sdl_variants.cmake#L54-L62) 只认 `SDL3.lib` / `libSDL3.dll.a` | 按模式返回 `SDL3-static.lib` / `SDL3.lib`（MinGW 为 `libSDL3.a`） |
@@ -181,7 +185,7 @@ exe 之外的位置。可考虑按目标属性推导，或加注释说明该前�
 | [SDLSettings.props](../../msvc/PropertySheets/SDLSettings.props#L19-L40) 只按平台选变体、固定 `SDL3.lib`、总是复制 DLL | 恢复按“平台 × 配置 × 运行库”选变体；静态模式链接 `SDL3-static.lib`，仅 DLL 模式复制 DLL |
 | [pack.py](../../build/pack.py#L1151-L1158) 共享优先、静态仅作兼容探测 | 按实际构建模式识别 `static` / `shared`，并相应生成元数据与运行时 DLL 列表 |
 | [pack.py](../../build/pack.py#L1246-L1274) 共享模式强制要求 `bin/SDL3.dll` | 仅 `shared` 要求 DLL；`static` 收集 `SDL3-static.lib` / `libSDL3.a` |
-| [build.py doctor](../../build/build.py#L1523-L1531) 复用打包侧宽松判定 | 与 CMake 就绪判定同口径（静态/共享分别校验） |
+| [build.py doctor](../../build/build.py#L1414-L1429) 复用打包侧宽松判定 | 与 CMake 就绪判定同口径（静态/共享分别校验） |
 
 ---
 
@@ -189,11 +193,11 @@ exe 之外的位置。可考虑按目标属性推导，或加注释说明该前�
 
 | 优先级 | 事项 | 状态 |
 | :--- | :--- | :--- |
-| 高 | 按 `DUILIB_DLL` 恢复“静态模式静态 SDL3、DLL 模式共享 SDL3”的分层 | 待开发 |
-| 高 | 恢复 MSVC 的“架构 × 配置 × 运行库”变体命名与静态库名；MinGW / 非 Windows 保持原规则 | 待开发 |
-| 中 | 对齐 `build.py doctor`、CMake、`pack.py` 的就绪与 static/shared 判定，并补单测 | 待开发 |
+| 高 | 按 `DUILIB_DLL` 恢复“静态模式静态 SDL3、DLL 模式共享 SDL3”的分层 | 已完成 |
+| 高 | 恢复 MSVC 的“架构 × 配置 × 运行库”变体命名与静态库名；MinGW / 非 Windows 保持原规则 | 已完成 |
+| 中 | 对齐 `build.py doctor`、CMake、`pack.py` 的就绪与 static/shared 判定，并补单测 | 已完成（新增 `DoctorSdlPrefixTests` 5 个用例） |
 | — | VS 属性表不向示例暴露 SDL（属库内部实现；ChildWindow 特例由示例自行处理） | 已确认 |
-| 低 | 更新上述过期注释与 MANIFEST 文案 | 待开发 |
-| 低 | 测试 SDL3.dll 复制目录改为按实际输出目录推导（或注明前提） | 待开发 |
+| 低 | 更新过期注释与 MANIFEST 文案 | 已完成 |
+| 低 | 测试 SDL3.dll 复制目录改为按实际输出目录推导 | 已完成（`$<TARGET_FILE_DIR:目标>`） |
 
-> 本报告仅记录审查结论与修复后的预期布局，暂不进入开发。
+> 本报告对应的修复已完成（2026-12-02），保留作为审查与修复记录。

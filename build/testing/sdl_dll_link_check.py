@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 """校验 nim_duilibConfig.cmake 中「DLL 模式的 SDL3 共享库补链」分支。
 
-直接从未改动的 Config 文件里截取该分支文本，在 cmake -P 下按四种元数据组合
-运行，断言 _nim_link 的取值：
+直接从未改动的 Config 文件里截取该分支文本，在 cmake -P 下按六种元数据组合
+运行（覆盖下列四类结论），断言 _nim_link 的取值：
   * DLL 包 + 共享 SDL3  → 追加 SDL3 导入库
   * DLL 包 + 静态 SDL3  → 不追加（旧包不能把第二份 SDL 状态带进 exe）
   * 静态包 + 共享 SDL3  → 不追加（静态模式由上游分支处理）

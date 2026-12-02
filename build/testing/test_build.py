@@ -1329,5 +1329,52 @@ class GitRefTests(unittest.TestCase):
             self.assertEqual(entry.git_head(Path(root)), "")
 
 
+class DoctorSdlPrefixTests(unittest.TestCase):
+    """doctor 的 SDL3 前缀判定：与 CMake 的 duilib_sdl_prefix_ready 同口径。"""
+
+    def _make_prefix(self, root, lib_name, runtime_dll=False):
+        (root / "include" / "SDL3").mkdir(parents=True)
+        (root / "include" / "SDL3" / "SDL.h").write_text("", encoding="utf-8")
+        (root / "lib").mkdir()
+        (root / "lib" / lib_name).write_text("", encoding="utf-8")
+        if runtime_dll:
+            (root / "bin").mkdir()
+            (root / "bin" / "SDL3.dll").write_text("", encoding="utf-8")
+        return root
+
+    def test_static_prefix_is_ready_without_dll(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            prefix = self._make_prefix(Path(tmp) / "msvc.x64.release",
+                                       "SDL3-static.lib")
+            self.assertTrue(entry._doctor_sdl_prefix_ok(prefix, "msvc", False))
+
+    def test_shared_prefix_requires_runtime_dll(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            prefix = self._make_prefix(Path(tmp) / "msvc.x64.release.md",
+                                       "SDL3.lib", runtime_dll=True)
+            self.assertTrue(entry._doctor_sdl_prefix_ok(prefix, "msvc", True))
+            (prefix / "bin" / "SDL3.dll").unlink()
+            self.assertFalse(entry._doctor_sdl_prefix_ok(prefix, "msvc", True))
+
+    def test_static_layout_is_rejected_in_dll_mode(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            prefix = self._make_prefix(Path(tmp) / "msvc.x64.release.md",
+                                       "SDL3-static.lib")
+            self.assertFalse(entry._doctor_sdl_prefix_ok(prefix, "msvc", True))
+
+    def test_shared_layout_is_rejected_in_static_mode(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            prefix = self._make_prefix(Path(tmp) / "msvc.x64.release",
+                                       "SDL3.lib", runtime_dll=True)
+            self.assertFalse(entry._doctor_sdl_prefix_ok(prefix, "msvc", False))
+
+    def test_missing_header_is_not_ready(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            prefix = Path(tmp) / "msvc.x64.release"
+            (prefix / "lib").mkdir(parents=True)
+            (prefix / "lib" / "SDL3-static.lib").write_text("", encoding="utf-8")
+            self.assertFalse(entry._doctor_sdl_prefix_ok(prefix, "msvc", False))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1411,6 +1411,22 @@ def _check_source_ref(label: str, src: Path, ref_key: str, refs: dict) -> None:
                    f"{expected[:12]}; build.py deps will switch it")
 
 
+def _doctor_sdl_prefix_ok(prefix, toolchain, dll_mode) -> bool:
+    """doctor 的 SDL3 前缀判定，与 CMake 的 duilib_sdl_prefix_ready 同口径。
+
+    静态模式只要求头文件 + 静态库；DLL 模式要求共享导入库 + 同前缀的
+    bin/SDL3.dll，否则能链接但运行会失败。
+    """
+    import pack
+    prefix = Path(prefix)
+    chosen = pack._sdl_prefix_lib(str(prefix), toolchain, dll_mode)
+    if chosen is None:
+        return False
+    if not (prefix / "include" / "SDL3" / "SDL.h").is_file():
+        return False
+    return not chosen[1] or (prefix / "bin" / "SDL3.dll").is_file()
+
+
 def cmd_doctor(args, messages) -> int:
     arch = resolve_arch(args.arch)
     host = platform_name()
@@ -1521,23 +1537,14 @@ def cmd_doctor(args, messages) -> int:
                 # 多配置生成器：Debug/Release 使用不同的变体前缀，逐个检查
                 configs = ["Debug", "Release"]
 
-            def _sdl_prefix_ok(prefix):
-                """与 CMake 的 duilib_sdl_prefix_ready 同口径：头文件 + 当前模式
-                对应的库；DLL 模式还要求同前缀的 bin/SDL3.dll。"""
-                chosen = pack._sdl_prefix_lib(prefix, adapt, dll_mode)
-                if chosen is None:
-                    return False
-                if not (prefix / "include" / "SDL3" / "SDL.h").is_file():
-                    return False
-                return not chosen[1] or (prefix / "bin" / "SDL3.dll").is_file()
-
             for config in configs:
                 # 候选顺序与 pack.py 一致（首个为规范变体名，最后为 <root> 回退）：
                 # MinGW 的 MSYS2 判定在两侧口径可能不同，逐个探测才不会漏报。
                 candidates = [Path(p) for p in pack._sdl_prefix_candidates(
                     config, arch, adapt, mingw_variant, md_mode, root=sdl_root)]
                 prefix = candidates[0]
-                found = next((p for p in candidates if _sdl_prefix_ok(p)), None)
+                found = next((p for p in candidates
+                              if _doctor_sdl_prefix_ok(p, adapt, dll_mode)), None)
                 if found is None:
                     # 首次构建前变体前缀必然不存在，由 deps 生成
                     _info_line(f"sdl prefix {config} not built yet: {prefix} ("

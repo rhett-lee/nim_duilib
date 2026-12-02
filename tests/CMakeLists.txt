@@ -1661,30 +1661,39 @@ endif()
 # 用单独目标 + 依赖，而不是各目标 POST_BUILD：并行构建时多个进程同时写同一个
 # SDL3.dll 会出现偶发失败。
 if(DUILIB_SDL_RUNTIME_DLL)
-    # 多配置生成器（Visual Studio）的测试 exe 在 <binary>/<Config>/，单配置生成器
-    # （Ninja）直接在 <binary>/：按生成器选择复制目录，否则 DLL 会落到 exe 的上一级。
-    if(CMAKE_CONFIGURATION_TYPES)
-        set(_duilib_tests_runtime_dir "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>")
-    else()
-        set(_duilib_tests_runtime_dir "${CMAKE_CURRENT_BINARY_DIR}")
-    endif()
-    add_custom_target(duilib_tests_sdl_runtime ALL
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                "${DUILIB_SDL_RUNTIME_DLL}" "${_duilib_tests_runtime_dir}/SDL3.dll"
-        COMMENT "Copying SDL3.dll to ${_duilib_tests_runtime_dir}"
-        VERBATIM)
-    # 首次构建时依赖还没安装出来：等依赖准备完成后再复制
-    if(TARGET duilib_deps)
-        add_dependencies(duilib_tests_sdl_runtime duilib_deps)
-    endif()
+    # 每个测试 exe 的产物目录由 $<TARGET_FILE_DIR:...> 直接给出：不依赖默认的
+    # <binary>/<Config>/ 布局，设置 CMAKE_RUNTIME_OUTPUT_DIRECTORY 或目标级
+    # RUNTIME_OUTPUT_DIRECTORY 时仍会复制到正确位置。
+    # 所有 COMMAND 放在同一个自定义目标里串行执行，避免多个测试目标并行写同一个
+    # SDL3.dll 的偶发失败。
     get_property(_duilib_test_exe_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+    set(_duilib_sdl_copy_commands "")
+    set(_duilib_test_exe_targets_found "")
     foreach(_duilib_test_exe IN LISTS _duilib_test_exe_targets)
         get_target_property(_duilib_test_exe_type ${_duilib_test_exe} TYPE)
         if(_duilib_test_exe_type STREQUAL "EXECUTABLE")
-            add_dependencies(${_duilib_test_exe} duilib_tests_sdl_runtime)
+            list(APPEND _duilib_sdl_copy_commands
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        "${DUILIB_SDL_RUNTIME_DLL}"
+                        "$<TARGET_FILE_DIR:${_duilib_test_exe}>/SDL3.dll")
+            list(APPEND _duilib_test_exe_targets_found ${_duilib_test_exe})
         endif()
     endforeach()
+    if(_duilib_sdl_copy_commands)
+        add_custom_target(duilib_tests_sdl_runtime ALL
+            ${_duilib_sdl_copy_commands}
+            COMMENT "Copying SDL3.dll next to test executables"
+            VERBATIM)
+        # 首次构建时依赖还没安装出来：等依赖准备完成后再复制
+        if(TARGET duilib_deps)
+            add_dependencies(duilib_tests_sdl_runtime duilib_deps)
+        endif()
+        foreach(_duilib_test_exe IN LISTS _duilib_test_exe_targets_found)
+            add_dependencies(${_duilib_test_exe} duilib_tests_sdl_runtime)
+        endforeach()
+    endif()
+    unset(_duilib_sdl_copy_commands)
     unset(_duilib_test_exe_targets)
-    unset(_duilib_tests_runtime_dir)
+    unset(_duilib_test_exe_targets_found)
     unset(_duilib_test_exe_type)
 endif()
