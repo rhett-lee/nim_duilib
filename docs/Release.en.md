@@ -139,13 +139,17 @@ dist/1.0.2026.1023/nim_duilib-1.0.2026.1023-win-x64-cef109-examples-debug.zip
   interchangeable and their Skia directories must match. MSYS2 MINGW64 (msvcrt)
   and UCRT64 (ucrt) both produce `-mingw-gcc` packages, but their C runtimes
   differ, so those packages are also not interchangeable and cannot be archived
-  into the same directory (same name, one overwrites the other);
+  into the same directory (same name, one overwrites the other); the static and
+  `DUILIB_MINGW_STATIC=OFF` dynamic packages of the same toolchain also share a
+  name, so the later build overwrites the earlier one;
 - `-sdl`: only on Windows with an explicit `--with-sdl`; Unix always ships SDL
   and gains no suffix;
 - `-cef` / `-cef109`: added by `--with-cef` according to `--cef-version`;
 - `-examples`: added by `--with-examples`;
-- `-dll`: added automatically when `bin/` contains `duilib*.dll` (DLL mode),
-  keeping it distinct from the static package;
+- `-dll`: added automatically when `bin/` contains the `duilib*.dll` matching the
+  target architecture and configuration (DLL mode), keeping it distinct from the
+  static package; a leftover DLL from another architecture/configuration does
+  not trigger it;
 - `-debug`: always last, keeping the existing Debug package naming.
 
 ## Package layout

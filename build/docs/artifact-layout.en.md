@@ -232,6 +232,12 @@ Other files:
   directory, so switching modes requires re-preparing dependencies.
 - `build.ninja`, `obj/`, etc. under the Skia directory are Skia build artifacts and do
   not affect usage.
+- A static package is named `-dll` or reports a missing runtime DLL: a leftover
+  `duilib*.dll` from another architecture/configuration is in `bin/`. Static builds
+  remove such files automatically (retrying and warning on failure); you can also delete
+  `bin/duilib*.dll` and `bin/SDL3.dll` and repack. `pack.py` matches the DLL name
+  exactly for the target architecture and configuration (x86 Debug uses
+  `duilib32_d.dll`).
 
 ## 5. `lib/` inside the SDK package (release form)
 

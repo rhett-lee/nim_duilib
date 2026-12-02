@@ -1697,3 +1697,36 @@ if(DUILIB_SDL_RUNTIME_DLL)
     unset(_duilib_test_exe_targets_found)
     unset(_duilib_test_exe_type)
 endif()
+
+# DLL 模式下测试 exe 还需要 duilib 的 DLL（输出在 bin/），否则 ctest 或直接运行
+# 会在加载阶段因找不到 duilib_d.dll 失败（无控制台时表现为弹窗/挂起）。与 SDL3.dll
+# 一样用单个自定义目标串行复制，避免并行写同一个文件。
+if(DUILIB_DLL)
+    get_property(_duilib_test_exe_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+    set(_duilib_copy_commands "")
+    set(_duilib_test_exe_targets_found "")
+    foreach(_duilib_test_exe IN LISTS _duilib_test_exe_targets)
+        get_target_property(_duilib_test_exe_type ${_duilib_test_exe} TYPE)
+        if(_duilib_test_exe_type STREQUAL "EXECUTABLE")
+            list(APPEND _duilib_copy_commands
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        "$<TARGET_FILE:duilib>"
+                        "$<TARGET_FILE_DIR:${_duilib_test_exe}>/$<TARGET_FILE_NAME:duilib>")
+            list(APPEND _duilib_test_exe_targets_found ${_duilib_test_exe})
+        endif()
+    endforeach()
+    if(_duilib_copy_commands)
+        add_custom_target(duilib_tests_duilib_runtime ALL
+            ${_duilib_copy_commands}
+            COMMENT "Copying duilib runtime DLL next to test executables"
+            VERBATIM)
+        add_dependencies(duilib_tests_duilib_runtime duilib)
+        foreach(_duilib_test_exe IN LISTS _duilib_test_exe_targets_found)
+            add_dependencies(${_duilib_test_exe} duilib_tests_duilib_runtime)
+        endforeach()
+    endif()
+    unset(_duilib_copy_commands)
+    unset(_duilib_test_exe_targets)
+    unset(_duilib_test_exe_targets_found)
+    unset(_duilib_test_exe_type)
+endif()

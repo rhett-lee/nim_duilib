@@ -244,9 +244,9 @@ no real hardware and are out of scope; Windows on ARM run verification has no de
 untested, not followed up). Windows arm64 has passing Release and Debug builds, DLL mode,
 and four packages that were packed and package-tested (Release without CEF, Release with
 CEF, Release with CEF 109, Debug with CEF; all artifacts being PE `0xAA64`; packing was
-measured on 2026-10-28 when the default CEF version was 142, and arm64 packing has not been
-re-run after the 156 upgrade); steps and results are in the
-[arm64 test plan](testing/docs/arm64-test-plan.md) (Chinese).
+re-run on 2026-12-03 with the default CEF 156, including Release/Debug, CEF 109, without
+CEF and the DLL package). `--verify` and the SDK package tests pass; steps and results are
+in the [arm64 test plan](testing/docs/arm64-test-plan.md) (Chinese).
 
 ### Downstream integration
 

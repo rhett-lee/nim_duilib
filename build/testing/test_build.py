@@ -585,6 +585,73 @@ class CompilerOutputTests(unittest.TestCase):
         self.assertTrue((root / "bin/.build-config/basic").is_file())
 
 
+@unittest.skipUnless(sys.platform == "win32" and not os.environ.get("MSYSTEM"),
+                     "运行库/DLL 模式切换只在 Windows MSVC 下生效")
+class BuildModeResetTests(unittest.TestCase):
+    """静态构建必须清掉 bin/ 中上一轮遗留的 duilib DLL 与 SDL3.dll。"""
+
+    class _Messages:
+        @staticmethod
+        def t(key):
+            return "[" + key + "]"
+
+    def _make_repo(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        bin_dir = root / "bin"
+        bin_dir.mkdir()
+        for name in ("duilib.dll", "duilib_d.dll", "SDL3.dll", "basic.exe"):
+            (bin_dir / name).write_bytes(b"bin")
+        return root
+
+    def _reset(self, root, dll=False, dry_run=False, clean_stale_runtime=True):
+        args = SimpleNamespace(dll=dll, md=False)
+        with mock.patch.object(entry, "REPO_ROOT", root):
+            with contextlib.redirect_stdout(io.StringIO()):
+                return entry.reset_stale_build_mode(
+                    root / "out" / "x64" / "Debug", args, self._Messages(),
+                    dry_run, clean_stale_runtime=clean_stale_runtime)
+
+    def test_static_build_removes_stale_dll_without_stamp(self):
+        root = self._make_repo()
+        self._reset(root)
+        bin_dir = root / "bin"
+        for name in ("duilib.dll", "duilib_d.dll", "SDL3.dll"):
+            self.assertFalse((bin_dir / name).exists(), name)
+        self.assertTrue((bin_dir / "basic.exe").is_file())
+
+    def test_dry_run_keeps_stale_dll(self):
+        root = self._make_repo()
+        self._reset(root, dry_run=True)
+        for name in ("duilib.dll", "duilib_d.dll", "SDL3.dll"):
+            self.assertTrue((root / "bin" / name).is_file(), name)
+
+    def test_dll_mode_keeps_dll(self):
+        root = self._make_repo()
+        self._reset(root, dll=True)
+        for name in ("duilib.dll", "duilib_d.dll", "SDL3.dll"):
+            self.assertTrue((root / "bin" / name).is_file(), name)
+
+    def test_deps_like_call_keeps_dll(self):
+        # deps 等命令只准备依赖，不应删除已有构建产物。
+        root = self._make_repo()
+        self._reset(root, clean_stale_runtime=False)
+        for name in ("duilib.dll", "duilib_d.dll", "SDL3.dll"):
+            self.assertTrue((root / "bin" / name).is_file(), name)
+
+    def test_default_cleans_stale_runtime(self):
+        # 默认（build 命令不显式传参）必须清理；避免调用方漏传导致残留。
+        root = self._make_repo()
+        args = SimpleNamespace(dll=False, md=False)
+        with mock.patch.object(entry, "REPO_ROOT", root):
+            with contextlib.redirect_stdout(io.StringIO()):
+                entry.reset_stale_build_mode(
+                    root / "out" / "x64" / "Debug", args, self._Messages(), False)
+        for name in ("duilib.dll", "duilib_d.dll", "SDL3.dll"):
+            self.assertFalse((root / "bin" / name).exists(), name)
+
+
 class DepsPlanPrintTests(unittest.TestCase):
     """build.py _print_deps_plan：deps --dry-run 额外打印 Skia/SDL3 的实际命令。"""
 

@@ -381,6 +381,48 @@ Version numbers are maintained in `duilib/duilib_version.h` in
 
 ### Fixed
 
+- The XML comment in `msvc/PropertySheets/SkiaSettings.props` contained command
+  line examples using `--arch`/`--config`/`--dll`. XML comments must not contain a
+  double hyphen, so MSBuild failed to load the property sheet with `MSB4024`
+  ("An XML comment cannot contain '--'"), breaking VS solution builds (CMake does
+  not parse this file, which is why it had not surfaced). The comment now avoids
+  consecutive hyphens.
+- Six configurations in `examples/panel/panel.vcxproj` hard-coded
+  `<PlatformToolset>v143</PlatformToolset>`; with VS 2026 (v145) this raised
+  `C1047`/`LNK1257` when linking `duilib.lib` (ARM64 Release examples). The
+  hard-coded toolset was removed so the project inherits the default toolset like
+  the other examples.
+- `ctest` hung in DLL mode: test executables link the `duilib` import library, but
+  `duilib_d.dll` was only written to `bin/`, so `<build>/tests` lacked it; without a
+  console the load failure waits on the system error dialog. `tests/CMakeLists.txt`
+  now defines `duilib_tests_duilib_runtime`, which copies `$<TARGET_FILE:duilib>`
+  next to every test executable in DLL mode (serialised the same way as SDL3.dll).
+- The static-build stale-runtime cleanup was wired to the wrong command: the
+  `clean_stale_runtime=True` argument sat on `deps`, so `build` never removed
+  `bin/duilib*.dll`; failures were also swallowed silently. The default is now
+  on (only `deps` opts out), removal retries and warns on failure.
+- `pack.py` treated any `duilib*.dll` in the shared `bin/` as DLL mode, so a
+  leftover DLL from another architecture/configuration made a static package
+  take the DLL branch (for example an x86 Debug package missing its static
+  libraries). Detection now matches the target architecture and configuration
+  exactly (x86 Debug only accepts `duilib32_d.dll`); `DetectDllModeTest` covers it.
+- The `pack.py` examples for W-P07/W-P08 in `build/testing/docs/test-matrix.md`
+  used `--md`, which only belongs to `build.py` and fails with
+  `unrecognized arguments`; they now use `--msvc-runtime md`.
+- After `build.py clean` removed `out/`, the mode marker was gone too; a following
+  static build left the previous DLL-mode `duilib*.dll` and `SDL3.dll` in `bin/`, so
+  `pack.py` misread a static package as a DLL package (demanding `--with-sdl`) or
+  bundled runtime files from an older build. Static builds now always remove those
+  leftovers (not in dry-run), independent of the mode marker.
+- Packaged `docs/XmlTools*.md` linked to source scripts such as
+  `Tools/lint_xml.py`, which are not shipped with the SDK, making
+  `pack.py --verify` report broken document links. `_resolve_doc_link()` now drops
+  any other relative link whose target is not packaged (keeping the text), matching
+  the existing handling of source directories and headers.
+- The controls-page static check wrongly reported
+  `list_view.xml: <Class> is not a valid control node`. `Class` is a class-definition
+  node parsed by `WindowBuilder` and is absent from the control table in
+  `duilib_defs.h`; `tests/test_controls_pages.py` now accepts it as a legal node.
 - The `ChildWindow` example could not paint its child window in SDL + DLL mode:
   `SDL_CreateRenderer` returned `nullptr` (the D3D11 backend failed to read the HWND from
   the window property table and reported `Couldn't get window handle`), and the example

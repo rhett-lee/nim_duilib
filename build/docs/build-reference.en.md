@@ -522,9 +522,12 @@ sure the Skia libraries are the `mingw64-llvm.<arch>` variant.
 - **Automatic cleanup on mode switches:** `build.py` records the mode
   (`mt`/`md`/`dll`) in `out/<arch>/<Config>/.duilib-build-mode`. Switching
   between them deletes the build tree so the CEF wrapper and every target
-  rebuild with the new CRT; switching from DLL back to static also removes
-  `bin/duilib*.dll` so `pack.py` does not misdetect a DLL package. The MSBuild
-  path does the same via the `IntDir` marker in `CommonSettings.props`.
+  rebuild with the new CRT. Every static-mode build removes stale
+  `bin/duilib*.dll` and `SDL3.dll` (retrying and warning on failure) so
+  `pack.py` does not misdetect a DLL package; `pack.py` only accepts the DLL
+  name matching the target architecture and configuration (for example
+  `duilib32_d.dll` for x86 Debug). The MSBuild path does the same via the
+  `IntDir` marker in `CommonSettings.props`.
 - libjpeg-turbo: DLL mode uses the `turbojpeg.lib` import library and copies
   `bin/turbojpeg.dll`; static mode keeps `turbojpeg-static.lib` (/MT).
 

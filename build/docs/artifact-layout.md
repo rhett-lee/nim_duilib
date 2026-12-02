@@ -213,6 +213,10 @@ CMake 与 VS 的可执行程序、DLL 和资源都输出到 `<repo>/bin/`（不�
 - DLL 模式找不到 `SDL3.dll`：先确认启用了 SDL 且执行过 `build.py deps --sdl --dll`；
   DLL 与静态 `/MD` 共用变体目录，切换模式后需要重新准备依赖。
 - Skia 目录下有 `build.ninja`、`obj/` 等文件：它们是 Skia 的构建产物，不影响使用。
+- 静态包被命名为 `-dll` 或提示缺少运行期 DLL：`bin/` 中残留了其它架构/配置的
+  `duilib*.dll`。静态模式构建会自动清理这类文件（失败会重试并告警），也可以手工
+  删除 `bin/duilib*.dll` 与 `bin/SDL3.dll` 后重新打包。`pack.py` 只按目标架构和
+  配置精确匹配 DLL 名（x86 Debug 为 `duilib32_d.dll`）。
 
 ## 5. SDK 包内的 `lib/`（发布形态）
 

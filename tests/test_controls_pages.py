@@ -226,6 +226,7 @@ def main():
         legal_nodes.add(match.group(1))
     legal_nodes.add("Window")  # 页面根节点
     legal_nodes.add("Event")   # XML 事件绑定节点
+    legal_nodes.add("Class")   # 类定义节点（WindowBuilder 解析，不是控件）
 
     if len(legal_nodes) <= 2:
         add_failure("R2-UNKNOWN-NODE",

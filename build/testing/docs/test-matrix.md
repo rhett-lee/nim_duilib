@@ -6,7 +6,7 @@
 全部测试组合，供后续版本回归测试直接参照。矩阵按平台、工具链、架构、配置和功能开关
 划分，并记录当前验证状态。
 
-- 更新日期：2026-11-01
+- 更新日期：2026-12-03
 - 适用版本：新构建系统（`out/<arch>/<Config>` + `lib/<arch>/<Config>` + `bin/`）
 - 命令示例统一使用 `python3 build/build.py`
 - 每个组合出包后都必须执行 `pack.py --verify <包>` 校验条目数、文件 SHA 与文档链接
@@ -15,7 +15,7 @@
 
 | 标记 | 含义 |
 | :--- | :--- |
-| 通过 | 2026-10-26 ~ 30 本轮实际执行并通过 |
+| 通过 | 2026-10-26 ~ 30 或 2026-12-02 ~ 03 实际执行并通过 |
 | 历史通过 | 新构建系统验证阶段（2026-10-23 ~ 25）执行并通过，本轮未复测 |
 | 部分 | 已执行但存在已知限制，或仅完成构建/打包中的一项 |
 | 未测 | 尚未验证 |
@@ -35,6 +35,9 @@
 | Skia | `e46ba84356043800523c401eaec9ecfd5cb67539` |
 | SDL3 | `main`（`release-3.4.18` tag 源码编译报错，已不再作为默认） |
 | CEF | 默认 156（`156.0.14+g4fa4ab5+chromium-156.0.8078.48`）；109 可选（Windows 7） |
+
+2026-12-02 ~ 03 合并前复跑使用 VS 2026 18.11.12328.437（MSVC 14.51.36231），
+其余环境不变；本轮结果见「2026-12-02 ~ 12-03 合并 main 前 Windows 全量验证」节。
 
 Linux、FreeBSD 与 macOS 的本轮环境记录在各章开头（§3、§4、§5）。
 
@@ -141,8 +144,8 @@ $env:CXX='E:\msys64\mingw64\bin\g++.exe'
 | W-P04 | x64 Release + 示例 + CEF 142 | `... --config Release --with-examples --with-cef` | 1318 / 328.2 MB | 通过（含 C10） |
 | W-P05 | x86 Release + 示例 + CEF 142 | `... --config Release --arch x86 --with-examples --with-cef` | 1314 / 287.8 MB | 通过 |
 | W-P06 | x64 Release + 示例 + CEF 109 | `... --config Release --with-examples --with-cef --cef-version 109` | 1134 / 280.8 MB | 通过 |
-| W-P07 | x64 Debug + 示例 + SDL + MD | `... --config Debug --md --with-examples --with-sdl --with-cef` | 1396 / 416.5 MB | 通过 |
-| W-P08 | x64 Release + 示例 + MD | `... --config Release --md --with-examples --with-cef` | 1316 / 304.2 MB | 通过 |
+| W-P07 | x64 Debug + 示例 + SDL + MD | `... --config Debug --msvc-runtime md --with-examples --with-sdl --with-cef` | 1396 / 416.5 MB | 通过 |
+| W-P08 | x64 Release + 示例 + MD | `... --config Release --msvc-runtime md --with-examples --with-cef` | 1316 / 304.2 MB | 通过 |
 | W-P09 | x64 Release + 示例 + SDL | `... --config Release --with-examples --with-sdl --with-cef` | 1398 / 352.9 MB | 通过（含 C10） |
 | W-P10 | x64 Release + 示例，无 CEF | `... --config Release --with-examples` | 764 / 121.8 MB | 通过（含 C10） |
 | W-P11 | x64 Debug，仅库无示例 | `... --config Debug` | 546 / 63.5 MB | 通过 |
@@ -440,7 +443,7 @@ Skia `llvm.x64.release`、SDL3 `main`、CEF 142/x64。
 | G-06 | `build.py test` | 构建/打包单元测试 | 通过 | 2026-11-01 Windows 复测：333 个用例通过（skipped=2，POSIX 权限位相关按平台跳过）；含 `test_cmake_scripts.py` 的 CMake 规则用例（Skia/SDL3 变体命名与候选回退、CMake 与 `pack.py` 口径一致性、CRT 推导、MSYS2 判定、依赖准备、多配置准备、计划模式（`deps --dry-run` 的 Skia/SDL3 命令与只读约束））与一次真实 configure 冒烟（PATH 无 cmake 时回退 `DUILIB_CMAKE_EXECUTABLE` / VS 自带 CMake）；macOS 2026-10-28 与 FreeBSD 2026-10-29 复测 `build.py test`、`test_build.py`、`test_pack.py`、`test_sdk_package.py`、`test_autotest.py` 均通过 |
 | G-07 | 负向校验 | 混合库、架构不一致、CEF 版本不匹配、错误 ref/archive | 通过 | 均在配置/打包阶段明确报错 |
 
-## 7. 当前测试进展（2026-10-29）
+## 7. 当前测试进展（截至 2026-12-03）
 
 | 范围 | 已完成 | 结果 |
 | :--- | :--- | :--- |
@@ -449,6 +452,7 @@ Skia `llvm.x64.release`、SDL3 `main`、CEF 142/x64。
 | Windows 自动测试 | 158 项 | 全部通过 |
 | Windows VS 2022 ↔ VS 2026 编译器切换 | 2 次 | 通过（W-B31）：`out/`、`lib/`、`build/build_temp` 与 `bin/` 中的旧编译器产物自动清理，`bin/` 运行时资源保留 |
 | Windows 全量复跑（2026-11-01） | 19 个构建组合 + 2 次自动测试 + 单元测试 | 全部通过；含 x86/arm64 Debug、CEF109 Debug、MinGW Release/Debug 与 `build.py test`（333 项，skipped=2），详见 2026-11-01 节 |
+| **Windows 合并 main 前全量复跑（2026-12-02 ~ 12-03，两轮）** | **24 个 CMake 构建组合 + 9 次 MSBuild 构建 + 22 个包 + 400 项单元测试** | **全部通过**：x64/x86/arm64 静态与 DLL、静态/共享 SDL、CEF109、CEF 关闭、MD/MT、VS2022↔VS2026、MinGW SDL/动态链接、MSBuild x64 与 ARM64 静态/DLL；包 `--verify` 全匹配，SDK 测试 PASS=16 或 14、FAIL=0；详见「2026-12-02 ~ 12-03 合并 main 前 Windows 全量验证」与「2026-12-03 Windows 构建/打包矩阵补齐（第二轮）」两节 |
 | Windows 示例启动（C10） | 6 次 | 通过（2026-10-29）：x64 Release 的 CEF、SDL、无 CEF 三包 + x64 Debug/Release 的 DLL 两包 + x86 Release SDL 包，均 `[PASS] C10 examples.smoke` |
 | Linux x64 Release/Debug 构建 | 2 / 2 | 通过（含 CEF 示例，见 3.3） |
 | Linux x64 clang 构建（Release） | 1 / 1 | 通过（`CC=clang CXX=clang++ python3 build/build.py`，仅构建，未出包） |
@@ -495,6 +499,9 @@ Skia `llvm.x64.release`、SDL3 `main`、CEF 142/x64。
 
 最终包位置：`E:\packtest\final\nim_duilib-1.0.2026.1023-win-x64-cef-examples-debug.zip`
 （420.2 MB，1316 条目，`pack.py --verify` 全部匹配）。
+
+2026-12-02 ~ 12-03 两轮复跑的 22 个包保留在仓库 `dist/`，名称/条目数/大小与
+`--verify` 结果见「2026-12-02 ~ 12-03 合并 main 前 Windows 全量验证」节。
 
 macOS x64 的 6 个包保留在仓库 `dist/`，包名与包测试结果见 5.2 节。
 
@@ -649,7 +656,7 @@ x86/ARM64/DLL）、`--dll` 的 x86/arm64 组合、W-B07（`--md --sdl` Debug）�
 | `docs/Release(.en).md` 的 VS 接入只写“链接：静态库全套或 DLL 导入库 + 系统库”，没说属性表按包元数据自动补齐哪些库、也没说 `NimDuilibSystemLibs`/`NimDuilibLinkLibs` 是导入前无法覆盖的内部赋值（下游想加库容易踩坑） | 属性表后补一段：系统库清单（SDL/WebView2 追加项）、静态包的 Skia/可选库/duilib 全套、DLL 包只链导入库，以及静态+CEF 的 `/DELAYLOAD:libcef.dll` 与静态 Debug 的 `/NODEFAULTLIB:"libcmt.lib"`；提示额外库用 `AdditionalDependencies` 追加 | 逐条对照 `packaging/msvc/nim_duilib.props:50-73,89-103`（`NimDuilibSystemLibs`、`NimDuilibLinkLibs` 与 `DelayLoadDLLs`/`AdditionalOptions` 均为无条件赋值） |
 | `docs/Deployment(.en).md` 的包内目录表与实际收集内容不符：`msvc/` 漏了包元数据 `nim_duilib.sdk.props`，许可证行漏了仓库根的 `LICENSE` | 两行补全（中英成对），CEF/manifest 行保持不变 | 对照 `build/pack.py:2130-2134`（`msvc/` 三个文件）与 `collect_licenses()`（`LICENSES/`、`LICENSE`、`THIRD-PARTY-NOTICES(.en).md`、按需补 `LICENSES/skia/LICENSE`） |
 
-当前 `python3 build/build.py test` 基线：**370 项通过（skipped=2）**。
+当前 `python3 build/build.py test` 基线：**400 项通过（skipped=2）**。
 
 ### 2026-10-30 Skia 补丁归档机制（Windows 已验证）
 
@@ -686,6 +693,103 @@ x86/ARM64/DLL）、`--dll` 的 x86/arm64 组合、W-B07（`--md --sdl` Debug）�
 | 补丁归档与清单 Skia 提交不配套时仍被使用 | 归档改为随仓库提交到 `build/skia_patch/`，`SHA1.txt` 记录对应提交；`deps` / CMake 依赖脚本解压前校验，不一致直接报错 | `doctor` 输出 `[OK] skia patch ...`；`test_build.py` 覆盖 SHA1 不一致与归档缺失的报错路径 |
 | `--skia-ref` 选中的 tag/branch 不检查本地工作区 | 与 commit ref 一样按清单对齐；branch 只要求当前在该分支，不追远端 | 临时仓库隔离验证：tag、branch 均可切换；离线缺 ref 时明确报错 |
 
+### 2026-12-02 ~ 12-03 合并 main 前 Windows 全量验证
+
+环境：VS 2026（cl 19.51）、CMake 4.3.0、Ninja、Python 3.14.4；Skia `e46ba84`
+（各变体按架构/配置/模式按需重建）、CEF 156 运行时。先 `build.py clean` 释放
+19.9 GB 构建树。
+
+| 用例 | 命令 | 结果 |
+| :--- | :--- | :--- |
+| UNIT | `build.py test` | 397 项通过（skipped=2） |
+| doctor | `build.py doctor` | 全部 OK（VS 2026、Skia、CEF 156 x64） |
+| W-B01 | `build.py build --config Debug` | 935/935，0 错误；CTest 41/41 |
+| W-B04 | `build.py build --config Release` | 935/935；CTest 41/41 |
+| W-P04 | `pack.py --config Release --with-examples --with-cef` | 1423 条目 / 365.0 MB（清理混合库后最终重打包），`--verify` 全匹配；SDK 测试 PASS=16 FAIL=0 SKIP=3（含 C01、C10） |
+| W-P10 | `pack.py --config Release --with-examples` | 871 条目 / 139.4 MB，`--verify` 全匹配；SDK 包级 PASS=11 |
+| W-B21 | `build.py build --config Debug --dll` | 925/925；`bin/duilib_d.dll` 32.5 MB；CTest 37/37（含新增的 duilib DLL 复制） |
+| W-P18 | `pack.py --config Debug --with-examples --with-cef` | 1423 条目 / 241.6 MB，`--verify` 全匹配；SDK 测试 PASS=16 FAIL=0（C02 + C10） |
+| W-B22 | `build.py build --config Release --dll` | 926/926；`bin/duilib.dll` 12.2 MB；CTest 37/37 |
+| W-P19 | `pack.py --config Release --with-examples --with-cef`（DLL 自动识别） | 1423 条目 / 233.9 MB，`--verify` 全匹配；SDK 测试 PASS=16 FAIL=0（C02 + C10） |
+| W-B05 | `build.py build --config Release --arch x86` | 935/935；CTest 41/41 |
+| W-P05 | `pack.py --config Release --arch x86 --with-examples --with-cef` | 1422 条目 / 324.5 MB，`--verify` 全匹配；SDK 测试 PASS=16（含 C01、C10） |
+| W-B18 | `build.py build --config Release --arch arm64` | 935/935；Skia `llvm.arm64.release`、CEF arm64 运行时由 deps 采纳 |
+| W-P24 | `pack.py --config Release --arch arm64 --with-examples --with-cef` | 1421 条目 / 346.2 MB，`--verify` 全匹配；SDK 测试 PASS=14 SKIP=5（C01 配置/编译/链接通过，x64 主机按架构跳过运行；C10 未请求） |
+| W-B12 | MSYS2 gcc x64 Release（`--build-dir temp/.../build-mingw-x64-release`） | 698/698；4 条告警全部来自 Skia 头文件 |
+| W-P12 | `pack.py --config Release --with-examples`（自动识别 MinGW gcc） | 865 条目 / 227.1 MB，`--verify` 全匹配 |
+| W-B23 | `build.py build --config Debug --arch x86 --dll` | 926/926；`bin/duilib32_d.dll` 25.3 MB；CTest 37/37 |
+| W-B24 | `build.py build --config Release --arch x86 --dll` | 926/926；CTest 37/37 |
+| W-P20 | x86 Debug DLL 包（示例 + CEF） | 1422 条目 / 213.0 MB，`--verify` 全匹配；包级测试 PASS=11 |
+| W-P21 | x86 Release DLL 包（示例 + CEF） | 1422 条目 / 207.8 MB，`--verify` 全匹配；包级测试 PASS=11 |
+| W-A03 | `build.py build --config Release --arch arm64 --dll` | 926/926；`deps` 重建 Skia `llvm.arm64.release.md` |
+| W-A04 | arm64 Release DLL 包（示例 + CEF） | 1421 条目 / 226.0 MB，`--verify` 全匹配 |
+| W-B09 | `build.py build --config Release --sdl` | 625/625；静态 SDL 无 `SDL3.dll`；CTest 42/42 |
+| W-P09 | `pack.py --config Release --with-examples --with-cef --with-sdl` | 1504 条目 / 393.2 MB，`--verify` 全匹配；SDK 测试 PASS=16（含 C01、C10） |
+| W-B07 | `build.py build --config Debug --dll --sdl` | 618/618；`bin/SDL3.dll` 6.96 MB、`duilib_d.dll` 32.3 MB；CTest 38/38 |
+| W-P07 | `pack.py --config Debug --with-examples --with-cef --with-sdl` | 1505 条目 / 243.6 MB，`--verify` 全匹配；SDK 测试 PASS=16（C02 + C10） |
+| W-B06 | `build.py build --config Release --cef-version 109` | 810/810；CTest 41/41 |
+| W-P06 | `pack.py --config Release --with-examples --with-cef --cef-version 109` | 1242 条目 / 288.9 MB，`--verify` 全匹配 |
+| W-B16 | MinGW gcc x64 Debug（`--target duilib --no-examples`） | 302/302，`lib/x64/Debug/libduilib.a` |
+| W-B26 | MSBuild x64 Release：无 `duilib_dll.flag` → 加 flag | 静态 `duilib.lib` 1052.2 MB；DLL `bin/duilib.dll` 18.6 MB、导入库 4.7 MB；均 0 错误 |
+| W-B27 | MSBuild ARM64 Release：`duilib.sln` + `examples.sln` | 0 错误；23 个示例全部链接（修复 `panel.vcxproj` 硬编码 v143 后） |
+| W-B27 | MSBuild ARM64 Debug：`duilib.sln` + `examples.sln` | 0 错误；`lib/arm64/Debug` 7 个库、23 个 `*_d.exe`（共 46 个 exe） |
+| W-B29 | MSBuild ARM64 DLL：`duilib_dll.flag` + `duilib.sln` Release/Debug | 0 错误；`bin/duilib.dll` 19.7 MB、`bin/duilib_d.dll` 30.9 MB；需先刷新 `llvm.arm64.debug.mdd`（`build.py deps --arch arm64 --config Debug --dll`），否则缺 Skia 新 API 报 LNK2019 |
+| C06 | SDK 负向工具链（MinGW 环境执行） | PASS：MinGW 工具链配置 MSVC 包被拒绝 |
+
+本轮发现并修复：
+
+| 问题 | 处理 |
+| :--- | :--- |
+| `controls_pages_xml` 误报 `list_view.xml: <Class> is not a valid control node`（CTest 1/41 失败） | `tests/test_controls_pages.py` 的合法节点集合补 `Class`（`WindowBuilder` 的类定义节点） |
+| DLL 模式下 CTest 停在第一个测试：`<build>/tests/*.exe` 缺少 `duilib_d.dll`，无控制台时等系统错误对话框 | `tests/CMakeLists.txt` 新增 `duilib_tests_duilib_runtime`：DLL 模式把 duilib DLL 复制到每个测试 exe 同级 |
+| `build.py clean` 后静态构建残留 `bin/duilib*.dll` / `SDL3.dll`，`pack.py` 误判为 DLL 包并要求 `--with-sdl` | 静态模式构建总是清理这两类遗留文件（dry-run 除外），不再依赖模式标记；新增 `BuildModeResetTests` 4 项 |
+| `pack.py --verify` 报包内 `docs/XmlTools*.md` 链接的 `Tools/*.py` 失效 | `_resolve_doc_link()` 对未随包的其它相对路径统一去链接、保留文字；`DocLinkRewriteTest` 增加用例 |
+| MSBuild ARM64 Release 构建示例时 `panel` 报 C1047/LNK1257：`lib/arm64/Release/duilib.lib` 与 `MainThread.obj` 编译器版本不一致 | `examples/panel/panel.vcxproj` 的 6 处 `<PlatformToolset>v143</PlatformToolset>` 删除，改为继承默认工具集（VS 2026 下为 v145），与其它示例一致 |
+| 首次 ARM64 示例链接因 `build/build_temp/ARM64` 中残留旧 VS 2022 对象而失败 | 删除 `build/build_temp/ARM64` 后重编通过；切换 VS 版本时应清理该目录（环境问题，非代码缺陷） |
+| MSBuild ARM64 Debug DLL 报 Skia `LNK2019`（缺 `SkSpan` 等新 API）：`llvm.arm64.debug.mdd` 仍是旧 Skia 提交的产物 | `build.py deps --arch arm64 --config Debug --dll` 重建该变体后链接通过；`SkiaSettings.props` 注释补充“Skia 升级后各变体都要重建”的说明 |
+| MSBuild DLL 模式后改回 CMake 静态构建，`bench_text_render` 报 `LNK2038`（`duilib-cximage.lib`/`duilib-png.lib` 为 `/MD`，对象为 `/MT`） | CMake 与 MSBuild 共享 `lib/<arch>/<Config>`；MSBuild DLL 会覆盖第三方库为 `/MD`，Ninja 不会因库被外部覆盖而重新归档。清理该目录下 `*.lib` 后重编即恢复；已在 §7 第 6 条与 §8 补充操作说明 |
+| MSBuild 构建所有工程报 `MSB4024`：`SkiaSettings.props` 的 XML 注释含 `--arch`/`--config`/`--dll`，而 XML 注释不允许连续连字符 | 改写注释、去掉连续连字符；CMake 不解析该文件，故此前未暴露。修复后 MSBuild x64 DLL 库与示例构建均 0 错误 |
+| x86 Debug 静态包被误判为 DLL 包（1421 条目、提示“DLL 模式下未找到 duilib 运行期 DLL”），且 `bin/duilib.dll` 残留 | 两处修复：`build.py` 的 `clean_stale_runtime` 默认开启（原先参数误挂在 `deps`，`build` 不清理；失败也不再静默），删除失败会重试并告警；`pack.py` 改为按架构/配置精确匹配 DLL 名（x86 Debug 只认 `duilib32_d.dll`）。重打后 1422 条目、`DLL运行库 0`、JPEG=1；新增 `DetectDllModeTest` 与默认清理用例 |
+
+### 2026-12-03 Windows 构建/打包矩阵补齐（第二轮）
+
+覆盖上一轮未执行或仅历史通过的 Windows 用例。`llvm-mingw` 工具链本机未安装，
+W-B13/W-P13 未复跑（历史通过记录保留）；W-B17（MINGW32）仍不跟进。
+
+| 用例 | 命令 | 结果 |
+| :--- | :--- | :--- |
+| W-B19 | `build.py build --config Debug --dry-run` | 仅打印计划（10 行），无配置/编译/清理 |
+| W-B10 | `build.py build --config Release --cmake-arg=-DDUILIB_ENABLE_CEF=OFF` | 370/370；CTest 40/40（CEF 用例不注册） |
+| W-B08 | `build.py build --config Release --md` | 935/935，Skia 使用 `.md` |
+| W-P08 | `pack.py --config Release --msvc-runtime md --with-examples --with-cef` | 1423 条目 / 341.7 MB；`--verify` 全匹配；SDK PASS=16 FAIL=0 SKIP=3 |
+| W-B31 | `--vs-version 17` 库构建 → 默认 VS2026 库构建 | VS2022 324/324（清理 25 项）、VS2026 324/324（清理 1 项） |
+| W-P22 | MSBuild x64 DLL 库 + 示例后 `pack.py --config Release --with-examples --with-cef` | 1424 条目 / 233.6 MB；`--verify` 全匹配；SDK PASS=16 FAIL=0 SKIP=3 |
+| W-B25 | `build.py build --config Debug`（从 DLL 模式切回） | 935/935；日志 `dll → mt`，`bin/duilib_d.dll` 删除 |
+| W-B11 | `build.py build --config Debug --target duilib --no-examples --lang en` | 英文提示，`ninja: no work to do` |
+| W-B20 | 同目录先 `--md --sdl` 再默认（均 `--target duilib --no-examples`） | 两次均 324/324；命令行显式传默认值，未继承旧选项 |
+| W-B02 | `build.py build --config Debug --cef-version 109` | 908/908；CTest 41/41 |
+| W-P02 | `pack.py --config Debug --with-examples --with-cef --cef-version 109` | 1242 条目 / 383.6 MB；`--verify` 全匹配 |
+| W-P01 | `pack.py --config Debug --with-examples --with-cef` | 1423 条目 / 458.5 MB；`--verify` 全匹配 |
+| W-P11 | `pack.py --config Debug` | 601 条目 / 69.7 MB；`--verify` 全匹配 |
+| W-P16 | `pack.py --config Debug --format tgz/tarbz2` | 各 601 条目；`--verify` 全匹配 |
+| W-B03 | `build.py build --config Debug --arch x86` | 935/935；CTest 41/41 |
+| W-P03 | `pack.py --config Debug --arch x86 --with-examples --with-cef` | 1422 条目 / 405.3 MB；`--verify` 全匹配 |
+| W-B30 | `build.py build --config Release --arch x86 --sdl` | 937/937；CTest 42/42 |
+| W-P27 | `pack.py --config Release --arch x86 --with-examples --with-sdl` | 951 条目 / 139.7 MB；`--verify` 全匹配；SDK PASS=16 FAIL=0 SKIP=3 |
+| W-B18b | `build.py build --config Debug --arch arm64` | 935/935；23 个示例；磁盘不足后清理续建 |
+| W-P26 | `pack.py --arch arm64 --config Debug --with-examples --with-cef` | 1421 条目 / 439.5 MB；`--verify` 全匹配；SDK PASS=14 FAIL=0 SKIP=5 |
+| W-P23 | `pack.py --arch arm64 --with-examples` | 868 条目 / 118.0 MB；`--verify` 全匹配；SDK PASS=14 FAIL=0 SKIP=5 |
+| W-P25 | `pack.py --arch arm64 --with-examples --with-cef --cef-version 109` | 1239 条目 / 261.1 MB；`--verify` 全匹配；SDK PASS=14 FAIL=0 SKIP=5 |
+| W-B14 | MSYS2 gcc：`build.py build --config Release --sdl` | 700/700 |
+| W-P14 | `pack.py --config Release --with-examples --with-sdl` | 946 条目 / 264.1 MB；`--verify` 全匹配 |
+| W-B15 | 同上加 `--cmake-arg=-DDUILIB_MINGW_STATIC=OFF` | 42/42 重链接；objdump 确认依赖 `libstdc++-6`/`libgcc_s_seh-1`/`libwinpthread-1` |
+| W-P15 | 同 P14 命令（动态链接产物） | 946 条目 / 250.9 MB；`--verify` 全匹配；与 P14 同名，后打覆盖 |
+| W-P20/W-P21 | `sdk_package_test.py --scenarios C10 --run-examples` | 均 PASS=1 FAIL=0 SKIP=0 |
+| W-P17 | 检查包内 `NIM_DUILIB_PACKAGE_MSVC_RUNTIME` | MD 包为 `MD`；恢复基线后的 MT 包为 `MT` |
+
+本轮同时修正文档命令错误：打包不支持 `--md`，W-P07/W-P08 的 `pack.py` 示例改为
+`--msvc-runtime md`（`--md` 仅是 `build.py` 的构建开关）。
+
 ### 已知缺口与风险
 
 1. MinGW `DUILIB_MINGW_STATIC=OFF` 的包不包含 `libstdc++-6.dll` 等运行库，分发前需手工补齐。
@@ -711,6 +815,10 @@ x86/ARM64/DLL）、`--dll` 的 x86/arm64 组合、W-B07（`--md --sdl` Debug）�
 6. `bin/` 被多架构共用，切换架构后仍需手工清理另一种架构的 exe/dll，否则打包会因 PE
    架构校验失败（这是预期保护，不是缺陷）。工具链/VS 版本切换已由 `build.py` 自动清理
    `out/`、`lib/`、`build/build_temp` 与 `bin/` 中的编译产物（W-B31），无需手工处理。
+   **CMake 与 MSBuild 解决方案共用 `lib/<arch>/<Config>`**：MSBuild DLL 模式会把第三方
+   库覆盖为 `/MD`，之后改用 CMake 静态构建时 Ninja 不会因库被外部覆盖而重新归档，可能
+   报 `LNK2038`（RuntimeLibrary 不匹配）。两种构建方式交替前应先删除该配置目录下的
+   `*.lib`/`*.exp`/`*.pdb`（或整个 `lib/<arch>/<Config>`），再由 CMake 重新生成。
 7. MinGW 默认并行度在内存较小的机器上可能 OOM，回归时优先 `--jobs 2`/`--jobs 3`。
 8. Unix 台账第 8～13 条（2026-10-29 复核）：**代码修复均已就位，运行期验证缺少 Unix 环境
    （未测、不跟进，不再列入待办）**。逐条结论：
@@ -743,7 +851,9 @@ x86/ARM64/DLL）、`--dll` 的 x86/arm64 组合、W-B07（`--md --sdl` Debug）�
    x86 Release + SDL）全部 `[PASS] C10 examples.smoke`，`--verify` 均 SHA 全匹配；
    DLL 回归后已恢复静态构建并清理 `bin/duilib*.dll`（P3-1、P3-2 完成）。
 10. **x86 + SDL3 组合缺库**：已关闭（2026-10-29）。`build.py build --config Release
-    --arch x86 --sdl` 会按 x86 重建 SDL3（`../SDL3` 的 stamp 含架构与 CRT），
+    --arch x86 --sdl` 会按 x86 重建 SDL3（当时为 `../SDL3` 单目录；现行布局为
+    `<deps-root>/SDL3/msvc.x86.release` 等按“架构 × 配置 × 运行库”划分的变体，
+    stamp 含架构与 CRT），
     出包 W-P27（844 条目 / 128.2 MB），`--verify` 与 SDK 测试（PASS=16 FAIL=0 SKIP=3）
     通过，C10 启动成功（P3-2 完成，P0-1 收口）。
 11. **`build/` 脚本控制台输出**：已关闭（2026-10-29，P3-3）。`build.py`、`pack.py`、
@@ -763,7 +873,8 @@ x86/ARM64/DLL）、`--dll` 的 x86/arm64 组合、W-B07（`--md --sdl` Debug）�
 3. 按 W-B02 ~ W-B15 逐项构建，每项后立即出包并 `pack.py --verify`；示例包再执行一次
    `sdk_package_test.py --run-examples`（Windows 的 C10 已覆盖 Release 静态 CEF / SDL /
    无 CEF 与 Debug/Release DLL 五包，新增组合仍应按同一口径补测）。
-4. 切换工具链/架构前清理 `bin/*.exe`、`bin/*.dll` 与 `lib/<arch>/<Config>`。
+4. 切换工具链/架构前清理 `bin/*.exe`、`bin/*.dll` 与 `lib/<arch>/<Config>`；
+   CMake ↔ MSBuild 交替构建时同样先清理该 `lib` 目录，避免残留另一种运行库的第三方库。
 5. Windows 完成后执行 G-01 ~ G-05 通用命令分支。
 6. Linux、FreeBSD、macOS 按各自矩阵执行；三者的 Release/Debug 构建、出包、包测试与
    示例启动均已覆盖（见 §3、§4、§5）；FreeBSD 的 CEF 负向验证（`--with-cef` 报错）同样

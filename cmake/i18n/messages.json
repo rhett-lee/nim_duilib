@@ -524,6 +524,10 @@
       "en": "[build] msvc/PropertySheets/duilib_dll.flag will be synchronized (DLL mode {state})",
       "zh_CN": "[build] 将同步 msvc/PropertySheets/duilib_dll.flag（DLL 模式 {state}）"
     },
+    "build.stale_runtime_failed": {
+      "en": "[build] Warning: could not remove stale runtime DLL(s) from bin/: {names}. Static packages may be misdetected as DLL packages; close any program using them and delete them manually.",
+      "zh_CN": "[build] 警告：无法删除 bin/ 中残留的运行库 DLL：{names}。静态包可能被误判为 DLL 包；请关闭占用它们的程序后手工删除。"
+    },
     "build.configuring": {
       "en": "[build] configuring",
       "zh_CN": "[build] 正在配置"

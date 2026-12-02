@@ -457,8 +457,10 @@ UCRT64 的产物，也不会漏掉实际存在的 msvcrt 变体。
   关闭时 `deps` 不 clone SDL 源码、也不构建 SDL3，需要时显式 `--sdl`。
 - **模式切换自动清理**：`build.py` 在 `out/<arch>/<Config>/.duilib-build-mode`
   记录上次模式（`mt`/`md`/`dll`）。在 `mt`/`md`/`dll` 之间切换时自动删除整个
-  构建目录，CEF wrapper 与所有目标按新 CRT 重新编译；从 DLL 切回静态时还会删除
-  `bin/duilib*.dll`，避免 `pack.py` 误判。MSBuild 路径由
+  构建目录，CEF wrapper 与所有目标按新 CRT 重新编译。任何静态模式构建都会清理
+  `bin/` 中遗留的 `duilib*.dll` 与 `SDL3.dll`（删除失败会重试并告警），避免
+  `pack.py` 把静态包误判为 DLL 包；`pack.py` 只接受与目标架构/配置精确匹配的
+  DLL 名（如 x86 Debug 为 `duilib32_d.dll`）。MSBuild 路径由
   `CommonSettings.props` 的 `IntDir` 标记完成同样的自动重编。
 - libjpeg-turbo：DLL 模式使用 `turbojpeg.lib` 导入库并复制
   `bin/turbojpeg.dll`；静态模式仍为 `turbojpeg-static.lib`（/MT）。

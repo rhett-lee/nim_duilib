@@ -24,6 +24,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import zipfile
 from pathlib import Path
 
@@ -437,34 +438,55 @@ def _cached_build_mode(build_dir: Path) -> str | None:
     return "md" if cached_bool("DUILIB_MD") else "mt"
 
 
-def reset_stale_build_mode(build_dir: Path, args, messages, dry_run: bool) -> str | None:
+def reset_stale_build_mode(build_dir: Path, args, messages, dry_run: bool,
+                           clean_stale_runtime: bool = True) -> str | None:
     """运行库/DLL 模式切换后清理构建树。
 
     MSVC 的 /MT 与 /MD 目标文件、CEF wrapper 的静态库互不兼容；旧构建目录
     继续复用时，只能靠命令行变化触发重编（Visual Studio 生成器不一定跟踪），
     容易出现旧的 /MT wrapper 被链进新的 DLL。这里在构建目录记录模式，
     切换时直接清理，保证 wrapper 与全部目标按新模式重新编译。
+    clean_stale_runtime 为真时（仅 build 命令）还会清理 bin/ 中不属于静态
+    构建的 duilib DLL / SDL3.dll；deps 等命令不应改动已有构建产物。
     返回被清理的旧模式（未切换时返回 None）。
     """
     mode = requested_build_mode(args)
-    if mode == "default" or not build_dir.is_dir():
+    if mode == "default":
         return None
     stamp = build_dir / BUILD_MODE_STAMP_NAME
-    previous = _stamp_config(stamp) or _cached_build_mode(build_dir)
-    if previous is None or previous == mode:
-        return None
-    print(messages.t("build.mode_changed").format(
-        dir=build_dir, previous=previous, mode=mode), flush=True)
-    if not dry_run:
-        shutil.rmtree(build_dir)
-        if previous == "dll" and mode != "dll":
-            # 切回静态库后，bin/ 里的旧 duilib DLL 会让 pack.py 误判为 DLL 包。
-            for path in (REPO_ROOT / "bin").glob("duilib*.dll"):
+    previous = (_stamp_config(stamp) or _cached_build_mode(build_dir)
+                if build_dir.is_dir() else None)
+    changed = previous is not None and previous != mode
+    if changed:
+        print(messages.t("build.mode_changed").format(
+            dir=build_dir, previous=previous, mode=mode), flush=True)
+        if not dry_run:
+            shutil.rmtree(build_dir)
+    if clean_stale_runtime and not dry_run and mode != "dll":
+        # 静态模式下 bin/ 不应保留旧的 duilib DLL / SDL3.dll，否则 pack.py 会
+        # 误判为 DLL 包或携带不属于当前构建的 SDL 运行库。这里不依赖模式标记：
+        # `build.py clean` 删除 out/ 后标记也会丢失，再次静态构建时仍可能残留
+        # 上一轮 DLL 产物。
+        stale_runtime = list((REPO_ROOT / "bin").glob("duilib*.dll"))
+        sdl_dll = REPO_ROOT / "bin" / "SDL3.dll"
+        if sdl_dll.is_file():
+            stale_runtime.append(sdl_dll)
+        failed = []
+        for path in stale_runtime:
+            for _ in range(3):
                 try:
                     path.unlink()
+                    break
+                except FileNotFoundError:
+                    break
                 except OSError:
-                    pass
-    return previous
+                    time.sleep(0.3)
+            else:
+                failed.append(path.name)
+        if failed:
+            print(messages.t("build.stale_runtime_failed").format(
+                names=", ".join(failed)), flush=True)
+    return previous if changed else None
 
 
 def write_build_mode_stamp(build_dir: Path, args, dry_run: bool) -> None:
@@ -1334,7 +1356,8 @@ def cmd_deps(args, messages) -> int:
     reset_pending = reset_stale_build_dir(build_dir, toolchain, messages, args.dry_run)
     if reset_pending:
         clean_compiler_outputs(REPO_ROOT, messages, args.dry_run)
-    if reset_stale_build_mode(build_dir, args, messages, args.dry_run) is not None:
+    if reset_stale_build_mode(build_dir, args, messages, args.dry_run,
+                              clean_stale_runtime=False) is not None:
         reset_pending = True
     sync_msvc_dll_flag(getattr(args, "dll", False), messages, args.dry_run)
     runner = Runner(toolchain.env, args.dry_run)

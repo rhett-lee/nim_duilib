@@ -60,7 +60,7 @@ python3 build/testing/autotest.py --preset arm64-synthetic
 
 期望：
 
-- 单元测试全部通过（当前基线：369 项通过、2 项按平台跳过；用例数随新增用例变化）。
+- 单元测试全部通过（当前基线：400 项通过、2 项按平台跳过；用例数随新增用例变化）。
 - `arm64-synthetic` 生成一个 arm64 包且 `inspect_package` 校验通过：包名含 `-arm64`、
   `lib/arm64/<Config>/`、三份 manifest 齐全且 `duilib.arm64.manifest` 为 `ARM64`、
   `nim_duilibConfig.cmake` 含 `CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64|ARM64"`。
@@ -171,3 +171,23 @@ Windows arm64 构建 + 出包 + 包测试        1–2 h
 本轮修复（详见 `build/testing/docs/test-matrix.md` §7）：Skia ARM64 无 WGL（`Render_Skia_Windows`
 固定 CPU 绘制）、arm64 manifest 选错、`nim_duilibConfig.cmake` 交叉架构识别、
 `_can_run_arch` 使 C01 按架构 SKIP。
+
+## 12. 2026-12-03 复跑结果（合并 main 前）
+
+x64 主机交叉编译，VS 2026（cl 19.51），单元测试基线 400 项通过（skipped=2）。
+2026-12-03 第二轮已补齐此前未复跑的 Debug 静态、Debug 出包、CEF109 与无 CEF 出包；
+W-A09/W-A10/R-01 ~ R-04 仍为「未测、不跟进」（无 Windows on ARM 设备）。
+
+| 编号 | 结果 | 关键数据 |
+| :--- | :--- | :--- |
+| Phase 0 | 通过 | `build.py test`：400 项通过（skipped=2）；`doctor --arch arm64` 正常 |
+| W-A01 | 通过 | Release 静态 935/935；`lib/arm64/Release` 静态库与 23 个示例生成 |
+| W-A02 | 通过 | Debug 静态 935/935；23 个示例；首次因 E 盘空间不足链接失败，清理后断点续建通过 |
+| W-A03 | 通过 | Release DLL 926/926；`deps` 重建 `llvm.arm64.release.md`，`bin/duilib.dll` 为 PE `0xAA64` |
+| W-A04 | 通过 | `...-win-arm64-cef-examples-dll.zip`：1421 条目 / 226.0 MB，`--verify` 全匹配 |
+| W-A05 | 通过 | `...-win-arm64-cef-examples-debug.zip`：1421 条目 / 439.5 MB，`--verify` 全匹配；SDK PASS=14 FAIL=0 SKIP=5 |
+| W-A06 | 通过 | `...-win-arm64-cef-examples.zip`：1421 条目 / 346.2 MB，`--verify` 全匹配；SDK 测试 PASS=14 FAIL=0 SKIP=5（C01 编译链接通过、按架构跳过运行） |
+| W-A07 | 通过 | `--cef-version 109` 静态 600/600；`...-win-arm64-cef109-examples.zip`：1239 条目 / 261.1 MB，`--verify` 全匹配；SDK PASS=14 FAIL=0 SKIP=5 |
+| W-A08 | 部分 | 无 CEF 包 `...-win-arm64-examples.zip`：868 条目 / 118.0 MB，`--verify` 全匹配；C10 仍无法在 x64 主机运行 arm64 程序（WinError 216） |
+| W-A11 | 通过 | MSBuild ARM64 Release/Debug：`duilib.sln` + `examples.sln` 均 0 错误，46 个 exe；首次失败根因是 `panel.vcxproj` 硬编码 v143（已修复）与旧 `build_temp\ARM64` 对象（已清理） |
+| W-A12 | 通过 | MSBuild ARM64 Release/Debug DLL：0 错误；`duilib.dll` 19.7 MB、`duilib_d.dll` 30.9 MB；Debug 需先重建 `llvm.arm64.debug.mdd`（旧 Skia 变体导致 LNK2019，已写入 `SkiaSettings.props` 注释） |

@@ -380,6 +380,37 @@
 
 ### 修复
 
+- `msvc/PropertySheets/SkiaSettings.props` 的 XML 注释里写了 `--arch`/`--config`/`--dll`
+  形式的命令行示例；XML 注释不允许出现连续连字符，MSBuild 加载属性表时报 `MSB4024`
+  （“XML 注释中不能包含 `--`”），导致 VS 解决方案构建直接失败（CMake 不解析该文件，
+  故此前未暴露）。注释改为不含连续连字符的描述。
+- `examples/panel/panel.vcxproj` 的 6 个配置硬编码 `<PlatformToolset>v143</PlatformToolset>`，
+  在 VS 2026（v145）下与 `duilib.lib` 混用时报 `C1047`/`LNK1257`（ARM64 Release 示例
+  链接失败）。删除硬编码，改为与其它示例一致继承默认工具集。
+- DLL 模式下 `ctest` 挂起：测试 exe 链接的是 `duilib` 导入库，而 `duilib_d.dll`
+  只输出到 `bin/`，`<build>/tests` 下缺少该 DLL，无控制台时加载失败会停在系统错误
+  对话框。`tests/CMakeLists.txt` 新增 `duilib_tests_duilib_runtime` 目标，在 DLL
+  模式下把 `$<TARGET_FILE:duilib>` 复制到每个测试 exe 同级（与 SDL3.dll 相同的
+  串行复制方式）。
+- `build.py clean` 删除 `out/` 后，模式标记同时丢失；随后执行静态构建时不会清理
+  `bin/` 中上一轮 DLL 模式的 `duilib*.dll` 与 `SDL3.dll`，`pack.py` 会把静态包
+  误判为 DLL 包（要求 `--with-sdl`）或把不属于当前构建的运行库带进包。现在静态
+  模式构建总是清理这两类遗留文件（dry-run 不动），不再依赖模式标记。
+  `clean_stale_runtime` 的默认值改为开启，仅 `deps` 显式关闭；删除失败会重试并
+  输出告警（此前参数误挂在 `deps` 上、`build` 反而不会清理，且失败被静默忽略）。
+- `pack.py` 的 DLL 模式判定原先只要 `bin/` 里存在任意 `duilib*.dll` 就成立，
+  多架构/多配置共用 `bin/` 时，上一轮遗留的 DLL 会让静态包被误判（例如 x86 Debug
+  包因残留的 x64 `duilib.dll` 进入 DLL 分支、漏收静态库）。现在按目标架构与配置
+  精确匹配（x86 Debug 只认 `duilib32_d.dll`），并新增 `DetectDllModeTest` 回归。
+- `build/testing/docs/test-matrix.md` 中 W-P07/W-P08 的 `pack.py` 示例误用了
+  `--md`（该参数只属于 `build.py`），照抄会报 `unrecognized arguments`；改为
+  `--msvc-runtime md`。
+- 包内 `docs/XmlTools*.md` 链接 `Tools/lint_xml.py` 等源码脚本，而这些脚本不随 SDK
+  发布，`pack.py --verify` 报“文档链接失效”。`_resolve_doc_link()` 对未随包的
+  其它相对路径统一去掉链接、只保留文字，与已有的源码目录/头文件处理一致。
+- `controls` 示例页面静态校验误报 `list_view.xml: <Class> is not a valid control
+  node`：`Class` 是 `WindowBuilder` 解析的类定义节点，不在 `duilib_defs.h` 的控件
+  表里。`tests/test_controls_pages.py` 的合法节点集合补充 `Class`。
 - `ChildWindow` 示例在 SDL + DLL 模式下子窗口无法绘制：`SDL_CreateRenderer` 返回 `nullptr`
   （D3D11 后端从窗口属性表取 HWND 失败，报 `Couldn't get window handle`），此前示例用
   `#ifdef DUILIB_DLL` 直接放弃绘制。根因是静态链接的 SDL3 让 exe 与 `duilib.dll` 各持一份

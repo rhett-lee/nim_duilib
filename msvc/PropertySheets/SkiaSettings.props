@@ -15,7 +15,11 @@
         <SkiaLibDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(SolutionDir)\..\..\skia\out\llvm.x64.debug</SkiaLibDir>
         <SkiaLibDir Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(SolutionDir)\..\..\skia\out\llvm.x86.release</SkiaLibDir>
         <SkiaLibDir Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(SolutionDir)\..\..\skia\out\llvm.x86.debug</SkiaLibDir>
-        <!-- ARM64 需预先用同样的 GN 参数构建 llvm.arm64.*；目录不存在时链接阶段会报路径错误 -->
+        <!-- ARM64 需预先用同样的 GN 参数构建 llvm.arm64.*；目录不存在时链接阶段会报路径错误。
+             Skia 源码升级后，旧的各类变体也要重建，否则可能出现 LNK2019（缺少新 API）。
+             可用 build.py deps 一次性准备，指定 arch=arm64、config=Debug 并开启 dll，
+             例如执行 python build/build.py deps，参数为 arch arm64、config Debug、dll。
+             （DLL 模式对应 .md/.mdd 变体，静态模式对应不带后缀的变体） -->
         <SkiaLibDir Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">$(SolutionDir)\..\..\skia\out\llvm.arm64.release</SkiaLibDir>
         <SkiaLibDir Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">$(SolutionDir)\..\..\skia\out\llvm.arm64.debug</SkiaLibDir>
 

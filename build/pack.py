@@ -497,13 +497,22 @@ def resolve_md_mode(toolchain, is_dll, msvc_runtime):
     return bool(is_dll or (msvc_runtime or '').lower() == 'md')
 
 
-def detect_dll_mode():
-    """bin/ 中存在 duilib*.dll 时，本次构建为 DLL 模式（MSVC /MD 动态运行库）。
+def detect_dll_mode(arch_tag=None, config=None):
+    """bin/ 中存在与本次目标架构/配置匹配的 duilib DLL 时，判定为 DLL 模式。
+
+    指定 arch/config 时按命名规则精确匹配（x64/arm64 为 duilib[_d].dll，
+    x86 为 duilib32[_d].dll），避免其它架构或配置遗留的 DLL 把静态包误判为
+    DLL 包；未指定时退回旧行为（任意 duilib*.dll）。
 
     DLL 模式需要同样使用 /MD 编译的 Skia，目录名带 .md（Release）/ .mdd（Debug）。
     """
     if not os.path.isdir(BIN_DIR):
         return False
+    if arch_tag and config:
+        base = 'duilib32' if arch_tag == 'x86' else 'duilib'
+        if str(config).lower() == 'debug':
+            base += '_d'
+        return os.path.isfile(os.path.join(BIN_DIR, base + '.dll'))
     for name in os.listdir(BIN_DIR):
         if name.lower().startswith('duilib') and name.lower().endswith('.dll'):
             return True
@@ -1387,19 +1396,13 @@ def duilib_runtime_dll(arch_tag, config):
     """返回本次打包对应的 duilib 运行期 DLL（DLL 模式）；不存在时返回 None。
 
     命名规则与 MSBuild/CMake 一致：x64/arm64 为 duilib[_d].dll，x86 为
-    duilib32[_d].dll；Debug 优先 `_d`，Release 优先不带后缀。
+    duilib32[_d].dll；按配置精确匹配，避免另一种配置遗留的 DLL 被误用。
     """
-    if arch_tag == 'x86':
-        names = ('duilib32_d.dll', 'duilib32.dll')
-    else:
-        names = ('duilib_d.dll', 'duilib.dll')
-    if str(config).lower() != 'debug':
-        names = tuple(reversed(names))
-    for name in names:
-        path = os.path.join(REPO_ROOT, 'bin', name)
-        if os.path.isfile(path):
-            return path
-    return None
+    base = 'duilib32' if arch_tag == 'x86' else 'duilib'
+    if str(config).lower() == 'debug':
+        base += '_d'
+    path = os.path.join(REPO_ROOT, 'bin', base + '.dll')
+    return path if os.path.isfile(path) else None
 
 
 def binary_references_dll(path, dll_name):
@@ -1704,11 +1707,11 @@ def _resolve_doc_link(url, packaged):
     elif target.startswith('./'):
         pkg = 'docs/' + target[2:]
         new_url = url
-    elif target.endswith('.md'):
+    else:
+        # 文档内其它相对路径（如 Tools/lint_xml.py、schema/*.xsd）同理：
+        # 只有确实随包时才保留，否则去掉链接，避免包内断链。
         pkg = 'docs/' + target
         new_url = url
-    else:
-        return 'keep', url
 
     if pkg not in packaged:
         return 'drop', url
@@ -3016,7 +3019,7 @@ def main(argv=None):
             raise PackageError(T('pkg.cef_mingw_unsupported'))
         if args.with_cef and sys_tag != 'win' and args.cef_version != 'latest':
             raise PackageError(T('pkg.cef109_windows_only'))
-        dll_mode = toolchain == 'msvc' and detect_dll_mode()
+        dll_mode = toolchain == 'msvc' and detect_dll_mode(arch_tag, config)
         # Skia / SDL3 的 .md / .mdd 变体取决于 /MD 运行库，而不只是 DLL 模式：
         # `--msvc-runtime md`（静态库）同样必须选 .md/.mdd，否则下游 LNK2038。
         md_mode = resolve_md_mode(toolchain, dll_mode, args.msvc_runtime)

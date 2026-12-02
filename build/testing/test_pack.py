@@ -790,13 +790,38 @@ class DocLinkRewriteTest(unittest.TestCase):
     def test_rewrite_and_drop(self):
         packaged = {'include/duilib/duilib.h', 'docs/Summary.md'}
         text = ('[h](../duilib/duilib.h) [s](./Summary.md) '
-                '[gone](../build/missing.md) [bad](Nope.md)')
+                '[gone](../build/missing.md) [bad](Nope.md) '
+                '[lint](Tools/lint_xml.py)')
         result = pack._rewrite_doc_links(text, packaged)
         self.assertIn('(../include/duilib/duilib.h)', result)
         self.assertIn('[s](./Summary.md)', result)
         self.assertNotIn('../build/missing.md', result)
         self.assertNotIn('[bad](Nope.md)', result)
         self.assertIn('bad', result)
+        self.assertNotIn('Tools/lint_xml.py', result)
+        self.assertIn('lint', result)
+
+
+class DetectDllModeTest(_TempDirTest):
+    """DLL 模式判定必须匹配目标架构与配置，不能被遗留 DLL 带偏。"""
+
+    def _detect(self, names, arch, config):
+        bin_dir = os.path.join(self.tmp, 'bin')
+        os.makedirs(bin_dir, exist_ok=True)
+        for name in names:
+            with open(os.path.join(bin_dir, name), 'wb') as handle:
+                handle.write(b'dll')
+        with mock.patch.object(pack, 'BIN_DIR', bin_dir):
+            return pack.detect_dll_mode(arch, config)
+
+    def test_other_arch_or_config_dll_is_ignored(self):
+        self.assertFalse(self._detect(['duilib.dll'], 'x86', 'Debug'))
+        self.assertFalse(self._detect(['duilib.dll'], 'x64', 'Debug'))
+
+    def test_matching_dll_is_detected(self):
+        self.assertTrue(self._detect(['duilib32_d.dll'], 'x86', 'Debug'))
+        self.assertTrue(self._detect(['duilib_d.dll'], 'x64', 'Debug'))
+        self.assertTrue(self._detect(['duilib.dll'], 'x64', 'Release'))
 
 
 class CefExampleSelectionTest(_TempDirTest):

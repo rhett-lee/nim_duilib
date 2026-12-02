@@ -240,8 +240,8 @@ Windows / Linux / macOS 的 arm64 都能按对应归档随包 CEF（Windows 156 
 取运行时）。**本轮只验证 Windows**（macOS / Linux / FreeBSD 无真机，不安排测试；
 Windows on ARM 真机启动验证无设备，未测、不跟进）。Windows arm64 已完成 Release/Debug
 构建、DLL 模式，以及四个包的出包/包测试（Release 无 CEF、Release CEF、Release CEF 109、
-Debug CEF；产物均为 PE `0xAA64`；出包实测于 2026-10-28，当时默认 CEF 版本为 142，
-升级 156 后未复测 arm64 出包）；步骤与结果见
+Debug CEF；产物均为 PE `0xAA64`）。2026-12-03 已在默认 CEF 156 下复跑 Release/Debug、
+CEF109 与无 CEF 出包（含 DLL 包），`--verify` 与 SDK 包测试均通过；步骤与结果见
 [arm64 测试计划](testing/docs/arm64-test-plan.md)。
 
 ### 下游接入
