@@ -36,8 +36,7 @@ void ListViewForm::OnInitWindow()
     if (pListV != nullptr) {
         for (int32_t i = (int32_t)pListV->GetItemCount(); i < 20; ++i) {
             ui::ListBoxItem* pItem = new ui::ListBoxItem(this);
-            pItem->SetClass(_T("list_item"));
-            pItem->SetFixedHeight(ui::UiFixedInt(24), true, true);
+            pItem->SetClass(_T("list_view_item"));
             pItem->SetText(ui::StringUtil::Printf(_T("ListBoxItem %d"), i));
             pListV->AddItem(pItem);
         }
@@ -71,7 +70,9 @@ void ListViewForm::OnInitWindow()
         if (pNode2 != nullptr) {
             for (int32_t i = 0; i < 4; ++i) {
                 ui::TreeNode* pChild = new ui::TreeNode(this);
-                pChild->SetClass(_T("list_item"));
+                //使用页面专用 Class：继承 list_item 的配色，并带有默认高度 24，
+                //与 XML 中的静态节点保持一致
+                pChild->SetClass(_T("list_view_item"));
                 pChild->SetText(ui::StringUtil::Printf(_T("Dynamic Child %d"), i));
                 pNode2->AddChildNode(pChild);
             }

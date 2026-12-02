@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Window size="980,740" min_size="760,540" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}" shadow_type="default" size_box="2,2,2,2"
         icon="public/caption/logo.ico">
+    <!-- 本页面的列表项/树节点默认高度：继承 list_item 的配色，仅作用于本窗口，
+         避免影响其它页面中依赖拉伸或内容高度计算的列表项 -->
+    <Class name="list_view_item" class="list_item" height="24"/>
     <VBox bkcolor="bg_window_main">
         <HBox class="window_title_bar">
             <HBox margin="0,0,30,0" valign="center" width="auto" height="auto" mouse_enabled="false">
@@ -30,10 +33,10 @@
                 <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
                       padding="12,12,12,12" height="auto">
                     <VListBox class="list" name="list_v" height="200" padding="5,3,5,3">
-                        <ListBoxItem class="list_item" height="24" text="ListBoxItem 0"/>
-                        <ListBoxItem class="list_item" height="24" text="ListBoxItem 1"/>
-                        <ListBoxItem class="list_item" height="24" text="ListBoxItem 2"/>
-                        <ListBoxItem class="list_item" height="24" text="ListBoxItem 3"/>
+                        <ListBoxItem class="list_view_item" text="ListBoxItem 0"/>
+                        <ListBoxItem class="list_view_item" text="ListBoxItem 1"/>
+                        <ListBoxItem class="list_view_item" text="ListBoxItem 2"/>
+                        <ListBoxItem class="list_view_item" text="ListBoxItem 3"/>
                     </VListBox>
                 </VBox>
 
@@ -73,14 +76,14 @@
                 <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
                       padding="12,12,12,12" height="auto">
                     <TreeView class="list" name="tree_view" height="200" padding="5,3,5,3" indent="18">
-                        <TreeNode class="list_item" height="24" text="Root Node">
-                            <TreeNode class="list_item" height="24" text="Child A"/>
-                            <TreeNode class="list_item" height="24" text="Child B">
-                                <TreeNode class="list_item" height="24" text="Grandchild B-1"/>
-                                <TreeNode class="list_item" height="24" text="Grandchild B-2"/>
+                        <TreeNode class="list_view_item" text="Root Node">
+                            <TreeNode class="list_view_item" text="Child A"/>
+                            <TreeNode class="list_view_item" text="Child B">
+                                <TreeNode class="list_view_item" text="Grandchild B-1"/>
+                                <TreeNode class="list_view_item" text="Grandchild B-2"/>
                             </TreeNode>
                         </TreeNode>
-                        <TreeNode class="list_item" height="24" text="Root Node 2"/>
+                        <TreeNode class="list_view_item" text="Root Node 2"/>
                     </TreeView>
                 </VBox>
 
