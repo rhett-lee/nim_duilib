@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Window size="1170,720" min_size="920,600" snap_layout_menu="true" sys_menu="true" sys_menu_rect="0,0,${SIZE_TITLEBAR_HEIGHT},${SIZE_TITLEBAR_HEIGHT}" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}" size_box="4,4,4,4" icon="public/caption/logo.ico">
+<Window size="1190,720" min_size="920,600" snap_layout_menu="true" sys_menu="true" sys_menu_rect="0,0,${SIZE_TITLEBAR_HEIGHT},${SIZE_TITLEBAR_HEIGHT}" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}" size_box="4,4,4,4" icon="public/caption/logo.ico">
     <VBox bkcolor="bg_window_main" visible="true">
         <!-- 标题栏区域 -->
         <HBox class="window_title_bar">
@@ -44,7 +44,7 @@
                             <Label text_id="STRID_THREADS_COL_ID" width="46" height="100%" text_align="left,vcenter" text_color="color_gray"/>
                             <Label text_id="STRID_THREADS_COL_NAME" width="132" height="100%" text_align="left,vcenter" text_color="color_gray"/>
                             <Label text_id="STRID_THREADS_COL_STATE" width="58" height="100%" text_align="left,vcenter" text_color="color_gray"/>
-                            <Label text_id="STRID_THREADS_COL_OSTID" width="108" height="100%" text_align="left,vcenter" text_color="color_gray"/>
+                            <Label text_id="STRID_THREADS_COL_OSTID" width="120" height="100%" text_align="left,vcenter" text_color="color_gray"/>
                             <Label text_id="STRID_THREADS_COL_TASKS" width="stretch" height="100%" text_align="right,vcenter" text_color="color_gray"/>
                         </HBox>
                         <VBox name="thread_rows" width="stretch" margin="0,4,0,0">
