@@ -10,6 +10,7 @@
 | 构建项目 | `python3 build/build.py build`；全部参数见 [docs/build-reference.md](docs/build-reference.md) |
 | 打包与发布 | `python3 build/pack.py`、`python3 build/release.py check`；下游接入见 [docs/Release.md](../docs/Release.md) |
 | 查平台依赖 | Linux 见 [docs/linux-dependencies.md](docs/linux-dependencies.md)；macOS App Bundle 见 [docs/macos-app-bundle.md](docs/macos-app-bundle.md) |
+| 核对编译产物 | SDL3 / Skia / 本项目 lib 的预期目录见 [docs/artifact-layout.md](docs/artifact-layout.md) |
 | 查全部参数 | `python3 build/build.py --help`，或 [docs/build-reference.md](docs/build-reference.md) |
 | 看测试报告与测试计划 | [testing/docs/test-matrix.md](testing/docs/test-matrix.md)、[testing/docs/sdk-package-test.md](testing/docs/sdk-package-test.md)、[testing/docs/arm64-test-plan.md](testing/docs/arm64-test-plan.md) |
 | 提交前自测 | `python3 build/build.py test`（用例在 [testing/](testing/)） |
@@ -37,6 +38,7 @@ build/
 │   ├── build-reference.md / build-reference.en.md
 │   ├── linux-dependencies.md / linux-dependencies.en.md
 │   ├── macos-app-bundle.md / macos-app-bundle.en.md
+│   ├── artifact-layout.md / artifact-layout.en.md
 ├── testing/                  # 单元测试、自动化与 SDK 包测试
 │   ├── docs/                 # 内部回归测试文档（中文，不随用户文档发布）
 │   │   ├── test-matrix.md
@@ -59,7 +61,7 @@ build/
 | `i18n.py` | 构建入口共用的语言解析与消息目录（唯一维护点 `cmake/i18n/messages.json`，判定顺序与 `cmake/duilib_i18n.cmake` 一致） |
 | `pack.py` | 生成 SDK 包（只收集已构建产物，不参与编译） |
 | `release.py` | 发布流程编排：预检、打包、校验（不做 commit/tag/push） |
-| `docs/` | 面向用户的构建参考：编译参考、Linux 依赖、macOS App Bundle |
+| `docs/` | 面向用户的构建参考：编译参考、Linux 依赖、macOS App Bundle、编译产物目录 |
 | `testing/docs/` | 库内部回归测试文档：测试矩阵、SDK 包测试、arm64 测试计划（不随用户文档发布） |
 | `testing/` | 单元测试、自动化与 SDK 包测试脚本，以及 CMake 夹具 `testing/tests/` |
 | `sdk_test/` | SDK 消费者用例工程（仅依赖解包后的 SDK） |

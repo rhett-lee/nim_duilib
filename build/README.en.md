@@ -11,6 +11,7 @@ and troubleshooting, see [docs/build-reference.en.md](docs/build-reference.en.md
 | Build the project | `python3 build/build.py build`; see [docs/build-reference.en.md](docs/build-reference.en.md) for every option |
 | Package and release | `python3 build/pack.py`, `python3 build/release.py check`; downstream integration in [docs/Release.en.md](../docs/Release.en.md) |
 | Look up platform dependencies | Linux: [docs/linux-dependencies.en.md](docs/linux-dependencies.en.md); macOS App Bundle: [docs/macos-app-bundle.en.md](docs/macos-app-bundle.en.md) |
+| Verify build artifacts | Expected SDL3 / Skia / project lib layout: [docs/artifact-layout.en.md](docs/artifact-layout.en.md) |
 | Look up all options | `python3 build/build.py --help`, or [docs/build-reference.en.md](docs/build-reference.en.md) |
 | Read test reports and plans | [testing/docs/test-matrix.md](testing/docs/test-matrix.md), [testing/docs/sdk-package-test.md](testing/docs/sdk-package-test.md), [testing/docs/arm64-test-plan.md](testing/docs/arm64-test-plan.md) |
 | Self-test before committing | `python3 build/build.py test` (cases live in [testing/](testing/)) |
@@ -38,6 +39,7 @@ build/
 │   ├── build-reference.md / build-reference.en.md
 │   ├── linux-dependencies.md / linux-dependencies.en.md
 │   ├── macos-app-bundle.md / macos-app-bundle.en.md
+│   ├── artifact-layout.md / artifact-layout.en.md
 ├── testing/                  # unit tests, automation and SDK package tests
 │   ├── docs/                 # internal regression documents (Chinese, not shipped)
 │   │   ├── test-matrix.md
@@ -60,7 +62,7 @@ Entries in detail:
 | `i18n.py` | shared language resolution and message catalog for the build entry points (single source: `cmake/i18n/messages.json`, same order as `cmake/duilib_i18n.cmake`) |
 | `pack.py` | produces SDK packages (collects existing artifacts, never builds) |
 | `release.py` | release orchestration: checks, packaging, verification (no commit/tag/push) |
-| `docs/` | user-facing build references: build manual, Linux dependencies, macOS App Bundle |
+| `docs/` | user-facing build references: build manual, Linux dependencies, macOS App Bundle, artifact layout |
 | `testing/docs/` | internal regression documents: test matrix, SDK package test, arm64 test plan (not shipped as user docs) |
 | `testing/` | unit tests, automation and SDK package test scripts, plus the CMake fixture in `testing/tests/` |
 | `sdk_test/` | SDK consumer test projects (depend only on the unpacked SDK) |

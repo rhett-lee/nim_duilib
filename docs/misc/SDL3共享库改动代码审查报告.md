@@ -102,77 +102,20 @@ ChildWindow 这类特例由示例自身（或用户工程）单独处理 SDL 依
 
 ## 四、修复后的预期布局
 
-### 4.1 设计原则
+完整的目录矩阵（SDL3 / Skia / 本项目 `lib`）已整理为面向用户的文档：
+[编译产物目录结构](../../build/docs/artifact-layout.md)
+（[English](../../build/docs/artifact-layout.en.md)）。
 
-- Windows 上 SDL3 的形态由 **`DUILIB_DLL`** 决定，而不是“Windows 一律共享”：
-  - `DUILIB_DLL=OFF`：静态 duilib，继续使用**静态 SDL3**，运行期不产生、也不依赖 `SDL3.dll`；
-  - `DUILIB_DLL=ON`：duilib.dll 与调用方各持一份 SDL 状态会导致子窗口无法绘制，因此**仅此模式**使用共享 SDL3
-    （导入库 + `SDL3.dll`），保证进程内只有一份 SDL 状态。
-- MSVC 目录名恢复“架构 × 配置 × 运行库”维度：
-  `msvc.<arch>.<debug|release>`，`DUILIB_MD=ON`（/MD、/MDd）时再追加 `.md` / `.mdd`。
-- MinGW 的 CRT 由工具链决定，继续沿用与配置无关的 release 变体，且始终静态链接 SDL3。
-- 非 Windows（Linux / macOS / 其他 Unix）保持现状：单前缀、Release 共享库，不参与 Windows 的变体规则。
+此处只保留结论：
 
-### 4.2 Windows + MSVC 预期目录结构
+- Windows 上 SDL3 的形态由 `DUILIB_DLL` 决定：非 DLL 使用静态 SDL3，DLL 模式使用
+  `SDL3.lib` + `bin/SDL3.dll`。
+- MSVC 目录名恢复“架构 × 配置 × 运行库”：`msvc.<arch>.<debug|release>[.md|.mdd]`；
+  MinGW 使用与配置无关的 release 变体且始终静态；非 Windows 保持单前缀共享库。
+- 静态 `/MD` 与 DLL 模式共用 `.md` / `.mdd` 目录，切换模式时依赖会重建并替换内容。
+- 就绪判定、`SDL3.dll` 复制和打包收集只在 DLL 模式生效。
 
-| 构建模式 | 配置 | 运行库 | 安装目录 | lib | 运行期依赖 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `DUILIB_DLL=OFF` | Release | /MT | `SDL3/msvc.<arch>.release` | `lib/SDL3-static.lib` | 无 |
-| `DUILIB_DLL=OFF` | Debug | /MTd | `SDL3/msvc.<arch>.debug` | `lib/SDL3-static.lib` | 无 |
-| `DUILIB_DLL=OFF` + `DUILIB_MD=ON` | Release | /MD | `SDL3/msvc.<arch>.release.md` | `lib/SDL3-static.lib` | 无 |
-| `DUILIB_DLL=OFF` + `DUILIB_MD=ON` | Debug | /MDd | `SDL3/msvc.<arch>.debug.mdd` | `lib/SDL3-static.lib` | 无 |
-| `DUILIB_DLL=ON` | Release | /MD | `SDL3/msvc.<arch>.release.md` | `lib/SDL3.lib`（导入库） | `bin/SDL3.dll` |
-| `DUILIB_DLL=ON` | Debug | /MDd | `SDL3/msvc.<arch>.debug.mdd` | `lib/SDL3.lib`（导入库） | `bin/SDL3.dll` |
-
-说明：
-
-- `<arch>` 为 `x86` / `x64` / `arm64`。
-- 静态模式下四种 CRT 组合各自使用独立变体，互不共用，避免 /MT 与 /MD 产物混用。
-- 共享模式只允许 `DUILIB_DLL=ON`（该选项本身也要求 MSVC 并隐含 /MD），目录仍按配置区分
-  （`.md` / `.mdd`），但库文件名变为导入库 `SDL3.lib`，并额外提供 `bin/SDL3.dll`。
-- 多配置生成器一次 `deps` 准备需要同时产出 Debug / Release 对应的变体；
-  `/MT` 与 `/MD` 也各产一份。
-
-### 4.3 Windows + MinGW 预期目录结构（始终静态 SDL3）
-
-| 环境 | 编译器 | 安装目录 | lib | 运行期依赖 |
-| :--- | :--- | :--- | :--- | :--- |
-| 独立 MinGW-w64 | gcc | `SDL3/mingw64-gcc.<arch>.release` | `lib/libSDL3.a` | 无 |
-| 独立 MinGW-w64 | llvm | `SDL3/mingw64-llvm.<arch>.release` | `lib/libSDL3.a` | 无 |
-| MSYS2 MINGW64 | gcc | `SDL3/gcc.msvcrt.<arch>.release`（首选） | `lib/libSDL3.a` | 无 |
-| MSYS2 UCRT64 / CLANG64 | gcc / llvm | `SDL3/gcc.<arch>.release` / `SDL3/llvm.<arch>.release` | `lib/libSDL3.a` | 无 |
-
-- Debug / Release 共用同一份 release 变体（MinGW 无 /MT 与 /MD 切换）。
-- `DUILIB_DLL=ON` 仅支持 MSVC，MinGW 不会进入共享 SDL3 路径。
-
-### 4.4 非 Windows 预期目录结构（保持现状）
-
-| 平台 | 安装目录 | 库文件 | 运行期依赖 |
-| :--- | :--- | :--- | :--- |
-| Linux | `SDL3/`（单前缀） | `lib/libSDL3.so`（安装也可能落在 `lib64`） | 系统 / rpath 解析 |
-| macOS | `SDL3/` | `lib/libSDL3.dylib` | 系统 / rpath 解析 |
-| 其他 Unix | `SDL3/` | `lib/libSDL3.so` | 系统 / rpath 解析 |
-
-### 4.5 就绪判定与打包预期
-
-| 模式 | 前缀就绪条件 | 打包标识 | 是否收集 `SDL3.dll` |
-| :--- | :--- | :--- | :--- |
-| Windows 非 DLL（MSVC 静态） | `include/SDL3/SDL.h` + `lib/SDL3-static.lib` | `sdl_kind=static` | 否 |
-| Windows MinGW（静态） | `include/SDL3/SDL.h` + `lib/libSDL3.a` | `sdl_kind=static` | 否 |
-| Windows DLL（MSVC 共享） | `include/SDL3/SDL.h` + `lib/SDL3.lib` + `bin/SDL3.dll` | `sdl_kind=shared` | 是 |
-| 非 Windows | `include/SDL3/SDL.h` + `lib/libSDL3.so`（或 `.dylib`） | `sdl_kind=shared` | 不涉及 |
-
-相应联动预期：
-
-- `duilib_sdl_prefix_ready` / `build.py doctor` / `pack.py` 的“就绪”“静态/共享”判定必须一致；
-  静态模式下不得因为缺少 `bin/SDL3.dll` 而判定不可用。
-- 复制 `SDL3.dll` 的 CMake 目标、CTest 运行库准备目标、VS 属性表复制目标、打包运行时 DLL 列表
-  都只在 **DLL 模式** 生效。
-- SDK 接入元数据与属性表按 `sdl_kind` 分派：
-  - `static`：链接 `SDL3-static.lib`（MinGW 为 `libSDL3.a`），不复制、不声明 `SDL3.dll`；
-  - `shared`：链接 `SDL3.lib` 导入库，并复制 / 声明 `bin/SDL3.dll`。
-
-### 4.6 修复记录（以下调整均已落地）
+### 4.1 修复记录（以下调整均已落地）
 
 | 修复前实现 | 实际调整 |
 | :--- | :--- |
