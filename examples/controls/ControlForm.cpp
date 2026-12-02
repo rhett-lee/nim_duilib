@@ -651,6 +651,8 @@ void ControlForm::ShowTrayMenu(int32_t x, int32_t y)
     pMenuItem = dynamic_cast<ui::MenuItem*>(menu->FindControl(_T("tray_menu_exit")));
     if (pMenuItem != nullptr) {
         pMenuItem->AttachClick([this](const ui::EventArgs& /*args*/) {
+            //先删除TrayIcon，然后再关闭窗口，否则在Linux平台程序会崩溃
+            m_pTrayIcon.reset();
             this->CloseWnd();
             return true;
             });
