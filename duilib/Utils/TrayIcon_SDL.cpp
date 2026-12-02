@@ -5,6 +5,7 @@
 #include "duilib/Core/Window.h"
 #include "duilib/Core/Control.h"
 #include "duilib/Core/GlobalManager.h"
+#include "duilib/Core/MessageLoop_SDL.h"
 #include "duilib/Utils/SystemNotification.h"
 #include "duilib/Utils/StringConvert.h"
 #include "duilib/Utils/FileUtil.h"
@@ -301,6 +302,10 @@ bool TrayIconImpl::Show()
         SDL_SetPointerProperty(props, SDL_PROP_TRAY_CREATE_MIDDLECLICK_CALLBACK_POINTER, (void*)&TrayIconImpl::OnSDLTrayMiddleClickCallback);
         m_sdlTray = SDL_CreateTrayWithProperties(props);
         SDL_DestroyProperties(props);
+        if (m_sdlTray != nullptr) {
+            //记录已创建过托盘图标：Linux/FreeBSD 退出时需要据此规避 SDL 的 D-Bus 清理崩溃
+            MessageLoop_SDL::SetTrayIconCreated();
+        }
     }
     m_bHidden = false;
     return m_sdlTray != nullptr;

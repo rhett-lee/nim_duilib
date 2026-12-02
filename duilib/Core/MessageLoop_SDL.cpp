@@ -13,6 +13,23 @@ namespace ui
 {
 std::unordered_map<uint32_t, SDLUserMessageCallback> MessageLoop_SDL::s_userMsgCallbacks;
 
+namespace
+{
+/** 是否创建过SDL托盘图标（Linux/FreeBSD 退出时用于规避 SDL 的 D-Bus 通知清理崩溃）
+*/
+bool g_bTrayIconCreated = false;
+} //namespace
+
+void MessageLoop_SDL::SetTrayIconCreated()
+{
+    g_bTrayIconCreated = true;
+}
+
+bool MessageLoop_SDL::IsTrayIconCreated()
+{
+    return g_bTrayIconCreated;
+}
+
 MessageLoop_SDL::MessageLoop_SDL()
 {
 }
@@ -142,8 +159,17 @@ int32_t MessageLoop_SDL::Run(MessageLoopIdleCallback idleCallback)
     //进程退出前移除所有系统通知：通知未移除时，SDL_Quit 清理 D-Bus 通知过滤器可能导致崩溃
     SystemNotification::RemoveAll();
 
+#if defined(SDL_PLATFORM_LINUX) || defined(SDL_PLATFORM_FREEBSD)
+    //已知问题：当前使用的SDL版本在销毁最后一个托盘图标时会关闭D-Bus会话连接，
+    //随后 SDL_Quit 清理通知过滤器时会在无效连接上执行 remove_filter，触发libdbus断言并崩溃。
+    //此时进程即将退出，跳过 SDL_Quit，相关资源由操作系统回收。
+    if (!IsTrayIconCreated()) {
+        SDL_Quit();
+    }
+#else
     //退出SDL
     SDL_Quit();
+#endif
     return 0;
 }
 

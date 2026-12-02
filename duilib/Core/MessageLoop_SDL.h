@@ -87,6 +87,16 @@ public:
     */
     static bool CheckInitSDL(const DString& videoDriverName = _T(""));
 
+    /** 标记已创建过SDL托盘图标（内部使用）
+    * 说明：Linux/FreeBSD 下销毁最后一个托盘图标会关闭 D-Bus 会话连接，随后 SDL_Quit
+    *       清理通知过滤器时可能触发 libdbus 断言崩溃，退出时需要据此规避。
+    */
+    static void SetTrayIconCreated();
+
+    /** 是否创建过SDL托盘图标（内部使用）
+    */
+    static bool IsTrayIconCreated();
+
     /** 返回当前的VideoDriver名称
     */
     static DString GetCurrentVideoDriverName();
