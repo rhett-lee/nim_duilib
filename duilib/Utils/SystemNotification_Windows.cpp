@@ -7,6 +7,7 @@
 
 #include <shellapi.h>
 #include <map>
+#include <vector>
 
 namespace ui
 {
@@ -186,6 +187,19 @@ bool SystemNotification::Remove(uint32_t notificationId)
         return false;
     }
     return CleanupNotification(notificationId);
+}
+
+void SystemNotification::RemoveAll()
+{
+    //先复制ID列表，CleanupNotification 会修改 g_notificationTrayIds，避免遍历时失效
+    std::vector<uint32_t> notificationIds;
+    notificationIds.reserve(g_notificationTrayIds.size());
+    for (const auto& notification : g_notificationTrayIds) {
+        notificationIds.push_back(notification.first);
+    }
+    for (uint32_t notificationId : notificationIds) {
+        CleanupNotification(notificationId);
+    }
 }
 
 } //namespace ui

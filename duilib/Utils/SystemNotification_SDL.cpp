@@ -12,9 +12,22 @@
         #define DUILIB_SDL_HAS_NOTIFICATION 1
     #endif
 #endif
+#include <mutex>
+#include <set>
 
 namespace ui
 {
+
+namespace
+{
+/** 已显示且尚未移除的通知ID集合，用于进程退出时统一移除
+*/
+std::set<uint32_t> g_activeNotifications;
+
+/** 保护 g_activeNotifications 的互斥量（通知接口可能被多个线程调用）
+*/
+std::mutex g_activeNotificationsMutex;
+} //namespace
 
 bool SystemNotification::IsSupported()
 {
@@ -62,6 +75,11 @@ uint32_t SystemNotification::Show(const DString& title, const DString& content,
         notificationId = SDL_ShowNotificationWithProperties(props);
         SDL_DestroyProperties(props);
     }
+    if (notificationId != 0) {
+        //记录已显示的通知，供进程退出时统一移除
+        std::lock_guard<std::mutex> lock(g_activeNotificationsMutex);
+        g_activeNotifications.insert(notificationId);
+    }
     return notificationId;
 #else
     //当前使用的SDL版本不包含系统通知API（SDL 3.6.0之前）
@@ -78,10 +96,32 @@ bool SystemNotification::Remove(uint32_t notificationId)
     if (notificationId == 0) {
         return false;
     }
-    return SDL_RemoveNotification(notificationId);
+    bool bRet = SDL_RemoveNotification(notificationId);
+    {
+        std::lock_guard<std::mutex> lock(g_activeNotificationsMutex);
+        g_activeNotifications.erase(notificationId);
+    }
+    return bRet;
 #else
     UNUSED_VARIABLE(notificationId);
     return false;
+#endif
+}
+
+void SystemNotification::RemoveAll()
+{
+#ifdef DUILIB_SDL_HAS_NOTIFICATION
+    std::set<uint32_t> activeNotifications;
+    {
+        std::lock_guard<std::mutex> lock(g_activeNotificationsMutex);
+        activeNotifications.swap(g_activeNotifications);
+    }
+    for (uint32_t notificationId : activeNotifications) {
+        SDL_RemoveNotification(notificationId);
+    }
+#else
+    std::lock_guard<std::mutex> lock(g_activeNotificationsMutex);
+    g_activeNotifications.clear();
 #endif
 }
 

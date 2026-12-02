@@ -5,18 +5,12 @@
 #include "duilib/Core/Window.h"
 #include "duilib/Core/Control.h"
 #include "duilib/Core/GlobalManager.h"
+#include "duilib/Utils/SystemNotification.h"
 #include "duilib/Utils/StringConvert.h"
 #include "duilib/Utils/FileUtil.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_tray.h>
-#if defined(__has_include)
-    #if __has_include(<SDL3/SDL_notification.h>)
-        #include <SDL3/SDL_notification.h>
-        //当前使用的SDL版本包含系统通知API（头文件标注 since SDL 3.6.0），可用于实现托盘气泡提示
-        #define DUILIB_SDL_HAS_NOTIFICATION 1
-    #endif
-#endif
 
 namespace ui
 {
@@ -111,6 +105,10 @@ private:
     */
     DString m_tooltip;
 
+    /** 当前托盘气泡对应的系统通知ID（0表示没有气泡通知）
+    */
+    uint32_t m_balloonNotificationId;
+
     /** 是否隐藏
     */
     bool m_bHidden;
@@ -122,6 +120,7 @@ private:
 
 TrayIconImpl::TrayIconImpl() :
     m_sdlTray(nullptr),
+    m_balloonNotificationId(0),
     m_bHidden(false),
     m_pWindow(nullptr)
 {
@@ -254,31 +253,29 @@ bool TrayIconImpl::SetTooltip(const DString& tooltip)
 
 bool TrayIconImpl::ShowBalloon(const DString& title, const DString& content, uint32_t timeoutMs)
 {
-#ifdef DUILIB_SDL_HAS_NOTIFICATION
-    //SDL3的托盘API不支持气泡提示，改用SDL的系统通知API实现（三平台均由SDL封装系统原生通知）：
+    //先移除上一个尚未消失的气泡通知，避免通知堆积
+    if (m_balloonNotificationId != 0) {
+        SystemNotification::Remove(m_balloonNotificationId);
+        m_balloonNotificationId = 0;
+    }
+
+    //通过系统通知实现气泡提示（由 SystemNotification 统一记录通知ID，进程退出时可自动移除）：
     //1. Windows 10+：系统Toast通知；
     //2. macOS 10.14+：UNUserNotificationCenter，要求程序运行在*.app包内，否则SDK返回失败；
     //3. Linux/FreeBSD：org.freedesktop.Notifications（D-Bus），需要系统有通知守护进程。
     //注意：通知的显示时长由系统策略决定，SDL未提供超时参数，timeoutMs 对SDL实现不生效。
-    std::string titleUTF8 = StringConvert::TToUTF8(title);
-    std::string contentUTF8 = StringConvert::TToUTF8(content);
-    if (titleUTF8.empty()) {
-        return false;
-    }
-    SDL_NotificationID notificationId = SDL_ShowNotification(titleUTF8.c_str(), contentUTF8.c_str(), nullptr, nullptr, 0);
-    UNUSED_VARIABLE(timeoutMs);
-    return notificationId != 0;
-#else
-    //当前使用的SDL版本不包含系统通知API（SDL 3.6.0之前），无法显示气泡提示
-    UNUSED_VARIABLE(title);
-    UNUSED_VARIABLE(content);
-    UNUSED_VARIABLE(timeoutMs);
-    return false;
-#endif
+    m_balloonNotificationId = SystemNotification::Show(title, content,
+                                                       SystemNotificationPriority::kNormal, timeoutMs);
+    return m_balloonNotificationId != 0;
 }
 
 bool TrayIconImpl::Hide()
 {
+    //隐藏托盘时同时移除尚未消失的气泡通知
+    if (m_balloonNotificationId != 0) {
+        SystemNotification::Remove(m_balloonNotificationId);
+        m_balloonNotificationId = 0;
+    }
     // SDL的托盘API没有隐藏功能，只能销毁后重建
     // 注意：销毁托盘会同时销毁菜单和菜单项
     if (m_sdlTray != nullptr) {
@@ -316,6 +313,11 @@ bool TrayIconImpl::IsTrayVisible() const
 
 bool TrayIconImpl::Remove()
 {
+    //先移除托盘气泡对应的系统通知，避免托盘销毁后通知残留
+    if (m_balloonNotificationId != 0) {
+        SystemNotification::Remove(m_balloonNotificationId);
+        m_balloonNotificationId = 0;
+    }
     if (m_sdlTray != nullptr) {
         SDL_DestroyTray(m_sdlTray);
         m_sdlTray = nullptr;

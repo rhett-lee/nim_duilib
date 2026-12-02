@@ -1,5 +1,6 @@
 #include "MessageLoop_SDL.h"
 #include "duilib/Utils/StringConvert.h"
+#include "duilib/Utils/SystemNotification.h"
 #include <algorithm>
 #include <vector>
 
@@ -137,6 +138,9 @@ int32_t MessageLoop_SDL::Run(MessageLoopIdleCallback idleCallback)
             }
         }
     }
+
+    //进程退出前移除所有系统通知：通知未移除时，SDL_Quit 清理 D-Bus 通知过滤器可能导致崩溃
+    SystemNotification::RemoveAll();
 
     //退出SDL
     SDL_Quit();

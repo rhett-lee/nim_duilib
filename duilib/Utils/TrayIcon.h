@@ -75,6 +75,7 @@ public:
     * @return 显示成功返回true，失败返回false
     * 说明：非Windows平台使用SDL实现时，气泡通过SDL系统通知API实现：
     *       macOS要求程序运行在*.app包内，否则失败；Linux/FreeBSD需要系统存在通知守护进程（D-Bus）。
+    *       托盘图标被移除或销毁时，会自动移除尚未消失的气泡通知。
     */
     virtual bool ShowBalloon(const DString& title, const DString& content, uint32_t timeoutMs = 3000) = 0;
 
