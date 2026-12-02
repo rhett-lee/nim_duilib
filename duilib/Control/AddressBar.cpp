@@ -2144,7 +2144,11 @@ bool AddressBar::ScanDirectoryNames(const DString& dirPath, std::vector<DString>
             break;
         }
         ++nScanned;
+#ifdef DUILIB_BUILD_FOR_WIN
         DString name = StringConvert::WStringToT(it->path().filename().native());
+#else
+        DString name = it->path().filename().native();
+#endif
         if (name.empty()) {
             continue;
         }
