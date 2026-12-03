@@ -108,6 +108,13 @@ python3 build/build.py deps
 
 - `duilib.sln` / `examples.sln`: CEF enabled.
 - `duilib_no_cef.sln` / `examples_no_cef.sln`: CEF disabled, faster builds.
+- To enable SDL (set `SDLEnabled=1` in `msvc/PropertySheets/SDLSettings.props`),
+  install SDL3 for that configuration first: static builds use
+  `python3 build/build.py deps --sdl --config Release` (or `Debug`); DLL mode uses
+  `deps --sdl --dll --config <Config>` plus a `duilib_dll.flag` (created by
+  `build.py build --dll`). When the install is missing, the build now fails early
+  with the expected variant path and the exact command instead of
+  `C1083`/`LNK1104`.
 - Solutions keep using `build/build_temp` and `build/.vs`; the new entry uses
   `out/<arch>/<Config>` and the two do not interfere.
 - All solutions and projects now contain `Debug|ARM64` and `Release|ARM64`

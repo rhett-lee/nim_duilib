@@ -329,6 +329,10 @@ Common options: `--config Debug|Release`, `--arch auto|x86|x64|arm64`, `--dll`, 
 
 ## About Visual Studio project configuration
 The Visual Studio project configuration in the project uses property sheets, stored in the following directory: `nim_duilib\msvc\PropertySheets`
+
+To enable SDL3, see section 7 of the [README](../msvc/PropertySheets/README.en.md) in that directory: set `SDLEnabled` to `1` in `SDLSettings.props` and run
+`python3 build/build.py deps --sdl --config Release` (or `Debug`) for each configuration you build. Static (non-DLL) mode links `SDL3-static.lib` and needs no
+`SDL3.dll` at runtime; DLL mode uses `deps --sdl --dll` and requires an existing `duilib_dll.flag`.
     
 ## How to set the source code file encoding to UTF-8 format
 The repository root already ships a `.editorconfig` file, so no extra configuration is needed when using this repository. To configure another project, follow these steps:

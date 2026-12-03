@@ -106,6 +106,12 @@ python3 build/build.py deps
 
 - `duilib.sln` / `examples.sln`：启用 CEF。
 - `duilib_no_cef.sln` / `examples_no_cef.sln`：不编译 CEF，可缩短编译时间。
+- 启用 SDL 时（`msvc/PropertySheets/SDLSettings.props` 中 `SDLEnabled=1`），
+  对应配置的 SDL3 必须先安装：静态模式执行
+  `python3 build/build.py deps --sdl --config Release`（Debug 换成 `Debug`）；
+  DLL 模式执行 `deps --sdl --dll --config <配置>`，并确保 `duilib_dll.flag`
+  存在（`build.py build --dll` 会生成）。安装缺失时，构建会在编译前报出期望
+  的变体路径与准备命令，而不是 `C1083`/`LNK1104`。
 - 解决方案的中间目录仍是 `build/build_temp` 与 `build/.vs`，与新入口的
   `out/<arch>/<Config>` 互不影响。
 - 所有解决方案与工程均包含 `Debug|ARM64` / `Release|ARM64`，可在 VS 的配置管理器

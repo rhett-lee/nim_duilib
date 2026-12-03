@@ -201,6 +201,19 @@ python3 build/build.py
 python3 build/build.py deps
 ```
 
+启用 SDL 时（把 `msvc/PropertySheets/SDLSettings.props` 的 `SDLEnabled` 改为 `1`），
+还要按实际构建的配置安装 SDL3 变体：
+
+```bat
+python3 build/build.py deps --sdl --config Release
+python3 build/build.py deps --sdl --config Debug
+```
+
+静态（非 DLL）模式默认使用 `SDL3-static.lib`，运行时不复制也不需要 `SDL3.dll`；
+DLL 模式则需 `deps --sdl --dll --config <配置>` 并保持 `duilib_dll.flag` 存在。
+变体缺失时构建会在编译前给出期望路径和准备命令，详见
+[msvc/PropertySheets/README.md](msvc/PropertySheets/README.md) 第 7 节。
+
 然后打开 `build/examples.sln` 构建（不需要 CEF 时用 `build/examples_no_cef.sln`）。解决方案的 Debug 产物带 `_d` 后缀（如 `basic_d.exe`），与 `build.py` 输出的 `bin\basic.exe` 不同；两者中间目录也相互独立（解决方案为 `build/build_temp`，命令行入口为 `out/<arch>/<Config>`）。
 
 ### DLL 模式（仅 Windows MSVC）

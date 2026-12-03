@@ -222,6 +222,37 @@ runtime is therefore installed into `<SDLSettings root>/<variant>` by
 `build.py deps` (rules in `cmake/duilib_sdl_variants.cmake`, identical to the
 CMake side).
 
+**Non-DLL (static) mode checklist:**
+
+- Keep `msvc/PropertySheets/duilib_dll.flag` absent; its presence switches to DLL
+  mode (shared `SDL3.lib` and /MD). Delete the file to return to static mode.
+- `SDLEnabled=1` applies to both `duilib` and the examples: examples import this
+  property sheet through `BinCommonSettings.props`, and projects that include
+  `SDL3/SDL.h` directly (such as `ChildWindow`) use `$(SDLIncludeDir)` instead
+  of a hard-coded SDL path.
+- Static mode uses `/MT` and links `SDL3-static.lib`; `SDL3.dll` is neither
+  copied nor needed at runtime.
+- `deps --sdl` installs one configuration at a time, so install the matching
+  variant (`msvc.x64.debug` / `msvc.x64.release`) before switching
+  Debug/Release.
+
+**Preparation before enabling (solutions do not install dependencies):**
+
+```bash
+# Static mode: install the Release / Debug variants you need
+python build/build.py deps --sdl --config Release
+python build/build.py deps --sdl --config Debug
+
+# DLL mode: install the /MD shared SDL3 variant and ensure duilib_dll.flag exists
+python build/build.py deps --sdl --dll --config Release
+python build/build.py build --dll --config Release
+```
+
+After setting `SDLEnabled` to 1, a missing variant now fails in `SDLValidate`
+before compilation, printing the expected path
+(`$(SDL3RootDir)\<variant>\include\SDL3\SDL.h`, etc.) and the command to run,
+instead of a hard-to-diagnose `C1083` or `LNK1104`.
+
 **Macro definition:** `DUILIB_SDL=$(SDLEnabled)`
 
 ---

@@ -31,6 +31,20 @@
         <SDLVariant Condition="'$(Configuration)|$(Platform)'=='Release|ARM64' And Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And Exists('$(SDL3RootDir)\msvc.arm64.release.md')">msvc.arm64.release.md</SDLVariant>
         <SDLVariant Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64' And Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And Exists('$(SDL3RootDir)\msvc.arm64.debug.mdd')">msvc.arm64.debug.mdd</SDLVariant>
 
+        <!-- 期望的变体目录名（不判断是否存在，仅用于缺失时的错误提示） -->
+        <SDLVariantExpected Condition="'$(Configuration)|$(Platform)'=='Release|x64'">msvc.x64.release</SDLVariantExpected>
+        <SDLVariantExpected Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">msvc.x64.debug</SDLVariantExpected>
+        <SDLVariantExpected Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">msvc.x86.release</SDLVariantExpected>
+        <SDLVariantExpected Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">msvc.x86.debug</SDLVariantExpected>
+        <SDLVariantExpected Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">msvc.arm64.release</SDLVariantExpected>
+        <SDLVariantExpected Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">msvc.arm64.debug</SDLVariantExpected>
+        <SDLVariantExpected Condition="Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And '$(Configuration)|$(Platform)'=='Release|x64'">msvc.x64.release.md</SDLVariantExpected>
+        <SDLVariantExpected Condition="Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And '$(Configuration)|$(Platform)'=='Debug|x64'">msvc.x64.debug.mdd</SDLVariantExpected>
+        <SDLVariantExpected Condition="Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And '$(Configuration)|$(Platform)'=='Release|Win32'">msvc.x86.release.md</SDLVariantExpected>
+        <SDLVariantExpected Condition="Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And '$(Configuration)|$(Platform)'=='Debug|Win32'">msvc.x86.debug.mdd</SDLVariantExpected>
+        <SDLVariantExpected Condition="Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And '$(Configuration)|$(Platform)'=='Release|ARM64'">msvc.arm64.release.md</SDLVariantExpected>
+        <SDLVariantExpected Condition="Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And '$(Configuration)|$(Platform)'=='Debug|ARM64'">msvc.arm64.debug.mdd</SDLVariantExpected>
+
         <!-- SDL的include目录（变体优先，缺失时回退根目录） -->
         <SDLIncludeDir Condition="'$(SDLEnabled)' == '0'"></SDLIncludeDir>
         <SDLIncludeDir Condition="'$(SDLEnabled)' != '0' And '$(SDLVariant)' != ''">$(SDL3RootDir)\$(SDLVariant)\include</SDLIncludeDir>
@@ -72,6 +86,21 @@
               Condition="'@(_SDLRuntimeDll)' != ''" />
         <Warning Condition="'@(_SDLRuntimeDll)' == ''"
                  Text="未找到 SDL3.dll：$(SDLRuntimeDir)\SDL3.dll（请先执行 build.py deps --sdl --dll 安装共享库版本的 SDL3）" />
+    </Target>
+
+    <!-- 启用 SDL 时提前校验安装前缀，缺失时给出可直接执行的准备命令，
+         避免只看到 C1083/LNK1104 而不知道要装哪个变体。 -->
+    <Target Name="SDLValidate" BeforeTargets="ClCompile" Condition="'$(SDLEnabled)' != '0'">
+        <PropertyGroup>
+            <_SDLDepsHint>python build/build.py deps --sdl --config $(Configuration)</_SDLDepsHint>
+            <_SDLDepsHint Condition="'$(SDLShared)' == '1'">python build/build.py deps --sdl --dll --config $(Configuration)（并通过 build.py build --dll 生成 duilib_dll.flag）</_SDLDepsHint>
+        </PropertyGroup>
+        <Error Condition="!Exists('$(SDLIncludeDir)\SDL3\SDL.h')"
+               Text="未找到 SDL3 头文件：$(SDLIncludeDir)\SDL3\SDL.h（期望变体 $(SDLVariantExpected)，SDL3RootDir=$(SDL3RootDir)）。请先执行 $(_SDLDepsHint)，或把 SDL3RootDir 指向已有的 SDL3 安装前缀。" />
+        <Error Condition="'$(SDLShared)' == '1' And !Exists('$(SDLLibDir)\SDL3.lib')"
+               Text="未找到 SDL3 导入库：$(SDLLibDir)\SDL3.lib。请先执行 $(_SDLDepsHint)，或把 SDL3RootDir 指向共享库版本的 SDL3 安装前缀。" />
+        <Error Condition="'$(SDLShared)' != '1' And !Exists('$(SDLLibDir)\SDL3-static.lib')"
+               Text="未找到 SDL3 静态库：$(SDLLibDir)\SDL3-static.lib。请先执行 $(_SDLDepsHint)，或把 SDL3RootDir 指向静态库版本的 SDL3 安装前缀。" />
     </Target>
 
 </Project>

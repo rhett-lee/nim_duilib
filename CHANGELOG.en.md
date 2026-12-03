@@ -381,6 +381,21 @@ Version numbers are maintained in `duilib/duilib_version.h` in
 
 ### Fixed
 
+- Six configurations in `examples/ChildWindow/ChildWindow.vcxproj` hard-coded the
+  SDL include path to `<SDL3 root>\include`, ignoring the per-configuration /
+  per-runtime variant directory. With SDL enabled, compiling
+  `ChildWindowPaint_SDL.cpp` failed with `C1083` (SDL3/SDL.h not found) while the
+  linker used the variant `SDLLibDir`. It now uses `$(SDLIncludeDir)` from the
+  property sheet.
+- When a VS solution enabled SDL without the matching variant installed, the
+  property sheet fell back to a non-existent `<SDL3 root>\include`/`lib` and only
+  produced `C1083`/`LNK1104`. `SDLSettings.props` now defines
+  `SDLVariantExpected` and `SDLValidate`, failing before compilation with the
+  expected variant path and the preparation command (static
+  `deps --sdl --config <Config>`, DLL `deps --sdl --dll` plus
+  `duilib_dll.flag`). The root README, build reference, Getting-Started and the
+  property-sheet READMEs (Chinese/English) document these prerequisites and the
+  static/DLL differences.
 - The XML comment in `msvc/PropertySheets/SkiaSettings.props` contained command
   line examples using `--arch`/`--config`/`--dll`. XML comments must not contain a
   double hyphen, so MSBuild failed to load the property sheet with `MSB4024`

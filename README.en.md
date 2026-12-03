@@ -201,6 +201,21 @@ If your team wants to debug in the Visual Studio IDE, the solutions still work, 
 python3 build/build.py deps
 ```
 
+To enable SDL (set `SDLEnabled` to `1` in
+`msvc/PropertySheets/SDLSettings.props`), also install the SDL3 variant for each
+configuration you build:
+
+```bat
+python3 build/build.py deps --sdl --config Release
+python3 build/build.py deps --sdl --config Debug
+```
+
+Static (non-DLL) mode links `SDL3-static.lib` and neither copies nor requires
+`SDL3.dll` at runtime; DLL mode needs `deps --sdl --dll --config <Config>` and an
+existing `duilib_dll.flag`. When the variant is missing, the build reports the
+expected path and the preparation command before compiling; see section 7 of
+[msvc/PropertySheets/README.en.md](msvc/PropertySheets/README.en.md).
+
 Then open `build/examples.sln` and build (use `build/examples_no_cef.sln` when CEF is not needed). Debug output from the solution carries a `_d` suffix (such as `basic_d.exe`), which differs from the `bin\basic.exe` produced by `build.py`; the intermediate directories are independent as well (the solution uses `build/build_temp`, the command-line entry uses `out/<arch>/<Config>`).
 
 ### DLL Mode (Windows MSVC only)

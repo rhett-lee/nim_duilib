@@ -211,6 +211,34 @@ BinCommonSettingsWebView2.props
 运行库分别安装到 `<SDLSettings 根目录>/<变体>`，由 `build.py deps` 生成
 （规则见 `cmake/duilib_sdl_variants.cmake`，与 CMake 侧一致）。
 
+**非 DLL（静态）模式配置要点：**
+
+- 保持 `msvc/PropertySheets/duilib_dll.flag` 不存在（存在即进入 DLL 模式，
+  改用共享 `SDL3.lib` 和 /MD）；从 DLL 模式退回时删除该文件即可。
+- `SDLEnabled=1` 对 `duilib` 与示例统一生效：示例通过 `BinCommonSettings.props`
+  导入本属性表，`ChildWindow` 等直接包含 `SDL3/SDL.h` 的工程使用
+  `$(SDLIncludeDir)`，无需再写死 SDL 路径。
+- 静态模式使用 `/MT`，链接 `SDL3-static.lib`；运行期不复制、也不需要
+  `SDL3.dll`。
+- `deps --sdl` 一次只安装一个配置，切换 Debug/Release 前补齐对应变体
+  （`msvc.x64.debug` / `msvc.x64.release`）。
+
+**启用前准备（解决方案不会自动安装）：**
+
+```bash
+# 静态模式：按需要安装 Release / Debug 变体
+python build/build.py deps --sdl --config Release
+python build/build.py deps --sdl --config Debug
+
+# DLL 模式：安装 /MD 共享 SDL3 变体，并确保 duilib_dll.flag 存在
+python build/build.py deps --sdl --dll --config Release
+python build/build.py build --dll --config Release
+```
+
+把 `SDLEnabled` 改为 1 后，若对应变体缺失，`SDLValidate` 会在编译前报错，
+并给出期望路径（`$(SDL3RootDir)\<变体>\include\SDL3\SDL.h` 等）与准备命令；
+不再出现难以定位的 `C1083` 或 `LNK1104`。
+
 **宏定义：** `DUILIB_SDL=$(SDLEnabled)`
 
 ---

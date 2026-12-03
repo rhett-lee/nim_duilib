@@ -516,6 +516,11 @@ UCRT64 的产物，也不会漏掉实际存在的 msvcrt 变体。
 | SDK | 手工整理 | `build.py pack`（含 `LICENSES/`、`THIRD-PARTY-NOTICES.md` / `.en.md`） |
 
 VS 解决方案文件（`build/duilib.sln`、`examples.sln` 等）仍保留，使用前先运行
-`python3 build/build.py deps` 准备依赖。
+`python3 build/build.py deps` 准备依赖。解决方案中启用 SDL
+（`msvc/PropertySheets/SDLSettings.props` 的 `SDLEnabled=1`）时，需按配置补充
+`python3 build/build.py deps --sdl --config Release`（Debug 换 `Debug`）；
+静态（非 DLL）模式链接 `SDL3-static.lib`，运行期不需要 `SDL3.dll`；DLL 模式
+使用 `deps --sdl --dll` 并保持 `duilib_dll.flag`。属性表与变体规则见
+[msvc/PropertySheets/README.md](../../msvc/PropertySheets/README.md) 第 7 节。
 
 回归测试的全部构建/打包组合、各平台状态与执行顺序见 [test-matrix.md](../testing/docs/test-matrix.md)。

@@ -380,6 +380,16 @@
 
 ### 修复
 
+- `examples/ChildWindow/ChildWindow.vcxproj` 的 6 个配置把 SDL include 硬编码为
+  `<SDL3 根目录>\include`，忽略了按配置/运行库安装的变体目录；启用 SDL 后编译
+  `ChildWindowPaint_SDL.cpp` 报 `C1083`（找不到 `SDL3/SDL.h`），而链接用的
+  `SDLLibDir` 是变体路径。改用属性表提供的 `$(SDLIncludeDir)`。
+- VS 解决方案启用 SDL 但对应变体未安装时，原行为是回退到不存在的
+  `<SDL3 根目录>\include`/`lib`，只报 `C1083`/`LNK1104`。`SDLSettings.props`
+  新增 `SDLVariantExpected` 与 `SDLValidate`，在编译前给出期望变体路径和
+  准备命令（静态 `deps --sdl --config <配置>`，DLL `deps --sdl --dll`
+  并生成 `duilib_dll.flag`）；根 README、构建参考、Getting-Started 与属性表
+  README（中英）补充了 VS 启用 SDL 的前置步骤和静态/DLL 模式差异。
 - `msvc/PropertySheets/SkiaSettings.props` 的 XML 注释里写了 `--arch`/`--config`/`--dll`
   形式的命令行示例；XML 注释不允许出现连续连字符，MSBuild 加载属性表时报 `MSB4024`
   （“XML 注释中不能包含 `--`”），导致 VS 解决方案构建直接失败（CMake 不解析该文件，

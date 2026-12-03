@@ -806,6 +806,31 @@ W-B13/W-P13 未复跑（历史通过记录保留）；W-B17（MINGW32）仍不�
 
 Unix 实机结果沿用第 5～6 节的历史记录；未在本轮重新执行。
 
+### 2026-12-03 VS 解决方案 + SDL（DLL/非 DLL）修复验证
+
+用户反馈 VS + SDL 非 DLL 模式出现 `C1083`（`SDL3/SDL.h`）与 `LNK1104`
+（`SDL3-static.lib`）。复现后确认两处构建系统问题并修复：
+
+- `examples/ChildWindow/ChildWindow.vcxproj` 的 6 个配置把 SDL include 写死为
+  `<SDL3 根目录>\include`，未使用按配置/运行库安装的变体目录；改为
+  `$(SDLIncludeDir)`。
+- `SDLSettings.props` 增加 `SDLVariantExpected`/`SDLValidate`：变体缺失时在编译前
+  报出期望路径与 `deps --sdl [--dll] --config <配置>` 命令，替代
+  `C1083`/`LNK1104`。
+
+验证（VS 2026 MSBuild，x64；临时设置 `SDLEnabled=1`，依赖安装到
+`E:\develop\SDL3`）：
+
+| 组合 | 依赖与构建 | 结果 |
+| --- | --- | --- |
+| 静态 Release | `deps --sdl --config Release`；`msbuild examples.sln` | 通过（ChildWindow 编译修复生效） |
+| 静态 Debug | `deps --sdl --config Debug`；`duilib.sln` + `examples.sln` | 通过 |
+| DLL Release | `deps --sdl --dll --config Release` + `duilib_dll.flag`；两个 sln | 通过，生成 `bin/duilib.dll` 与 `bin/SDL3.dll` |
+| 缺失变体 | 临时移走共享变体后构建 | 按预期在编译前报错并给出准备命令 |
+
+验证后已恢复 `SDLEnabled=0`、移除 `duilib_dll.flag`；未运行示例程序，也未重跑
+全部脚本测试。
+
 ### 已知缺口与风险
 
 1. MinGW `DUILIB_MINGW_STATIC=OFF` 的包不包含 `libstdc++-6.dll` 等运行库，分发前需手工补齐。

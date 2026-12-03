@@ -323,6 +323,8 @@ python3 build/build.py          # 准备依赖并编译（默认 Release）
 
 ## 关于 Visual Studio 的工程配置
 项目中关于 Visual Studio 的工程配置是使用属性文件，保存在以下目录：`nim_duilib\msvc\PropertySheets`
+
+需要启用 SDL3 时，见该目录 [README](../msvc/PropertySheets/README.md) 第 7 节：把 `SDLSettings.props` 的 `SDLEnabled` 改为 `1`，并按实际构建的配置执行 `python3 build/build.py deps --sdl --config Release`（Debug 换 `Debug`）。静态（非 DLL）模式链接 `SDL3-static.lib`，运行期不需要 `SDL3.dll`；DLL 模式使用 `deps --sdl --dll` 并保持 `duilib_dll.flag` 存在。
     
 ## 如何设置项目中使用的源代码文件编码为 UTF-8 格式
 仓库根目录已经提供了 `.editorconfig` 文件，使用本仓库时无需再创建。如果需要在其他工程中配置，可参考以下步骤：

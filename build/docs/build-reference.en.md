@@ -581,7 +581,14 @@ issues is in the root [CHANGELOG.en.md](../../CHANGELOG.en.md).
 | SDK | assembled manually | `build.py pack` (with `LICENSES/`, `THIRD-PARTY-NOTICES.md` / `.en.md`) |
 
 The Visual Studio solutions (`build/duilib.sln`, `examples.sln`, ...) are kept; run
-`python3 build/build.py deps` before opening them.
+`python3 build/build.py deps` before opening them. If SDL is enabled in the
+solutions (`SDLEnabled=1` in `msvc/PropertySheets/SDLSettings.props`), install the
+variant for each configuration with
+`python3 build/build.py deps --sdl --config Release` (or `Debug`). Static
+(non-DLL) mode links `SDL3-static.lib` and needs no `SDL3.dll` at runtime; DLL
+mode uses `deps --sdl --dll` plus an existing `duilib_dll.flag`. See section 7 of
+[msvc/PropertySheets/README.en.md](../../msvc/PropertySheets/README.en.md) for
+the property sheet and variant rules.
 
 The full build/pack regression matrix, per-platform status and suggested order are in
 [test-matrix.md](../testing/docs/test-matrix.md) (Chinese).
