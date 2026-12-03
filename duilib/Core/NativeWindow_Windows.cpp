@@ -1014,6 +1014,8 @@ bool NativeWindow_Windows::ShowWindow(ShowWindowCommands nCmdShow)
         nWindowCmdShow = SW_SHOWMINIMIZED;
         break;
     case kSW_SHOW_MAXIMIZED:
+        //Windows 下 SW_MAXIMIZE 不依赖 WS_MAXIMIZEBOX，且最大化后的窗口状态与实际状态一致，
+        //不存在 SDL/X11 下"请求被窗口管理器忽略"的问题，因此不做能力拦截(与 SDL 后端不同)
         nWindowCmdShow = SW_SHOWMAXIMIZED;
         break;
     case kSW_SHOW_NOACTIVATE:
@@ -1365,6 +1367,35 @@ bool NativeWindow_Windows::ExitFullscreen()
 bool NativeWindow_Windows::IsWindowMaximized() const
 {
     return ::IsWindow(m_hWnd) && ::IsZoomed(m_hWnd);
+}
+
+bool NativeWindow_Windows::IsWindowMaximizable() const
+{
+    if (!::IsWindow(m_hWnd)) {
+        return false;
+    }
+    //子窗口(嵌入到父窗口中的窗口)：不具备最大化的能力
+    if (IsChildWindow()) {
+        return false;
+    }
+    //窗口风格不含 WS_MAXIMIZEBOX：固定尺寸的窗口(不可调整大小)，系统标题栏的最大化按钮不可用
+    //(但 ShowWindow(SW_MAXIMIZE) 仍可正常最大化窗口，因此 Windows 后端不对该请求做能力拦截)
+    const LONG_PTR dwStyle = ::GetWindowLongPtr(m_hWnd, GWL_STYLE);
+    return (dwStyle & WS_MAXIMIZEBOX) != 0;
+}
+
+bool NativeWindow_Windows::IsWindowFullscreenSupported() const
+{
+    if (!::IsWindow(m_hWnd)) {
+        return false;
+    }
+    //子窗口(嵌入到父窗口中的窗口)：不具备全屏的能力
+    if (IsChildWindow()) {
+        return false;
+    }
+    //全屏是修改窗口风格并铺满显示器，不依赖 WS_MAXIMIZEBOX，
+    //固定尺寸的窗口、弹出式窗口(如屏幕取色器)都可以正常全屏
+    return true;
 }
 
 bool NativeWindow_Windows::IsWindowMinimized() const

@@ -241,6 +241,20 @@ public:
     */
     bool IsWindowMaximized() const;
 
+    /** 窗口是否支持最大化
+    *  静态判定窗口的属性和类型，不产生任何窗口状态变化；
+    *  具体判定规则参见 NativeWindow_SDL::IsWindowMaximizable / NativeWindow_Windows::IsWindowMaximizable
+    *  注意：全屏与最大化不共用该判定——macOS/Wayland 下固定尺寸的窗口仍可全屏，X11 下两者一致
+    */
+    bool IsWindowMaximizable() const;
+
+    /** 窗口是否支持全屏
+    *  静态判定窗口的属性和类型，不产生任何窗口状态变化；
+    *  具体判定规则参见 NativeWindow_SDL::IsWindowFullscreenSupported / NativeWindow_Windows::IsWindowFullscreenSupported
+    *  注意：全屏与最大化不共用该判定——固定尺寸的窗口在 macOS/Wayland/Windows 下仍可全屏，X11 下不可
+    */
+    bool IsWindowFullscreenSupported() const;
+
     /** 窗口是否为最小化状态
     */
     bool IsWindowMinimized() const;

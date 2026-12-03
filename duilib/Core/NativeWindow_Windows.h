@@ -255,6 +255,27 @@ public:
     */
     bool IsWindowMaximized() const;
 
+    /** 窗口是否支持最大化
+    *  判定依据：窗口含 WS_MAXIMIZEBOX 风格(且不是子窗口)；
+    *  固定尺寸的窗口(不可调整大小)没有 WS_MAXIMIZEBOX，系统标题栏的最大化按钮也是灰的。
+    *  说明：该判定是静态的(无副作用)；已处于全屏状态的窗口不参与本判定
+    *        (进入全屏时窗口风格中保留了 WS_MAXIMIZEBOX)。
+    *        全屏能力与最大化不同，参见 IsWindowFullscreenSupported()。
+    *  注意：Windows 后端不对 ShowWindow(kSW_SHOW_MAXIMIZED/kSW_RESTORE) 做能力拦截：
+    *        SW_MAXIMIZE 不依赖 WS_MAXIMIZEBOX，且最大化后的状态与实际状态一致，
+    *        因此本接口主要用于查询能力与上层(按钮状态)决策，与 SDL 后端的行为不同；
+    *        另外 duilib 会按"是否存在最大化按钮"补充 WS_MAXIMIZEBOX，
+    *        因此带最大化按钮的窗口通常返回 true。
+    */
+    bool IsWindowMaximizable() const;
+
+    /** 窗口是否支持全屏
+    *  判定依据：非嵌入的子窗口即可全屏(全屏是改变窗口风格与位置，不依赖 WS_MAXIMIZEBOX，
+    *  固定尺寸的窗口、弹出式窗口都可以正常全屏)。
+    *  说明：该判定是静态的(无副作用)；已处于全屏状态的窗口直接返回true。
+    */
+    bool IsWindowFullscreenSupported() const;
+
     /** 窗口是否为最小化状态
     */
     bool IsWindowMinimized() const;

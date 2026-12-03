@@ -2825,6 +2825,10 @@ bool NativeWindow_SDL::ShowWindow(ShowWindowCommands nCmdShow)
         nRet = SDL_MinimizeWindow(m_sdlWindow);
         break;
     case kSW_SHOW_MAXIMIZED:
+        if (!IsWindowMaximizable()) {
+            //不支持最大化的窗口(弹出窗口、固定尺寸窗口、工具窗口等)：不执行最大化操作
+            return false;
+        }
         nRet = SDL_MaximizeWindow(m_sdlWindow);
         break;
     case kSW_SHOW_MIN_NOACTIVE:
@@ -2832,6 +2836,9 @@ bool NativeWindow_SDL::ShowWindow(ShowWindowCommands nCmdShow)
         nRet = SDL_MinimizeWindow(m_sdlWindow);
         break;
     case kSW_RESTORE:
+        //不按“是否支持最大化”拦截：窗口可能被窗口管理器外部最大化(如平铺式窗口管理器)，
+        //此时必须允许还原；SDL_RestoreWindow 同时承担“还原最大化窗口”、“还原最小化窗口”
+        //和“重新显示窗口”的职责
         nRet = SDL_RestoreWindow(m_sdlWindow);
         break;
     default:
@@ -3222,6 +3229,11 @@ bool NativeWindow_SDL::EnterFullscreen()
     if (m_bFullscreen) {
         return true;
     }
+    if (!IsWindowFullscreenSupported()) {
+        //不受窗口管理器管理的窗口(弹出窗口、X11 工具窗口等)、嵌入的子窗口，
+        //以及 X11 下不可调整大小的窗口，不允许进入全屏
+        return false;
+    }
     m_bFullscreen = true;
     m_bFullscreenExiting = false;
     m_bFullscreenMaximized = IsWindowMaximized();
@@ -3319,6 +3331,79 @@ bool NativeWindow_SDL::IsWindowMaximized() const
         bWindowMaximized = nFlags & SDL_WINDOW_MAXIMIZED;
     }
     return bWindowMaximized;
+}
+
+bool NativeWindow_SDL::IsWMManagedWindow() const
+{
+    if (!IsWindow() || (m_sdlWindow == nullptr)) {
+        return false;
+    }
+    //子窗口(嵌入到父窗口中的窗口)：不具备最大化和全屏的能力
+    if (IsChildWindow()) {
+        return false;
+    }
+
+    const SDL_WindowFlags windowFlags = SDL_GetWindowFlags(m_sdlWindow);
+
+    //弹出窗口(菜单/下拉框/Tooltip)：X11 下为 override-redirect 窗口，Wayland 下为 xdg_popup，
+    //不受窗口管理器管理，不存在最大化和全屏的概念
+    if ((windowFlags & (SDL_WINDOW_POPUP_MENU | SDL_WINDOW_TOOLTIP)) != 0) {
+        return false;
+    }
+
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+    //X11 下的工具窗口(WS_EX_TOOLWINDOW)：窗口类型为 _NET_WM_WINDOW_TYPE_UTILITY，且设置了 WM_TRANSIENT_FOR，
+    //Mutter/KWin 等窗口管理器认为此类窗口不可最大化、不可全屏，收到请求后会直接忽略
+    //(Wayland 下没有窗口类型的概念，SDL 的 UTILITY 窗口仍是 xdg_toplevel，可以最大化，因此不做限制)
+    if (!IsWaylandVideoDriver() && ((windowFlags & SDL_WINDOW_UTILITY) != 0)) {
+        return false;
+    }
+#endif
+    return true;
+}
+
+bool NativeWindow_SDL::IsWindowMaximizable() const
+{
+    if (!IsWMManagedWindow()) {
+        return false;
+    }
+
+    //不支持调整窗口大小的窗口(固定尺寸)：
+    //  X11：SDL 把 WM_NORMAL_HINTS 中的 PMinSize 和 PMaxSize 设置为相同值，窗口管理器按 fixed-size 处理；
+    //  Wayland：xdg_toplevel 的尺寸约束为 min == max，最大化请求不会改变窗口尺寸；
+    //  macOS：NSWindow 没有 NSWindowStyleMaskResizable，zoom 按钮不可用
+    if ((SDL_GetWindowFlags(m_sdlWindow) & SDL_WINDOW_RESIZABLE) == 0) {
+        return false;
+    }
+    return true;
+}
+
+bool NativeWindow_SDL::IsWindowFullscreenSupported() const
+{
+    if (!IsWindow() || (m_sdlWindow == nullptr)) {
+        //窗口尚未创建或已经销毁
+        return false;
+    }
+    if (IsWindowFullscreen()) {
+        //已处于全屏状态：全屏能力已被实际验证
+        //(X11 下进入全屏时 SDL 会临时去掉 RESIZABLE 属性，不能再用该属性判定)
+        return true;
+    }
+    if (!IsWMManagedWindow()) {
+        return false;
+    }
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+    //X11(非 Wayland)下，窗口管理器会对“不可调整大小”的窗口关闭全屏能力：
+    //  Mutter(recalc_window_features): !has_resize_func 时 has_fullscreen_func = FALSE，
+    //  仅当窗口的 size hints 恰好等于整个屏幕尺寸时才保留全屏能力；
+    //  而 SDL 在窗口不可调整大小时会把 WM_NORMAL_HINTS 的 PMinSize 和 PMaxSize 设为相同值，
+    //  因此这类窗口在 X11 下无法全屏。
+    //Wayland 与 macOS 没有该限制，固定尺寸的窗口依然可以正常全屏。
+    if (!IsWaylandVideoDriver() && ((SDL_GetWindowFlags(m_sdlWindow) & SDL_WINDOW_RESIZABLE) == 0)) {
+        return false;
+    }
+#endif
+    return true;
 }
 
 bool NativeWindow_SDL::IsWindowMinimized() const

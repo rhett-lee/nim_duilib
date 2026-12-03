@@ -290,6 +290,7 @@ which provides the common default implementation of the window creation flow.
 | `bool SetWindowFocus()` / `bool KillWindowFocus()` / `bool IsWindowFocused() const` | Sets/clears/checks whether the window has keyboard focus |
 | `bool EnableWindow(bool bEnable)` / `bool IsWindowEnabled() const` / `bool IsWindowVisible() const` | Enables/disables the window and checks its enabled/visible state |
 | `bool IsWindowMaximized() const` / `bool IsWindowMinimized() const` | Checks whether the window is maximized/minimized |
+| `bool IsWindowMaximizable() const` / `bool IsWindowFullscreenSupported() const` | Statically checks whether the window supports maximize/fullscreen (no window state is changed); popups, X11 tool windows, and embedded child windows are unsupported; on X11 non-resizable windows cannot go fullscreen; on Windows these are mainly capability queries (`SW_MAXIMIZE` does not require `WS_MAXIMIZEBOX`, and `ShowWindow` is not intercepted) |
 
 Typical code for creating and showing a main window (from `examples/DpiAware/MainThread.cpp`):
 

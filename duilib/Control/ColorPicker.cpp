@@ -1011,7 +1011,32 @@ void ColorPicker::OnPickColorFromScreen()
     createWndParam.m_bCenterWindow = true;
     pScreenColorPicker->CreateWnd(nullptr, createWndParam);
     pScreenColorPicker->ShowWindow(ui::kSW_SHOW_NORMAL);
-    pScreenColorPicker->EnterFullscreen();
+    if (!pScreenColorPicker->EnterFullscreen()) {
+        //窗口无法进入全屏(如 X11 下不可调整大小的弹出窗口)：关闭取色窗口，
+        //避免残留一个不覆盖屏幕的空浮层，导致取色功能不可用
+        if (pScreenColorPicker->IsWindow()) {
+            //窗口已创建：异步关闭，窗口关闭后由框架自动销毁
+            pScreenColorPicker->CloseWnd();
+        }
+        else {
+            //窗口创建失败
+            delete pScreenColorPicker;
+        }
+        if (bHideWindow) {
+            //恢复主窗口的显示
+            this->ShowWindow(ui::kSW_SHOW_NORMAL);
+            InvalidateAll();
+            UpdateWindow();
+
+            //父窗口重绘
+            Window* pParentWnd = GetParentWindow();
+            if (pParentWnd != nullptr) {
+                pParentWnd->InvalidateAll();
+                pParentWnd->UpdateWindow();
+            }
+        }
+        return;
+    }
     pScreenColorPicker->AttachWindowCloseMsg([this, pScreenColorPicker, bHideWindow](const ui::EventArgs& /*args*/) {
         //更新选择的颜色值
         UiColor selectedColor = pScreenColorPicker->GetSelColor();

@@ -341,6 +341,33 @@ public:
     */
     bool IsWindowMaximized() const;
 
+    /** 窗口是否支持最大化
+    *  SDL 没有提供“能否最大化”的查询接口，此处按窗口的静态属性(窗口类型、尺寸约束)判定：
+    *  1) 弹出窗口(菜单/下拉框/Tooltip)：X11 下为 override-redirect 窗口，Wayland 下为 xdg_popup，不受窗口管理器管理；
+    *  2) 不支持调整大小的窗口(固定尺寸)：X11 的 WM_NORMAL_HINTS 中 PMinSize == PMaxSize，
+    *     Wayland 的 xdg_toplevel 尺寸约束为 min == max，macOS 无 NSWindowStyleMaskResizable，窗口管理器都会拒绝最大化；
+    *  3) X11 下的工具窗口(WS_EX_TOOLWINDOW)：窗口类型为 _NET_WM_WINDOW_TYPE_UTILITY 且带 WM_TRANSIENT_FOR，
+    *     Mutter/KWin 等窗口管理器认为此类窗口不可最大化；
+    *  4) SDL 的子窗口(嵌入到父窗口中的窗口)。
+    *  说明：该判定是静态的(无副作用)，WM 的最终行为仍可能受具体窗口管理器配置影响；
+    *        进入全屏时 SDL 会临时去掉 SDL_WINDOW_RESIZABLE 属性，因此全屏期间本函数返回 false
+    *        (全屏时标题栏是隐藏的，不影响界面；退出全屏会先恢复该属性，再回调上层刷新按钮状态)；
+    *        注意：macOS/Wayland 下全屏比最大化的要求宽松(不要求窗口可调整大小)，
+    *              X11 下两者一致(窗口管理器对不可调整大小的窗口同时关闭最大化和全屏)。
+    */
+    bool IsWindowMaximizable() const;
+
+    /** 窗口是否支持全屏
+    *  与 IsWindowMaximizable() 的判据不完全相同(全屏不要求窗口可最大化/可调整大小)：
+    *  1) 不受窗口管理器管理的窗口(弹出窗口、X11 工具窗口、嵌入的子窗口)不能全屏；
+    *  2) X11 下窗口管理器会关闭“不可调整大小”窗口的全屏能力
+    *     (Mutter 的 recalc_window_features: !has_resize_func 时 has_fullscreen_func = FALSE，
+    *      仅当 size hints 恰好等于整屏时才保留)，因此 X11 下仍要求窗口可调整大小；
+    *  3) Wayland 与 macOS 无上述限制，固定尺寸的窗口可以正常全屏。
+    *  说明：该判定是静态的(无副作用)；已处于全屏状态的窗口直接返回true。
+    */
+    bool IsWindowFullscreenSupported() const;
+
     /** 窗口是否为最小化状态
     */
     bool IsWindowMinimized() const;
@@ -778,6 +805,17 @@ private:
     static void RepaintWindow(NativeWindow_SDL* pWindow);
 
 private:
+    /** 判断窗口是否受窗口管理器管理（可用于判定最大化和全屏能力）
+    *  以下窗口不受窗口管理器管理，既不能最大化，也不能全屏：
+    *  1) SDL 的子窗口(嵌入到父窗口中的窗口)；
+    *  2) 弹出窗口(菜单/下拉框/Tooltip)：X11 下为 override-redirect 窗口，Wayland 下为 xdg_popup，
+    *     不参与窗口管理器的最小化/最大化/全屏管理；
+    *  3) X11 下的工具窗口(WS_EX_TOOLWINDOW)：窗口类型为 _NET_WM_WINDOW_TYPE_UTILITY 且带 WM_TRANSIENT_FOR，
+    *     Mutter 等窗口管理器会把它的最小化/最大化/全屏能力全部关闭。
+    * @return true表示窗口受窗口管理器管理，可以最大化或全屏
+    */
+    bool IsWMManagedWindow() const;
+
     /** 设置窗口ID与窗口指针的关系
     */
     static void SetWindowFromID(SDL_WindowID id, NativeWindow_SDL* pNativeWindow);

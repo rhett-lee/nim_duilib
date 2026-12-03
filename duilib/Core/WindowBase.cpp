@@ -519,6 +519,16 @@ bool WindowBase::IsWindowMaximized() const
     return m_pNativeWindow->IsWindowMaximized();
 }
 
+bool WindowBase::IsWindowMaximizable() const
+{
+    return m_pNativeWindow->IsWindowMaximizable();
+}
+
+bool WindowBase::IsWindowFullscreenSupported() const
+{
+    return m_pNativeWindow->IsWindowFullscreenSupported();
+}
+
 bool WindowBase::IsWindowMinimized() const
 {
     return m_pNativeWindow->IsWindowMinimized();

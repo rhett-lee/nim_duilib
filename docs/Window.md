@@ -286,6 +286,7 @@ PreInitWindow
 | `bool SetWindowFocus()` / `bool KillWindowFocus()` / `bool IsWindowFocused() const` | 设置/取消/判断窗口是否为焦点窗口 |
 | `bool EnableWindow(bool bEnable)` / `bool IsWindowEnabled() const` / `bool IsWindowVisible() const` | 启用/禁用窗口，以及判断窗口的启用、可见状态 |
 | `bool IsWindowMaximized() const` / `bool IsWindowMinimized() const` | 判断窗口是否最大化/最小化 |
+| `bool IsWindowMaximizable() const` / `bool IsWindowFullscreenSupported() const` | 静态判断窗口是否支持最大化/全屏（不改变窗口状态）；弹出窗口、X11 工具窗口、嵌入子窗口不支持；X11 下不可调整大小的窗口不支持全屏；Windows 后端主要作为能力查询（`SW_MAXIMIZE` 不依赖 `WS_MAXIMIZEBOX`，`ShowWindow` 不做拦截） |
 
 创建并显示主窗口的典型代码（来自 `examples/DpiAware/MainThread.cpp`）：
 

@@ -160,6 +160,8 @@ void WindowImplBase::OnInitWindow()
 void WindowImplBase::OnInitLayout()
 {
     BaseClass::OnInitLayout();
+    //窗口已创建完成，按窗口的实际属性更新按钮的禁用状态
+    UpdateWindowButtonsEnabled();
 }
 
 void WindowImplBase::OnPreCloseWindow()
@@ -179,6 +181,11 @@ void WindowImplBase::OnFinalMessage()
 
 bool WindowImplBase::OnTitleBarDoubleClick(const EventArgs& /*param*/)
 {
+    if (!IsWindowMaximizable() && !IsWindowMaximized()) {
+        //窗口不支持最大化时，双击标题栏不执行最大化操作
+        //(已处于最大化状态时仍允许还原，兼容被窗口管理器外部最大化的情况)
+        return true;
+    }
     Control* pControl = GetBtnWindowMax();
     if ((pControl != nullptr) && pControl->IsVisible()) {
         //最大化按钮
@@ -416,6 +423,43 @@ void WindowImplBase::ProcessMaxRestoreStatus()
     }
     if (pRestoreButton != nullptr) {
         pRestoreButton->SetFadeVisible(bWindowMax ? true : false);
+    }
+    //窗口状态变化后，同步更新按钮的禁用状态
+    UpdateWindowButtonsEnabled();
+}
+
+void WindowImplBase::UpdateWindowButtonsEnabled()
+{
+    if (IsUseSystemCaption() || (GetRoot() == nullptr)) {
+        return;
+    }
+    //不支持最大化的窗口(弹出窗口、工具窗口、固定尺寸的窗口等)：禁用最大化按钮
+    //注意：Windows 后端会按"是否存在最大化按钮"补充 WS_MAXIMIZEBOX，因此该禁用逻辑
+    //      主要作用于 SDL/X11 下的工具窗口、弹出窗口等场景
+    const bool bMaximizable = IsWindowMaximizable();
+    //不支持全屏的窗口：禁用全屏按钮(全屏的判据与最大化不同，比如 macOS/Wayland/Windows 下
+    //固定尺寸的窗口不能最大化、但可以全屏)
+    const bool bFullscreenSupported = IsWindowFullscreenSupported();
+    //窗口已处于最大化状态时，还原按钮始终可用：窗口可能被窗口管理器外部最大化
+    //(如平铺式窗口管理器)，此时不能因为"不支持最大化"而失去还原入口
+    const bool bRestorable = bMaximizable || IsWindowMaximized();
+
+    //最大化按钮
+    Control* pMaxButton = GetBtnWindowMax();
+    if (pMaxButton != nullptr) {
+        pMaxButton->SetEnabled(bMaximizable);
+    }
+
+    //还原按钮
+    Control* pRestoreButton = GetBtnWindowRestore();
+    if (pRestoreButton != nullptr) {
+        pRestoreButton->SetEnabled(bRestorable);
+    }
+
+    //全屏按钮
+    Control* pFullscreenButton = GetBtnWindowFullscreen();
+    if (pFullscreenButton != nullptr) {
+        pFullscreenButton->SetEnabled(bFullscreenSupported);
     }
 }
 

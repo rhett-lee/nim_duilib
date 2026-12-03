@@ -594,12 +594,21 @@ bool WindowRoot::SetFullscreenControl(Control* pFullscreenControl, const DString
         //原来不是控件全屏状态
         if (EnterControlFullscreen(pFullscreenControl, exitButtonClass)) {
             //窗口进入全屏状态
-            m_pWindow->EnterFullscreen();
-            //复位控件的状态
-            m_pWindow->ClearInputStatus();
-            //设置焦点
-            pFullscreenControl->SetFocus();
-            bRet = true;
+            if (m_pWindow->EnterFullscreen()) {
+                //复位控件的状态
+                m_pWindow->ClearInputStatus();
+                //设置焦点
+                pFullscreenControl->SetFocus();
+                bRet = true;
+            }
+            else {
+                //窗口无法进入全屏(弹出窗口、固定尺寸的工具窗口等)：回退控件全屏状态，
+                //避免出现“控件已全屏、窗口未全屏”的异常界面
+                ProcessWindowExitFullscreen();
+                //复位控件的状态(与成功进入全屏时的处理保持一致)
+                m_pWindow->ClearInputStatus();
+                bRet = false;
+            }
         }
     }
     return bRet;
