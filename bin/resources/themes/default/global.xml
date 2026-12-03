@@ -218,6 +218,10 @@
     <Alias name="btn_wnd_fullscreen_11" value="btn_window_fullscreen"/>
     <Alias name="btn_wnd_settings_11" value="btn_window_settings"/>
     <Alias name="btn_view_fullscreen_11" value="btn_page_fullscreen"/>
+    <Alias name="btn_global_base" value="btn_base"/>
+    <Alias name="btn_wnd_base" value="btn_window_base"/>
+    <Alias name="btn_switch_lang" value="btn_switch_language"/>
+    <Alias name="btn_primary_global" value="btn_global_primary"/>
 
     <!-- 语义化命名：图片按钮、图片皮肤进度条/滑块、编辑框、选项与复选框 -->
     <Alias name="btn_global_blue_80x30" value="btn_global_icon_primary"/>
@@ -226,6 +230,8 @@
     <Alias name="btn_global_gray_80x30" value="btn_global_icon_neutral"/>
     <Alias name="progress_horizontal_blue" value="progress_horizontal_image"/>
     <Alias name="progress_vertical_blue" value="progress_vertical_image"/>
+    <Alias name="slider_horizontal_blue" value="slider_horizontal_image"/>
+    <Alias name="slider_vertical_blue" value="slider_vertical_image"/>
     <Alias name="rich_edit_spin2" value="rich_edit_spin_border"/>
     <Alias name="rich_edit_spin_btn_up2" value="rich_edit_spin_btn_up_border"/>
     <Alias name="rich_edit_spin_btn_down2" value="rich_edit_spin_btn_down_border"/>
@@ -233,6 +239,8 @@
     <Alias name="option_2" value="radio_small"/>
     <Alias name="checkbox_1" value="checkbox_fill"/>
     <Alias name="checkbox_2" value="checkbox_outline"/>
+    <Alias name="combo_basic" value="combo_visual"/>
+    <Alias name="richedit_base" value="rich_edit_base"/>
 
     <!-- 第一组低风险重命名：旧类名 → 新类名（旧版 XML 仍可继续使用） -->
     <Alias name="simple" value="rich_edit_simple"/>
@@ -254,6 +262,15 @@
     <!-- 复核补充：菜单栏按钮与地址栏子路径按钮 -->
     <Alias name="menu_bar_button" value="menu_bar_btn"/>
     <Alias name="address_bar_sub_path_button" value="address_bar_sub_path_btn"/>
+    <Alias name="flyout_desc" value="flyout_description"/>
+    <Alias name="calendar_day_range" value="calendar_day_range_middle"/>
+
+    <!-- 复核补充：菜单选中标记、剩余分割线 -->
+    <Alias name="menu_selected_dot" value="menu_mark_dot"/>
+    <Alias name="menu_selected_square" value="menu_mark_square"/>
+    <Alias name="menu_selected_circle_dot" value="menu_mark_ring"/>
+    <Alias name="menu_selected_check_line" value="menu_mark_check"/>
+    <Alias name="splitline_ver_level2" value="split_line_vertical_level2"/>
 
     <!-- ===================== 控件样式类 ===================== -->
 
