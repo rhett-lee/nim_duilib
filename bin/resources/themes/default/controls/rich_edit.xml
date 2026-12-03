@@ -58,7 +58,7 @@
                     </VBox>
                     <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
                           padding="16,14,16,14" height="stretch" width="50%">
-                        <Label text_id="STRID_RICHEDIT_MULTI_DIRECTWRITE" font="system_regular_12" text_color="text_muted"/>
+                        <Label text_id="STRID_RICHEDIT_MULTI_SELF_DRAWN" font="system_regular_12" text_color="text_muted"/>
                         <RichEdit2 class="rich_edit_simple rich_edit_simple_border" name="rich_edit2" text_align="left,top"
                                    text_padding="8,6,8,6" bkcolor="bg_richedit" height="stretch" margin="0,8,0,0"
                                    multi_line="true" auto_vscroll="true" vscrollbar="true" hscrollbar="false"

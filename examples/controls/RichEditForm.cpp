@@ -62,7 +62,7 @@ void RichEditForm::OnInitWindow()
             });
     }
 
-    //RichEdit2：DirectWrite 渲染，示例文本（同样超出可视高度以展示滚动条）
+    //RichEdit2：跨平台自绘渲染（Windows 下字体后端为 DirectWrite），示例文本（同样超出可视高度以展示滚动条）
     ui::RichEdit2* pRichEdit2 = dynamic_cast<ui::RichEdit2*>(FindControl(_T("rich_edit2")));
     if (pRichEdit2 != nullptr) {
         m_strRichEdit2Sample = RichEditLangLines(_T("STRID_RICHEDIT2_SAMPLE"));
