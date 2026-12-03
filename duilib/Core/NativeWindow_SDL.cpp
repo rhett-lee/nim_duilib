@@ -1472,6 +1472,12 @@ bool NativeWindow_SDL::CreateChildWnd(NativeWindow_SDL* pParentWindow, int32_t n
     if (sdlParentFlag & SDL_WINDOW_TRANSPARENT) {
         //设置透明属性（跟随父窗口），这个属性必须在创建窗口时传入，窗口创建完成后，不支持修改
         windowFlags |= SDL_WINDOW_TRANSPARENT;
+#ifdef DUILIB_BUILD_FOR_WIN
+        //Windows下，透明窗口（分层窗口）会遮盖原生子窗口：子窗口的绘制虽然成功，
+        //但屏幕上看不到内容（空白）。此时应让父窗口使用非透明窗口创建（layered_window="false"）
+        LogUtil::OutputLine(_T("NativeWindow_SDL: the parent window is transparent, "
+                               "native child windows may not be visible on Windows"));
+#endif
     }
 
     //该窗口不需要焦点

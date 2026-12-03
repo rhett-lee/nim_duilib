@@ -5,6 +5,12 @@
 MainForm::MainForm():
     m_pChildWindow(nullptr)
 {
+#if defined (DUILIB_BUILD_FOR_WIN) && defined (DUILIB_BUILD_FOR_SDL)
+    //SDL构建下：主窗口使用透明窗口（SDL_WINDOW_TRANSPARENT，对应分层窗口）时，
+    //原生子窗口无法正常显示（表现为子窗口区域空白），
+    //因此创建窗口时强制使用非透明窗口，保证子窗口能够正常绘制
+    SetLayeredWindow(false, false);
+#endif
 }
 
 MainForm::~MainForm()
