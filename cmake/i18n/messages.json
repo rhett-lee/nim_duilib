@@ -461,8 +461,8 @@
       "zh_CN": "[deps] 未能获取 {file} 的 SHA1；改用版本清单中的 sha256"
     },
     "deps.cef_cache_mismatch": {
-      "en": "[deps] cached archive checksum mismatch, re-downloading {file}",
-      "zh_CN": "[deps] 缓存的下载包校验值不匹配，正在重新下载 {file}"
+      "en": "[deps] cached archive is incomplete or its checksum mismatched; resuming {file}",
+      "zh_CN": "[deps] 缓存的下载包不完整或校验值不匹配，继续下载 {file}"
     },
     "deps.cef_retry_checksum": {
       "en": "[deps] checksum mismatch for {file}, retrying ({attempt}/3)",

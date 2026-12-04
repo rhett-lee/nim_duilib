@@ -42,7 +42,7 @@ cmake/
 │  ├── duilib_preflight.cmake              # phase B preflight (with compiler): deterministic checks
 │  ├── duilib_deps.cmake                   # dependency check/prepare targets (DUILIB_DEPS_MODE=off/prepare/auto)
 │  ├── duilib_deps_run.cmake               # dependency script (cmake -P): download, build, install Skia/SDL3/CEF (plan mode prints commands only)
-│  ├── duilib_download.cmake               # download helpers (curl first, resume/retry, file(DOWNLOAD) fallback)
+│  ├── duilib_download.cmake               # download helpers (curl/wget resume and retries, file(DOWNLOAD) fallback)
 │  └── duilib_cef.cmake                    # CEF runtime download/verify/extract/copy (Windows and Linux)
 │
 └─ Naming rules (dependency preparation, configure-time resolution, off-mode checks, packaging)
@@ -537,7 +537,7 @@ shared layer through `duilib_example.cmake`). In execution order:
 | `duilib_preflight.cmake` | after `project()` | Phase B preflight: deterministic checks once the compiler is known (minimum MSVC/GCC/Clang version, target architecture matching Skia's CPU architecture, CEF + MinGW incompatibility); the first hit ends configuration with `FATAL_ERROR` |
 | `duilib_deps.cmake` | after `project()` | Creates the dependency check/prepare targets (`duilib_configure_dependencies()` / `duilib_link_dependency_targets()`); `DUILIB_DEPS_MODE=off/prepare/auto`. Also provides the read-only `duilib_deps_plan` target (`duilib_add_dependency_plan_target()`), created in every mode |
 | `duilib_deps_run.cmake` | build time (`cmake -P`) | The actual preparation: download, verify, build and install Skia/SDL3/CEF; each SDL3 variant is installed into its own prefix and stamped with `.duilib-sdl`/`.duilib-crt`; shared by the `duilib_deps` target and `build.py deps`. With `-DDUILIB_DEPS_PLAN=ON` it only prints the actual Skia/SDL3 command lines (no directories, no lock, no clone, no compile) |
-| `duilib_download.cmake` | `cmake -P` | Download helpers: curl first (resume and retries), otherwise `file(DOWNLOAD)`; entry points `duilib_download_file()` / `duilib_verify_sha256()` / `duilib_verify_sha1()` |
+| `duilib_download.cmake` | `cmake -P` | Download helpers: curl first (resume and retries), wget next (`--start-pos` resume), otherwise `file(DOWNLOAD)` (no resume, aborts on inactivity); entry points `duilib_download_file()` / `duilib_verify_sha256()` / `duilib_verify_sha1()` |
 | `duilib_cef.cmake` | `cmake -P` | Downloads, verifies, extracts and copies the CEF runtime (Release/Resources) per platform; writes the `.duilib-cef` fingerprint |
 
 Dependency directories (`<deps-root>` defaults to the repository's parent; override with
@@ -811,7 +811,7 @@ because they are needed before `project()`):**
 | `DUILIB_DEPS_JOBS` | STRING | 6 | Parallel jobs for the Skia/SDL3 dependency builds |
 | `DUILIB_DEPS_LOCK_TIMEOUT` | STRING | 5 | Dependency lock timeout in seconds (prevents concurrent preparation) |
 | `DUILIB_DOWNLOAD_RETRIES` / `DUILIB_DOWNLOAD_RETRY_DELAY` | STRING | manifest `retry` (0 = unlimited / 20) | Network retry count and interval; forced from the `retry` section of `third_party_versions.json` on every configure |
-| `DUILIB_DOWNLOAD_CONNECT_TIMEOUT` | STRING | 30 | Download connect timeout (seconds) |
+| `DUILIB_DOWNLOAD_CONNECT_TIMEOUT` | STRING | 30 | Download connect timeout (seconds); used as the inactivity timeout by the `file(DOWNLOAD)` fallback |
 | `DUILIB_SKIA_REQUIRE_PATCH` | BOOL | ON | Require the manifest `patchZip` for the selected Skia ref |
 | `DUILIB_SKIA_AUTOBUILD` | BOOL | OFF | Skip the Skia existence check (used when `deps` builds it first) |
 | `DUILIB_SDL_RPATH` / `DUILIB_RPATH_ABSOLUTE` | BOOL | ON | Unix rpath: relative paths first, plus an absolute fallback |

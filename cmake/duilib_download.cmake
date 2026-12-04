@@ -1,7 +1,8 @@
 # 下载工具函数（脚本模式可用）
 #
 # 语义：
-#   - 优先 curl（支持断点续传）；没有 curl 时退回 file(DOWNLOAD)；
+#   - 优先 curl（支持断点续传）；没有 curl 时用 wget（--start-pos 续传）；
+#     两者都没有时退回 file(DOWNLOAD)（不支持续传）；
 #   - 统一重试参数：DUILIB_DOWNLOAD_RETRIES / DUILIB_DOWNLOAD_RETRY_DELAY，
 #     来源于 cmake/third_party_versions.json 的 retry 段（0 = 无限重试）；
 #   - 重试间隔固定为 DUILIB_DOWNLOAD_RETRY_DELAY（默认 20 秒）；
@@ -60,6 +61,77 @@ function(_duilib_find_curl out_var)
     set(${out_var} "${_duilib_curl}" PARENT_SCOPE)
 endfunction()
 
+# 返回 wget 路径（可为空）
+function(_duilib_find_wget out_var)
+    find_program(_duilib_wget wget)
+    set(${out_var} "${_duilib_wget}" PARENT_SCOPE)
+endfunction()
+
+# wget 单次尝试。wget 的 -O 会立即截断目标文件，不能与 -c 组合做续传；这里用
+# --start-pos 指定起始偏移下载剩余部分，再追加到目标文件。下载中途被中断时，
+# 已写入剩余文件的部分仍是目标文件的有效后缀，同样先合并，保住续传进度。
+function(_duilib_wget_fetch wget url dest timeout out_rc)
+    set(_rest "${dest}.rest")
+    set(_offset 0)
+    if(EXISTS "${dest}")
+        file(SIZE "${dest}" _offset)
+    endif()
+    file(REMOVE "${_rest}")
+    execute_process(
+        COMMAND "${wget}" --no-verbose --tries=1 --timeout="${timeout}"
+                "--start-pos=${_offset}" "--output-document=${_rest}" "${url}"
+        RESULT_VARIABLE _rc)
+    set(_rest_size 0)
+    if(EXISTS "${_rest}")
+        file(SIZE "${_rest}" _rest_size)
+    endif()
+    if(_rest_size GREATER 0)
+        if(EXISTS "${dest}")
+            execute_process(COMMAND "${CMAKE_COMMAND}" -E cat "${dest}" "${_rest}"
+                            OUTPUT_FILE "${dest}.merged"
+                            RESULT_VARIABLE _merge_rc)
+            if(_merge_rc EQUAL 0)
+                file(RENAME "${dest}.merged" "${dest}")
+            else()
+                # 合并失败时保留原目标文件，避免用半截结果覆盖已有进度
+                file(REMOVE "${dest}.merged")
+            endif()
+        else()
+            file(RENAME "${_rest}" "${dest}")
+        endif()
+        file(REMOVE "${_rest}")
+    endif()
+    set(${out_rc} "${_rc}" PARENT_SCOPE)
+endfunction()
+
+# 执行一次下载尝试（curl > wget > file(DOWNLOAD)），结果写入 out_rc。
+# curl 与 wget 支持断点续传；file(DOWNLOAD) 不支持续传，因此用 INACTIVITY_TIMEOUT
+# 限制“长时间收不到数据”，不能用 TIMEOUT —— 那是整个下载的总时长上限，会把
+# 几十秒以上的大文件下载（例如 300 MB 级的 CEF 包）直接中断。
+function(_duilib_download_once url dest connect_timeout out_rc)
+    _duilib_find_curl(_curl)
+    if(_curl)
+        # 连接建立后若长时间低速传输则中断本次尝试，避免无限重试下永久挂起
+        execute_process(
+            COMMAND "${_curl}" -fL --continue-at - --connect-timeout "${connect_timeout}"
+                    --speed-limit 100 --speed-time 120
+                    -o "${dest}" "${url}"
+            RESULT_VARIABLE _rc)
+    else()
+        _duilib_find_wget(_wget)
+        if(_wget)
+            _duilib_wget_fetch("${_wget}" "${url}" "${dest}" "${connect_timeout}" _rc)
+        else()
+            file(DOWNLOAD "${url}" "${dest}"
+                 STATUS _status
+                 INACTIVITY_TIMEOUT "${connect_timeout}"
+                 TLS_VERIFY ON)
+            list(GET _status 0 _rc)
+        endif()
+    endif()
+    set(${out_rc} "${_rc}" PARENT_SCOPE)
+endfunction()
+
 # duilib_download_file(<url> <dest> [<logical-name>])
 # 失败时直接 FATAL_ERROR。
 function(duilib_download_file url dest)
@@ -76,29 +148,36 @@ function(duilib_download_file url dest)
         set(_connect_timeout 30)
     endif()
 
-    _duilib_find_curl(_duilib_curl)
+    set(_stalled 0)
     set(_attempt 1)
     while(TRUE)
-        if(_duilib_curl)
-            # 连接建立后若长时间低速传输则中断本次尝试，避免无限重试下永久挂起
-            execute_process(
-                COMMAND "${_duilib_curl}" -fL --continue-at - --connect-timeout "${_connect_timeout}"
-                        --speed-limit 100 --speed-time 120
-                        -o "${dest}" "${url}"
-                RESULT_VARIABLE _rc)
-        else()
-            file(DOWNLOAD "${url}" "${dest}"
-                 STATUS _status
-                 TIMEOUT "${_connect_timeout}"
-                 TLS_VERIFY ON)
-            list(GET _status 0 _rc)
+        # 记录尝试前的文件大小，用于判断这次尝试有没有任何进展
+        set(_size_before 0)
+        if(EXISTS "${dest}")
+            file(SIZE "${dest}" _size_before)
         endif()
+        _duilib_download_once("${url}" "${dest}" "${_connect_timeout}" _rc)
         if(_rc EQUAL 0 AND EXISTS "${dest}" AND NOT "${dest}" STREQUAL "")
             file(SIZE "${dest}" _size)
             if(_size GREATER 0)
                 duilib_tf(_duilib_downloaded_line "deps.downloaded" "name=${_name}")
                 message(STATUS "${_duilib_downloaded_line}")
                 return()
+            endif()
+        endif()
+        # 连续两次毫无进展说明半成品无法续传（远端不支持 Range，或本地文件已损坏），
+        # 删除后从零开始，避免无限重试却永远下载不完。
+        set(_size_after 0)
+        if(EXISTS "${dest}")
+            file(SIZE "${dest}" _size_after)
+        endif()
+        if(_size_after GREATER _size_before)
+            set(_stalled 0)
+        else()
+            math(EXPR _stalled "${_stalled} + 1")
+            if(_stalled GREATER_EQUAL 2)
+                file(REMOVE "${dest}")
+                set(_stalled 0)
             endif()
         endif()
         if(_max_attempts GREATER 0 AND _attempt GREATER_EQUAL _max_attempts)
@@ -131,22 +210,9 @@ function(duilib_download_file_optional url dest out_ok)
         set(_connect_timeout 30)
     endif()
 
-    _duilib_find_curl(_duilib_curl)
     set(_attempt 1)
     while(TRUE)
-        if(_duilib_curl)
-            execute_process(
-                COMMAND "${_duilib_curl}" -fL --continue-at - --connect-timeout "${_connect_timeout}"
-                        --speed-limit 100 --speed-time 120
-                        -o "${dest}" "${url}"
-                RESULT_VARIABLE _rc)
-        else()
-            file(DOWNLOAD "${url}" "${dest}"
-                 STATUS _status
-                 TIMEOUT "${_connect_timeout}"
-                 TLS_VERIFY ON)
-            list(GET _status 0 _rc)
-        endif()
+        _duilib_download_once("${url}" "${dest}" "${_connect_timeout}" _rc)
         if(_rc EQUAL 0 AND EXISTS "${dest}")
             file(SIZE "${dest}" _size)
             if(_size GREATER 0)

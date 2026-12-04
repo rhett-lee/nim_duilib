@@ -228,13 +228,13 @@ function(duilib_cef_prepare)
                 # 用户指定的归档不删除，直接报错以免破坏其文件
                 duilib_error("deps.cef_hash_mismatch" "deps.cef_hash_mismatch_hint")
             endif()
-            # 缓存损坏/不完整时重新下载，而不是直接终止
+            # 缓存损坏/不完整时重新下载。保留半成品：下载器（curl/wget）可以
+            # 断点续传，避免每次中断后都从零开始重下几百 MB 的发行包。
             duilib_tf(_duilib_cef_cache_line "deps.cef_cache_mismatch" "file=${_file}")
             message(STATUS "${_duilib_cef_cache_line}")
-            file(REMOVE "${_archive}")
         endif()
     endif()
-    if(NOT EXISTS "${_archive}")
+    if(NOT _ok)
         if(DUILIB_OFFLINE)
             duilib_error("deps.offline_missing" "deps.offline_missing_hint")
         endif()

@@ -40,7 +40,7 @@ cmake/
 │  ├── duilib_preflight.cmake              # 阶段 B 预检（有编译器）：确定性的工具链/架构校验
 │  ├── duilib_deps.cmake                   # 依赖检查与准备目标（DUILIB_DEPS_MODE=off/prepare/auto）
 │  ├── duilib_deps_run.cmake               # 依赖准备脚本（cmake -P）：Skia/SDL3/CEF 下载、构建与安装（计划模式只打印命令）
-│  ├── duilib_download.cmake               # 下载工具（curl 优先、断点续传与重试，回退 file(DOWNLOAD)）
+│  ├── duilib_download.cmake               # 下载工具（curl/wget 断点续传与重试，回退 file(DOWNLOAD)）
 │  └── duilib_cef.cmake                    # CEF 运行时下载/校验/解压/复制（Windows 与 Linux 共用）
 │
 └─ 目录名规则（依赖准备、配置期解析、off 模式检查与打包共用）
@@ -519,7 +519,7 @@ check_cxx_source_compiles("
 | `duilib_preflight.cmake` | `project()` 之后 | 阶段 B 预检：编译器确定后的确定性校验（MSVC/GCC/Clang 最低版本、目标架构与 Skia CPU 架构一致、CEF 与 MinGW 不兼容），命中即以 `FATAL_ERROR` 结束配置 |
 | `duilib_deps.cmake` | `project()` 之后 | 建立依赖检查与准备目标（`duilib_configure_dependencies()` / `duilib_link_dependency_targets()`）；`DUILIB_DEPS_MODE=off/prepare/auto` 三档。另提供只读的 `duilib_deps_plan` 目标（`duilib_add_dependency_plan_target()`），任何模式都创建 |
 | `duilib_deps_run.cmake` | 构建期（`cmake -P`） | 真正的依赖准备：Skia/SDL3/CEF 的下载、校验、构建与安装；SDL3 每个变体装到自己的前缀并写 `.duilib-sdl`/`.duilib-crt` 标记；`duilib_deps` 目标与 `build.py deps` 共用。`-DDUILIB_DEPS_PLAN=ON` 时只打印 Skia/SDL3 的实际命令行（不建目录、不加锁、不 clone、不编译） |
-| `duilib_download.cmake` | `cmake -P` | 下载工具函数：curl 优先（支持断点续传与重试），不存在时回退 `file(DOWNLOAD)`；入口 `duilib_download_file()` / `duilib_verify_sha256()` / `duilib_verify_sha1()` |
+| `duilib_download.cmake` | `cmake -P` | 下载工具函数：curl 优先（支持断点续传与重试），没有 curl 时用 wget（`--start-pos` 续传），两者都没有时回退 `file(DOWNLOAD)`（无续传，按无数据超时中断）；入口 `duilib_download_file()` / `duilib_verify_sha256()` / `duilib_verify_sha1()` |
 | `duilib_cef.cmake` | `cmake -P` | CEF 运行时（Release/Resources）的下载、校验、解压与按平台复制；写指纹 `.duilib-cef` |
 
 依赖目录（默认 `<deps-root>` 为仓库同级目录，可用 `-DDUILIB_DEPS_ROOT=` 或
@@ -774,7 +774,7 @@ cmake --build ./build_llvm
 | `DUILIB_DEPS_JOBS` | STRING | 6 | Skia/SDL3 依赖构建的并行数 |
 | `DUILIB_DEPS_LOCK_TIMEOUT` | STRING | 5 | 依赖准备文件锁超时（秒），避免多进程同时准备 |
 | `DUILIB_DOWNLOAD_RETRIES` / `DUILIB_DOWNLOAD_RETRY_DELAY` | STRING | 清单 `retry` 段（0=不限 / 20） | 网络重试次数与间隔；每次配置都按 `third_party_versions.json` 的 `retry` 强制写入，改清单即可 |
-| `DUILIB_DOWNLOAD_CONNECT_TIMEOUT` | STRING | 30 | 下载连接超时（秒） |
+| `DUILIB_DOWNLOAD_CONNECT_TIMEOUT` | STRING | 30 | 下载连接超时（秒）；`file(DOWNLOAD)` 回退时作为“无数据超时” |
 | `DUILIB_SKIA_REQUIRE_PATCH` | BOOL | ON | 选中的 Skia ref 必须有配套 `patchZip` |
 | `DUILIB_SKIA_AUTOBUILD` | BOOL | OFF | 跳过 Skia 存在性校验（`deps` 先构建时使用） |
 | `DUILIB_SDL_RPATH` / `DUILIB_RPATH_ABSOLUTE` | BOOL | ON | Unix rpath：先写相对路径，另含绝对路径回退 |
