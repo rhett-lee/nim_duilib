@@ -254,6 +254,11 @@ void ToolTip::TImpl::ShowToolTip(WindowBase* pParentWnd,
         m_pTooltipWnd->CreateWnd(pParentWnd, createParam);
     }
 
+    //窗口显示前，先按新内容完成窗口大小调整和控件布局：
+    //SDL平台(Wayland)的弹出窗口(xdg_popup)在显示时就会固定窗口大小，显示后再调整窗口大小不会生效，
+    //如果复用已经存在的ToolTip窗口，窗口大小会保持上一次显示的尺寸，导致内容显示不完整
+    m_pTooltipWnd->UpdateWindowSizeAndLayout();
+
     //设置窗口位置
     m_pTooltipWnd->SetWindowPos(InsertAfterWnd(), createParam.m_nX, createParam.m_nY, 0, 0, kSWP_NOSIZE | kSWP_NOZORDER);
     m_pTooltipWnd->ShowWindow(kSW_SHOW_NOACTIVATE);

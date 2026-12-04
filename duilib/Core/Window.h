@@ -560,6 +560,13 @@ public:
     */
     void UpdateLayoutNow();
 
+    /** 立即完成窗口大小调整与控件布局（不触发窗口绘制）
+    *   说明：如果root的宽度或高度是auto类型，则先根据内容调整窗口大小，然后执行挂起的控件布局。
+    *        在显示弹出式窗口(ToolTip等)前需要调用本函数：SDL平台(Wayland)的弹出窗口(xdg_popup)
+    *        在显示时就会固定窗口大小，显示后再调整窗口大小不会生效，会导致内容显示不完整。
+    */
+    void UpdateWindowSizeAndLayout();
+
 public:
     /** 语言发生变化
     *   更新窗口标题，通知控件树重新应用语言资源并重新布局，然后发送 kWindowLanguageChangedMsg 事件并重绘

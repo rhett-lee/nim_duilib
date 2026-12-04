@@ -3211,6 +3211,21 @@ void Window::UpdateLayoutNow()
     ArrangeRoot();
 }
 
+void Window::UpdateWindowSizeAndLayout()
+{
+    if (GetRoot() == nullptr) {
+        return;
+    }
+    //在估算控件大小的时候，需要Render有宽高等数据，所以需要进行Resize初始化
+    ResizeRenderToClientSize();
+    //如果root配置的宽度和高度是auto类型的，根据内容调整窗口大小
+    AutoResizeWindow(false);
+    //执行挂起的控件布局（此时窗口大小已确定，布局结果的尺寸与窗口大小一致）
+    ArrangeRoot();
+    //期间可能修改了窗口大小，需要同步Render的大小
+    ResizeRenderToClientSize();
+}
+
 void Window::ArrangeRoot()
 {
     UiRect rcClient;
