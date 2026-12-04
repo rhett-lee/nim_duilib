@@ -955,14 +955,6 @@ private:
     */
     uint64_t m_nIgnoreFocusLostUntil;
 
-    /** 是否暂缓确认"失去激活"状态（仅Wayland平台使用）
-    *   Wayland下拖动标题栏或调整窗口大小时，合成器会临时移除键盘焦点（鼠标松开后恢复），
-    *   此时窗口并未真正失去激活；而输入抓取过程中鼠标指针始终位于本窗口内，
-    *   真正的失活一定伴随鼠标指针离开本窗口，因此先暂缓切换为非激活外观，
-    *   等鼠标离开窗口时再确认
-    */
-    bool m_bPendingDeactivate;
-
     /** 窗口透明度，该值在Windows平台是UpdateLayeredWindow函数中作为参数使用(BLENDFUNCTION.SourceConstantAlpha)，其他平台功能类似
     */
     uint8_t m_nLayeredWindowAlpha;

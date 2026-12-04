@@ -786,19 +786,6 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
         {
             //鼠标离开窗口
             lResult = pOwner->OnNativeMouseLeaveMsg(NativeMsg(SDL_EVENT_WINDOW_MOUSE_LEAVE, 0, 0), bHandled);
-            if (!ownerFlag.expired() && m_bPendingDeactivate) {
-                //暂缓确认的失活状态：鼠标指针已经离开本窗口，且窗口仍没有键盘焦点，
-                //说明之前的失焦不是拖动/调整大小等输入抓取导致的，确认窗口已真正失去激活
-                m_bPendingDeactivate = false;
-                if (!IsWindowNoActivate() && (SDL_GetKeyboardFocus() != m_sdlWindow)) {
-                    SDL_Window* pNewFocusWindow = SDL_GetKeyboardFocus();
-                    NotifyParentChainDeactivated(pNewFocusWindow);
-                    if (!ownerFlag.expired()) {
-                        bool bActivateHandled = false;
-                        pOwner->OnNativeActivateMsg(false, NativeMsg(SDL_EVENT_WINDOW_FOCUS_LOST, 0, 0), bActivateHandled);
-                    }
-                }
-            }
         }
         break;
     case SDL_EVENT_MOUSE_MOTION:
@@ -906,8 +893,6 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
         break;
     case SDL_EVENT_WINDOW_FOCUS_GAINED:
         {
-            //窗口重新获得焦点：清除"暂缓确认失活"的标记
-            m_bPendingDeactivate = false;
             if (!IsWindowNoActivate()) {
                 //上报窗口激活状态（与键盘焦点逻辑并行，互不替代）
                 bool bActivateHandled = false;
@@ -972,22 +957,7 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
             SDL_Window* pNewFocusWindow = SDL_GetKeyboardFocus();
             //焦点转移给自己所拥有的弹出窗口(菜单、下拉框、浮层、Toast等)时，
             //本窗口只是把焦点让给了自己的子窗口，不属于真正的"失去激活"
-            bool bRealDeactivate = !IsOwnedWindow(pNewFocusWindow);
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
-            //Wayland下拖动标题栏或调整窗口大小时，合成器会临时移除键盘焦点
-            //(鼠标松开后会重新获得焦点)，此时窗口并未真正失去激活。
-            //区分方法：真正的失活一定伴随鼠标指针离开本窗口(或焦点转移到其他窗口)，
-            //而输入抓取(拖动/调整大小)导致的临时失焦期间，鼠标指针始终位于本窗口内；
-            //因此这里先暂缓切换为非激活状态，等鼠标离开窗口时再确认
-            if (bRealDeactivate && (pNewFocusWindow == nullptr) && IsVideoDriverWayland() &&
-                (SDL_GetMouseFocus() == m_sdlWindow)) {
-                m_bPendingDeactivate = true;
-                bRealDeactivate = false;
-            }
-            else {
-                m_bPendingDeactivate = false;
-            }
-#endif
+            const bool bRealDeactivate = !IsOwnedWindow(pNewFocusWindow);
             if (bRealDeactivate) {
                 //真正失活：通知Parent链上的窗口同步更新激活状态
                 NotifyParentChainDeactivated(pNewFocusWindow);
@@ -1221,7 +1191,6 @@ NativeWindow_SDL::NativeWindow_SDL(INativeWindow* pOwner):
     m_bUseSystemCaption(false),
     m_bMouseCapture(false),
     m_nIgnoreFocusLostUntil(0),
-    m_bPendingDeactivate(false),
     m_bCloseing(false),
     m_bChildWindow(false),
     m_closeParam(kWindowCloseNormal),
