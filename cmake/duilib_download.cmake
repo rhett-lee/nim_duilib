@@ -78,7 +78,7 @@ function(_duilib_wget_fetch wget url dest timeout out_rc)
     endif()
     file(REMOVE "${_rest}")
     execute_process(
-        COMMAND "${wget}" --no-verbose --tries=1 --timeout="${timeout}"
+        COMMAND "${wget}" --no-verbose --tries=1 "--timeout=${timeout}"
                 "--start-pos=${_offset}" "--output-document=${_rest}" "${url}"
         RESULT_VARIABLE _rc)
     set(_rest_size 0)
