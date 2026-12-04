@@ -64,8 +64,50 @@ static bool IsWaylandPopupWindow(SDL_Window* pWindow)
     const SDL_WindowFlags windowFlags = SDL_GetWindowFlags(pWindow);
     return ((windowFlags & SDL_WINDOW_POPUP_MENU) != 0) || ((windowFlags & SDL_WINDOW_TOOLTIP) != 0);
 }
+#endif
 
-/** 获取Wayland下SDL弹出窗口的父窗口位置
+/** 获取窗口在屏幕坐标系中的位置
+*   Wayland下SDL弹出窗口(xdg_popup)的位置是相对父窗口的偏移量(SDL_GetWindowPosition返回值的含义)，
+*   多级弹出窗口逐级叠加偏移量，导致各个窗口的坐标不在同一个坐标系中：
+*   多级菜单/浮层计算位置和尺寸时会出现坐标混用，导致位置计算错误。
+*   此处沿父窗口链累加位置，转换成与普通窗口一致的屏幕坐标语义。
+*   @return 返回false表示无法获取窗口位置
+*/
+static bool GetWindowPositionInScreen(SDL_Window* pWindow, int32_t& nXPos, int32_t& nYPos)
+{
+    nXPos = 0;
+    nYPos = 0;
+    if (pWindow == nullptr) {
+        return false;
+    }
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+    if (IsWaylandPopupWindow(pWindow)) {
+        SDL_Window* pCurWindow = pWindow;
+        bool bGotPosition = false;
+        while (pCurWindow != nullptr) {
+            int32_t nX = 0;
+            int32_t nY = 0;
+            if (!SDL_GetWindowPosition(pCurWindow, &nX, &nY)) {
+                break;
+            }
+            nXPos += nX;
+            nYPos += nY;
+            bGotPosition = true;
+            if (!IsWaylandPopupWindow(pCurWindow)) {
+                //到达顶层窗口：其位置已经是屏幕坐标，无需继续累加
+                break;
+            }
+            //Wayland弹出窗口：其位置是相对父窗口的偏移量，需要继续累加父窗口的位置
+            pCurWindow = SDL_GetWindowParent(pCurWindow);
+        }
+        return bGotPosition;
+    }
+#endif
+    return SDL_GetWindowPosition(pWindow, &nXPos, &nYPos);
+}
+
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+/** 获取Wayland下SDL弹出窗口的父窗口位置(屏幕坐标)
 *   SDL弹出窗口(xdg_popup)的位置是相对父窗口的偏移量，
 *   需要把窗口坐标减去父窗口位置，才是正确的偏移量。
 */
@@ -78,7 +120,7 @@ static void GetWaylandPopupParentPos(SDL_Window* pWindow, int32_t& nParentX, int
     }
     SDL_Window* pParentWindow = SDL_GetWindowParent(pWindow);
     if (pParentWindow != nullptr) {
-        SDL_GetWindowPosition(pParentWindow, &nParentX, &nParentY);
+        GetWindowPositionInScreen(pParentWindow, nParentX, nParentY);
     }
 }
 #endif
@@ -530,8 +572,10 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
                     int nThisY = 0;
                     int nParentX = 0;
                     int nParentY = 0;
-                    SDL_GetWindowPosition(m_sdlWindow, &nThisX, &nThisY);
-                    SDL_GetWindowPosition(pParentWindow, &nParentX, &nParentY);
+                    //父窗口可能是多级弹出窗口，需要与本窗口使用相同的屏幕坐标语义，
+                    //这样两者的差值才是本窗口相对父窗口的偏移量
+                    GetWindowPositionInScreen(m_sdlWindow, nThisX, nThisY);
+                    GetWindowPositionInScreen(pParentWindow, nParentX, nParentY);
                     SDL_Event newEvent = sdlEvent;
                     OffsetSDLMouseEvent(newEvent, SDL_GetWindowID(pParentWindow),
                                         nThisX - nParentX, nThisY - nParentY);
@@ -1913,7 +1957,7 @@ void NativeWindow_SDL::SetCreateWindowProperties(SDL_PropertiesID props, NativeW
             //SDL弹出窗口的位置是相对父窗口的偏移量，需要减去父窗口的位置
             int32_t nParentX = 0;
             int32_t nParentY = 0;
-            SDL_GetWindowPosition(pParentWindow->m_sdlWindow, &nParentX, &nParentY);
+            GetWindowPositionInScreen(pParentWindow->m_sdlWindow, nParentX, nParentY);
             x -= nParentX;
             y -= nParentY;
         }
@@ -3955,7 +3999,7 @@ void NativeWindow_SDL::GetWindowRect(SDL_Window* sdlWindow, UiRect& rcWindow) co
     //窗口的左上角坐标值（屏幕坐标）
     int nXPos = 0;
     int nYPos = 0;
-    bool bRet = SDL_GetWindowPosition(sdlWindow, &nXPos, &nYPos);
+    bool bRet = GetWindowPositionInScreen(sdlWindow, nXPos, nYPos);
     if (!bRet) {
         //纯Wayland环境，该函数获取不到窗口的位置
         nXPos = 0;
@@ -4003,7 +4047,7 @@ void NativeWindow_SDL::ScreenToClient(UiPoint& pt) const
 {
     int nXPos = 0;
     int nYPos = 0;
-    bool nRet = SDL_GetWindowPosition(m_sdlWindow, &nXPos, &nYPos);
+    bool nRet = GetWindowPositionInScreen(m_sdlWindow, nXPos, nYPos);
     ASSERT(nRet);
     if (nRet) {
         pt.x -= nXPos;
@@ -4027,7 +4071,7 @@ void NativeWindow_SDL::ClientToScreen(UiPoint& pt) const
 
     int nXPos = 0;
     int nYPos = 0;
-    bool nRet = SDL_GetWindowPosition(m_sdlWindow, &nXPos, &nYPos);
+    bool nRet = GetWindowPositionInScreen(m_sdlWindow, nXPos, nYPos);
     ASSERT(nRet);
     if (nRet) {
         pt.x += nXPos;
