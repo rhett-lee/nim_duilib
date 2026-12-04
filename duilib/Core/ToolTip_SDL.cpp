@@ -7,6 +7,8 @@
 
 #ifdef DUILIB_BUILD_FOR_SDL
 
+#include <SDL3/SDL.h>
+
 namespace ui
 {
 class ToolTipWindow: public Window
@@ -241,6 +243,21 @@ void ToolTip::TImpl::ShowToolTip(WindowBase* pParentWnd,
     pParentWnd->Dpi().UnscaleInt(createParam.m_nY);
     pParentWnd->Dpi().ScaleWindowSize(createParam.m_nX);
     pParentWnd->Dpi().ScaleWindowSize(createParam.m_nY);
+
+    //上面的坐标是相对父窗口客户区的坐标，而创建窗口/设置窗口位置的接口(Window::CreateWnd/Window::SetWindowPos)
+    //使用的是屏幕坐标，需要加上父窗口客户区原点在屏幕上的位置。
+    //否则父窗口不在屏幕左上角时ToolTip会整体偏移(例如在弹出窗口内显示的ToolTip)。
+    //注意：仅Wayland环境下需要此转换(Wayland弹出窗口的位置是相对父窗口的偏移量)，
+    //其他环境(Windows/X11/macOS)下SDL内部会自行处理坐标转换，加父窗口位置会导致ToolTip位置错误。
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+    const char* pszVideoDriver = SDL_GetCurrentVideoDriver();
+    if ((pszVideoDriver != nullptr) && (SDL_strcmp(pszVideoDriver, "wayland") == 0)) {
+        UiPoint ptParentOrigin(0, 0);
+        pParentWnd->ClientToScreen(ptParentOrigin);
+        createParam.m_nX += ptParentOrigin.x;
+        createParam.m_nY += ptParentOrigin.y;
+    }
+#endif
 
     //先设置文本，确保创建窗口后，评估的宽度和高度都是正确的
     m_pTooltipWnd->SetToolTipMaxWidth((int32_t)maxWidth);

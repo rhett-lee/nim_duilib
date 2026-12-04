@@ -916,6 +916,11 @@ UiRect Menu::CalcSubMenuWindowRect(const UiSize& szSubMenuWindow, const UiPaddin
         rc.top = rc.bottom - cyFixed;
     }
 
+    //向右显示的空间不足，翻转到左侧显示。
+    //注意：Linux(Wayland)下，子菜单窗口是父菜单窗口的子popup(xdg_popup)，
+    //popup窗口的坐标是相对父窗口的偏移，合成器(Mutter)要求popup窗口位于父窗口内，
+    //负的横向偏移会被强制夹回到0附近。因此在这种情况下，子菜单无法显示在父菜单左侧，
+    //而会与父菜单重叠(这是Wayland平台的限制，无法通过调整坐标规避)。
     if (rc.right > rcWork.right) {
         rc.right = rcWindow.left;
         rc.left = rc.right - cxFixed;
