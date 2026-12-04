@@ -2442,10 +2442,17 @@ void NativeWindow_SDL::UpdateWaylandInputRegion()
     }
     const bool bClickThrough = m_pWaylandInputRegionData->bClickThrough;
 
+    //获取阴影边距：阴影边距为空时(例如未启用阴影)，整个窗口都接收鼠标事件，不需要排除阴影区域
+    UiPadding rcShadowCorner;
+    if (bClickThrough && (m_pOwner != nullptr)) {
+        m_pOwner->OnNativeGetShadowCorner(rcShadowCorner);
+    }
+    const bool bApplyClickThrough = bClickThrough && !rcShadowCorner.IsEmpty();
+
     //计算应接收鼠标事件的区域：客户区去掉阴影部分，使用surface局部坐标
     //说明：surface局部坐标等于SDL窗口的逻辑坐标，而duilib的窗口坐标在启用像素密度时为物理像素，需要按比例换算
     UiRect rcInput;
-    if (bClickThrough) {
+    if (bApplyClickThrough) {
         int nWindowWidth = 0;
         int nWindowHeight = 0;
         if (!SDL_GetWindowSize(m_sdlWindow, &nWindowWidth, &nWindowHeight)) {
@@ -2456,12 +2463,17 @@ void NativeWindow_SDL::UpdateWaylandInputRegion()
         if ((rcClient.Width() <= 0) || (rcClient.Height() <= 0) || (nWindowWidth <= 0) || (nWindowHeight <= 0)) {
             return;
         }
-        UiPadding rcShadowCorner;
-        if (m_pOwner != nullptr) {
-            m_pOwner->OnNativeGetShadowCorner(rcShadowCorner);
+        //wl_region的坐标是surface局部坐标，不包含DPI缩放：
+        //合成器内部会按DPI缩放比例把该区域换算为实际的像素区域，
+        //因此阴影边距(已按DPI缩放)需要还原为未缩放的原值后再传入，
+        //否则在非100%缩放下输入区域会偏离实际阴影区域，导致窗口边缘点击穿透
+        uint32_t nDpiScale = m_pOwner->OnNativeGetDpi().GetDisplayScaleFactor();
+        if (nDpiScale == 0) {
+            nDpiScale = 100;
         }
-        const float fScaleX = (float)nWindowWidth / (float)rcClient.Width();
-        const float fScaleY = (float)nWindowHeight / (float)rcClient.Height();
+        const float fDpiScale = 100.0f / (float)nDpiScale;
+        const float fScaleX = (float)nWindowWidth / (float)rcClient.Width() * fDpiScale;
+        const float fScaleY = (float)nWindowHeight / (float)rcClient.Height() * fDpiScale;
         rcInput.left = (int32_t)(rcShadowCorner.left * fScaleX);
         rcInput.top = (int32_t)(rcShadowCorner.top * fScaleY);
         rcInput.right = nWindowWidth - (int32_t)(rcShadowCorner.right * fScaleX);
@@ -2469,9 +2481,13 @@ void NativeWindow_SDL::UpdateWaylandInputRegion()
 
         //安全检查：输入区域必须有效，并且必须覆盖窗口的主要部分。
         //避免窗口尺寸/阴影信息未同步时计算出异常区域，导致整个窗口都无法接收鼠标事件
+        //注意：输入区域使用未缩放的surface局部坐标，窗口尺寸需要换算到同一坐标系后再比较，
+        //否则在非100%缩放下会误判(例如200%缩放下，窗口尺寸是输入区域坐标系的2倍)
+        const int32_t nInputWindowWidth = (int32_t)((float)nWindowWidth * fDpiScale);
+        const int32_t nInputWindowHeight = (int32_t)((float)nWindowHeight * fDpiScale);
         const bool bInvalidRegion = rcInput.IsEmpty() ||
-                                    (rcInput.Width() * 2 < nWindowWidth) ||
-                                    (rcInput.Height() * 2 < nWindowHeight);
+                                    (rcInput.Width() * 2 < nInputWindowWidth) ||
+                                    (rcInput.Height() * 2 < nInputWindowHeight);
         if (bInvalidRegion) {
             if (!m_pWaylandInputRegionData->bInvalidRegion) {
                 //仅在状态发生变化时输出一次日志，避免窗口反复刷新时日志刷屏
@@ -2492,8 +2508,8 @@ void NativeWindow_SDL::UpdateWaylandInputRegion()
         }
     }
 
-    wl_compositor* compositor = bClickThrough ? WaylandGetCompositor(display) : nullptr;
-    if (WaylandSetInputRegion(surface, compositor, bClickThrough, rcInput)) {
+    wl_compositor* compositor = bApplyClickThrough ? WaylandGetCompositor(display) : nullptr;
+    if (WaylandSetInputRegion(surface, compositor, bApplyClickThrough, rcInput)) {
         //设置成功，清除待处理状态；否则等后续事件中重试(等待wl_compositor对象就绪)
         m_pWaylandInputRegionData->bPending = false;
     }

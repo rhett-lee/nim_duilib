@@ -877,7 +877,7 @@ void Window::ClearWindow()
 
     m_controlFinder.Clear();
     m_toolTip.reset();
-    m_render.reset();    
+    m_render.reset();
     m_windowRoot->Clear();
 
     RemoveAllClass();
@@ -939,21 +939,21 @@ void Window::ReapObjects(Control* pControl)
     }
     if (pControl == m_pEventToolTip) {
         m_pEventToolTip = nullptr;
-    }    
+    }
     if (pControl == m_pEventClick) {
         m_pEventClick = nullptr;
     }
     bool bFocusChanged = false;
     if (pControl == m_pFocus) {
         bFocusChanged = (m_pFocus != nullptr) ? true : false;
-        m_pFocus = nullptr;        
+        m_pFocus = nullptr;
     }
     if (!IsClosingWnd()) {
         m_controlFinder.RemoveControl(pControl);
         if (bFocusChanged) {
             OnFocusControlChanged();
         }
-    }    
+    }
 }
 
 void Window::SetResourcePath(const FilePath& strPath)
@@ -1653,9 +1653,6 @@ void Window::OnDisplayScaleChanged(uint32_t nOldScaleFactor, uint32_t nNewScaleF
     }
     WindowBase::OnDisplayScaleChanged(nOldScaleFactor, nNewScaleFactor);
 
-    //窗口阴影
-    m_windowRoot->ChangeDpiScale(Dpi(), nOldScaleFactor, nNewScaleFactor);
-
     //更新窗口自身的DPI关联属性
     m_renderOffset = Dpi().GetScalePoint(m_renderOffset, nOldScaleFactor);
 
@@ -1668,6 +1665,9 @@ void Window::OnDisplayScaleChanged(uint32_t nOldScaleFactor, uint32_t nNewScaleF
         pRoot->Arrange();
         Invalidate(pRoot->GetPos());
     }
+
+    //窗口阴影(需要放到最后，因为内部可能会用到阴影的大小等信息)
+    m_windowRoot->ChangeDpiScale(Dpi(), nOldScaleFactor, nNewScaleFactor);
 }
 
 LRESULT Window::OnWindowMessage(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lParam*/, bool& bHandled)
@@ -1723,7 +1723,7 @@ LRESULT Window::OnSizeMsg(WindowSizeType sizeType, const UiSize& /*newWindowSize
     if (windowFlag.expired()) {
         return 0;
     }
-    if (m_pFocus != nullptr) {        
+    if (m_pFocus != nullptr) {
         EventArgs msgData;
         msgData.eventData = (int32_t)sizeType;
         m_pFocus->SendEvent(kEventWindowSize, msgData);
@@ -1735,7 +1735,7 @@ LRESULT Window::OnMoveMsg(const UiPoint& ptTopLeft, const NativeMsg& /*nativeMsg
 {
     bHandled = false;
     std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
-    if (m_pFocus != nullptr) {        
+    if (m_pFocus != nullptr) {
         EventArgs msgData;
         msgData.ptMouse = ptTopLeft;
         m_pFocus->SendEvent(kEventWindowMove, msgData);
@@ -1778,7 +1778,7 @@ bool Window::ResizeRenderToClientSize() const
         else {
             bRet = true;
         }
-    } 
+    }
     return bRet;
 }
 
@@ -1892,7 +1892,7 @@ bool Window::Paint(const UiRect& rcPaint)
     }
     else if (IsShadowAttached()) {
         //仅对阴影部分清零，其他区域不清零
-        const UiPadding rcShadowCorner = GetCurrentShadowCorner();        
+        const UiPadding rcShadowCorner = GetCurrentShadowCorner();
         if (!rcShadowCorner.IsEmpty()) {
 #if DUILIB_PERFORMANCE_STAT_ENABLED
             //性能统计
@@ -2043,7 +2043,7 @@ LRESULT Window::OnSetFocusMsg(WindowBase* /*pLostFocusWindow*/, const NativeMsg&
     //获得焦点时，如果无焦点控件，则关闭输入法
     std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
     ControlPtr pFocus = m_pFocus;
-    if ((pFocus != nullptr) && pFocus->IsEnabled()){
+    if ((pFocus != nullptr) && pFocus->IsEnabled()) {
         pFocus->SendEvent(kEventWindowSetFocus);
 
         //重新激活控件焦点（不改变控件的Hovered状态，焦点视觉由焦点框表达）
@@ -2210,7 +2210,7 @@ LRESULT Window::OnContextMenuMsg(const UiPoint& pt, const NativeMsg& /*nativeMsg
         }
         if (pControl == nullptr) {
             pControl = FindContextMenuControl(nullptr);
-        }        
+        }
         if (pControl != nullptr) {
             std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
             EventArgs msgData;
@@ -2233,7 +2233,7 @@ LRESULT Window::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const 
     if (modifierKey & ModifierKey::kAlt) {
         if (vkCode != kVK_MENU) {
             ASSERT(Keyboard::IsKeyDown(kVK_MENU));
-        }        
+        }
     }
 #endif
     bHandled = false;
@@ -2280,7 +2280,7 @@ LRESULT Window::OnKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const 
                 bMsgHandled = true;
             }
         }
-        if(!bMsgHandled) {
+        if (!bMsgHandled) {
             m_pEventKey = m_pFocus;
             std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
             EventArgs msgData;
@@ -2446,12 +2446,12 @@ LRESULT Window::OnMouseMoveMsg(const UiPoint& pt, uint32_t modifierKey, bool bFr
     msgData.ptMouse = pt;
     msgData.wParam = nativeMsg.wParam;
     msgData.lParam = nativeMsg.lParam;
-    if (m_pEventClick != nullptr) {        
+    if (m_pEventClick != nullptr) {
         m_pEventClick->SendEvent(kEventMouseMove, msgData);
     }
     else if (m_pEventHover != nullptr) {
         m_pEventHover->SendEvent(kEventMouseMove, msgData);
-    }    
+    }
     return lResult;
 }
 
@@ -2760,13 +2760,13 @@ void Window::OnButtonDown(EventType eventType, const UiPoint& pt, const NativeMs
            eventType == kEventMouseMDoubleClick);
 
     const bool bWindowFocused = IsWindowFocused();
-    std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();    
+    std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
     if ((eventType == kEventMouseButtonDown) || (eventType == kEventMouseMButtonDown) || (eventType == kEventMouseRButtonDown)) {
         SetCapture();
         if (windowFlag.expired()) {
             return;
         }
-    }    
+    }
     SetLastMousePos(pt);
     Control* pControl = FindControl(pt);
     std::weak_ptr<WeakFlag> controlFlag;
@@ -2818,7 +2818,7 @@ void Window::OnButtonDown(EventType eventType, const UiPoint& pt, const NativeMs
                 return;
             }
             pShadow->CheckMouseClickOnShadow(eventType, pt);
-        }        
+        }
     }
     //是否需要把键盘焦点设置到当前窗口：
     //1) 点击时窗口本来没有焦点，需要重新获取输入焦点；
@@ -2850,7 +2850,7 @@ void Window::OnButtonUp(EventType eventType, const UiPoint& pt, const NativeMsg&
     if (windowFlag.expired()) {
         return;
     }
-    SetLastMousePos(pt);    
+    SetLastMousePos(pt);
     if (m_pEventClick != nullptr) {
         EventArgs msgData;
         msgData.modifierKey = modifierKey;
@@ -2875,7 +2875,7 @@ void Window::ClearInputStatus()
             return;
         }
         m_pEventHover = nullptr;
-    }    
+    }
     if (m_pEventClick != nullptr) {
         m_pEventClick->SendEvent(kEventMouseLeave);
         if (windowFlag.expired()) {
@@ -2913,7 +2913,7 @@ void Window::SetFocusControl(Control* pControl)
     std::weak_ptr<WeakFlag> controlFlag;
     if (pControl != nullptr) {
         controlFlag = pControl->GetWeakFlag();
-    }    
+    }
     ControlPtr pOldFocus = m_pFocus;
     if (pOldFocus != nullptr) {
         m_pFocus = nullptr;
@@ -2921,8 +2921,8 @@ void Window::SetFocusControl(Control* pControl)
         pOldFocus->SendEvent(kEventKillFocus, (WPARAM)pControl);
         if (windowFlag.expired()) {
             return;
-        }        
-        if ((pControl != nullptr) && controlFlag.expired()){
+        }
+        if ((pControl != nullptr) && controlFlag.expired()) {
             //该控件已经销毁
             OnFocusControlChanged();
             return;
@@ -2936,7 +2936,7 @@ void Window::SetFocusControl(Control* pControl)
         m_pFocus->SendEvent(kEventSetFocus);
         if (windowFlag.expired()) {
             return;
-        }        
+        }
     }
     if (!windowFlag.expired() && (pOldFocus != m_pFocus)) {
         OnFocusControlChanged();
@@ -2971,7 +2971,7 @@ void Window::KillFocusControl()
         if (!windowFlag.expired()) {
             m_pFocus = nullptr;
             OnFocusControlChanged();
-        }        
+        }
     }
 }
 
@@ -3070,10 +3070,10 @@ ui::IRenderWindow* Window::GetRenderWindow() const
     return m_render.get();
 }
 
-class RenderWindowDpi: public IRenderDpi
+class RenderWindowDpi : public IRenderDpi
 {
 public:
-    explicit RenderWindowDpi(Window* pWindow): m_pWindow(pWindow)
+    explicit RenderWindowDpi(Window* pWindow) : m_pWindow(pWindow)
     {
         m_windowFlag = pWindow->GetWeakFlag();
     }
@@ -3318,7 +3318,7 @@ Control* Window::FindToolTipControl(const UiPoint& pt) const
     if (GetRoot() == nullptr) {
         return nullptr;
     }
-    Control* pControl = m_controlFinder.FindToolTipControl(pt);    
+    Control* pControl = m_controlFinder.FindToolTipControl(pt);
     if (pControl != nullptr) {
         Window* pWindow = pControl->GetWindow();
         if (pWindow != this) {
@@ -3475,7 +3475,7 @@ void Window::NotifyThemeChanged()
     }
 
     //通知窗口自身（子类可重写），并发送主题变化事件
-    
+
     if (OnThemeChanged() && !windowFlag.expired()) {
         SendWindowEvent(kWindowThemeChangedMsg);
     }
