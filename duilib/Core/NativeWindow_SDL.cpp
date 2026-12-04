@@ -2463,6 +2463,10 @@ void NativeWindow_SDL::UpdateWaylandInputRegion()
         if ((rcClient.Width() <= 0) || (rcClient.Height() <= 0) || (nWindowWidth <= 0) || (nWindowHeight <= 0)) {
             return;
         }
+        //客户区大小，不含阴影大小，已经做过DPI缩放的值
+        UiRect rcClientSize = rcClient;
+        rcClientSize.Deflate(rcShadowCorner);
+
         //wl_region的坐标是surface局部坐标，不包含DPI缩放：
         //合成器内部会按DPI缩放比例把该区域换算为实际的像素区域，
         //因此阴影边距(已按DPI缩放)需要还原为未缩放的原值后再传入，
@@ -2476,8 +2480,8 @@ void NativeWindow_SDL::UpdateWaylandInputRegion()
         const float fScaleY = (float)nWindowHeight / (float)rcClient.Height() * fDpiScale;
         rcInput.left = (int32_t)(rcShadowCorner.left * fScaleX);
         rcInput.top = (int32_t)(rcShadowCorner.top * fScaleY);
-        rcInput.right = nWindowWidth - (int32_t)(rcShadowCorner.right * fScaleX);
-        rcInput.bottom = nWindowHeight - (int32_t)(rcShadowCorner.bottom * fScaleY);
+        rcInput.right = rcInput.left + (int32_t)(rcClientSize.Width() * fScaleX);
+        rcInput.bottom = rcInput.top + (int32_t)(rcClientSize.Height() * fScaleY);
 
         //安全检查：输入区域必须有效，并且必须覆盖窗口的主要部分。
         //避免窗口尺寸/阴影信息未同步时计算出异常区域，导致整个窗口都无法接收鼠标事件
