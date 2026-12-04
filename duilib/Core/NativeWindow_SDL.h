@@ -627,6 +627,11 @@ public:
     */
     int32_t SDL_HitTest(SDL_Window* win, const SDL_Point* area, void* data);
 
+    /** 记录最近一次鼠标命中测试的结果
+    * @param [in] nHitTestResult SDL_HITTEST_* 的值
+    */
+    void SetLastHitTestResult(int32_t nHitTestResult) { m_nLastHitTestResult = nHitTestResult; }
+
     /** 绘制窗口
     * @param [in] bPaintAll true表示消息由系统触发，需要全部绘制； false表示程序自己通过Invalidate函数触发，可支持局部绘制
     */
@@ -954,6 +959,15 @@ private:
     *   此过程中系统可能额外产生一次瞬时的失焦通知（kb=nullptr），需要忽略
     */
     uint64_t m_nIgnoreFocusLostUntil;
+
+    /** 最近一次鼠标命中测试的结果（SDL_HITTEST_* 的值）
+    *   用于识别Wayland下"按住标题栏/边框开始交互式移动或缩放"造成的瞬时失焦
+    */
+    int32_t m_nLastHitTestResult;
+
+    /** 最近一次鼠标离开窗口的时间（SDL_GetTicks 计时，0 表示尚未离开过）
+    */
+    uint64_t m_nLastMouseLeaveTick;
 
     /** 窗口透明度，该值在Windows平台是UpdateLayeredWindow函数中作为参数使用(BLENDFUNCTION.SourceConstantAlpha)，其他平台功能类似
     */

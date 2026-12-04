@@ -785,6 +785,11 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
     case SDL_EVENT_WINDOW_MOUSE_LEAVE:
         {
             //鼠标离开窗口
+#if (defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD))
+            //记录离开时间：Wayland下按住标题栏/边框开始交互式移动或缩放时，
+            //合成器会让鼠标离开窗口并清空键盘焦点，需要据此识别并忽略该次失焦
+            m_nLastMouseLeaveTick = SDL_GetTicks();
+#endif
             lResult = pOwner->OnNativeMouseLeaveMsg(NativeMsg(SDL_EVENT_WINDOW_MOUSE_LEAVE, 0, 0), bHandled);
         }
         break;
@@ -939,6 +944,10 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
             }
             //正常获得焦点：清除"忽略失焦通知"的标记
             m_nIgnoreFocusLostUntil = 0;
+            //注意：不能在这里清除缓存的命中测试结果：
+            //点击未激活窗口的标题栏时，顺序是"获得焦点 -> 鼠标离开 -> 失焦"，
+            //若此时清除了命中测试结果，后面的失焦就无法识别为"交互式移动"而被误判
+            m_nLastMouseLeaveTick = 0;
             lResult = pOwner->OnNativeSetFocusMsg(pLostFocusWindow, NativeMsg(SDL_EVENT_WINDOW_FOCUS_GAINED, 0, 0), bHandled);
         }
         break;
@@ -957,7 +966,23 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
             SDL_Window* pNewFocusWindow = SDL_GetKeyboardFocus();
             //焦点转移给自己所拥有的弹出窗口(菜单、下拉框、浮层、Toast等)时，
             //本窗口只是把焦点让给了自己的子窗口，不属于真正的"失去激活"
-            const bool bRealDeactivate = !IsOwnedWindow(pNewFocusWindow);
+            //Wayland下，按住标题栏或窗口边框时，合成器会开始交互式移动/缩放：
+            //此过程中合成器会让鼠标离开窗口并清空键盘焦点(产生一次"鼠标离开 + 失焦"的通知)，
+            //但窗口并未真正失去激活(松开鼠标后会立即恢复)。
+            //依据"失焦时鼠标刚离开窗口"且"鼠标最后位于标题栏/边框"来识别这种情况，忽略此次失活通知
+            bool bIgnoreDeactivate = false;
+#if (defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD))
+            if (IsVideoDriverWayland() && (pNewFocusWindow == nullptr) &&
+                (m_nLastMouseLeaveTick != 0) && ((SDL_GetTicks() - m_nLastMouseLeaveTick) <= 100) &&
+                ((m_nLastHitTestResult == SDL_HITTEST_DRAGGABLE) ||
+                 ((m_nLastHitTestResult >= SDL_HITTEST_RESIZE_TOPLEFT) && (m_nLastHitTestResult <= SDL_HITTEST_RESIZE_LEFT)))) {
+                bIgnoreDeactivate = true;
+                //只忽略一次，避免后续真正的失活被误判
+                m_nLastHitTestResult = SDL_HITTEST_NORMAL;
+                m_nLastMouseLeaveTick = 0;
+            }
+#endif
+            const bool bRealDeactivate = !IsOwnedWindow(pNewFocusWindow) && !bIgnoreDeactivate;
             if (bRealDeactivate) {
                 //真正失活：通知Parent链上的窗口同步更新激活状态
                 NotifyParentChainDeactivated(pNewFocusWindow);
@@ -1191,6 +1216,8 @@ NativeWindow_SDL::NativeWindow_SDL(INativeWindow* pOwner):
     m_bUseSystemCaption(false),
     m_bMouseCapture(false),
     m_nIgnoreFocusLostUntil(0),
+    m_nLastHitTestResult(SDL_HITTEST_NORMAL),
+    m_nLastMouseLeaveTick(0),
     m_bCloseing(false),
     m_bChildWindow(false),
     m_closeParam(kWindowCloseNormal),
@@ -2064,7 +2091,9 @@ static SDL_HitTestResult SDLCALL NativeWindow_SDL_HitTest(SDL_Window* win,
     if (pWindow == nullptr) {
         return SDL_HITTEST_NORMAL;
     }
-    return (SDL_HitTestResult)pWindow->SDL_HitTest(win, area, data);
+    const int32_t nHitTestResult = pWindow->SDL_HitTest(win, area, data);
+    pWindow->SetLastHitTestResult(nHitTestResult);
+    return (SDL_HitTestResult)nHitTestResult;
 }
 
 int32_t NativeWindow_SDL::SDL_HitTest(SDL_Window* win, const SDL_Point* area, void* data)
