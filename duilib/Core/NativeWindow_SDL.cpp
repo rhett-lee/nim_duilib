@@ -40,9 +40,9 @@
 namespace ui {
 
 namespace {
-/** WS_EX_LAYERED 的原始值：SDL构建下不使用该样式，仅用于从窗口创建参数中清除，避免误用
-*/
-constexpr uint32_t kExStyleLayered = 0x00080000L;
+    /** WS_EX_LAYERED 的原始值：SDL构建下不使用该样式，仅用于从窗口创建参数中清除，避免误用
+    */
+    constexpr uint32_t kExStyleLayered = 0x00080000L;
 }
 
 #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
