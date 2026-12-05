@@ -23,7 +23,7 @@ public:
     * @param [in] content 需要显示的内容
     * @param [in] title 标题
     * @return 显示成功返回true，否则返回false（Windows实现总是返回true）
-    * 注意：SDL的Wayland平台下，使用duilib的模态消息框(MessageBoxWnd)实现，
+    * 注意：SDL的Linux/FreeBSD平台下，使用duilib的模态消息框(MessageBoxWnd)实现，
     *      需要在UI线程中调用
     */
     static bool ShowMessageBox(const Window* pWindow, const DString& content, const DString& title);
