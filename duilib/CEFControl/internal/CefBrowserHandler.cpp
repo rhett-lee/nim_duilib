@@ -22,6 +22,18 @@
 
 namespace ui
 {
+/** 判断窗口是否使用Wayland视频驱动
+*/
+static bool IsWindowOnWayland(const ui::Window* pWindow)
+{
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+    return (pWindow != nullptr) && (pWindow->NativeWnd() != nullptr) && pWindow->NativeWnd()->IsVideoDriverWayland();
+#else
+    (void)pWindow;
+    return false;
+#endif
+}
+
 CefBrowserHandler::CefBrowserHandler():
     m_pHandlerDelegate(nullptr),
     m_hCefWindowHandle(0),
@@ -326,6 +338,14 @@ void CefBrowserHandler::OnAfterCreated(CefRefPtr<CefBrowser> browser)
     if (m_bHostWindowClosed) {
         return;
     }
+
+    if (CefManager::GetInstance()->IsEnableOffScreenRendering() && (browser->GetHost() != nullptr)) {
+        //通知CEF屏幕信息已变化：
+        //CEF创建浏览器时，可能早于窗口的DPI和尺寸最终确定，这里在创建完成后刷新一次，
+        //确保device_scale_factor和屏幕区域信息生效(影响页面布局的缩放比例和弹出窗口区域)。
+        browser->GetHost()->NotifyScreenInfoChanged();
+    }
+
     GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, ToWeakCallback([this, browser](){
         if (m_pHandlerDelegate != nullptr) {
             // 有窗模式下，浏览器创建完毕后，让上层更新一下自己的位置；因为在异步状态下，上层更新位置时可能Cef窗口还没有创建出来
@@ -471,9 +491,10 @@ void CefBrowserHandler::GetViewRect(CefRefPtr<CefBrowser> browser, CefRect& rect
         rect.y = 0;
         rect.width = rect_cef_control.right - rect_cef_control.left;
         rect.height = rect_cef_control.bottom - rect_cef_control.top;
-        if (CefManager::GetInstance()->IsEnableOffScreenRendering()) {
+        if (CefManager::GetInstance()->IsEnableOffScreenRendering() && !IsWindowOnWayland(spWindow.get())) {
             //离屏渲染模式，需要传给原始宽度和高度，因为CEF内部会进一步做DPI自适应
-            spWindow->Dpi().UnscaleInt(rect.width);//TODO
+            //(Wayland下例外：CEF的视图坐标使用设备像素，见GetScreenPoint)
+            spWindow->Dpi().UnscaleInt(rect.width);
             spWindow->Dpi().UnscaleInt(rect.height);
         }
     }
@@ -498,8 +519,9 @@ bool CefBrowserHandler::GetScreenPoint(CefRefPtr<CefBrowser> browser, int viewX,
 
     // Convert the point from view coordinates to actual screen coordinates.
     ui::UiPoint screen_pt = { viewX, viewY};
-    if (CefManager::GetInstance()->IsEnableOffScreenRendering()) {
-        //离屏渲染模式下，给到的参数是原始坐标，未经DPI自适应，所以需要做DPI自适应处理，否则页面的右键菜单位置显示不对
+    if (CefManager::GetInstance()->IsEnableOffScreenRendering() && !IsWindowOnWayland(spWindow.get())) {
+        //离屏渲染模式下，给到的参数是原始坐标，未经DPI自适应，所以需要做DPI自适应处理
+        //(Wayland下例外：CEF的视图坐标使用设备像素，无需换算)
         spWindow->Dpi().ScaleInt(screen_pt.x);
         spWindow->Dpi().ScaleInt(screen_pt.y);
     }
@@ -511,9 +533,16 @@ bool CefBrowserHandler::GetScreenPoint(CefRefPtr<CefBrowser> browser, int viewX,
     }
     screen_pt.x = screen_pt.x + rect_cef_control.left;
     screen_pt.y = screen_pt.y + rect_cef_control.top;
-#if defined (DUILIB_BUILD_FOR_WIN)  || defined (DUILIB_BUILD_FOR_MACOS) 
-    //Windows/MacOS：需要转换为屏幕坐标；Linux平台则不需要
+#if defined (DUILIB_BUILD_FOR_WIN)  || defined (DUILIB_BUILD_FOR_MACOS)
+    //Windows/MacOS：需要转换为屏幕坐标
     spWindow->ClientToScreen(screen_pt);
+#elif defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+    //Wayland下，客户端无法获取窗口在全局屏幕中的位置，此时使用与GetScreenInfo一致的
+    //虚拟屏幕坐标(原点为窗口客户区左上角，单位为设备像素)，不做屏幕坐标转换；
+    //X11等环境则转换为屏幕坐标。
+    if ((spWindow->NativeWnd() == nullptr) || !spWindow->NativeWnd()->IsVideoDriverWayland()) {
+        spWindow->ClientToScreen(screen_pt);
+    }
 #endif
     screenX = screen_pt.x;
     screenY = screen_pt.y;
@@ -541,6 +570,34 @@ bool CefBrowserHandler::GetScreenInfo(CefRefPtr<CefBrowser> browser, CefScreenIn
     if ((spWindow == nullptr) || !spWindow->IsWindow()) {
         return false;
     }
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+    if ((spWindow->NativeWnd() != nullptr) && spWindow->NativeWnd()->IsVideoDriverWayland()) {
+        //Wayland下，客户端无法获取窗口在全局屏幕中的位置，需要为CEF提供一个“虚拟屏幕”：
+        //坐标单位为DIP，原点为窗口客户区左上角，与GetScreenPoint返回的坐标保持一致。
+        //注意：
+        //1. 如果屏幕信息中的矩形为空，CEF会使用GetViewRect的返回值，
+        //   导致device_scale_factor不生效(页面内容不按显示缩放比渲染)，
+        //   同时右键菜单等弹出窗口因缺少有效的可用区域而显示在视图中心；
+        //2. 因此这里始终填充rect和available_rect，并返回true(即使缩放比例为100%)。
+        UiRect rcClient;
+        spWindow->GetClientRect(rcClient);
+        int32_t nWidth = rcClient.Width();
+        int32_t nHeight = rcClient.Height();
+        spWindow->Dpi().UnscaleInt(nWidth);  //窗口客户区宽度(DIP)
+        spWindow->Dpi().UnscaleInt(nHeight); //窗口客户区高度(DIP)
+        if (nWidth < 1) {
+            nWidth = 1;
+        }
+        if (nHeight < 1) {
+            nHeight = 1;
+        }
+        screen_info.rect = CefRect(0, 0, nWidth, nHeight);
+        screen_info.available_rect = screen_info.rect;
+        screen_info.device_scale_factor = spWindow->Dpi().GetDisplayScale();
+        return true;
+    }
+#endif
+
     if (!spWindow->Dpi().IsDisplayScaled()) {
         return false;
     }

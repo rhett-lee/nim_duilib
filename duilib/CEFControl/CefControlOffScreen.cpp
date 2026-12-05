@@ -22,6 +22,18 @@
 
 namespace ui {
 
+/** 判断窗口是否使用Wayland视频驱动
+*/
+static bool IsWindowOnWayland(const ui::Window* pWindow)
+{
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+    return (pWindow != nullptr) && (pWindow->NativeWnd() != nullptr) && pWindow->NativeWnd()->IsVideoDriverWayland();
+#else
+    (void)pWindow;
+    return false;
+#endif
+}
+
 CefControlOffScreen::CefControlOffScreen(Window* pWindow) :
     CefControl(pWindow),
     m_bHasFocusNode(false),
@@ -73,8 +85,14 @@ void CefControlOffScreen::ClientToControl(UiPoint& pt)
     pt.x = pt.x + offset.x - GetRect().left;
     pt.y = pt.y + offset.y - GetRect().top;
 
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+    if (IsWindowOnWayland(GetWindow())) {
+        //Wayland下，CEF的视图坐标使用设备像素(见GetViewRect)，无需再做DPI换算
+        return;
+    }
+#endif
     //传回的值，是未经DPI缩放的原始值(96 DPI)，然后CEF内部会进行DPI缩放
-    Dpi().UnscaleInt(pt.x);//TODO
+    Dpi().UnscaleInt(pt.x);
     Dpi().UnscaleInt(pt.y);
 }
 
@@ -222,8 +240,21 @@ void CefControlOffScreen::Paint(IRender* pRender, const UiRect& rcPaint)
         if (!m_rectPopup.IsEmpty() && m_pCefPopupMemData->IsValid()) {
             // 假如popup窗口位置在控件的范围外，则修正到控件范围内，指绘制控件范围内的popup窗口
             UiRect dcPaint = rect;
-            dcPaint.left += Dpi().GetScaleInt(m_rectPopup.x);
-            dcPaint.top += Dpi().GetScaleInt(m_rectPopup.y);
+            int32_t nPopupOffsetX = m_rectPopup.x;
+            int32_t nPopupOffsetY = m_rectPopup.y;
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+            //Wayland下，popup坐标使用设备像素，无需换算
+            const bool bNeedScale = !IsWindowOnWayland(GetWindow());
+#else
+            const bool bNeedScale = true;
+#endif
+            if (bNeedScale) {
+                //popup坐标为DIP，需要转换为设备像素
+                nPopupOffsetX = Dpi().GetScaleInt(nPopupOffsetX);
+                nPopupOffsetY = Dpi().GetScaleInt(nPopupOffsetY);
+            }
+            dcPaint.left += nPopupOffsetX;
+            dcPaint.top += nPopupOffsetY;
             dcPaint.right = std::min(dcPaint.left + m_pCefPopupMemData->GetWidth(), rect.right);
             dcPaint.bottom = std::min(dcPaint.top + m_pCefPopupMemData->GetHeight(), rect.bottom);
             if (!rcPaint.IsEmpty()) {
@@ -246,7 +277,13 @@ void CefControlOffScreen::SetWindow(Window* pWindow)
 void CefControlOffScreen::AdaptDpiScale(CefMouseEvent& mouse_event)
 {
     if (CefManager::GetInstance()->IsEnableOffScreenRendering()) {
-        //离屏渲染模式，需要传给原始宽度和高度，因为CEF内部会进一步做DPI自适应
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+        if (IsWindowOnWayland(GetWindow())) {
+            //Wayland下，CEF的视图坐标使用设备像素(见GetViewRect)，鼠标坐标无需再做DPI换算
+            return;
+        }
+#endif
+        //离屏渲染模式，需要传给原始坐标，因为CEF内部会进一步做DPI自适应
         if (GetWindow() != nullptr) {
             GetWindow()->Dpi().UnscaleInt(mouse_event.x);
             GetWindow()->Dpi().UnscaleInt(mouse_event.y);
