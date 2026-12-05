@@ -75,6 +75,9 @@ private:
     //按当前保存的查找选项查找并选择，查找范围不包含当前选区
     bool FindTextSimple();
 
+    //替换当前选中的内容，并调整光标位置，便于按搜索方向继续查找
+    bool ReplaceSelectedText();
+
     //查找并选择
     bool FindAndSelect(const ui::FindTextParam& findParam);
 

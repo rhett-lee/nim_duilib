@@ -70,8 +70,7 @@ bool RichEditFindReplace::ReplaceRichText(const RichEditFindOptions& options, ui
 
     bool bReplaced = false;
     if (SameAsSelected(m_sFindNext, m_bMatchCase)) {
-        m_pRichEdit->ReplaceSel(m_sReplaceWith, false);
-        bReplaced = true;
+        bReplaced = ReplaceSelectedText();
     }
     m_nLastReplaceCount = bReplaced ? 1 : 0;
 
@@ -109,7 +108,7 @@ bool RichEditFindReplace::ReplaceAllRichText(const RichEditFindOptions& options)
     int replaceCount = 0;
     do {
         ++replaceCount;
-        m_pRichEdit->ReplaceSel(m_sReplaceWith, false);
+        ReplaceSelectedText();
     } while (FindTextSimple());
 
     OnReplaceAllCoreEnd(replaceCount);
@@ -267,6 +266,24 @@ bool RichEditFindReplace::FindTextSimple()
         bRet = FindAndSelect(findParam);
     }
     return bRet;
+}
+
+bool RichEditFindReplace::ReplaceSelectedText()
+{
+    if (m_pRichEdit == nullptr) {
+        return false;
+    }
+    int32_t nSelStartChar = 0;
+    int32_t nSelEndChar = 0;
+    m_pRichEdit->GetSel(nSelStartChar, nSelEndChar);
+    m_pRichEdit->ReplaceSel(m_sReplaceWith, false);
+
+    if (!m_bFindDown) {
+        //替换完成后，光标默认位于替换文本的末尾；向上搜索时需将光标移到替换文本的起始位置，
+        //否则向上查找会从替换文本内部开始，再次命中刚替换的文本（替换文本中可能包含查找内容）
+        m_pRichEdit->SetSel(nSelStartChar, nSelStartChar);
+    }
+    return true;
 }
 
 bool RichEditFindReplace::FindAndSelect(const ui::FindTextParam& findParam)
