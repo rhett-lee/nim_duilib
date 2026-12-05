@@ -539,15 +539,9 @@ bool CefBrowserHandler::GetScreenPoint(CefRefPtr<CefBrowser> browser, int viewX,
     screen_pt.x = screen_pt.x + rect_cef_control.left;
     screen_pt.y = screen_pt.y + rect_cef_control.top;
 #if defined (DUILIB_BUILD_FOR_WIN)  || defined (DUILIB_BUILD_FOR_MACOS)
-    //Windows/MacOS：需要转换为屏幕坐标
+    // Windows/MacOS：需要转换为屏幕坐标，
+    // Linux环境不需要转换为屏幕坐标（包括X11和Wayland环境），否则页面右键菜单位置不正确
     spWindow->ClientToScreen(screen_pt);
-#elif defined (DUILIB_BUILD_FOR_LINUX_LIKE)
-    //Wayland下，客户端无法获取窗口在全局屏幕中的位置，此时使用与GetScreenInfo一致的
-    //虚拟屏幕坐标(原点为窗口客户区左上角，单位为设备像素)，不做屏幕坐标转换；
-    //X11等环境则转换为屏幕坐标。
-    if (!VideoDriverUtil::IsWayland()) {
-        spWindow->ClientToScreen(screen_pt);
-    }
 #endif
     screenX = screen_pt.x;
     screenY = screen_pt.y;
