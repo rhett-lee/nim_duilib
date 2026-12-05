@@ -914,7 +914,7 @@ uint8_t NativeWindow_Windows::GetLayeredWindowOpacity() const
     return m_nLayeredWindowOpacity;
 }
 
-void NativeWindow_Windows::SetUseSystemCaption(bool bUseSystemCaption)
+void NativeWindow_Windows::SetUseSystemCaption(bool bUseSystemCaption, bool bTrigerChangedCallback)
 {
     ASSERT(!IsChildWindow());
     if (IsChildWindow() || (m_pOwner == nullptr)) {
@@ -956,11 +956,13 @@ void NativeWindow_Windows::SetUseSystemCaption(bool bUseSystemCaption)
         SetLayeredWindow(false, false);
     }
 
-    //需要先给客户端回调，修改自绘标题栏的状态
-    std::weak_ptr<WeakFlag> ownerFlag = m_pOwner->GetWeakFlag();
-    m_pOwner->OnNativeUseSystemCaptionBarChanged();
-    if (ownerFlag.expired()) {
-        return;
+    //需要先给客户端回调，修改自绘标题栏的状态    
+    if (bTrigerChangedCallback) {
+        std::weak_ptr<WeakFlag> ownerFlag = m_pOwner->GetWeakFlag();
+        m_pOwner->OnNativeUseSystemCaptionBarChanged();
+        if (ownerFlag.expired()) {
+            return;
+        }
     }
 
     //强制窗口重绘（标题栏状态或者分层窗口状态变化时需要）

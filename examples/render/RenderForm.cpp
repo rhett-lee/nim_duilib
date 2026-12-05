@@ -3,31 +3,6 @@
 #include "RenderTest2.h"
 #include "duilib/Core/Shadow.h"
 
-namespace
-{
-/** 获取阴影类型对应的标识字符串（与页面中选项名称的后缀一致）
-*/
-DString GetShadowTypeName(ui::ShadowType nShadowType)
-{
-    switch (nShadowType) {
-    case ui::ShadowType::kShadowDefault:            return _T("default");
-    case ui::ShadowType::kShadowBig:                return _T("big");
-    case ui::ShadowType::kShadowBigRound:           return _T("big_round");
-    case ui::ShadowType::kShadowSmall:              return _T("small");
-    case ui::ShadowType::kShadowSmallRound:         return _T("small_round");
-    case ui::ShadowType::kShadowMenu:               return _T("menu");
-    case ui::ShadowType::kShadowMenuRound:          return _T("menu_round");
-    case ui::ShadowType::kShadowNone:               return _T("none");
-    case ui::ShadowType::kShadowNoneRound:          return _T("none_round");
-    case ui::ShadowType::kShadowSystemDefault:      return _T("system_default");
-    case ui::ShadowType::kShadowSystemDoNotRound:   return _T("system_not_round");
-    case ui::ShadowType::kShadowSystemRound:        return _T("system_round");
-    case ui::ShadowType::kShadowSystemSmallRound:   return _T("system_small_round");
-    default:                                        return DString();
-    }
-}
-}//namespace
-
 RenderForm::RenderForm()
 {
 }
@@ -163,6 +138,12 @@ void RenderForm::RefreshShadowTestPageState()
         SetControlEnabled(optionName, bSystemShadowSupported);
     }
 
+    //Wayland桌面环境下，禁止切换为系统标题栏（不支持）
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+    if (IsWindow()) {
+        SetControlEnabled(_T("caption_system"), !NativeWnd()->IsVideoDriverWayland());
+    }
+#endif
     //阴影开启或者关闭：仅在自绘标题栏时开启
     SetControlEnabled(_T("shadow_on"), !bUseSystemCaption);
     SetControlEnabled(_T("shadow_off"), !bUseSystemCaption);
@@ -204,7 +185,7 @@ void RenderForm::RefreshShadowTestPageState()
     if (nShadowType == ui::ShadowType::kShadowDefault) {
         nShadowType = ui::Shadow::GetSupportedShadowType(this, nShadowType);
     }
-    const DString shadowTypeName = GetShadowTypeName(nShadowType);
+    const DString shadowTypeName = ui::Shadow::GetShadowTypeName(nShadowType);
     if (!shadowTypeName.empty()) {
         SelectOption(_T("shadow_type_") + shadowTypeName);
     }
@@ -212,7 +193,7 @@ void RenderForm::RefreshShadowTestPageState()
     //default 在当前环境下的解析结果（随分层窗口、系统阴影支持情况变化）
     ui::Label* pResolvedLabel = dynamic_cast<ui::Label*>(FindControl(_T("shadow_default_resolved")));
     if (pResolvedLabel != nullptr) {
-        pResolvedLabel->SetText(GetShadowTypeName(ui::Shadow::GetSupportedShadowType(this, ui::ShadowType::kShadowDefault)));
+        pResolvedLabel->SetText(ui::Shadow::GetShadowTypeName(ui::Shadow::GetSupportedShadowType(this, ui::ShadowType::kShadowDefault)));
     }
 
     //渲染后端相关

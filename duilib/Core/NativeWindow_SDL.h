@@ -233,9 +233,11 @@ public:
     */
     uint8_t GetLayeredWindowOpacity() const;
 
-    /** 设置是否使用系统标题栏
+    /** 设置是否使用系统标题栏（设置结果是否成功，需要通过IsUseSystemCaption查询，某些情况下不支持系统标题栏，会设置不成功）
+    * @param [in] bUseSystemCaption true表示使用系统标题栏，false表示不使用系统标题栏
+    * @param [in] bTrigerChangedCallback true表示触发回调函数，false表示不触发回调函数
     */
-    void SetUseSystemCaption(bool bUseSystemCaption);
+    void SetUseSystemCaption(bool bUseSystemCaption, bool bTrigerChangedCallback);
 
     /** 获取是否使用系统标题栏
     */

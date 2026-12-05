@@ -2749,7 +2749,7 @@ uint8_t NativeWindow_SDL::GetLayeredWindowOpacity() const
     return m_nLayeredWindowOpacity;
 }
 
-void NativeWindow_SDL::SetUseSystemCaption(bool bUseSystemCaption)
+void NativeWindow_SDL::SetUseSystemCaption(bool bUseSystemCaption, bool bTrigerChangedCallback)
 {
     ASSERT(!IsChildWindow());
     if (IsChildWindow()) {
@@ -2808,7 +2808,9 @@ void NativeWindow_SDL::SetUseSystemCaption(bool bUseSystemCaption)
             ASSERT_UNUSED_VARIABLE(nRet);
         }
     }
-    m_pOwner->OnNativeUseSystemCaptionBarChanged();
+    if (bTrigerChangedCallback) {
+        m_pOwner->OnNativeUseSystemCaptionBarChanged();
+    }
 }
 
 bool NativeWindow_SDL::IsUseSystemCaption() const

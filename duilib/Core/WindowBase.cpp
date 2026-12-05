@@ -114,7 +114,13 @@ void WindowBase::SetUseSystemCaption(bool bUseSystemCaption)
     //先更新请求值：Native窗口状态变化后会在回调中按请求值重新Resolve阴影、分层窗口等属性，
     //如果后更新请求值，回调会使用旧值，导致动态切换标题栏时属性恢复错误
     OnRequestedUseSystemCaptionChanged(bUseSystemCaption);
-    m_pNativeWindow->SetUseSystemCaption(bUseSystemCaption);
+    m_pNativeWindow->SetUseSystemCaption(bUseSystemCaption, true);
+    bool bRealUseSystemCaption = m_pNativeWindow->IsUseSystemCaption();
+    if (bUseSystemCaption != bRealUseSystemCaption) {
+        //没有请求成功，需要恢复
+        OnRequestedUseSystemCaptionChanged(bRealUseSystemCaption);
+        OnNativeUseSystemCaptionBarChanged();
+    }
 }
 
 bool WindowBase::IsUseSystemCaption() const
@@ -590,6 +596,8 @@ bool WindowBase::SetPopupWindowPos(const UiRect& rcWindow, ShowWindowCommands nS
             return true;
         }
     }
+#else
+    (void)nShowCmd;
 #endif
     return SetWindowPos(InsertAfterWnd(), rcWindow.left, rcWindow.top, rcWindow.Width(), rcWindow.Height(), kSWP_NOZORDER | kSWP_NOACTIVATE);
 }

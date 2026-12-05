@@ -40,6 +40,10 @@ enum class ShadowType
 class DUILIB_API Shadow
 {
 public:
+    /** 获取阴影类型对应的标识字符串（与页面中选项名称的后缀一致）
+    */
+    static DString GetShadowTypeName(ShadowType nShadowType);
+
     /** 根据字符串获取对应的阴影类型
     */
     static bool GetShadowType(const DString& typeString, ShadowType& nShadowType);

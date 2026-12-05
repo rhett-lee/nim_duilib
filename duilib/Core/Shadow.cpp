@@ -515,6 +515,28 @@ bool Shadow::HasShadowBox() const
     return m_pShadowBox != nullptr;
 }
 
+DString Shadow::GetShadowTypeName(ShadowType nShadowType)
+{
+    switch (nShadowType) {
+    case ui::ShadowType::kShadowDefault:            return _T("default");
+    case ui::ShadowType::kShadowBig:                return _T("big");
+    case ui::ShadowType::kShadowBigRound:           return _T("big_round");
+    case ui::ShadowType::kShadowSmall:              return _T("small");
+    case ui::ShadowType::kShadowSmallRound:         return _T("small_round");
+    case ui::ShadowType::kShadowMenu:               return _T("menu");
+    case ui::ShadowType::kShadowMenuRound:          return _T("menu_round");
+    case ui::ShadowType::kShadowNone:               return _T("none");
+    case ui::ShadowType::kShadowNoneRound:          return _T("none_round");
+    case ui::ShadowType::kShadowSystemDefault:      return _T("system_default");
+    case ui::ShadowType::kShadowSystemDoNotRound:   return _T("system_not_round");
+    case ui::ShadowType::kShadowSystemRound:        return _T("system_round");
+    case ui::ShadowType::kShadowSystemSmallRound:   return _T("system_small_round");
+    default:
+        break;
+    }
+    return DString();
+}
+
 bool Shadow::GetShadowType(const DString& typeString, ShadowType& nShadowType)
 {
     if (typeString == _T("big")) {

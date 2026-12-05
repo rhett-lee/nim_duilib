@@ -22,17 +22,15 @@
 
 namespace ui {
 
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
 /** 判断窗口是否使用Wayland视频驱动
 */
 static bool IsWindowOnWayland(const ui::Window* pWindow)
 {
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
     return (pWindow != nullptr) && (pWindow->NativeWnd() != nullptr) && pWindow->NativeWnd()->IsVideoDriverWayland();
-#else
-    (void)pWindow;
-    return false;
-#endif
 }
+
+#endif
 
 CefControlOffScreen::CefControlOffScreen(Window* pWindow) :
     CefControl(pWindow),
