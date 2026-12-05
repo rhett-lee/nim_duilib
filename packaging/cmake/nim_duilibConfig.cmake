@@ -427,6 +427,17 @@ else()
     find_package(Fontconfig REQUIRED)
     list(APPEND _nim_link
         X11::X11 Freetype::Freetype Fontconfig::Fontconfig pthread dl)
+
+    # Wayland 客户端库（可选依赖）：
+    # 构建 libduilib.a 时若检测到 wayland-client，会把窗口自绘阴影点击穿透的
+    # 实现（wl_surface/wl_region）编入库中，静态链接时产生对 wl_* 符号的未解析
+    # 引用；构建机没装 Wayland 开发包时则不会产生这些符号。
+    # 这里按目标机的实际安装情况补链：未安装时不引入该依赖，安装了则链接，
+    # 避免下游消费静态包时出现 "undefined reference to `wl_compositor_interface'"。
+    find_library(_nim_wayland_client NAMES wayland-client)
+    if(_nim_wayland_client)
+        list(APPEND _nim_link "${_nim_wayland_client}")
+    endif()
 endif()
 
 # --------------------------------------------------------------------------
