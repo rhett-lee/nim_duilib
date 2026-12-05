@@ -56,6 +56,18 @@ private:
     */
     void ResetKeyIndex();
 
+    /** 注册宿主窗口的鼠标按下消息（点击下拉窗口外部时，关闭下拉窗口）
+    */
+    void RegisterOwnerWindowMouseEvents();
+
+    /** 注销宿主窗口的鼠标按下消息
+    */
+    void UnregisterOwnerWindowMouseEvents();
+
+    /** 宿主窗口上鼠标按下时的处理函数
+    */
+    bool OnOwnerWindowMouseDown(const EventArgs& args);
+
 private:
     //关联的宿主控件（弱引用，宿主析构后自动失效）
     ControlPtrT<CheckCombo> m_pOwner;
@@ -63,6 +75,9 @@ private:
     bool m_bIsClosed = false;
     //键盘导航的当前项索引（Box::InvalidIndex 表示未定位）
     size_t m_nKeyIndex = Box::InvalidIndex;
+
+    //宿主窗口鼠标按下消息的回调ID
+    EventCallbackID m_ownerMouseDownID = 0;
 
     //跟随宿主控件的位置变化（宿主窗口移动、所在滚动容器滚动）
     WindowAnchorFollower m_anchorFollower;
@@ -86,6 +101,7 @@ void CCheckComboWnd::InitComboWnd(CheckCombo* pOwner)
     createWndParam.m_nWidth = rcWnd.Width();
     createWndParam.m_nHeight = rcWnd.Height();
     CreateWnd(pOwner->GetWindow(), createWndParam);
+    RegisterOwnerWindowMouseEvents();
     UpdateComboWnd();
 
     ShowWindow(ui::kSW_SHOW_NORMAL);
@@ -286,6 +302,7 @@ void CCheckComboWnd::CloseComboWnd()
         return;
     }
     m_bIsClosed = true;
+    UnregisterOwnerWindowMouseEvents();
     m_anchorFollower.Stop();
     ResetKeyIndex();
     Box* pRootBox = GetRoot();
@@ -310,6 +327,7 @@ void CCheckComboWnd::CloseComboWndOnOwnerDestroy()
         return;
     }
     m_bIsClosed = true;
+    UnregisterOwnerWindowMouseEvents();
     m_anchorFollower.Stop();
     ResetKeyIndex();
     Box* pRootBox = GetRoot();
@@ -328,6 +346,7 @@ void CCheckComboWnd::CloseComboWndOnOwnerDestroy()
 
 void CCheckComboWnd::OnFinalMessage()
 {
+    UnregisterOwnerWindowMouseEvents();
     m_anchorFollower.Stop();
     CheckCombo* pOwner = m_pOwner.get();
     if (pOwner != nullptr) {
@@ -449,6 +468,62 @@ LRESULT CCheckComboWnd::OnKillFocusMsg(WindowBase* pSetFocusWindow, const Native
         CloseComboWnd();
     }
     return lResult;
+}
+
+void CCheckComboWnd::RegisterOwnerWindowMouseEvents()
+{
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+    //Wayland环境下，弹出窗口不会获得键盘焦点(按下ESC键可以关闭下拉列表)，
+    //点击宿主窗口中的其他控件或空白区域时，不会产生窗口失去焦点的事件，导致下拉列表无法自动关闭；
+    //因此这里监听宿主窗口的鼠标按下消息，在点击下拉窗口外部时主动关闭下拉列表
+    WindowBase* pOwnerWindow = GetParentWindow();
+    if ((pOwnerWindow == nullptr) || (pOwnerWindow->NativeWnd() == nullptr) ||
+        !pOwnerWindow->NativeWnd()->IsVideoDriverWayland()) {
+        return;
+    }
+    m_ownerMouseDownID = reinterpret_cast<EventCallbackID>(this);
+    std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
+    const EventCallback callback = [this, windowFlag](const EventArgs& args) {
+        if (!windowFlag.expired()) {
+            OnOwnerWindowMouseDown(args);
+        }
+        return true;
+        };
+    pOwnerWindow->AttachWindowLButtonDownMsg(callback, m_ownerMouseDownID);
+    pOwnerWindow->AttachWindowRButtonDownMsg(callback, m_ownerMouseDownID);
+    pOwnerWindow->AttachWindowMButtonDownMsg(callback, m_ownerMouseDownID);
+#endif
+}
+
+void CCheckComboWnd::UnregisterOwnerWindowMouseEvents()
+{
+    if (m_ownerMouseDownID == 0) {
+        return;
+    }
+    WindowBase* pOwnerWindow = GetParentWindow();
+    if (pOwnerWindow != nullptr) {
+        pOwnerWindow->DetachWindowEventCallbackByID(m_ownerMouseDownID);
+    }
+    m_ownerMouseDownID = 0;
+}
+
+bool CCheckComboWnd::OnOwnerWindowMouseDown(const EventArgs& args)
+{
+    if (!m_bIsClosed && IsWindow()) {
+        //点击下拉窗口内部的消息不会发送到宿主窗口；下拉窗口阴影区域的鼠标消息是穿透的，
+        //会被转发给宿主窗口，因此需要判断点击位置是否在下拉窗口内
+        UiPoint ptMouse = args.ptMouse;
+        WindowBase* pOwnerWindow = GetParentWindow();
+        if (pOwnerWindow != nullptr) {
+            pOwnerWindow->ClientToScreen(ptMouse);
+        }
+        UiRect rcWindow;
+        GetWindowRect(rcWindow);
+        if (!rcWindow.ContainsPt(ptMouse)) {
+            CloseComboWnd();
+        }
+    }
+    return true;
 }
 
 ////////////////////////////////////////////////////////
