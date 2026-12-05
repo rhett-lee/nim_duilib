@@ -295,6 +295,18 @@ public:
     */
     bool MoveWindow(int32_t X, int32_t Y, int32_t nWidth, int32_t nHeight, bool bRepaint);
 
+    /** 设置弹出窗口(Popup窗口)的位置和大小
+    *   非Wayland平台：等价于调用SetWindowPos调整位置和大小；
+    *   Wayland平台：弹出窗口(xdg_popup)在显示时会固定窗口尺寸，显示后再调整尺寸不会生效
+    *   （参见 ToolTip_SDL.cpp 中的说明）。因此当窗口已显示且目标尺寸与当前客户区尺寸不一致时，
+    *   先隐藏窗口（隐藏时SDL会销毁xdg_popup），更新位置和尺寸后再重新显示，
+    *   使合成器按新的尺寸重新创建弹出窗口。
+    * @param [in] rcWindow 目标位置与大小（窗口坐标，包含阴影区域）
+    * @param [in] nShowCmd 重新显示窗口时使用的命令（与首次显示该窗口时的命令保持一致）
+    * @return 返回 true 表示调整成功；返回 false 表示窗口未创建或目标位置与大小无效
+    */
+    bool SetPopupWindowPos(const UiRect& rcWindow, ShowWindowCommands nShowCmd);
+
     /** 获取窗口位置信息
      * @param [in] bContainShadow 是否包含阴影，true 为包含，默认为 false 不包含
      */

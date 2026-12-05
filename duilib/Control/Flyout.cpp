@@ -971,10 +971,10 @@ void Flyout::PositionAroundAnchor()
     const UiPoint ptWindowPos = CalcWindowPos(rcAnchor, szWindow, rcShadow, m_placement, m_bAllowFlip, actual);
     m_actualPlacement = actual;
 
-    SetWindowPos(InsertAfterWnd(),
-                 ptWindowPos.x, ptWindowPos.y,
-                 szWindow.cx, szWindow.cy,
-                 kSWP_NOZORDER | kSWP_NOACTIVATE);
+    //调整窗口位置与大小：Wayland下弹出窗口(xdg_popup)在显示后不能变更尺寸，
+    //尺寸需要变化时（如AutoComplete候选项数量变化），由该函数内部通过隐藏并重新显示的方式重建弹出窗口
+    SetPopupWindowPos(UiRect(ptWindowPos.x, ptWindowPos.y, ptWindowPos.x + szWindow.cx, ptWindowPos.y + szWindow.cy),
+                      m_bNoFocus ? ui::kSW_SHOW_NA : ui::kSW_SHOW_NORMAL);
 
     //窗口定位（可能同时改变位置与大小）后，重新通知布局回调：
     //依赖窗口屏幕位置的内容（如Popover的尖角箭头）需要按最终位置重新计算；

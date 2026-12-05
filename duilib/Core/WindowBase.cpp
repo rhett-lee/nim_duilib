@@ -565,6 +565,35 @@ bool WindowBase::MoveWindow(int32_t X, int32_t Y, int32_t nWidth, int32_t nHeigh
     return m_pNativeWindow->MoveWindow(X, Y, nWidth, nHeight, bRepaint);
 }
 
+bool WindowBase::SetPopupWindowPos(const UiRect& rcWindow, ShowWindowCommands nShowCmd)
+{
+    if (!IsWindow() || rcWindow.IsEmpty()) {
+        return false;
+    }
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+    if (IsWindowVisible() && (NativeWnd() != nullptr) && NativeWnd()->IsVideoDriverWayland()) {
+        //Wayland下，弹出窗口(xdg_popup)在显示时会固定窗口尺寸，显示后再调整窗口尺寸不会生效
+        //(参见 ToolTip_SDL.cpp 中的说明)。
+        //当窗口尺寸需要变化时（例如FilterCombo过滤列表后高度变化、AutoComplete候选项数量变化），
+        //先隐藏窗口（隐藏时SDL会销毁xdg_popup），更新位置和尺寸后再重新显示，
+        //使合成器按新的尺寸重新创建弹出窗口。
+        UiRect rcClient;
+        GetClientRect(rcClient);
+        int32_t nClientWidth = rcWindow.Width();
+        int32_t nClientHeight = rcWindow.Height();
+        Dpi().WindowSizeToClientSize(nClientWidth);
+        Dpi().WindowSizeToClientSize(nClientHeight);
+        if ((rcClient.Width() != nClientWidth) || (rcClient.Height() != nClientHeight)) {
+            ShowWindow(kSW_HIDE);
+            SetWindowPos(InsertAfterWnd(), rcWindow.left, rcWindow.top, rcWindow.Width(), rcWindow.Height(), kSWP_NOZORDER | kSWP_NOACTIVATE);
+            ShowWindow(nShowCmd);
+            return true;
+        }
+    }
+#endif
+    return SetWindowPos(InsertAfterWnd(), rcWindow.left, rcWindow.top, rcWindow.Width(), rcWindow.Height(), kSWP_NOZORDER | kSWP_NOACTIVATE);
+}
+
 UiRect WindowBase::GetWindowPos(bool bContainShadow) const
 {
     ASSERT(IsWindow());

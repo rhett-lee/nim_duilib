@@ -126,7 +126,8 @@ void ComboButtonWnd::UpdateComboWnd()
     if (rc.IsEmpty()) {
         return;
     }
-    SetWindowPos(InsertAfterWnd(), rc.left, rc.top, rc.Width(), rc.Height(), kSWP_NOZORDER | kSWP_NOACTIVATE);
+    //Wayland下，弹出窗口的尺寸变化时，内部会通过隐藏并重新显示的方式重建弹出窗口
+    SetPopupWindowPos(rc, kSW_SHOW_NORMAL);
 }
 
 UiRect ComboButtonWnd::GetComboWndRect() const
