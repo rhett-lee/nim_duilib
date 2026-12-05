@@ -309,7 +309,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
     # 字体相关依赖（与示例程序共用同一份定义）
     include("${DUILIB_SRC_ROOT_DIR}/cmake/duilib_unix_font_libs.cmake")
     add_library(${PROJECT_NAME} ${LIBRARY_SOURCES})
-    target_link_libraries(${PROJECT_NAME} ${DUILIB_FONT_LIBS})
+    target_link_libraries(${PROJECT_NAME} PRIVATE ${DUILIB_FONT_LIBS})
 elseif(DUILIB_DLL)
     # Create the shared library (Windows DLL mode)
     add_library(${PROJECT_NAME} SHARED ${LIBRARY_SOURCES})
