@@ -2328,7 +2328,7 @@ size_t NativeWindow_SDL::GetWaylandSurfacePointer() const
 void NativeWindow_SDL::UpdateShadowInputRegion(bool bEnableClickThrough)
 {
 #if defined (DUILIB_HAS_WAYLAND_CLIENT)
-    if ((m_sdlWindow == nullptr) || !IsVideoDriverWayland()) {
+    if (!IsWindow() || !IsVideoDriverWayland()) {
         return;
     }
     m_bWaylandClickThrough = bEnableClickThrough;
@@ -2342,7 +2342,7 @@ void NativeWindow_SDL::UpdateShadowInputRegion(bool bEnableClickThrough)
 void NativeWindow_SDL::UpdateWaylandInputRegion()
 {
 #if defined (DUILIB_HAS_WAYLAND_CLIENT)
-    if ((m_sdlWindow == nullptr) || !m_bWaylandInputRegionPending) {
+    if (!IsWindow() || !m_bWaylandInputRegionPending) {
         return;
     }
     const bool bClickThrough = m_bWaylandClickThrough;
