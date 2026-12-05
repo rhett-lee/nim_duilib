@@ -139,7 +139,7 @@ void RenderForm::RefreshShadowTestPageState()
     }
 
     //Wayland桌面环境下，禁止切换为系统标题栏（不支持）
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     if (IsWindow()) {
         SetControlEnabled(_T("caption_system"), !NativeWnd()->IsVideoDriverWayland());
     }
