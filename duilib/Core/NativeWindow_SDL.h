@@ -626,6 +626,11 @@ public:
     /** SDL的Hit Test回调函数
     */
     int32_t SDL_HitTest(SDL_Window* win, const SDL_Point* area, void* data);
+    /** 判断客户区坐标是否位于标题栏(可拖动区域)
+    * @param [in] pt 客户区坐标
+    * @return true 表示位于标题栏且不在标题栏上的控件内
+    */
+    bool IsPtInCaptionBar(const UiPoint& pt);
 
     /** 记录最近一次鼠标命中测试的结果
     * @param [in] nHitTestResult SDL_HITTEST_* 的值

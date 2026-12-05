@@ -1977,7 +1977,11 @@ void NativeWindow_SDL::SetCreateWindowProperties(SDL_PropertiesID props, NativeW
     //否则窗口位置会被窗口管理器忽略(显示在父窗口中心)
     bool bWaylandPopupWindow = false;
 #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
-    if (bPopupWindow && (pParentWindow != nullptr) && (pParentWindow->m_sdlWindow != nullptr) &&
+    //带标题栏的弹出式窗口(对话框类的窗口，例如controls示例中的子窗口)创建为顶层窗口：
+    //Wayland的弹出窗口(xdg_popup)不支持交互式移动、会被钳位在父窗口范围内，
+    //创建为顶层窗口后，标题栏拖动由窗口管理器处理，可以自由移动
+    const bool bCaptionWindow = (m_createParam.m_dwStyle & kWS_CAPTION) != 0;
+    if (bPopupWindow && !bCaptionWindow && (pParentWindow != nullptr) && (pParentWindow->m_sdlWindow != nullptr) &&
         IsWaylandVideoDriver()) {
         bWaylandPopupWindow = true;
         if ((x != kCW_USEDEFAULT) && (y != kCW_USEDEFAULT)) {
@@ -2114,6 +2118,14 @@ int32_t NativeWindow_SDL::SDL_HitTest(SDL_Window* win, const SDL_Point* area, vo
     pt.y = area->y;
     m_pOwner->OnNativeGetDpi().WindowSizeToClientSize(pt);
 
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+    //Wayland下的SDL弹出窗口(xdg_popup)不支持交互式移动和缩放：
+    //此处返回NORMAL，使鼠标消息能够派发给duilib，由duilib自己实现标题栏拖动
+    if (IsWaylandPopupWindow(m_sdlWindow)) {
+        return SDL_HITTEST_NORMAL;
+    }
+#endif
+
     UiRect rcClient;
     GetClientRect(rcClient);
 
@@ -2176,6 +2188,27 @@ int32_t NativeWindow_SDL::SDL_HitTest(SDL_Window* win, const SDL_Point* area, vo
         }
     }
 
+    if (IsPtInCaptionBar(pt)) {
+        //在标题栏范围内（SDL不支持HTSYSMENU和HTMAXBUTTON，此处实现与Windows默认的不同）
+        return SDL_HITTEST_DRAGGABLE;//在标题栏中
+    }
+    //其他，在工作区中
+    return SDL_HITTEST_NORMAL;
+}
+
+bool NativeWindow_SDL::IsPtInCaptionBar(const UiPoint& pt)
+{
+    if (IsUseSystemCaption() || IsWindowFullscreen() || (m_pOwner == nullptr)) {
+        return false;
+    }
+    UiRect rcClient;
+    GetClientRect(rcClient);
+
+    //客户区域，排除掉阴影部分区域
+    UiPadding rcCorner;
+    m_pOwner->OnNativeGetShadowCorner(rcCorner);
+    rcClient.Deflate(rcCorner);
+
     UiRect rcCaption;
     m_pOwner->OnNativeGetCaptionRect(rcCaption);
     //标题栏区域的矩形范围
@@ -2184,17 +2217,11 @@ int32_t NativeWindow_SDL::SDL_HitTest(SDL_Window* win, const SDL_Point* area, vo
     rcCaptionRect.right = rcClient.right - rcCaption.right;
     rcCaptionRect.top = rcClient.top + rcCaption.top;
     rcCaptionRect.bottom = rcClient.top + rcCaption.bottom;
-    if (rcCaptionRect.ContainsPt(pt)) {
-        //在标题栏范围内（SDL不支持HTSYSMENU和HTMAXBUTTON，此处实现与Windows默认的不同）
-        if (m_pOwner->OnNativeIsPtInCaptionBarControl(pt)) {
-            return SDL_HITTEST_NORMAL;//在工作区中（放在标题栏上的控件，视为工作区）
-        }
-        else {
-            return SDL_HITTEST_DRAGGABLE;//在标题栏中
-        }
+    if (!rcCaptionRect.ContainsPt(pt)) {
+        return false;
     }
-    //其他，在工作区中
-    return SDL_HITTEST_NORMAL;
+    //放在标题栏上的控件，视为工作区
+    return !m_pOwner->OnNativeIsPtInCaptionBarControl(pt);
 }
 
 void NativeWindow_SDL::InitNativeWindow()
