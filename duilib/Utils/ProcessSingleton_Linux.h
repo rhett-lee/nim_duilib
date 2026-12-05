@@ -3,7 +3,7 @@
 
 #include "ProcessSingletonData.h"
 
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
 
 #include <sys/file.h>
 #include <sys/socket.h>

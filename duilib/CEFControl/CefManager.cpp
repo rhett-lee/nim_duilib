@@ -10,7 +10,7 @@
 #include "duilib/Core/Window.h"
 #include "duilib/Core/Box.h"
 
-#if defined (DUILIB_BUILD_FOR_SDL) && (defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD))
+#if defined (DUILIB_BUILD_FOR_SDL) && defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     #include <SDL3/SDL.h>
     #include "duilib/Core/VideoDriverUtil_SDL.h"
 #endif
@@ -171,7 +171,7 @@ bool CefManager::Initialize(bool bEnableOffScreenRendering,
     }
     m_appName = appName;
     m_cefSettingCallback = callback;
-#if defined (DUILIB_BUILD_FOR_SDL) && (defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD))
+#if defined (DUILIB_BUILD_FOR_SDL) && defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     if (!bEnableOffScreenRendering) {
         //Wayland下没有X11窗口，而CEF的真窗口(子窗口)模式在Linux下只支持嵌入X11窗口，
         //此时CEF会通过XWayland创建独立的顶层窗口，其大小和位置不受程序控制，

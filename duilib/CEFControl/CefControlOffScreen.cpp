@@ -74,7 +74,7 @@ void CefControlOffScreen::ClientToControl(UiPoint& pt)
     pt.x = pt.x + offset.x - GetRect().left;
     pt.y = pt.y + offset.y - GetRect().top;
 
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     if (VideoDriverUtil::IsWayland()) {
         //Wayland下，CEF的视图坐标使用设备像素(见GetViewRect)，无需再做DPI换算
         return;
@@ -157,7 +157,7 @@ void CefControlOffScreen::ReCreateBrowser()
         // Don't activate the browser window on creation.
         window_info.ex_style |= WS_EX_NOACTIVATE;
     }
-#elif defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#elif defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     CefWindowHandle hParenWindow = (CefWindowHandle)pWindow->NativeWnd()->GetX11WindowNumber();
     if (VideoDriverUtil::IsWayland()) {
         hParenWindow = (CefWindowHandle)pWindow->NativeWnd()->GetWaylandDisplayPointer();
@@ -231,7 +231,7 @@ void CefControlOffScreen::Paint(IRender* pRender, const UiRect& rcPaint)
             UiRect dcPaint = rect;
             int32_t nPopupOffsetX = m_rectPopup.x;
             int32_t nPopupOffsetY = m_rectPopup.y;
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
             //Wayland下，popup坐标使用设备像素，无需换算
             const bool bNeedScale = !VideoDriverUtil::IsWayland();
 #else
@@ -266,7 +266,7 @@ void CefControlOffScreen::SetWindow(Window* pWindow)
 void CefControlOffScreen::AdaptDpiScale(CefMouseEvent& mouse_event)
 {
     if (CefManager::GetInstance()->IsEnableOffScreenRendering()) {
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
         if (VideoDriverUtil::IsWayland()) {
             //Wayland下，CEF的视图坐标使用设备像素(见GetViewRect)，鼠标坐标无需再做DPI换算
             return;

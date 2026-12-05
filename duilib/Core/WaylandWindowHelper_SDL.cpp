@@ -1,6 +1,6 @@
 #include "WaylandWindowHelper_SDL.h"
 
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
 
 #include <SDL3/SDL.h>
 #include "duilib/Core/UiRect.h"
@@ -178,4 +178,4 @@ bool WaylandInputRegion::SetInputRegion(SDL_Window* pWindow, bool bClickThrough,
 
 } //namespace ui
 
-#endif //DUILIB_BUILD_FOR_LINUX || DUILIB_BUILD_FOR_FREEBSD
+#endif //DUILIB_BUILD_FOR_LINUX_LIKE

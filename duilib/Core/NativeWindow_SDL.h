@@ -126,7 +126,7 @@ public:
     HDC GetPaintDC() const;
 #endif
 
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     /** 更新自绘阴影区域的鼠标输入区域（仅Wayland平台实现，其它平台为空实现）
     *  Wayland下无法查询其它窗口并激活，因此把自绘阴影区域从窗口的输入区域中排除，
     *  由窗口管理器把点击直接投递给下层的窗口。

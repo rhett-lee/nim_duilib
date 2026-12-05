@@ -16,7 +16,7 @@
 
 #if defined DUILIB_BUILD_FOR_MACOS
     #include "SDL_MacOS.h"
-#elif defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#elif defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     #include "SDL_Linux.h"
 #elif defined (DUILIB_BUILD_FOR_WIN)
     #include "duilib/Utils/ApiWrapper_Windows.h"
@@ -49,7 +49,7 @@ namespace {
 */
 static bool GetWindowPositionInScreen(SDL_Window* pWindow, int32_t& nXPos, int32_t& nYPos)
 {
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     return WaylandWindowHelper::GetWindowPositionInScreen(pWindow, nXPos, nYPos);
 #else
     nXPos = 0;
@@ -263,7 +263,7 @@ void NativeWindow_SDL::CheckWindowSnap(SDL_Window* window)
     if ((flags & SDL_WINDOW_MAXIMIZED) || (flags & SDL_WINDOW_MINIMIZED) || (flags & SDL_WINDOW_FULLSCREEN) ) {
         return;
     }
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     if (IsVideoDriverWayland()) {
         //Wayland协议不允许客户端获取窗口的真实位置(SDL_GetWindowPosition返回的是无效值，
         //通常是0,0)，无法进行贴边检测：否则窗口会被误判为贴边，导致贴边那一侧的阴影不显示
@@ -374,7 +374,7 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
     std::weak_ptr<WeakFlag> ownerFlag = pOwner->GetWeakFlag();
 
     //Wayland下：如果有待应用的阴影输入区域更新，先尝试应用(等待wl_compositor对象就绪)
-#if (defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)) && defined (DUILIB_HAS_WAYLAND_CLIENT)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE) && defined (DUILIB_HAS_WAYLAND_CLIENT)
     if (m_bWaylandInputRegionPending) {
         UpdateWaylandInputRegion();
     }
@@ -426,7 +426,7 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
     switch (sdlEvent.type) {
     case SDL_EVENT_WINDOW_SHOWN:
         {
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
             if (IsChildWindow() && WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
                 //Wayland下子窗口的xdg_popup会因合成器的dismiss/重建产生隐藏/显示事件，
                 //这不是逻辑上的可见性变化(子窗口的可见性由父窗口的布局决定)，忽略该事件，
@@ -441,7 +441,7 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
         break;
     case SDL_EVENT_WINDOW_HIDDEN:
         {
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
             if (IsChildWindow() && WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
                 //Wayland下子窗口的xdg_popup会因合成器的dismiss/重建产生隐藏/显示事件，
                 //这不是逻辑上的可见性变化，忽略该事件(原因同上)
@@ -571,7 +571,7 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
         break;
     case SDL_EVENT_WINDOW_EXPOSED:
         //异步窗口绘制消息: 系统发生的消息已经进行了同步绘制，此处不重新绘制
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
         if (!m_bInitWindowPosFlag) {
             m_bInitWindowPosFlag = true;
             if (IsVideoDriverWayland()) {
@@ -626,7 +626,7 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
     case SDL_EVENT_WINDOW_MOUSE_LEAVE:
         {
             //鼠标离开窗口
-#if (defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD))
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
             //记录离开时间：Wayland下按住标题栏/边框开始交互式移动或缩放时，
             //合成器会让鼠标离开窗口并清空键盘焦点，需要据此识别并忽略该次失焦
             m_nLastMouseLeaveTick = SDL_GetTicks();
@@ -812,7 +812,7 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
             //但窗口并未真正失去激活(松开鼠标后会立即恢复)。
             //依据"失焦时鼠标刚离开窗口"且"鼠标最后位于标题栏/边框"来识别这种情况，忽略此次失活通知
             bool bIgnoreDeactivate = false;
-#if (defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD))
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
             if (IsVideoDriverWayland() && (pNewFocusWindow == nullptr) &&
                 (m_nLastMouseLeaveTick != 0) && ((SDL_GetTicks() - m_nLastMouseLeaveTick) <= 100) &&
                 ((m_nLastHitTestResult == SDL_HITTEST_DRAGGABLE) ||
@@ -939,7 +939,7 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
         break;
     case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
         {
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
             if (IsChildWindow() && WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
                 //Wayland下，子窗口的xdg_popup被合成器关闭(dismiss)时，SDL会发送
                 //WINDOW_CLOSE_REQUESTED事件；这是弹出窗口的正常行为(如点击了窗口外部，
@@ -1415,7 +1415,7 @@ bool NativeWindow_SDL::CreateChildWnd(NativeWindow_SDL* pParentWindow, int32_t n
     //不能包含此标志，否则子窗口会跑到主窗口后面去（SDL内部实现时，未真正使用父子窗口关系）
     windowFlags &= ~SDL_WINDOW_UTILITY;
 
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //Wayland下，只有带SDL_WINDOW_POPUP_MENU或SDL_WINDOW_TOOLTIP标志的窗口才会被创建为
     //xdg_popup(相对父窗口的弹出窗口，位置可设置)；否则会创建为普通顶层窗口(xdg_toplevel)，
     //而Wayland不允许客户端设置顶层窗口的位置，窗口会被合成器放到屏幕中间
@@ -1748,7 +1748,7 @@ void NativeWindow_SDL::SyncCreateWindowAttributes(const WindowCreateAttributes& 
     bSupportTransparent = true;
 #endif
 
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     if (IsVideoDriverWayland()) {
         //Wayland协议没有统一的系统标题栏：
         //  1. GNOME等合成器不支持服务端装饰(xdg-decoration)，不会绘制标题栏；
@@ -1840,7 +1840,7 @@ void NativeWindow_SDL::SetCreateWindowProperties(SDL_PropertiesID props, NativeW
     //Wayland下，弹出式窗口必须创建为SDL的弹出窗口(xdg_popup)才能设置窗口位置，
     //否则窗口位置会被窗口管理器忽略(显示在父窗口中心)
     bool bWaylandPopupWindow = false;
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //带标题栏的弹出式窗口(对话框类的窗口，例如controls示例中的子窗口)创建为顶层窗口：
     //Wayland的弹出窗口(xdg_popup)不支持交互式移动、会被钳位在父窗口范围内，
     //创建为顶层窗口后，标题栏拖动由窗口管理器处理，可以自由移动
@@ -1982,7 +1982,7 @@ int32_t NativeWindow_SDL::SDL_HitTest(SDL_Window* win, const SDL_Point* area, vo
     pt.y = area->y;
     m_pOwner->OnNativeGetDpi().WindowSizeToClientSize(pt);
 
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //Wayland下的SDL弹出窗口(xdg_popup)不支持交互式移动和缩放：
     //此处返回NORMAL，使鼠标消息能够派发给duilib，由duilib自己实现标题栏拖动
     if (WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
@@ -2100,7 +2100,7 @@ void NativeWindow_SDL::InitNativeWindow()
 
     //设置Hit Test函数
     bool bWaylandPopupWindow = false;
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //Wayland下SDL弹出窗口(xdg_popup)不支持拖动/调整大小，无需设置Hit Test
     bWaylandPopupWindow = WaylandWindowHelper::IsPopupWindow(m_sdlWindow);
 #endif
@@ -2264,7 +2264,7 @@ HDC NativeWindow_SDL::GetPaintDC() const
 
 #endif //DUILIB_BUILD_FOR_WIN
 
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
 bool NativeWindow_SDL::IsVideoDriverX11() const
 {
     return VideoDriverUtil::IsX11();
@@ -2577,7 +2577,7 @@ void NativeWindow_SDL::SetUseSystemCaption(bool bUseSystemCaption, bool bTrigerC
     }
 #endif
 
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     if (IsVideoDriverWayland()) {
         //Wayland下无法保证系统标题栏可用(详见SyncCreateWindowAttributes中的说明)，
         //统一使用duilib自绘标题栏，避免出现没有标题栏且无法拖动窗口的情况
@@ -2587,7 +2587,7 @@ void NativeWindow_SDL::SetUseSystemCaption(bool bUseSystemCaption, bool bTrigerC
 
     //窗口创建时已按该状态设置过标题栏与Hit Test，状态未变化时无需重复设置
     bool bSkipWindowStyle = false;
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //Wayland下SDL弹出窗口(xdg_popup)不支持系统标题栏，也不支持设置Hit Test
     bSkipWindowStyle = WaylandWindowHelper::IsPopupWindow(m_sdlWindow);
 #endif
@@ -2967,7 +2967,7 @@ void NativeWindow_SDL::SetWindowAlwaysOnTop(bool bOnTop)
     if (!IsWindow() || IsChildWindow()) {
         return;
     }
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     if (WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
         //Wayland下SDL弹出窗口(xdg_popup)天然位于父窗口之上，且不支持置顶属性
         return;
@@ -3077,7 +3077,7 @@ void NativeWindow_SDL::CheckSetWindowFocus()
     HWND hWnd = GetHWND();
 #elif defined (DUILIB_BUILD_FOR_MACOS)
     void* pNSWindow = GetNSWindow();
-#elif defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#elif defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     uint64_t nX11Window = GetX11WindowNumber();
 #endif
     if (!IsWindowFocused()) {
@@ -3096,7 +3096,7 @@ void NativeWindow_SDL::CheckSetWindowFocus()
     }
 #elif defined (DUILIB_BUILD_FOR_MACOS)
     SetFocus_MacOS(pNSWindow);
-#elif defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#elif defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     SetFocus_Linux(nX11Window);
 #endif
 }
@@ -3327,7 +3327,7 @@ bool NativeWindow_SDL::IsWMManagedWindow() const
         return false;
     }
 
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //X11 下的工具窗口(WS_EX_TOOLWINDOW)：窗口类型为 _NET_WM_WINDOW_TYPE_UTILITY，且设置了 WM_TRANSIENT_FOR，
     //Mutter/KWin 等窗口管理器认为此类窗口不可最大化、不可全屏，收到请求后会直接忽略
     //(Wayland 下没有窗口类型的概念，SDL 的 UTILITY 窗口仍是 xdg_toplevel，可以最大化，因此不做限制)
@@ -3368,7 +3368,7 @@ bool NativeWindow_SDL::IsWindowFullscreenSupported() const
     if (!IsWMManagedWindow()) {
         return false;
     }
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //X11(非 Wayland)下，窗口管理器会对“不可调整大小”的窗口关闭全屏能力：
     //  Mutter(recalc_window_features): !has_resize_func 时 has_fullscreen_func = FALSE，
     //  仅当窗口的 size hints 恰好等于整个屏幕尺寸时才保留全屏能力；
@@ -3438,7 +3438,7 @@ bool NativeWindow_SDL::SetWindowPos(const NativeWindow_SDL* pInsertAfterWindow,
         }
     }
 
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //Wayland下弹出窗口(xdg_popup)在显示后无法可靠调整尺寸：
     //尺寸变化时，先隐藏窗口(隐藏时SDL会销毁xdg_popup)，更新尺寸和位置后再重新显示，
     //使合成器按新的尺寸重新创建弹出窗口
@@ -3469,7 +3469,7 @@ bool NativeWindow_SDL::SetWindowPos(const NativeWindow_SDL* pInsertAfterWindow,
     if (!(uFlags & kSWP_NOMOVE)) {
         int32_t nPosX = X;
         int32_t nPosY = Y;
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
         //Wayland下SDL弹出窗口(xdg_popup)的位置是相对父窗口的偏移量；普通窗口无法设置位置。
         //菜单、下拉框等弹出窗口的位置是屏幕坐标，需要减去父窗口的位置进行转换；
         //子窗口(ChildWindow)传入的已经是相对父窗口客户区的坐标，无需转换
@@ -3491,7 +3491,7 @@ bool NativeWindow_SDL::SetWindowPos(const NativeWindow_SDL* pInsertAfterWindow,
             bModified = true;
         }
     }
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     if (bRecreateWaylandPopup) {
         //重新显示窗口，使合成器按新的尺寸创建弹出窗口(xdg_popup)
         SDL_ShowWindow(m_sdlWindow);
@@ -3523,7 +3523,7 @@ bool NativeWindow_SDL::SetWindowPos(const NativeWindow_SDL* pInsertAfterWindow,
             bModified = true;
         }
     }
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //Wayland下SDL弹出窗口(xdg_popup)始终位于父窗口之上，不支持置顶/提升操作
     const bool bWaylandPopupWindow = WaylandWindowHelper::IsPopupWindow(m_sdlWindow);
 #else
@@ -3566,7 +3566,7 @@ bool NativeWindow_SDL::MoveWindow(int32_t X, int32_t Y, int32_t nWidth, int32_t 
         m_szInitWindow.cx = nWidth;
         m_szInitWindow.cy = nHeight;
     }
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //Wayland下弹出窗口(xdg_popup)的尺寸在创建时固定，显示后修改尺寸不会生效：
     //尺寸变化时，先隐藏窗口(隐藏时SDL会销毁xdg_popup)，更新尺寸和位置后再重新显示，
     //使合成器按新的尺寸重新创建弹出窗口
@@ -3586,7 +3586,7 @@ bool NativeWindow_SDL::MoveWindow(int32_t X, int32_t Y, int32_t nWidth, int32_t 
     ASSERT_UNUSED_VARIABLE(nRet);
     int32_t nPosX = X;
     int32_t nPosY = Y;
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //Wayland下SDL弹出窗口(xdg_popup)的位置是相对父窗口的偏移量。
     //菜单、下拉框等弹出窗口的位置是屏幕坐标，需要减去父窗口的位置进行转换；
     //子窗口(ChildWindow)传入的已经是相对父窗口客户区的坐标，无需转换
@@ -3600,7 +3600,7 @@ bool NativeWindow_SDL::MoveWindow(int32_t X, int32_t Y, int32_t nWidth, int32_t 
 #endif
     bool bRet = SDL_SetWindowPosition(m_sdlWindow, nPosX, nPosY);
     ASSERT_UNUSED_VARIABLE(bRet);
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     if (bRecreateWaylandPopup) {
         //重新显示窗口，使合成器按新的尺寸创建弹出窗口(xdg_popup)
         SDL_ShowWindow(m_sdlWindow);

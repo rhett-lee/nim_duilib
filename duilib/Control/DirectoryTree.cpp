@@ -1033,7 +1033,7 @@ bool DirectoryTree::IsChildTreeNode(TreeNode* pTreeNode, TreeNode* pChildTreeNod
 
 bool DirectoryTree::IsSamePath(const DString& p1, const DString& p2) const
 {
-#if !defined (DUILIB_BUILD_FOR_LINUX) && !defined (DUILIB_BUILD_FOR_FREEBSD)
+#if !defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //Windows/MacOS文件名不区分大小写，Linux/FreeBSD区分大小写
     return StringUtil::IsEqualNoCase(p1, p2);
 #else
@@ -1062,7 +1062,7 @@ DString DirectoryTree::NormalizePathKey(const FilePath& path) const
     FilePath normalPath(path);
     normalPath.NormalizeDirectoryPath();
     pathKey = normalPath.ToString();
-#if !defined (DUILIB_BUILD_FOR_LINUX) && !defined (DUILIB_BUILD_FOR_FREEBSD)
+#if !defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //Windows/MacOS文件名不区分大小写，Linux/FreeBSD区分大小写
     pathKey = StringUtil::MakeLowerString(pathKey);
 #endif

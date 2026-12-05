@@ -5,7 +5,7 @@
 #include <SDL3/SDL.h>
 #include "duilib/Utils/StringConvert.h"
 
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     #include <cstdlib> //getenv
     #include <cstring> //strcmp
 #endif
@@ -67,7 +67,7 @@ bool VideoDriverUtil::IsX11()
 
 bool VideoDriverUtil::IsWaylandSession()
 {
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //Wayland环境下通常会设置以下环境变量
     const char* pszWaylandDisplay = getenv("WAYLAND_DISPLAY");
     const char* pszSessionType = getenv("XDG_SESSION_TYPE");
@@ -80,7 +80,7 @@ bool VideoDriverUtil::IsWaylandSession()
 
 bool VideoDriverUtil::IsX11Session(bool bCheckDisplayEnv)
 {
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     const char* pszSessionType = getenv("XDG_SESSION_TYPE");
     if ((pszSessionType != nullptr) &&
         ((strcmp(pszSessionType, "x11") == 0) || (strcmp(pszSessionType, "X11") == 0))) {

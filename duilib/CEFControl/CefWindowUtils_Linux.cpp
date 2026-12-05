@@ -1,7 +1,7 @@
 #include "CefWindowUtils.h"
 #include "duilib/Core/Window.h"
 
-#if (defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)) && defined (DUILIB_BUILD_FOR_CEF)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE) && defined (DUILIB_BUILD_FOR_CEF)
 //Linux/FreeBSD OS
 
 #include "duilib/Core/VideoDriverUtil_SDL.h"
@@ -291,4 +291,4 @@ void RemoveCefWindowFromParent(CefWindowHandle cefWindow)
 
 } //namespace ui
 
-#endif // (defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)) && defined (DUILIB_BUILD_FOR_CEF)
+#endif // defined (DUILIB_BUILD_FOR_LINUX_LIKE) && defined (DUILIB_BUILD_FOR_CEF)

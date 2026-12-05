@@ -1,6 +1,6 @@
 #include "DirectoryTreeImpl.h"
 
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD) || defined (DUILIB_BUILD_FOR_MACOS)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE) || defined (DUILIB_BUILD_FOR_MACOS)
 
 #include "duilib/Core/GlobalManager.h"
 #include "duilib/Utils/FilePath.h"
@@ -643,5 +643,5 @@ uint32_t DirectoryTreeImpl::GetMyComputerIconID() const
 
 } //namespace ui
 
-#endif //DUILIB_BUILD_FOR_LINUX || DUILIB_BUILD_FOR_FREEBSD || DUILIB_BUILD_FOR_MACOS
+#endif //DUILIB_BUILD_FOR_LINUX_LIKE || DUILIB_BUILD_FOR_MACOS
 

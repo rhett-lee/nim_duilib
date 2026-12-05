@@ -3,7 +3,7 @@
 
 #include "duilib/duilib_defs.h"
 
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
 
 #include <cstdint>
 
@@ -61,6 +61,6 @@ public:
 
 } //namespace ui
 
-#endif //DUILIB_BUILD_FOR_LINUX || DUILIB_BUILD_FOR_FREEBSD
+#endif //DUILIB_BUILD_FOR_LINUX_LIKE
 
 #endif //UI_CORE_WAYLAND_WINDOW_HELPER_H_

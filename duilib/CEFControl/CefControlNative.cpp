@@ -109,7 +109,7 @@ void CefControlNative::ReCreateBrowser()
 #ifdef DUILIB_BUILD_FOR_WIN
     //Windows
     window_info.SetAsChild(pWindow->NativeWnd()->GetHWND(), rect);
-#elif defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#elif defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //Linux
     CefWindowHandle hParenWindow = (CefWindowHandle)pWindow->NativeWnd()->GetX11WindowNumber();
     if (VideoDriverUtil::IsWayland()) {

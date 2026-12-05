@@ -3,7 +3,7 @@
 #include "ScreenCapture_Wayland.h"
 #include "duilib/Core/GlobalManager.h"
 
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
 //Linux/FreeBSD OS
 
 namespace ui
@@ -22,4 +22,4 @@ std::shared_ptr<IBitmap> ScreenCapture::CaptureBitmap(const ui::Window* pWindow)
 
 } // namespace ui
 
-#endif //defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#endif //defined (DUILIB_BUILD_FOR_LINUX_LIKE)

@@ -357,7 +357,7 @@ LRESULT ComboButtonWnd::OnKillFocusMsg(WindowBase* pSetFocusWindow, const Native
 
 void ComboButtonWnd::RegisterOwnerWindowMouseEvents()
 {
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //Wayland环境下，弹出窗口不会获得键盘焦点(按下ESC键可以关闭下拉列表)，
     //点击宿主窗口中的其他控件或空白区域时，不会产生窗口失去焦点的事件，导致下拉列表无法自动关闭；
     //因此这里监听宿主窗口的鼠标按下消息，在点击下拉窗口外部时主动关闭下拉列表

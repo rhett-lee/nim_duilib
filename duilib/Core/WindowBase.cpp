@@ -577,7 +577,7 @@ bool WindowBase::SetPopupWindowPos(const UiRect& rcWindow, ShowWindowCommands nS
     if (!IsWindow() || rcWindow.IsEmpty()) {
         return false;
     }
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     if (IsWindowVisible() && (NativeWnd() != nullptr) && VideoDriverUtil::IsWayland()) {
         //Wayland下，弹出窗口(xdg_popup)在显示时会固定窗口尺寸，显示后再调整窗口尺寸不会生效
         //(参见 ToolTip_SDL.cpp 中的说明)。
@@ -1117,7 +1117,7 @@ void WindowBase::OnNativeGetShadowCorner(UiPadding& rcShadow) const
 
 void WindowBase::OnNativeUpdateShadowInputRegion(bool bEnableClickThrough)
 {
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     NativeWindow* pNativeWnd = NativeWnd();
     if (pNativeWnd != nullptr) {
         pNativeWnd->UpdateShadowInputRegion(bEnableClickThrough);

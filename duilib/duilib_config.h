@@ -25,6 +25,12 @@
     #error "Unknown Platform!"
 #endif
 
+//Linux与FreeBSD的公共平台宏
+//这两个平台的窗口、输入、截屏等实现基本一致，统一使用该宏判断，避免重复书写平台条件
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+    #define DUILIB_BUILD_FOR_LINUX_LIKE 1
+#endif
+
 
 //不同平台的宏定义
 #if defined DUILIB_BUILD_FOR_WIN
