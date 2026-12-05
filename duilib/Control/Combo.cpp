@@ -100,6 +100,9 @@ private:
     //是否已经关闭
     bool m_bIsClosed = false;
 
+    //窗口显示时使用的ShowWindow命令（Wayland下调整下拉窗口尺寸后重新显示时使用）
+    int32_t m_nShowWindowCmd = kSW_SHOW_NA;
+
     //窗口显示时的淡入动画播放器（受 PopupAnimation 全局开关控制）
     std::unique_ptr<AnimationPlayer> m_pFadeInPlayer;
 
@@ -246,6 +249,7 @@ void CComboWnd::InitComboWnd(Combo* pOwner, bool bActivated)
 #endif
     UpdateComboWnd();
     if (bActivated) {
+        m_nShowWindowCmd = kSW_SHOW_NORMAL;
         ShowWindow(ui::kSW_SHOW_NORMAL);
         SetWindowForeground();
         KeepParentActive();
@@ -257,6 +261,7 @@ void CComboWnd::InitComboWnd(Combo* pOwner, bool bActivated)
 #endif
     }
     else {
+        m_nShowWindowCmd = kSW_SHOW_NA;
         ShowWindow(ui::kSW_SHOW_NA);
         //非激活弹窗：显示下拉列表会清空宿主的 duilib 焦点。
         //可编辑的 DropDown 必须把焦点还给编辑框，否则展开后无法继续输入文字。
@@ -504,6 +509,26 @@ void CComboWnd::UpdateComboWnd()
     if (rc.IsEmpty()) {
         return;
     }
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+    if (!m_bIsClosed && IsWindowVisible() && (NativeWnd() != nullptr) && NativeWnd()->IsVideoDriverWayland()) {
+        //Wayland下，弹出窗口(xdg_popup)在显示时会固定窗口尺寸，显示后再调整窗口尺寸不会生效
+        //(参见 ToolTip_SDL.cpp 中的说明)。
+        //当下拉窗口的尺寸需要变化时（例如FilterCombo过滤列表后高度变化），
+        //先隐藏窗口，更新位置和尺寸后再重新显示，使合成器按新的尺寸重新创建弹出窗口。
+        UiRect rcClient;
+        GetClientRect(rcClient);
+        int32_t nClientWidth = rc.Width();
+        int32_t nClientHeight = rc.Height();
+        Dpi().WindowSizeToClientSize(nClientWidth);
+        Dpi().WindowSizeToClientSize(nClientHeight);
+        if ((rcClient.Width() != nClientWidth) || (rcClient.Height() != nClientHeight)) {
+            ShowWindow(ui::kSW_HIDE);
+            SetWindowPos(InsertAfterWnd(), rc.left, rc.top, rc.Width(), rc.Height(), kSWP_NOZORDER | kSWP_NOACTIVATE);
+            ShowWindow((ui::ShowWindowCommands)m_nShowWindowCmd);
+            return;
+        }
+    }
+#endif
     SetWindowPos(InsertAfterWnd(), rc.left, rc.top, rc.Width(), rc.Height(), kSWP_NOZORDER | kSWP_NOACTIVATE);
 }
 
