@@ -18,19 +18,10 @@
 
 #if defined (DUILIB_BUILD_FOR_SDL)
     #include <SDL3/SDL.h>
+    #include "duilib/Core/VideoDriverUtil_SDL.h"
 #endif
 
 namespace ui {
-
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
-/** 判断窗口是否使用Wayland视频驱动
-*/
-static bool IsWindowOnWayland(const ui::Window* pWindow)
-{
-    return (pWindow != nullptr) && (pWindow->NativeWnd() != nullptr) && pWindow->NativeWnd()->IsVideoDriverWayland();
-}
-
-#endif
 
 CefControlOffScreen::CefControlOffScreen(Window* pWindow) :
     CefControl(pWindow),
@@ -84,7 +75,7 @@ void CefControlOffScreen::ClientToControl(UiPoint& pt)
     pt.y = pt.y + offset.y - GetRect().top;
 
 #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
-    if (IsWindowOnWayland(GetWindow())) {
+    if (VideoDriverUtil::IsWayland()) {
         //Wayland下，CEF的视图坐标使用设备像素(见GetViewRect)，无需再做DPI换算
         return;
     }
@@ -168,7 +159,7 @@ void CefControlOffScreen::ReCreateBrowser()
     }
 #elif defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
     CefWindowHandle hParenWindow = (CefWindowHandle)pWindow->NativeWnd()->GetX11WindowNumber();
-    if (pWindow->NativeWnd()->IsVideoDriverWayland()) {
+    if (VideoDriverUtil::IsWayland()) {
         hParenWindow = (CefWindowHandle)pWindow->NativeWnd()->GetWaylandDisplayPointer();
     }
     window_info.SetAsWindowless(hParenWindow);
@@ -242,7 +233,7 @@ void CefControlOffScreen::Paint(IRender* pRender, const UiRect& rcPaint)
             int32_t nPopupOffsetY = m_rectPopup.y;
 #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
             //Wayland下，popup坐标使用设备像素，无需换算
-            const bool bNeedScale = !IsWindowOnWayland(GetWindow());
+            const bool bNeedScale = !VideoDriverUtil::IsWayland();
 #else
             const bool bNeedScale = true;
 #endif
@@ -276,7 +267,7 @@ void CefControlOffScreen::AdaptDpiScale(CefMouseEvent& mouse_event)
 {
     if (CefManager::GetInstance()->IsEnableOffScreenRendering()) {
 #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
-        if (IsWindowOnWayland(GetWindow())) {
+        if (VideoDriverUtil::IsWayland()) {
             //Wayland下，CEF的视图坐标使用设备像素(见GetViewRect)，鼠标坐标无需再做DPI换算
             return;
         }

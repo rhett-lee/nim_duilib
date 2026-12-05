@@ -3,6 +3,7 @@
 #include "duilib/Core/WindowCreateAttributes.h"
 #include "duilib/Utils/StringConvert.h"
 #include "duilib/Utils/MonitorUtil.h"
+#include "duilib/Core/VideoDriverUtil_SDL.h"
 #include <random>
 
 namespace ui
@@ -577,7 +578,7 @@ bool WindowBase::SetPopupWindowPos(const UiRect& rcWindow, ShowWindowCommands nS
         return false;
     }
 #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
-    if (IsWindowVisible() && (NativeWnd() != nullptr) && NativeWnd()->IsVideoDriverWayland()) {
+    if (IsWindowVisible() && (NativeWnd() != nullptr) && VideoDriverUtil::IsWayland()) {
         //Wayland下，弹出窗口(xdg_popup)在显示时会固定窗口尺寸，显示后再调整窗口尺寸不会生效
         //(参见 ToolTip_SDL.cpp 中的说明)。
         //当窗口尺寸需要变化时（例如FilterCombo过滤列表后高度变化、AutoComplete候选项数量变化），

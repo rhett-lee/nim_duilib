@@ -12,6 +12,7 @@
 
 #if defined (DUILIB_BUILD_FOR_SDL) && (defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD))
     #include <SDL3/SDL.h>
+    #include "duilib/Core/VideoDriverUtil_SDL.h"
 #endif
 
 #if defined (DUILIB_BUILD_FOR_WIN)
@@ -175,8 +176,7 @@ bool CefManager::Initialize(bool bEnableOffScreenRendering,
         //Wayland下没有X11窗口，而CEF的真窗口(子窗口)模式在Linux下只支持嵌入X11窗口，
         //此时CEF会通过XWayland创建独立的顶层窗口，其大小和位置不受程序控制，
         //因此在Wayland下自动切换为离屏渲染模式
-        const char* pszVideoDriver = SDL_GetCurrentVideoDriver();
-        if ((pszVideoDriver != nullptr) && (SDL_strcmp(pszVideoDriver, "wayland") == 0)) {
+        if (VideoDriverUtil::IsWayland()) {
             bEnableOffScreenRendering = true;
         }
     }

@@ -3,6 +3,7 @@
 #include "duilib/Core/Keyboard.h"
 #include "duilib/Core/WindowCreateParam.h"
 #include "duilib/Core/WindowAnchorFollower.h"
+#include "duilib/Core/VideoDriverUtil_SDL.h"
 #include "duilib/Box/HBox.h"
 
 namespace ui
@@ -361,8 +362,7 @@ void ComboButtonWnd::RegisterOwnerWindowMouseEvents()
     //点击宿主窗口中的其他控件或空白区域时，不会产生窗口失去焦点的事件，导致下拉列表无法自动关闭；
     //因此这里监听宿主窗口的鼠标按下消息，在点击下拉窗口外部时主动关闭下拉列表
     WindowBase* pOwnerWindow = GetParentWindow();
-    if ((pOwnerWindow == nullptr) || (pOwnerWindow->NativeWnd() == nullptr) ||
-        !pOwnerWindow->NativeWnd()->IsVideoDriverWayland()) {
+    if ((pOwnerWindow == nullptr) || (pOwnerWindow->NativeWnd() == nullptr) || !VideoDriverUtil::IsWayland()) {
         return;
     }
     m_ownerMouseDownID = reinterpret_cast<EventCallbackID>(this);

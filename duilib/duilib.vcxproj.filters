@@ -1062,6 +1062,9 @@
     <ClCompile Include="Control\UrlBarUtil.cpp">
       <Filter>Control</Filter>
     </ClCompile>
+    <ClCompile Include="Core\VideoDriverUtil_SDL.cpp">
+      <Filter>Core\SDL</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Animation\AnimationManager.h">
@@ -2197,6 +2200,9 @@
     </ClInclude>
     <ClInclude Include="Control\UrlBar.h">
       <Filter>Control</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\VideoDriverUtil_SDL.h">
+      <Filter>Core\SDL</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

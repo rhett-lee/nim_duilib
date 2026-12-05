@@ -4,18 +4,13 @@
 #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
 //Linux/FreeBSD OS
 
-#include <cstdlib> // 用于 getenv
+#include "duilib/Core/VideoDriverUtil_SDL.h"
 
 namespace ui
 {
 bool ScreenCapture_Wayland::IsWaylandEnvironment()
 {
-    // Wayland环境下通常会设置以下环境变量
-    const char* waylandDisplay = getenv("WAYLAND_DISPLAY");
-    const char* xdgSessionType = getenv("XDG_SESSION_TYPE");
-    
-    return (waylandDisplay != nullptr && *waylandDisplay != '\0') ||
-           (xdgSessionType != nullptr && strcmp(xdgSessionType, "wayland") == 0);
+    return VideoDriverUtil::IsWaylandSession();
 }
 
 std::shared_ptr<IBitmap> ScreenCapture_Wayland::CaptureBitmap(const ui::Window* pWindow)

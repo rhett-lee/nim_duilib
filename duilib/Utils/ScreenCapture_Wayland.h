@@ -20,9 +20,8 @@ public:
     */
     static std::shared_ptr<IBitmap> CaptureBitmap(const Window* pWindow);
         
-    /** 检查当前是否为Wayland桌面环境
-    * @return 当前为Wayland桌面环境时返回true，否则返回false；
-    *         通过环境变量WAYLAND_DISPLAY或XDG_SESSION_TYPE判断
+    /** 检查当前是否为Wayland桌面环境（实现转调VideoDriverUtil::IsWaylandSession）
+    * @return 当前为Wayland桌面环境时返回true，否则返回false
     */
     static bool IsWaylandEnvironment();
 };

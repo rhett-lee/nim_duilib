@@ -13,6 +13,7 @@
 #include <iostream>
 
 #include "duilib/Utils/LogUtil.h"
+#include "duilib/Core/VideoDriverUtil_SDL.h"
 
 namespace ui
 {
@@ -431,10 +432,8 @@ bool ClickThrough::ClickThroughWindow(Window* pWindow, const UiPoint& ptMouse)
         return false;
     }
 
-    const char* sessionType = std::getenv("XDG_SESSION_TYPE");
     //只支持X11桌面环境
-    if ((sessionType == nullptr) ||
-        ((std::string(sessionType) != "x11") && (std::string(sessionType) != "X11"))) {
+    if (!VideoDriverUtil::IsX11Session()) {
         //Wayland等非X11环境不支持窗口激活，仅输出一次日志，避免反复输出
         static bool bLoggedOnce = false;
         if (!bLoggedOnce) {

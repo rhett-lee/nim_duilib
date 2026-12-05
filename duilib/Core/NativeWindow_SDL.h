@@ -139,7 +139,7 @@ public:
     */
     bool IsVideoDriverX11() const;
 
-    /** 当前窗口后端引擎是否为X11
+    /** 当前窗口后端引擎是否为Wayland
     */
     bool IsVideoDriverWayland() const;
 

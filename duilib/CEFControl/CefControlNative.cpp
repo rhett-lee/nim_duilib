@@ -8,6 +8,10 @@
 #include "duilib/Core/Box.h"
 #include "duilib/Core/GlobalManager.h"
 
+#if defined (DUILIB_BUILD_FOR_SDL)
+    #include "duilib/Core/VideoDriverUtil_SDL.h"
+#endif
+
 namespace ui {
 
 CefControlNative::CefControlNative(ui::Window* pWindow):
@@ -108,7 +112,7 @@ void CefControlNative::ReCreateBrowser()
 #elif defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
     //Linux
     CefWindowHandle hParenWindow = (CefWindowHandle)pWindow->NativeWnd()->GetX11WindowNumber();
-    if (pWindow->NativeWnd()->IsVideoDriverWayland()) {
+    if (VideoDriverUtil::IsWayland()) {
         hParenWindow = (CefWindowHandle)pWindow->NativeWnd()->GetWaylandDisplayPointer();
     }
     window_info.SetAsChild(hParenWindow, rect);

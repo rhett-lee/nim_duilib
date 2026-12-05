@@ -1,5 +1,6 @@
 #include "NativeWindow_SDL.h"
 #include "MessageLoop_SDL.h"
+#include "VideoDriverUtil_SDL.h"
 #include "WindowDropTarget_SDL.h"
 #include "duilib/Core/GlobalManager.h"
 #include "duilib/Utils/StringUtil.h"
@@ -46,19 +47,11 @@ namespace {
 }
 
 #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
-/** 当前是否使用Wayland视频驱动
-*/
-static bool IsWaylandVideoDriver()
-{
-    const char* pszVideoDriver = SDL_GetCurrentVideoDriver();
-    return (pszVideoDriver != nullptr) && (SDL_strcmp(pszVideoDriver, "wayland") == 0);
-}
-
 /** 窗口是否为Wayland下SDL的弹出窗口(xdg_popup)
 */
 static bool IsWaylandPopupWindow(SDL_Window* pWindow)
 {
-    if ((pWindow == nullptr) || !IsWaylandVideoDriver()) {
+    if ((pWindow == nullptr) || !VideoDriverUtil::IsWayland()) {
         return false;
     }
     const SDL_WindowFlags windowFlags = SDL_GetWindowFlags(pWindow);
@@ -1600,7 +1593,7 @@ bool NativeWindow_SDL::CreateChildWnd(NativeWindow_SDL* pParentWindow, int32_t n
     //Wayland下，只有带SDL_WINDOW_POPUP_MENU或SDL_WINDOW_TOOLTIP标志的窗口才会被创建为
     //xdg_popup(相对父窗口的弹出窗口，位置可设置)；否则会创建为普通顶层窗口(xdg_toplevel)，
     //而Wayland不允许客户端设置顶层窗口的位置，窗口会被合成器放到屏幕中间
-    if (IsWaylandVideoDriver()) {
+    if (VideoDriverUtil::IsWayland()) {
         windowFlags |= SDL_WINDOW_POPUP_MENU;
     }
 #endif
@@ -2027,7 +2020,7 @@ void NativeWindow_SDL::SetCreateWindowProperties(SDL_PropertiesID props, NativeW
     //创建为顶层窗口后，标题栏拖动由窗口管理器处理，可以自由移动
     const bool bCaptionWindow = (m_createParam.m_dwStyle & (kWS_CAPTION | kWS_SYSMENU | kWS_THICKFRAME)) != 0;
     if (bPopupWindow && !bCaptionWindow && (pParentWindow != nullptr) && (pParentWindow->m_sdlWindow != nullptr) &&
-        IsWaylandVideoDriver()) {
+        VideoDriverUtil::IsWayland()) {
         bWaylandPopupWindow = true;
         if ((x != kCW_USEDEFAULT) && (y != kCW_USEDEFAULT)) {
             //SDL弹出窗口的位置是相对父窗口的偏移量，需要减去父窗口的位置
@@ -2356,12 +2349,7 @@ void* NativeWindow_SDL::GetWindowHandle() const
 
 DString NativeWindow_SDL::GetVideoDriverName() const
 {
-    DString driverName;
-    const char* name = SDL_GetCurrentVideoDriver();
-    if (name != nullptr) {
-        driverName = StringConvert::UTF8ToT(std::string(name));
-    }
-    return driverName;
+    return VideoDriverUtil::GetName();
 }
 
 DString NativeWindow_SDL::GetWindowRenderName() const
@@ -2453,14 +2441,12 @@ HDC NativeWindow_SDL::GetPaintDC() const
 #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
 bool NativeWindow_SDL::IsVideoDriverX11() const
 {
-    DString videoDriverName = StringUtil::MakeLowerString(GetVideoDriverName());
-    return videoDriverName == _T("x11");
+    return VideoDriverUtil::IsX11();
 }
 
 bool NativeWindow_SDL::IsVideoDriverWayland() const
 {
-    DString videoDriverName = StringUtil::MakeLowerString(GetVideoDriverName());
-    return videoDriverName == _T("wayland");
+    return VideoDriverUtil::IsWayland();
 }
 
 size_t NativeWindow_SDL::GetX11DisplayPointer() const
@@ -3528,7 +3514,7 @@ bool NativeWindow_SDL::IsWMManagedWindow() const
     //X11 下的工具窗口(WS_EX_TOOLWINDOW)：窗口类型为 _NET_WM_WINDOW_TYPE_UTILITY，且设置了 WM_TRANSIENT_FOR，
     //Mutter/KWin 等窗口管理器认为此类窗口不可最大化、不可全屏，收到请求后会直接忽略
     //(Wayland 下没有窗口类型的概念，SDL 的 UTILITY 窗口仍是 xdg_toplevel，可以最大化，因此不做限制)
-    if (!IsWaylandVideoDriver() && ((windowFlags & SDL_WINDOW_UTILITY) != 0)) {
+    if (!VideoDriverUtil::IsWayland() && ((windowFlags & SDL_WINDOW_UTILITY) != 0)) {
         return false;
     }
 #endif
@@ -3572,7 +3558,7 @@ bool NativeWindow_SDL::IsWindowFullscreenSupported() const
     //  而 SDL 在窗口不可调整大小时会把 WM_NORMAL_HINTS 的 PMinSize 和 PMaxSize 设为相同值，
     //  因此这类窗口在 X11 下无法全屏。
     //Wayland 与 macOS 没有该限制，固定尺寸的窗口依然可以正常全屏。
-    if (!IsWaylandVideoDriver() && ((SDL_GetWindowFlags(m_sdlWindow) & SDL_WINDOW_RESIZABLE) == 0)) {
+    if (!VideoDriverUtil::IsWayland() && ((SDL_GetWindowFlags(m_sdlWindow) & SDL_WINDOW_RESIZABLE) == 0)) {
         return false;
     }
 #endif

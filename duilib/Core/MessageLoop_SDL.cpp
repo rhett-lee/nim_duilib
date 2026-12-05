@@ -7,6 +7,7 @@
 #if defined(DUILIB_BUILD_FOR_SDL)
 
 #include "NativeWindow_SDL.h"
+#include "VideoDriverUtil_SDL.h"
 #include <SDL3/SDL.h>
 
 namespace ui
@@ -77,12 +78,7 @@ bool MessageLoop_SDL::CheckInitSDL(const DString& videoDriverName)
 DString MessageLoop_SDL::GetCurrentVideoDriverName()
 {
     CheckInitSDL();
-    DString videoDriverName;
-    const char* videoDriver = SDL_GetCurrentVideoDriver();
-    if (videoDriver != nullptr) {
-        videoDriverName = StringConvert::UTF8ToT(videoDriver);
-    }
-    return videoDriverName;
+    return VideoDriverUtil::GetName();
 }
 
 float MessageLoop_SDL::GetPrimaryDisplayContentScale()

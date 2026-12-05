@@ -17,19 +17,24 @@
 #include "duilib/Core/Control.h"
 #include "duilib/Core/Window.h"
 
+#if defined (DUILIB_BUILD_FOR_SDL)
+    #include "duilib/Core/VideoDriverUtil_SDL.h"
+#endif
+
 #pragma warning (push)
 #pragma warning (disable:4100 4324)
 
 namespace ui
 {
-/** 判断窗口是否使用Wayland视频驱动
+/** 判断当前是否使用Wayland视频驱动
+*   说明：视频驱动是进程级属性，与窗口无关，这里保留窗口参数以兼容现有调用点
 */
 static bool IsWindowOnWayland(const ui::Window* pWindow)
 {
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
-    return (pWindow != nullptr) && (pWindow->NativeWnd() != nullptr) && pWindow->NativeWnd()->IsVideoDriverWayland();
-#else
     (void)pWindow;
+#if defined (DUILIB_BUILD_FOR_SDL) && (defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD))
+    return VideoDriverUtil::IsWayland();
+#else
     return false;
 #endif
 }
@@ -540,7 +545,7 @@ bool CefBrowserHandler::GetScreenPoint(CefRefPtr<CefBrowser> browser, int viewX,
     //Wayland下，客户端无法获取窗口在全局屏幕中的位置，此时使用与GetScreenInfo一致的
     //虚拟屏幕坐标(原点为窗口客户区左上角，单位为设备像素)，不做屏幕坐标转换；
     //X11等环境则转换为屏幕坐标。
-    if ((spWindow->NativeWnd() == nullptr) || !spWindow->NativeWnd()->IsVideoDriverWayland()) {
+    if (!VideoDriverUtil::IsWayland()) {
         spWindow->ClientToScreen(screen_pt);
     }
 #endif
@@ -571,7 +576,7 @@ bool CefBrowserHandler::GetScreenInfo(CefRefPtr<CefBrowser> browser, CefScreenIn
         return false;
     }
 #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
-    if ((spWindow->NativeWnd() != nullptr) && spWindow->NativeWnd()->IsVideoDriverWayland()) {
+    if (VideoDriverUtil::IsWayland()) {
         //Wayland下，客户端无法获取窗口在全局屏幕中的位置，需要为CEF提供一个“虚拟屏幕”：
         //坐标单位为DIP，原点为窗口客户区左上角，与GetScreenPoint返回的坐标保持一致。
         //注意：

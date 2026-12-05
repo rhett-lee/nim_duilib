@@ -2,6 +2,7 @@
 #include "ChildWindowImpl.h"
 #include "duilib/Core/Window.h"
 #include "duilib/Core/Control.h"
+#include "duilib/Core/VideoDriverUtil_SDL.h"
 #include "duilib/Utils/AttributeUtil.h"
 
 namespace ui
@@ -122,14 +123,9 @@ void ChildWindow::AdjustChildWindowPos()
         pt.y = rc.top;
 #if defined (DUILIB_BUILD_FOR_SDL) && !defined (DUILIB_BUILD_FOR_WIN)
         //SDL使用的是屏幕坐标，Windows SDK使用的是客户区坐标
-        bool bWayland = false;
-    #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
         //Wayland下子窗口是xdg_popup，位置必须使用相对父窗口的坐标，不能加父窗口的屏幕坐标
         //(Wayland下无法获取窗口的全局位置，且xdg_popup只支持相对父窗口定位)
-        if ((GetWindow() != nullptr) && (GetWindow()->NativeWnd() != nullptr)) {
-            bWayland = GetWindow()->NativeWnd()->IsVideoDriverWayland();
-        }
-    #endif
+        const bool bWayland = VideoDriverUtil::IsWayland();
         UiRect rcWindow;
         if (!bWayland && (GetWindow() != nullptr)) {
             GetWindow()->GetWindowRect(rcWindow);
