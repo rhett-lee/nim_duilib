@@ -258,6 +258,9 @@
     <ClCompile Include="Core\ScrollBar.cpp">
       <Filter>Core</Filter>
     </ClCompile>
+    <ClCompile Include="Core\VideoDriverUtil_SDL.cpp">
+      <Filter>Core</Filter>
+    </ClCompile>
     <ClCompile Include="Core\UiColors.cpp">
       <Filter>Core</Filter>
     </ClCompile>
@@ -1065,6 +1068,12 @@
     <ClCompile Include="Core\VideoDriverUtil_SDL.cpp">
       <Filter>Core\SDL</Filter>
     </ClCompile>
+    <ClCompile Include="Core\WaylandWindowHelper_SDL.cpp">
+      <Filter>Core\SDL</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\VideoDriverUtil_SDL.cpp">
+      <Filter>Core\SDL</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Animation\AnimationManager.h">
@@ -1278,6 +1287,9 @@
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="Core\UiColor.h">
+      <Filter>Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\VideoDriverUtil_SDL.h">
       <Filter>Core</Filter>
     </ClInclude>
     <ClInclude Include="Core\UiColors.h">
@@ -2200,6 +2212,12 @@
     </ClInclude>
     <ClInclude Include="Control\UrlBar.h">
       <Filter>Control</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\VideoDriverUtil_SDL.h">
+      <Filter>Core\SDL</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\WaylandWindowHelper_SDL.h">
+      <Filter>Core\SDL</Filter>
     </ClInclude>
     <ClInclude Include="Core\VideoDriverUtil_SDL.h">
       <Filter>Core\SDL</Filter>

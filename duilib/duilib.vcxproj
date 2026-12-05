@@ -459,6 +459,7 @@
     <ClCompile Include="Core\ToolTip_Windows.cpp" />
     <ClCompile Include="Core\UiColors.cpp" />
     <ClCompile Include="Core\VideoDriverUtil_SDL.cpp" />
+    <ClCompile Include="Core\WaylandWindowHelper_SDL.cpp" />
     <ClCompile Include="Core\Window.cpp" />
     <ClCompile Include="Core\WindowAttributes.cpp" />
     <ClCompile Include="Core\WindowBase.cpp" />
@@ -930,6 +931,7 @@
     <ClInclude Include="Core\UiString.h" />
     <ClInclude Include="Core\UiTypes.h" />
     <ClInclude Include="Core\VideoDriverUtil_SDL.h" />
+    <ClInclude Include="Core\WaylandWindowHelper_SDL.h" />
     <ClInclude Include="Core\Window.h" />
     <ClInclude Include="Core\WindowAttributes.h" />
     <ClInclude Include="Core\WindowBase.h" />

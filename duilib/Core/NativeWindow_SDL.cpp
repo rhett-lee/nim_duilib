@@ -1,6 +1,7 @@
 #include "NativeWindow_SDL.h"
 #include "MessageLoop_SDL.h"
 #include "VideoDriverUtil_SDL.h"
+#include "WaylandWindowHelper_SDL.h"
 #include "WindowDropTarget_SDL.h"
 #include "duilib/Core/GlobalManager.h"
 #include "duilib/Utils/StringUtil.h"
@@ -17,11 +18,6 @@
     #include "SDL_MacOS.h"
 #elif defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
     #include "SDL_Linux.h"
-
-    #if defined (DUILIB_HAS_WAYLAND_CLIENT)
-        #include <wayland-client.h>
-        #include <cstring>
-    #endif
 #elif defined (DUILIB_BUILD_FOR_WIN)
     #include "duilib/Utils/ApiWrapper_Windows.h"
 #endif
@@ -46,188 +42,21 @@ namespace {
     constexpr uint32_t kExStyleLayered = 0x00080000L;
 }
 
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
-/** 窗口是否为Wayland下SDL的弹出窗口(xdg_popup)
-*/
-static bool IsWaylandPopupWindow(SDL_Window* pWindow)
-{
-    if ((pWindow == nullptr) || !VideoDriverUtil::IsWayland()) {
-        return false;
-    }
-    const SDL_WindowFlags windowFlags = SDL_GetWindowFlags(pWindow);
-    return ((windowFlags & SDL_WINDOW_POPUP_MENU) != 0) || ((windowFlags & SDL_WINDOW_TOOLTIP) != 0);
-}
-#endif
-
 /** 获取窗口在屏幕坐标系中的位置
-*   Wayland下SDL弹出窗口(xdg_popup)的位置是相对父窗口的偏移量(SDL_GetWindowPosition返回值的含义)，
-*   多级弹出窗口逐级叠加偏移量，导致各个窗口的坐标不在同一个坐标系中：
-*   多级菜单/浮层计算位置和尺寸时会出现坐标混用，导致位置计算错误。
-*   此处沿父窗口链累加位置，转换成与普通窗口一致的屏幕坐标语义。
+*   Wayland下SDL弹出窗口(xdg_popup)需要沿父窗口链累加偏移量，
+*   由WaylandWindowHelper实现；其它平台直接使用SDL接口获取
 *   @return 返回false表示无法获取窗口位置
 */
 static bool GetWindowPositionInScreen(SDL_Window* pWindow, int32_t& nXPos, int32_t& nYPos)
 {
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+    return WaylandWindowHelper::GetWindowPositionInScreen(pWindow, nXPos, nYPos);
+#else
     nXPos = 0;
     nYPos = 0;
-    if (pWindow == nullptr) {
-        return false;
-    }
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
-    if (IsWaylandPopupWindow(pWindow)) {
-        SDL_Window* pCurWindow = pWindow;
-        bool bGotPosition = false;
-        while (pCurWindow != nullptr) {
-            int32_t nX = 0;
-            int32_t nY = 0;
-            if (!SDL_GetWindowPosition(pCurWindow, &nX, &nY)) {
-                break;
-            }
-            nXPos += nX;
-            nYPos += nY;
-            bGotPosition = true;
-            if (!IsWaylandPopupWindow(pCurWindow)) {
-                //到达顶层窗口：其位置已经是屏幕坐标，无需继续累加
-                break;
-            }
-            //Wayland弹出窗口：其位置是相对父窗口的偏移量，需要继续累加父窗口的位置
-            pCurWindow = SDL_GetWindowParent(pCurWindow);
-        }
-        return bGotPosition;
-    }
-#endif
     return SDL_GetWindowPosition(pWindow, &nXPos, &nYPos);
-}
-
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
-/** 获取Wayland下SDL弹出窗口的父窗口位置(屏幕坐标)
-*   SDL弹出窗口(xdg_popup)的位置是相对父窗口的偏移量，
-*   需要把窗口坐标减去父窗口位置，才是正确的偏移量。
-*/
-static void GetWaylandPopupParentPos(SDL_Window* pWindow, int32_t& nParentX, int32_t& nParentY)
-{
-    nParentX = 0;
-    nParentY = 0;
-    if (pWindow == nullptr) {
-        return;
-    }
-    SDL_Window* pParentWindow = SDL_GetWindowParent(pWindow);
-    if (pParentWindow != nullptr) {
-        GetWindowPositionInScreen(pParentWindow, nParentX, nParentY);
-    }
-}
 #endif
-
-#if (defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)) && defined (DUILIB_HAS_WAYLAND_CLIENT)
-namespace {
-
-/** Wayland的wl_compositor对象绑定状态
-*   同一个wl_display只需要绑定一次，进程内所有窗口共用;
-*   SDL没有对外暴露它自己的wl_compositor，因此这里通过wl_registry自行绑定。
-*/
-struct WaylandCompositorState
-{
-    wl_display* display = nullptr;
-    wl_registry* registry = nullptr;
-    wl_compositor* compositor = nullptr;
-};
-
-WaylandCompositorState s_waylandCompositor;
-
-void WaylandRegistryGlobal(void* data, wl_registry* registry, uint32_t name, const char* interface, uint32_t version)
-{
-    WaylandCompositorState* pState = (WaylandCompositorState*)data;
-    if ((pState == nullptr) || (pState->compositor != nullptr) || (interface == nullptr)) {
-        return;
-    }
-    if (strcmp(interface, wl_compositor_interface.name) == 0) {
-        //绑定到服务端提供的版本(不超过3)，wl_compositor v1起即支持create_region
-        uint32_t bindVersion = version < 3 ? version : 3;
-        pState->compositor = (wl_compositor*)wl_registry_bind(registry, name, &wl_compositor_interface, bindVersion);
-    }
 }
-
-void WaylandRegistryGlobalRemove(void* /*data*/, wl_registry* /*registry*/, uint32_t /*name*/)
-{
-}
-
-/** 获取wl_compositor对象
-*   首次调用时注册registry，全局对象在SDL分发事件时异步到达，此时可能返回nullptr(需要后续重试)
-*/
-wl_compositor* WaylandGetCompositor(wl_display* display)
-{
-    if (display == nullptr) {
-        return nullptr;
-    }
-    if (s_waylandCompositor.display != display) {
-        //窗口所在的wl_display发生了变化，需要重新绑定
-        s_waylandCompositor = WaylandCompositorState();
-        s_waylandCompositor.display = display;
-    }
-    if (s_waylandCompositor.registry == nullptr) {
-        s_waylandCompositor.registry = wl_display_get_registry(display);
-        if (s_waylandCompositor.registry != nullptr) {
-            static const wl_registry_listener registryListener = { WaylandRegistryGlobal, WaylandRegistryGlobalRemove };
-            wl_registry_add_listener(s_waylandCompositor.registry, &registryListener, &s_waylandCompositor);
-        }
-    }
-    return s_waylandCompositor.compositor;
-}
-
-/** 设置窗口的鼠标输入区域
-* 注意：输入区域在wl_surface下一次提交(commit)时生效，这里不主动提交surface：
-*      该surface由SDL管理，SDL在显示一帧时会提交surface，如果在此处提交，
-*      会与SDL的帧提交流程交叉，导致窗口显示和输入异常
-* @param [in] surface 窗口的wl_surface对象
-* @param [in] compositor 用于创建wl_region的对象，仅在bClickThrough为true时需要
-* @param [in] bClickThrough true表示只让rcInput区域接收鼠标事件(矩形之外的区域穿透到下层窗口)；
-*                           false表示整个窗口都接收鼠标事件
-* @param [in] rcInput 接收鼠标事件的区域（surface局部坐标）
-* @return 设置成功返回true；返回false时需要后续重试
-*/
-bool WaylandSetInputRegion(wl_surface* surface, wl_compositor* compositor, bool bClickThrough, const UiRect& rcInput)
-{
-    if (surface == nullptr) {
-        return false;
-    }
-    if (!bClickThrough || rcInput.IsEmpty()) {
-        //传入空指针表示整个窗口都接收鼠标事件，恢复到默认状态
-        wl_surface_set_input_region(surface, nullptr);
-        return true;
-    }
-    if (compositor == nullptr) {
-        return false;
-    }
-    wl_region* region = wl_compositor_create_region(compositor);
-    if (region == nullptr) {
-        return false;
-    }
-    wl_region_add(region, rcInput.left, rcInput.top, rcInput.Width(), rcInput.Height());
-    wl_surface_set_input_region(surface, region);
-    wl_region_destroy(region);
-    return true;
-}
-
-} //namespace
-
-/** Wayland下"阴影区域鼠标输入区域"的实现数据
-*/
-struct NativeWindow_SDL::WaylandInputRegionData
-{
-    /** 是否有待应用的更新（例如wl_compositor对象尚未就绪）
-    */
-    bool bPending = false;
-
-    /** 是否启用阴影区域的点击穿透
-    */
-    bool bClickThrough = false;
-
-    /** 上次计算的输入区域是否为无效状态（用于避免重复输出日志）
-    */
-    bool bInvalidRegion = false;
-};
-
-#endif
 
 //窗口指针与SDL窗口ID的映射关系，用于转接消息
 std::unordered_map<SDL_WindowID, NativeWindow_SDL*> NativeWindow_SDL::s_windowIDMap;
@@ -546,7 +375,7 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
 
     //Wayland下：如果有待应用的阴影输入区域更新，先尝试应用(等待wl_compositor对象就绪)
 #if (defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)) && defined (DUILIB_HAS_WAYLAND_CLIENT)
-    if (m_pWaylandInputRegionData != nullptr) {
+    if (m_bWaylandInputRegionPending) {
         UpdateWaylandInputRegion();
     }
 #endif
@@ -598,7 +427,7 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
     case SDL_EVENT_WINDOW_SHOWN:
         {
 #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
-            if (IsChildWindow() && IsWaylandPopupWindow(m_sdlWindow)) {
+            if (IsChildWindow() && WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
                 //Wayland下子窗口的xdg_popup会因合成器的dismiss/重建产生隐藏/显示事件，
                 //这不是逻辑上的可见性变化(子窗口的可见性由父窗口的布局决定)，忽略该事件，
                 //避免duilib把子窗口标记为不可见后，布局不再更新其位置和尺寸
@@ -613,7 +442,7 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
     case SDL_EVENT_WINDOW_HIDDEN:
         {
 #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
-            if (IsChildWindow() && IsWaylandPopupWindow(m_sdlWindow)) {
+            if (IsChildWindow() && WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
                 //Wayland下子窗口的xdg_popup会因合成器的dismiss/重建产生隐藏/显示事件，
                 //这不是逻辑上的可见性变化，忽略该事件(原因同上)
                 bHandled = true;
@@ -1111,7 +940,7 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
     case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
         {
 #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
-            if (IsChildWindow() && IsWaylandPopupWindow(m_sdlWindow)) {
+            if (IsChildWindow() && WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
                 //Wayland下，子窗口的xdg_popup被合成器关闭(dismiss)时，SDL会发送
                 //WINDOW_CLOSE_REQUESTED事件；这是弹出窗口的正常行为(如点击了窗口外部，
                 //或者同一父窗口下显示了其他弹出窗口)，不是真正的关闭请求。
@@ -1262,7 +1091,9 @@ NativeWindow_SDL::NativeWindow_SDL(INativeWindow* pOwner):
     m_nUpdateSeq(0),
     m_bPaintMsgQueued(false),
     m_systemShadowType(NativeWindowShadowType::kShadowSystemDisabled),
-    m_pWaylandInputRegionData(nullptr)
+    m_bWaylandClickThrough(false),
+    m_bWaylandInputRegionPending(false),
+    m_bWaylandInvalidRegion(false)
 {
     ASSERT(m_pOwner != nullptr);    
 }
@@ -1271,11 +1102,6 @@ NativeWindow_SDL::~NativeWindow_SDL()
 {
     //取消同步绘制窗口的watchers(确保取消，避免出现异常)
     SDL_RemoveEventWatch(OnNativeWindowExposedEvent, this);
-
-#if (defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)) && defined (DUILIB_HAS_WAYLAND_CLIENT)
-    delete m_pWaylandInputRegionData;
-    m_pWaylandInputRegionData = nullptr;
-#endif
 
     ASSERT(m_sdlWindow == nullptr);
     ClearNativeWindow();
@@ -2159,7 +1985,7 @@ int32_t NativeWindow_SDL::SDL_HitTest(SDL_Window* win, const SDL_Point* area, vo
 #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
     //Wayland下的SDL弹出窗口(xdg_popup)不支持交互式移动和缩放：
     //此处返回NORMAL，使鼠标消息能够派发给duilib，由duilib自己实现标题栏拖动
-    if (IsWaylandPopupWindow(m_sdlWindow)) {
+    if (WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
         return SDL_HITTEST_NORMAL;
     }
 #endif
@@ -2276,7 +2102,7 @@ void NativeWindow_SDL::InitNativeWindow()
     bool bWaylandPopupWindow = false;
 #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
     //Wayland下SDL弹出窗口(xdg_popup)不支持拖动/调整大小，无需设置Hit Test
-    bWaylandPopupWindow = IsWaylandPopupWindow(m_sdlWindow);
+    bWaylandPopupWindow = WaylandWindowHelper::IsPopupWindow(m_sdlWindow);
 #endif
     if (!IsUseSystemCaption() && !bWaylandPopupWindow) {
         bool nRet = SDL_SetWindowHitTest(m_sdlWindow, NativeWindow_SDL_HitTest, this);
@@ -2505,11 +2331,8 @@ void NativeWindow_SDL::UpdateShadowInputRegion(bool bEnableClickThrough)
     if ((m_sdlWindow == nullptr) || !IsVideoDriverWayland()) {
         return;
     }
-    if (m_pWaylandInputRegionData == nullptr) {
-        m_pWaylandInputRegionData = new WaylandInputRegionData;
-    }
-    m_pWaylandInputRegionData->bClickThrough = bEnableClickThrough;
-    m_pWaylandInputRegionData->bPending = true;
+    m_bWaylandClickThrough = bEnableClickThrough;
+    m_bWaylandInputRegionPending = true;
     UpdateWaylandInputRegion();
 #else
     (void)bEnableClickThrough;
@@ -2519,15 +2342,10 @@ void NativeWindow_SDL::UpdateShadowInputRegion(bool bEnableClickThrough)
 void NativeWindow_SDL::UpdateWaylandInputRegion()
 {
 #if defined (DUILIB_HAS_WAYLAND_CLIENT)
-    if ((m_sdlWindow == nullptr) || (m_pWaylandInputRegionData == nullptr) || !m_pWaylandInputRegionData->bPending) {
+    if ((m_sdlWindow == nullptr) || !m_bWaylandInputRegionPending) {
         return;
     }
-    wl_display* display = (wl_display*)GetWaylandDisplayPointer();
-    wl_surface* surface = (wl_surface*)GetWaylandSurfacePointer();
-    if ((display == nullptr) || (surface == nullptr)) {
-        return;
-    }
-    const bool bClickThrough = m_pWaylandInputRegionData->bClickThrough;
+    const bool bClickThrough = m_bWaylandClickThrough;
 
     //获取阴影边距：阴影边距为空时(例如未启用阴影)，整个窗口都接收鼠标事件，不需要排除阴影区域
     UiPadding rcShadowCorner;
@@ -2580,10 +2398,10 @@ void NativeWindow_SDL::UpdateWaylandInputRegion()
                                     (rcInput.Width() * 2 < nInputWindowWidth) ||
                                     (rcInput.Height() * 2 < nInputWindowHeight);
         if (bInvalidRegion) {
-            if (!m_pWaylandInputRegionData->bInvalidRegion) {
+            if (!m_bWaylandInvalidRegion) {
                 //仅在状态发生变化时输出一次日志，避免窗口反复刷新时日志刷屏
                 //(小窗口的阴影边距接近窗口尺寸时，会持续进入该分支，属于正常的兜底处理)
-                m_pWaylandInputRegionData->bInvalidRegion = true;
+                m_bWaylandInvalidRegion = true;
                 LogUtil::OutputLine(StringUtil::Printf(
                     _T("UpdateShadowInputRegion: 计算的输入区域无效，保持整个窗口接收鼠标事件")
                     _T(" (window=%dx%d, client=%dx%d, shadow=%d,%d,%d,%d, input=%d,%d,%d,%d)"),
@@ -2595,14 +2413,13 @@ void NativeWindow_SDL::UpdateWaylandInputRegion()
             rcInput.Clear();
         }
         else {
-            m_pWaylandInputRegionData->bInvalidRegion = false;
+            m_bWaylandInvalidRegion = false;
         }
     }
 
-    wl_compositor* compositor = bApplyClickThrough ? WaylandGetCompositor(display) : nullptr;
-    if (WaylandSetInputRegion(surface, compositor, bApplyClickThrough, rcInput)) {
+    if (WaylandInputRegion::SetInputRegion(m_sdlWindow, bApplyClickThrough, rcInput)) {
         //设置成功，清除待处理状态；否则等后续事件中重试(等待wl_compositor对象就绪)
-        m_pWaylandInputRegionData->bPending = false;
+        m_bWaylandInputRegionPending = false;
     }
 #endif
 }
@@ -2772,7 +2589,7 @@ void NativeWindow_SDL::SetUseSystemCaption(bool bUseSystemCaption, bool bTrigerC
     bool bSkipWindowStyle = false;
 #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
     //Wayland下SDL弹出窗口(xdg_popup)不支持系统标题栏，也不支持设置Hit Test
-    bSkipWindowStyle = IsWaylandPopupWindow(m_sdlWindow);
+    bSkipWindowStyle = WaylandWindowHelper::IsPopupWindow(m_sdlWindow);
 #endif
     if (!bSkipWindowStyle && (IsUseSystemCaption() != bOldUseSystemCaption)) {
         if (IsUseSystemCaption()) {
@@ -3151,7 +2968,7 @@ void NativeWindow_SDL::SetWindowAlwaysOnTop(bool bOnTop)
         return;
     }
 #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
-    if (IsWaylandPopupWindow(m_sdlWindow)) {
+    if (WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
         //Wayland下SDL弹出窗口(xdg_popup)天然位于父窗口之上，且不支持置顶属性
         return;
     }
@@ -3626,7 +3443,7 @@ bool NativeWindow_SDL::SetWindowPos(const NativeWindow_SDL* pInsertAfterWindow,
     //尺寸变化时，先隐藏窗口(隐藏时SDL会销毁xdg_popup)，更新尺寸和位置后再重新显示，
     //使合成器按新的尺寸重新创建弹出窗口
     bool bRecreateWaylandPopup = false;
-    if (IsWaylandPopupWindow(m_sdlWindow) && IsWindowVisible() &&
+    if (WaylandWindowHelper::IsPopupWindow(m_sdlWindow) && IsWindowVisible() &&
         ((uFlags & (kSWP_NOSIZE | kSWP_NOMOVE)) == 0)) {
         int32_t nOldWidth = 0;
         int32_t nOldHeight = 0;
@@ -3656,11 +3473,11 @@ bool NativeWindow_SDL::SetWindowPos(const NativeWindow_SDL* pInsertAfterWindow,
         //Wayland下SDL弹出窗口(xdg_popup)的位置是相对父窗口的偏移量；普通窗口无法设置位置。
         //菜单、下拉框等弹出窗口的位置是屏幕坐标，需要减去父窗口的位置进行转换；
         //子窗口(ChildWindow)传入的已经是相对父窗口客户区的坐标，无需转换
-        bool bWaylandPopupWindow = IsWaylandPopupWindow(m_sdlWindow);
+        bool bWaylandPopupWindow = WaylandWindowHelper::IsPopupWindow(m_sdlWindow);
         if (bWaylandPopupWindow && !IsChildWindow()) {
             int32_t nParentX = 0;
             int32_t nParentY = 0;
-            GetWaylandPopupParentPos(m_sdlWindow, nParentX, nParentY);
+            WaylandWindowHelper::GetPopupParentPosition(m_sdlWindow, nParentX, nParentY);
             nPosX -= nParentX;
             nPosY -= nParentY;
         }
@@ -3708,7 +3525,7 @@ bool NativeWindow_SDL::SetWindowPos(const NativeWindow_SDL* pInsertAfterWindow,
     }
 #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
     //Wayland下SDL弹出窗口(xdg_popup)始终位于父窗口之上，不支持置顶/提升操作
-    const bool bWaylandPopupWindow = IsWaylandPopupWindow(m_sdlWindow);
+    const bool bWaylandPopupWindow = WaylandWindowHelper::IsPopupWindow(m_sdlWindow);
 #else
     const bool bWaylandPopupWindow = false;
 #endif
@@ -3754,7 +3571,7 @@ bool NativeWindow_SDL::MoveWindow(int32_t X, int32_t Y, int32_t nWidth, int32_t 
     //尺寸变化时，先隐藏窗口(隐藏时SDL会销毁xdg_popup)，更新尺寸和位置后再重新显示，
     //使合成器按新的尺寸重新创建弹出窗口
     bool bRecreateWaylandPopup = false;
-    if (IsWaylandPopupWindow(m_sdlWindow) && IsWindowVisible()) {
+    if (WaylandWindowHelper::IsPopupWindow(m_sdlWindow) && IsWindowVisible()) {
         int32_t nOldWidth = 0;
         int32_t nOldHeight = 0;
         if (SDL_GetWindowSize(m_sdlWindow, &nOldWidth, &nOldHeight) &&
@@ -3773,10 +3590,10 @@ bool NativeWindow_SDL::MoveWindow(int32_t X, int32_t Y, int32_t nWidth, int32_t 
     //Wayland下SDL弹出窗口(xdg_popup)的位置是相对父窗口的偏移量。
     //菜单、下拉框等弹出窗口的位置是屏幕坐标，需要减去父窗口的位置进行转换；
     //子窗口(ChildWindow)传入的已经是相对父窗口客户区的坐标，无需转换
-    if (IsWaylandPopupWindow(m_sdlWindow) && !IsChildWindow()) {
+    if (WaylandWindowHelper::IsPopupWindow(m_sdlWindow) && !IsChildWindow()) {
         int32_t nParentX = 0;
         int32_t nParentY = 0;
-        GetWaylandPopupParentPos(m_sdlWindow, nParentX, nParentY);
+        WaylandWindowHelper::GetPopupParentPosition(m_sdlWindow, nParentX, nParentY);
         nPosX -= nParentX;
         nPosY -= nParentY;
     }

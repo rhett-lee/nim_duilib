@@ -1046,10 +1046,17 @@ private:
     */
     NativeWindowShadowType m_systemShadowType;
 
-    /** Wayland下"阴影区域鼠标输入区域"的实现数据（仅Wayland平台使用，其它平台为空）
+    /** 是否启用Wayland下阴影区域的点击穿透
     */
-    struct WaylandInputRegionData;
-    WaylandInputRegionData* m_pWaylandInputRegionData;
+    bool m_bWaylandClickThrough;
+
+    /** 是否有待应用的Wayland输入区域更新（合成器对象尚未就绪时需要重试）
+    */
+    bool m_bWaylandInputRegionPending;
+
+    /** 上次计算的Wayland输入区域是否为无效状态（用于避免重复输出日志）
+    */
+    bool m_bWaylandInvalidRegion;
 
     /** 更新Wayland下阴影区域的输入区域（内部函数，合成器对象尚未就绪时延迟到后续事件中重试）
     */
