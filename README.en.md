@@ -393,7 +393,7 @@ The table lists the most common symptoms and their fixes; for anything else, the
 - **License**: this project uses the MIT license, see [LICENSE](LICENSE). Keep the copyright notice and license text when distributing derived programs.
 - **Third-party components**: overview in [THIRD-PARTY-NOTICES.en.md](THIRD-PARTY-NOTICES.en.md), per-component licenses in [licenses/](licenses); SDK packages contain `LICENSES/`, which must be kept when the SDK is distributed.
 - **Feedback and contributions**: through GitHub issues/PRs; the repository provides a [bug report](.github/ISSUE_TEMPLATE/bug_report.md) (Chinese), a [feature request](.github/ISSUE_TEMPLATE/feature_request.md) (Chinese) and a [PR template](.github/pull_request_template.md) (Chinese). Before submitting, run `python3 build/build.py test` and make sure at least one platform builds Release successfully.
-- **Current development plan**: enrich controls and features; keep testing and improving the SDL3-based cross-platform window engine (X11/XWayland is fairly stable, pure Wayland has more issues); fix defects.
+- **Current development plan**: enrich controls and features; keep testing and improving the SDL3-based cross-platform window engine (X11, XWayland and pure Wayland are all supported, with no known issues); fix defects.
 
 ## Differences from Upstream duilib / NIM_Duilib_Framework
 

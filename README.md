@@ -391,7 +391,7 @@ python3 build/build.py pack --out-dir dist     # 指定输出目录（默认为 
 - **许可证**：本项目使用 MIT 协议，见 [LICENSE](LICENSE)。分发衍生程序时请保留版权声明与许可文本。
 - **第三方组件**：汇总见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)，逐项许可证在 [licenses/](licenses)；SDK 包内为 `LICENSES/`，分发 SDK 时必须一并保留。
 - **反馈与贡献**：通过 GitHub Issue/PR，仓库提供 [bug 报告](.github/ISSUE_TEMPLATE/bug_report.md)、[功能建议](.github/ISSUE_TEMPLATE/feature_request.md) 与 [PR 模板](.github/pull_request_template.md)。提交前建议运行 `python3 build/build.py test`，并确保至少一个平台的 Release 构建通过。
-- **当前开发计划**：丰富控件与功能；持续测试和完善基于 SDL3 的跨平台窗口引擎（X11/XWayland 较稳定，纯 Wayland 问题较多）；修复缺陷。
+- **当前开发计划**：丰富控件与功能；持续测试和完善基于 SDL3 的跨平台窗口引擎（X11、XWayland 与纯 Wayland 均已适配，无已知问题）；修复缺陷。
 
 ## 与上游 duilib / NIM_Duilib_Framework 的差异
 

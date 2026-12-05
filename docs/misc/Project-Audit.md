@@ -122,13 +122,13 @@ Window::OnPreparePaint → ArrangeRoot → ColorPickerCustom::SetPos → InitPic
 | 内联 Hook | `Utils/InlineHook_Windows.*` | 平台专属，非缺口但需在矩阵中标明 |
 | 控件级拖拽源 | `Control/RichEditDragSource_Windows.*` | 待核实非 Windows 是否具备控件级拖拽 |
 
-### 3.3 Linux 已知问题（记录于[跨平台开发相关事项.md](跨平台开发相关事项.md#L138-L156)）
+### 3.3 Linux 已知问题（记录于[跨平台开发相关事项.md](跨平台开发相关事项.md#L138-L166)）
 
 1. 自定义（半透明 + 阴影）标题栏：双击标题栏无法最大化 / 还原（需 SDL 底层支持）；
 2. 调整窗口大小时黑屏（消息过多导致绘制不及时，多数发行版存在，需 SDL 底层支持）；
 3. 窗口最大化还原后位置不正确（原因待定位）；
 4. `ShadowWnd_SDL` 处于开发中：SDL 不支持修改窗口 Z-Order，阴影 + 半透明标题栏达不到预期效果；
-5. Wayland 未测试；强制 Wayland 时无 DPI 缩放、高 DPI 界面模糊；部分发行版（DDE、OpenSUSE）透明窗口不可用、阴影显示为黑色。
+5. ~~Wayland 未测试；强制 Wayland 时无 DPI 缩放、高 DPI 界面模糊~~：已解决（2026-12-05）。Wayland 适配完成，子窗口位置/尺寸随动、全屏/退出全屏、DPI 缩放均正常，无已知 Wayland 问题。
 
 ### 3.4 macOS 与 FreeBSD
 
@@ -186,7 +186,7 @@ Window::OnPreparePaint → ArrangeRoot → ColorPickerCustom::SetPos → InitPic
 
 **剩余优先级**：
 
-1. **跨平台实测**：macOS 构建与冒烟；FreeBSD 运行时冒烟（Debug/Release 构建、出包与示例启动已实测，2026-10-29）；Linux 已知问题（标题栏双击、调整大小黑屏、最大化位置、Wayland）；核实 `HotKey` 与控件级拖拽源；
+1. **跨平台实测**：macOS 构建与冒烟；FreeBSD 运行时冒烟（Debug/Release 构建、出包与示例启动已实测，2026-10-29）；Linux 已知问题（标题栏双击、调整大小黑屏、最大化位置）；Wayland 已完成适配（2026-12-05，无已知问题）；核实 `HotKey` 与控件级拖拽源；
 2. **平台差异与生态**：GPU 渲染后端、Web 嵌入的非 Windows 替代方案，按实际需求评估；可视化编辑器（C10，远期）。
 
 ## 附录：待核实项清单（2026-10-21 更新）
