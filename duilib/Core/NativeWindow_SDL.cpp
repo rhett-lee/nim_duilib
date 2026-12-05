@@ -1980,7 +1980,7 @@ void NativeWindow_SDL::SetCreateWindowProperties(SDL_PropertiesID props, NativeW
     //带标题栏的弹出式窗口(对话框类的窗口，例如controls示例中的子窗口)创建为顶层窗口：
     //Wayland的弹出窗口(xdg_popup)不支持交互式移动、会被钳位在父窗口范围内，
     //创建为顶层窗口后，标题栏拖动由窗口管理器处理，可以自由移动
-    const bool bCaptionWindow = (m_createParam.m_dwStyle & kWS_CAPTION) != 0;
+    const bool bCaptionWindow = (m_createParam.m_dwStyle & (kWS_CAPTION | kWS_SYSMENU | kWS_THICKFRAME)) != 0;
     if (bPopupWindow && !bCaptionWindow && (pParentWindow != nullptr) && (pParentWindow->m_sdlWindow != nullptr) &&
         IsWaylandVideoDriver()) {
         bWaylandPopupWindow = true;
