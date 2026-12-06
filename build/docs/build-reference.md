@@ -13,13 +13,22 @@
 | 项目 | 要求 |
 | :--- | :--- |
 | CMake | 3.24 及以上（根工程使用 CMakePresets）；单独配置 `duilib/` 子工程时要求 3.19 及以上（解析构建消息目录用 `string(JSON)`） |
-| Python | **Python 3.8+（必需）**；Skia 的构建脚本固定调用 `python3`，`python` / `py -3` 不能替代 |
-| Git | 用于获取依赖源码 |
+| Python | **Python 3.8+（必需）**；Skia 的构建脚本固定调用 `python3`，`python` / `py -3` 不能替代。Windows 上没有 `python3` 时，复制 `python.exe` 为 `python3.exe`，并关闭“设置 → 应用 → 高级应用设置 → 应用执行别名”中的 python 别名 |
+| Git | 用于获取依赖源码，建议 2.44 或更新版本 |
 | Ninja | Windows 由 Visual Studio 自带（未安装该可选组件时自动使用补丁归档自带的 `bin/ninja.exe`，见第 5 节）；其他平台用包管理器安装 |
 | Windows | Visual Studio 2022 及以上（含 C++ 工作负载），或 MSYS2 / MinGW-w64 |
+| Windows SDK | 10.0.26100.0（Windows 11 SDK）或更新版本；默认启用 CEF 时必需，只安装 Windows 10 SDK 会导致 CEF 相关模块编译失败，不用 CEF 时可加 `--no-cef` |
 | Linux | gcc 10+ 或 clang 12+，以及 X11/字体等开发包 |
-| macOS | Xcode 命令行工具 13.5+，Homebrew 安装 cmake/ninja/gn |
+| macOS | Xcode 命令行工具 13.5+（首次执行 `xcode-select --install`），Homebrew 安装 cmake/ninja，并从源码编译 `gn`（Skia 构建需要） |
 | FreeBSD | clang、cmake、ninja、gn、fontconfig、freetype2、libX11、mesa-libs |
+
+### Windows 环境准备要点
+
+1. **Visual Studio**：安装 VS 2022 或 2026，勾选“使用 C++ 的桌面开发”；默认启用 CEF 时还要安装 **Windows 11 SDK 10.0.26100.0 或更新版本**（只装 Windows 10 SDK 会在 CEF 相关模块编译时报错）。不需要 CEF 时可用 `--no-cef`。
+2. **LLVM/clang**：Skia 在 Windows 上使用 clang 编译。`build.py` 按 `-DDUILIB_LLVM_ROOT` → `LLVM_ROOT` 环境变量 → `C:/LLVM` → `Program Files/LLVM` → Visual Studio 自带 LLVM 的顺序探测；安装 VS 时勾选“适用于 Windows 的 C++ Clang 工具”，或单独安装 LLVM 21.x 到 `C:\LLVM`（安装路径不能含空格）。
+3. **python3**：Skia 构建脚本固定调用 `python3`。Windows 上没有该命令时，复制 `python.exe` 为 `python3.exe`，并关闭“设置 → 应用 → 高级应用设置 → 应用执行别名”中的 `python.exe` / `python3.exe` 别名，否则可能启动微软商店的占位程序。
+4. **路径**：仓库目录、`--deps-root`、`--build-dir`、LLVM 安装目录都不要包含空格；Skia 的 gn/ninja 构建脚本对空格敏感，路径含空格会直接编译失败。
+5. **Git**：建议 2.44 或更新版本，确保 `git --version` 在 cmd/PowerShell 中可用。
 
 ### 编译器与 CMake 版本要求
 
@@ -472,6 +481,9 @@ UCRT64 的产物，也不会漏掉实际存在的 msvcrt 变体。
 | 现象 | 处理 |
 | :--- | :--- |
 | `Visual Studio not found` | 安装 VS 2022+ 与 C++ 工作负载；或用 `--vs-version` 指定版本 |
+| 编译 CEF 相关模块报错（找不到符号/头文件） | 安装 Windows 11 SDK 10.0.26100.0 或更新版本；只装 Windows 10 SDK 不满足 CEF 的编译要求。不需要 CEF 时加 `--no-cef` |
+| 执行 `python3` 打开微软商店，或提示找不到 `python3` | 复制 `python.exe` 为 `python3.exe`，并关闭“设置 → 应用 → 高级应用设置 → 应用执行别名”中的 python 别名 |
+| Skia 编译报路径相关错误 | 确认仓库、`--deps-root`、`--build-dir` 与 LLVM 安装路径都不含空格后重试 |
 | `Skia not found` | 首次执行 `python3 build/build.py deps`，或检查 `--deps-root` |
 | `gn/ninja not found` | Windows 使用 VS 自带目录，或执行 `python3 build/build.py deps` 从 Skia 补丁归档解压自带的 `bin/gn.exe`；VS 未装 ninja（可选组件）时 `build.py` 与根工程都会自动从归档解压自带的 `bin/ninja.exe`（`out/.duilib-tools` 或构建树 `.duilib-tools`），无需单独安装。Unix 安装 `ninja` 与 `gn`。Unix 不会使用 Skia 目录里的 `gn.exe`（Windows 版无法运行），只有 `gn.exe` 时必须另装原生 `gn` |
 | `python: command not found`（macOS/Linux） | 这些系统通常只有 `python3`：改用 `python3 build/build.py ...`，参数不变 |

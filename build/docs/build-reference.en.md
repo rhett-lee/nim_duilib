@@ -17,15 +17,24 @@ Chinese version: [build-reference.md](build-reference.md)
 | CMake | 3.24 or newer (the root project uses CMakePresets); configuring the `duilib/`
   subproject on its own requires 3.19 or newer (the build message catalog is parsed
   with `string(JSON)`) |
-| Python | **Python 3.8+ is required**; the Skia build scripts invoke `python3`, so `python` / `py -3` are not a substitute |
-| Git | to fetch dependency sources |
+| Python | **Python 3.8+ is required**; the Skia build scripts invoke `python3`, so `python` / `py -3` are not a substitute. On Windows without `python3`, copy `python.exe` to `python3.exe` and turn off the python aliases under Settings → Apps → Advanced app settings → App execution aliases |
+| Git | to fetch dependency sources; 2.44 or newer is recommended |
 | Ninja | bundled with Visual Studio on Windows (when that optional component is missing,
   the `bin/ninja.exe` shipped in the patch archive is used automatically, see section 5);
   install via package manager elsewhere |
 | Windows | Visual Studio 2022+ with the C++ workload, or MSYS2 / MinGW-w64 |
+| Windows SDK | 10.0.26100.0 (Windows 11 SDK) or newer; required when CEF is enabled (the default). With only the Windows 10 SDK, CEF-related modules fail to compile; add `--no-cef` if CEF is not needed |
 | Linux | gcc 10+ or clang 12+, plus X11/font development packages |
-| macOS | Xcode command line tools 13.5+, cmake/ninja/gn via Homebrew |
+| macOS | Xcode command line tools 13.5+ (run `xcode-select --install` first), cmake/ninja via Homebrew, and `gn` built from source (needed by the Skia build) |
 | FreeBSD | clang, cmake, ninja, gn, fontconfig, freetype2, libX11, mesa-libs |
+
+### Windows environment checklist
+
+1. **Visual Studio**: install VS 2022 or 2026 with "Desktop development with C++". CEF is enabled by default and also **requires Windows 11 SDK 10.0.26100.0 or newer** (with only the Windows 10 SDK, CEF-related modules fail to compile). Use `--no-cef` if CEF is not needed.
+2. **LLVM/clang**: Skia is built with clang on Windows. `build.py` probes `-DDUILIB_LLVM_ROOT` → the `LLVM_ROOT` environment variable → `C:/LLVM` → `Program Files/LLVM` → the LLVM bundled with Visual Studio. Either select "C++ Clang tools for Windows" in the VS installer, or install LLVM 21.x into `C:\LLVM` (the install path must not contain spaces).
+3. **python3**: the Skia build scripts always invoke `python3`. If Windows has no such command, copy `python.exe` to `python3.exe` and turn off the `python.exe` / `python3.exe` aliases under Settings → Apps → Advanced app settings → App execution aliases; otherwise the Microsoft Store stub may intercept it.
+4. **Paths**: the repository path, `--deps-root`, `--build-dir` and the LLVM install path must not contain spaces; Skia's gn/ninja scripts are space-sensitive and fail otherwise.
+5. **Git**: 2.44 or newer is recommended; make sure `git --version` works in cmd/PowerShell.
 
 ### Compiler and CMake version requirements
 
@@ -539,6 +548,9 @@ sure the Skia libraries are the `mingw64-llvm.<arch>` variant.
 | Symptom | Action |
 | :--- | :--- |
 | `Visual Studio not found` | install VS 2022+ with the C++ workload, or pass `--vs-version` |
+| CEF-related modules fail to compile (missing symbols/headers) | install Windows 11 SDK 10.0.26100.0 or newer; the Windows 10 SDK alone does not meet CEF's build requirements. Add `--no-cef` if CEF is not needed |
+| `python3` opens the Microsoft Store, or is reported as missing | copy `python.exe` to `python3.exe` and turn off the python aliases under Settings → Apps → Advanced app settings → App execution aliases |
+| Skia fails with path-related errors | make sure the repository, `--deps-root`, `--build-dir` and the LLVM install path contain no spaces, then retry |
 | `Skia not found` | run `python3 build/build.py deps` first, or check `--deps-root` |
 | `gn/ninja not found` | use VS's bundled tools on Windows, or run `python3 build/build.py deps` to extract the bundled `bin/gn.exe` from the Skia patch archive; without the optional VS ninja component, `build.py` and the root project extract the bundled `bin/ninja.exe` automatically (`out/.duilib-tools` or `<build-dir>/.duilib-tools`), so nothing needs to be installed. On Unix install `ninja` and `gn`. Unix ignores `gn.exe` inside the Skia tree (it cannot run there); install a native `gn` when only `gn.exe` exists |
 | `python: command not found` (macOS/Linux) | these systems usually provide only `python3`: run the same script as `python3 build/build.py ...` |

@@ -1,6 +1,6 @@
 简体中文 | [English](README.en.md)
 
-> 英文版 `README.en.md` 最近同步于 2026-11-27。
+> 英文版 `README.en.md` 最近同步于 2026-12-06。
 
 # nim_duilib
 
@@ -74,16 +74,26 @@
 
 Windows 7 的兼容性来自库自身配置（[duilib/duilib_config.h](duilib/duilib_config.h) 默认兼容 Win7 以上）与 CEF 109；CEF 156 要求 Windows 10 及以上。
 
+Windows 上默认启用 CEF，**需要安装 Windows 11 SDK（10.0.26100.0 或更新版本）**；只安装 Windows 10 SDK 时，CEF 相关模块会编译失败。不打算使用 CEF 时可加 `--no-cef` 跳过。
+
 ### 构建工具
 
 | 工具 | 要求 | 用途与说明 |
 | :--- | :--- | :--- |
 | CMake | 3.24+ | 生成构建文件；根工程使用 CMakePresets |
-| Python | 3.8+ | 运行 `build/build.py`；Skia 的构建脚本还要求 PATH 中存在 `python3` |
-| Git | 任意较新版本 | 获取 Skia/SDL3 源码与 CEF 归档 |
+| Python | 3.8+ | 运行 `build/build.py`；Skia 的构建脚本还要求 PATH 中存在 `python3`。Windows 上没有 `python3` 时，把 `python.exe` 复制一份改名为 `python3.exe`，并关闭“设置 → 应用 → 高级应用设置 → 应用执行别名”中的 `python.exe` / `python3.exe` 别名 |
+| Git | 2.44+ | 获取 Skia/SDL3 源码与 CEF 归档 |
 | Ninja | 构建后端 | 由 `build.py` 自动定位：PATH → Visual Studio 自带 → Skia 补丁归档自带的副本，通常无需单独安装；手工调用 CMake 时需在 PATH 中 |
-| macOS 额外 | `brew install cmake ninja`，并从源码安装 `gn` | Skia 构建需要 `gn` |
+| macOS 额外 | 首次执行 `xcode-select --install`；`brew install cmake ninja`，并从源码安装 `gn` | Skia 构建需要 Xcode 命令行工具与 `gn` |
 | FreeBSD 额外 | `sudo pkg install git unzip python3 cmake ninja gn llvm fontconfig freetype2 libX11 libXext mesa-libs` | 一次性装齐工具链、X11/GL 与字体依赖 |
+
+### Windows 环境准备要点
+
+- Visual Studio 2022/2026 需勾选“使用 C++ 的桌面开发”和 **Windows 11 SDK（10.0.26100.0 或更新版本）**；默认启用 CEF 时，只有 Windows 10 SDK 会在编译 CEF 相关模块时报错。
+- Skia 在 Windows 上使用 clang：优先使用 Visual Studio 自带的 LLVM（安装 VS 时勾选“适用于 Windows 的 C++ Clang 工具”），也可以在 `C:\LLVM` 安装 LLVM 21.x（安装路径不能含空格），或设置环境变量 `LLVM_ROOT` 指向 LLVM 根目录。`build.py doctor` 会显示实际使用的工具链。
+- Python 3 需要在命令行中提供 `python3`：Windows 上可复制 `python.exe` 为 `python3.exe`；同时关闭“应用执行别名”，否则 `python3` 可能被微软商店的占位程序接管。
+- 仓库目录、`--deps-root`、`--build-dir` 与 LLVM 安装目录都不要包含空格，Skia 的 gn/ninja 构建脚本对路径中的空格敏感。
+- Git 建议 2.44 或更新版本，并确保 `git --version` 在 cmd/PowerShell 中可用。
 
 ### 编译器与 CMake 版本要求
 
@@ -129,7 +139,7 @@ Linux 上还需要发行版提供的 X11、字体、OpenGL/EGL、DBus/ibus 等�
 
 ### Windows（已验证：Windows 10/11 x64 + VS 2022/VS 2026）
 
-前置：已安装 Visual Studio 2022 或 2026（含“使用 C++ 的桌面开发”工作负载）、Git、Python 3.8+。
+前置：已安装 Visual Studio 2022 或 2026（含“使用 C++ 的桌面开发”工作负载，以及 Windows 11 SDK 10.0.26100.0 或更新版本）、Git 2.44+、Python 3.8+（命令行可用 `python3`）。仓库路径不能包含空格；Skia 使用 clang，VS 自带 LLVM 或安装到 `C:\LLVM` 的 LLVM 21.x 均可。
 
 ```bat
 git clone https://github.com/rhett-lee/nim_duilib.git

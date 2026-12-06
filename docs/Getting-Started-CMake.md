@@ -13,6 +13,7 @@
 - 编译器：gcc 10+ 或 clang 12+；编译 Skia 需要 gcc 11+ 或 clang 12+。
 - Linux 系统依赖的安装方法见 [linux-dependencies.md](../build/docs/linux-dependencies.md)。
 - 中科方德、统信 UOS 自带的 CMake 版本过低（如 3.18.4），需要自行安装 CMake 3.24+。
+- Windows 额外要求：Visual Studio 2022/2026（“使用 C++ 的桌面开发” + **Windows 11 SDK 10.0.26100.0 或更新版本**；只装 Windows 10 SDK 会导致默认启用的 CEF 模块编译失败）；Skia 需要 clang（VS 自带的 LLVM，或安装到 `C:\LLVM` 的 LLVM 21.x）；命令行需提供 `python3`（复制 `python.exe` 为 `python3.exe` 并关闭应用执行别名）；仓库与依赖路径不要包含空格。
 - 需要打包为 macOS App Bundle 时，见 [macos-app-bundle.md](../build/docs/macos-app-bundle.md)。
 
 ## 获取代码并准备依赖

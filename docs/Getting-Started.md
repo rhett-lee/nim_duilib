@@ -6,6 +6,14 @@
 
 此示例将引导你快速部署一个基于 nim_duilib 的基本应用。此示例与 `examples` 中的 `basic` 项目相似；如果你更喜欢直接看代码，可以打开 `build\examples.sln` 工程，参考示例代码而无需多花费时间。
 
+## 前置条件
+
+- Windows 10/11 x64；需要兼容 Windows 7 时使用 CEF 109（见 [CEF.md](CEF.md)）。
+- Visual Studio 2022 或 2026，安装时勾选“使用 C++ 的桌面开发”和 **Windows 11 SDK（10.0.26100.0 或更新版本）**；只装 Windows 10 SDK 时，默认启用的 CEF 相关模块会编译失败。不用 CEF 时可执行 `python build/build.py deps --no-cef`，并改用 `build\examples_no_cef.sln`。
+- Git 2.44+、Python 3.8+。Windows 上需要能在命令行访问 `python3`：没有该命令时复制 `python.exe` 为 `python3.exe`，并关闭“设置 → 应用 → 高级应用设置 → 应用执行别名”中的 python 别名。
+- Skia 在 Windows 上使用 clang：安装 VS 时勾选“适用于 Windows 的 C++ Clang 工具”，或安装 LLVM 21.x 到 `C:\LLVM`（安装路径不能含空格）。
+- 仓库所在路径不能包含空格，否则 Skia 的 gn/ninja 构建会失败。
+
 ## 获取项目代码并准备依赖
 
 1. 获取项目代码
@@ -21,7 +29,7 @@ cd nim_duilib
 python build/build.py deps
 ```
 
-Windows 上如果没有 `python3` 命令，请使用 `python` 或 `py -3` 执行；Linux/macOS 上通常使用 `python3`。
+Windows 上如果没有 `python3` 命令，请使用 `python` 或 `py -3` 执行；Linux/macOS 上通常使用 `python3`。编译 Skia 的脚本固定调用 `python3`，请按上文“前置条件”确保命令行中存在该命令（复制 `python.exe` 为 `python3.exe`）。
 如果不需要 CEF，可以执行 `python build/build.py deps --no-cef`，并改用 `build\examples_no_cef.sln` 编译示例。
 
 依赖准备完成后，Skia 源码位于与 `nim_duilib` 同级的 `skia/` 目录，并在 `skia/out/<平台配置目录>/` 下生成 `skia.lib` 等库文件（例如 x64 的 Debug 配置对应 `skia/out/llvm.x64.debug/skia.lib`）。使用现成的 VS 解决方案时，也必须先执行这一步。

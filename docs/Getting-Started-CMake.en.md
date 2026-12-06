@@ -1,6 +1,6 @@
 English | [简体中文](Getting-Started-CMake.md)
 
-> Last synced: 2026-11-27
+> Last synced: 2026-12-06
 
 # Quick Start (CMake, Windows/Linux/macOS/FreeBSD)
 
@@ -15,6 +15,7 @@ Both documents create the same application and window code; only the project lay
 - Compilers: gcc 10+ or clang 12+; building Skia requires gcc 11+ or clang 12+.
 - Linux system dependencies: see [linux-dependencies.en.md](../build/docs/linux-dependencies.en.md).
 - The CMake shipped with NFSChina and UnionTech UOS is too old (for example 3.18.4); install CMake 3.24+ manually.
+- Windows extras: Visual Studio 2022/2026 ("Desktop development with C++" plus the **Windows 11 SDK 10.0.26100.0 or newer**; with only the Windows 10 SDK, the default CEF modules fail to compile); Skia needs clang (the LLVM bundled with VS, or LLVM 21.x installed into `C:\LLVM`); `python3` must be reachable from the command line (copy `python.exe` to `python3.exe` and turn off the app execution aliases); repository and dependency paths must not contain spaces.
 - To package a macOS App Bundle, see [macos-app-bundle.en.md](../build/docs/macos-app-bundle.en.md).
 
 ## Get the code and prepare dependencies

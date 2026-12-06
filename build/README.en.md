@@ -75,8 +75,16 @@ verified with the new entry point); use `python3 build/build.py`.
 
 ## Prerequisites
 
-- CMake 3.24+, Python 3.8+ (required; commands use `python3` throughout), Git, Ninja.
+- CMake 3.24+, Python 3.8+ (required; commands use `python3` throughout), Git 2.44+, Ninja.
 - Windows: Visual Studio 2022+ with the C++ workload, or MSYS2 / MinGW-w64.
+- Windows + MSVC enables CEF by default: install **Windows 11 SDK 10.0.26100.0 or newer**
+  (with only the Windows 10 SDK, CEF-related modules fail to compile; add `--no-cef` when
+  CEF is not needed). Skia uses clang from the LLVM bundled with VS, or LLVM 21.x installed
+  into `C:\LLVM` (or pointed to by `LLVM_ROOT`).
+- On Windows, `python3` must be reachable from the command line: if it is missing, copy
+  `python.exe` to `python3.exe` and turn off the python aliases under Settings → Apps →
+  Advanced app settings → App execution aliases. The repository path, `--deps-root`,
+  `--build-dir` and the LLVM install path must not contain spaces.
 - Linux/macOS/FreeBSD: gcc 10+/clang 12+, plus font/GL/X11 development packages; these
   systems usually provide only `python3`.
 - Run `python3 build/build.py deps` once to prepare Skia/SDL3/CEF. The Skia build

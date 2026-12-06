@@ -1,6 +1,6 @@
 English | [简体中文](README.md)
 
-> Last synced: 2026-11-27
+> Last synced: 2026-12-06
 
 # nim_duilib
 
@@ -74,16 +74,26 @@ The build has two parts: you provide the compiler and basic tools, while third-p
 
 Windows 7 compatibility comes from the library configuration ([duilib/duilib_config.h](duilib/duilib_config.h) targets Windows 7+ by default) plus CEF 109; CEF 156 requires Windows 10 or later.
 
+CEF is enabled by default on Windows and **requires the Windows 11 SDK (10.0.26100.0 or newer)**; with only the Windows 10 SDK installed, CEF-related modules fail to compile. Add `--no-cef` to skip CEF.
+
 ### Build Tools
 
 | Tool | Requirement | Purpose and notes |
 | :--- | :--- | :--- |
 | CMake | 3.24+ | Generates build files; the root project uses CMakePresets |
-| Python | 3.8+ | Runs `build/build.py`; the Skia build scripts additionally require `python3` on PATH |
-| Git | any recent version | Fetches Skia/SDL3 sources and CEF archives |
+| Python | 3.8+ | Runs `build/build.py`; the Skia build scripts additionally require `python3` on PATH. On Windows without `python3`, copy `python.exe` to `python3.exe` and turn off the `python.exe` / `python3.exe` aliases under Settings → Apps → Advanced app settings → App execution aliases |
+| Git | 2.44+ | Fetches Skia/SDL3 sources and CEF archives |
 | Ninja | build backend | Located automatically by `build.py`: PATH → the copy bundled with Visual Studio → the copy bundled in the Skia patch archive, so installing it separately is usually unnecessary; manual CMake invocations need it on PATH |
-| macOS extras | `brew install cmake ninja`, and build `gn` from source | The Skia build needs `gn` |
+| macOS extras | Run `xcode-select --install` first; `brew install cmake ninja`, and build `gn` from source | The Skia build needs the Xcode command line tools and `gn` |
 | FreeBSD extras | `sudo pkg install git unzip python3 cmake ninja gn llvm fontconfig freetype2 libX11 libXext mesa-libs` | Installs the toolchain, X11/GL and font dependencies in one go |
+
+### Windows environment checklist
+
+- Visual Studio 2022/2026 must include "Desktop development with C++" and the **Windows 11 SDK (10.0.26100.0 or newer)**; with CEF enabled by default, the Windows 10 SDK alone makes CEF-related modules fail to compile.
+- Skia uses clang on Windows: prefer the LLVM bundled with Visual Studio (select "C++ Clang tools for Windows" in the VS installer), or install LLVM 21.x into `C:\LLVM` (the install path must not contain spaces), or set the `LLVM_ROOT` environment variable to the LLVM root. `build.py doctor` shows the toolchain actually in use.
+- Python 3 must provide `python3` on the command line: on Windows, copy `python.exe` to `python3.exe` and turn off the app execution aliases; otherwise the Microsoft Store stub may intercept `python3`.
+- The repository path, `--deps-root`, `--build-dir` and the LLVM install path must not contain spaces; Skia's gn/ninja build scripts are space-sensitive.
+- Git 2.44 or newer is recommended; make sure `git --version` works in cmd/PowerShell.
 
 ### Compiler and CMake version requirements
 
@@ -129,7 +139,7 @@ Without a subcommand, `python3 build/build.py` is equivalent to `python3 build/b
 
 ### Windows (verified: Windows 10/11 x64 + VS 2022/VS 2026)
 
-Prerequisites: Visual Studio 2022 or 2026 with the "Desktop development with C++" workload, Git and Python 3.8+.
+Prerequisites: Visual Studio 2022 or 2026 with the "Desktop development with C++" workload and the Windows 11 SDK 10.0.26100.0 or newer, Git 2.44+ and Python 3.8+ (with `python3` available on the command line). The repository path must not contain spaces; Skia uses clang from the LLVM bundled with VS or LLVM 21.x installed into `C:\LLVM`.
 
 ```bat
 git clone https://github.com/rhett-lee/nim_duilib.git

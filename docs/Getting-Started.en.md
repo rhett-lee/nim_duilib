@@ -1,12 +1,20 @@
 English | [简体中文](Getting-Started.md)
 
-> Last synced: 2026-11-27
+> Last synced: 2026-12-06
 
 # Quick Start (Windows, using VS 2022 as an example)
 
 > For CMake users (Windows/Linux/macOS/FreeBSD), see [Quick Start (CMake)](Getting-Started-CMake.en.md).
 
 This example will guide you to quickly deploy a basic application based on nim_duilib. This example is similar to the `basic` project in `examples`; if you prefer to read code, you can open the `build\examples.sln` solution and refer to the example code without spending extra time.
+
+## Prerequisites
+
+- Windows 10/11 x64; use CEF 109 when Windows 7 compatibility is required (see [CEF.en.md](CEF.en.md)).
+- Visual Studio 2022 or 2026 with "Desktop development with C++" and the **Windows 11 SDK (10.0.26100.0 or newer)**; with only the Windows 10 SDK, the default CEF-related modules fail to compile. If CEF is not needed, run `python build/build.py deps --no-cef` and use `build\examples_no_cef.sln`.
+- Git 2.44+ and Python 3.8+. On Windows, `python3` must be reachable from the command line: if missing, copy `python.exe` to `python3.exe` and turn off the python aliases under Settings → Apps → Advanced app settings → App execution aliases.
+- Skia uses clang on Windows: select "C++ Clang tools for Windows" in the VS installer, or install LLVM 21.x into `C:\LLVM` (the path must not contain spaces).
+- The repository path must not contain spaces, otherwise Skia's gn/ninja build fails.
 
 ## Get the code and prepare dependencies
 
@@ -23,7 +31,7 @@ cd nim_duilib
 python build/build.py deps
 ```
 
-On Windows, if `python3` is not available, use `python` or `py -3` instead; on Linux/macOS, `python3` is normally used.
+On Windows, if `python3` is not available, use `python` or `py -3` instead; on Linux/macOS, `python3` is normally used. The Skia build scripts always invoke `python3`, so make sure it exists on the command line as described in "Prerequisites" (copy `python.exe` to `python3.exe`).
 If you do not need CEF, run `python build/build.py deps --no-cef` and build the examples from `build\examples_no_cef.sln` instead.
 
 When dependency preparation finishes, the Skia source is in the `skia/` directory next to `nim_duilib`, and `skia.lib` and related libraries are generated under `skia/out/<platform-config-dir>/` (for example, the x64 Debug configuration uses `skia/out/llvm.x64.debug/skia.lib`). This step is also required when using the existing Visual Studio solution.

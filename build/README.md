@@ -74,8 +74,14 @@ build/
 
 ## 前置依赖
 
-- CMake 3.24+、Python 3.8+（必需；命令统一使用 `python3`）、Git、Ninja。
+- CMake 3.24+、Python 3.8+（必需；命令统一使用 `python3`）、Git 2.44+、Ninja。
 - Windows：Visual Studio 2022+（C++ 工作负载），或 MSYS2 / MinGW-w64。
+- Windows + MSVC 默认启用 CEF：需要 **Windows 11 SDK 10.0.26100.0 或更新版本**（只装
+  Windows 10 SDK 会导致 CEF 相关模块编译失败，不用 CEF 时加 `--no-cef`）；Skia 使用 clang，
+  由 VS 自带的 LLVM 提供，或安装 LLVM 21.x 到 `C:\LLVM`（也可用 `LLVM_ROOT` 指定）。
+- Windows 上必须能在命令行访问 `python3`：没有该命令时复制 `python.exe` 为 `python3.exe`，
+  并关闭“设置 → 应用 → 高级应用设置 → 应用执行别名”中的 python 别名。仓库目录、
+  `--deps-root`、`--build-dir` 与 LLVM 安装路径都不要包含空格。
 - Linux/macOS/FreeBSD：gcc 10+/clang 12+，以及字体、GL、X11 等开发包；这些系统
   通常只提供 `python3`。
 - 首次构建前执行 `python3 build/build.py deps` 准备 Skia/SDL3/CEF。Skia 构建脚本
