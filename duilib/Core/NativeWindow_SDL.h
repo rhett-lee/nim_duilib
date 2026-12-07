@@ -642,20 +642,26 @@ public:
     /** 处理标题栏区域的双击操作（最大化/还原窗口）
     * Windows平台的双击标题栏由系统默认处理；SDL构建下，命中测试会吞掉标题栏区域的
     * 鼠标按下事件，SDL无法统计双击次数，这里根据连续两次点击的位置和时间间隔自行判断
+    * 注意：双击识别后不会立即执行，而是等到按键释放时再执行（避免与窗口拖动冲突）
     * @param [in] pt 客户区坐标
     */
     void ProcessCaptionDoubleClick(const UiPoint& pt);
 
-    /** 启动标题栏双击检测的定时器（仅Wayland平台使用）
-    *   SDL的命中测试会吞掉标题栏的按下与抬起事件，只能通过轮询鼠标按键状态识别点击
+    /** 执行标题栏双击的动作（最大化或还原窗口）
+    */
+    void DoCaptionMaximizeRestore();
+
+    /** 启动标题栏双击检测的定时器
+    *   SDL的命中测试会吞掉标题栏的按下事件，只能通过轮询鼠标按键状态、
+    *   以及按下导致鼠标焦点丢失的特征来识别点击
     */
     void StartCaptionPoll();
 
-    /** 停止标题栏双击检测的定时器（仅Wayland平台使用）
+    /** 停止标题栏双击检测的定时器
     */
     void StopCaptionPoll();
 
-    /** 标题栏双击检测的定时器回调（仅Wayland平台使用，在UI线程执行）
+    /** 标题栏双击检测的定时器回调（在UI线程执行）
     */
     void OnCaptionPollTimer();
 
@@ -992,10 +998,6 @@ private:
     */
     int32_t m_nLastHitTestResult;
 
-    /** 最近一次鼠标命中测试的位置（客户区坐标，已按DPI缩放）
-    */
-    UiPoint m_ptLastHitTestPos;
-
     /** 最近一次鼠标离开窗口的时间（SDL_GetTicks 计时，0 表示尚未离开过）
     */
     uint64_t m_nLastMouseLeaveTick;
@@ -1019,6 +1021,18 @@ private:
     /** 上一次轮询时，鼠标左键是否处于按下状态（仅Wayland平台使用）
     */
     bool m_bCaptionPollButtonDown;
+
+    /** 是否已识别出标题栏双击，等待按键释放后执行最大化/还原
+    */
+    bool m_bCaptionPendingMaximize;
+
+    /** 轮询期间连续丢失鼠标焦点的次数（用于避免长时间空转）
+    */
+    uint32_t m_nCaptionFocusLostCount;
+
+    /** 上一次轮询时，鼠标焦点是否在本窗口
+    */
+    bool m_bCaptionLastFocusOk;
 
     /** 窗口透明度，该值在Windows平台是UpdateLayeredWindow函数中作为参数使用(BLENDFUNCTION.SourceConstantAlpha)，其他平台功能类似
     */

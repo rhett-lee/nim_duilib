@@ -648,10 +648,10 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
                 bool bNativeHandled = false;
                 pOwner->OnNativeSetCursorMsg(NativeMsg(SDL_EVENT_MOUSE_MOTION, 0, 0), bNativeHandled);
             }
-#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
-            //Wayland下SDL的命中测试会吞掉标题栏的按下与抬起事件：
+#if !defined (DUILIB_BUILD_FOR_WIN)
+            //SDL的命中测试会吞掉标题栏的按下与抬起事件（Windows由系统处理双击）：
             //鼠标悬停在标题栏时启动定时器轮询鼠标按键状态，用于识别标题栏双击
-            if (!ownerFlag.expired() && IsVideoDriverWayland()) {
+            if (!ownerFlag.expired()) {
                 if (IsPtInCaptionBar(pt)) {
                     StartCaptionPoll();
                 }
@@ -747,19 +747,6 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
                     lResult = pOwner->OnNativeMouseMButtonDbClickMsg(pt, modifierKey, NativeMsg(SDL_EVENT_MOUSE_BUTTON_UP, 0, 0), bHandled);
                 }
             }
-        }
-        break;
-    case SDL_EVENT_WINDOW_HIT_TEST:
-        {
-#if !defined (DUILIB_BUILD_FOR_WIN)
-            //X11/macOS平台：标题栏的鼠标按下事件被SDL用于拖动窗口，不会派发给应用；
-            //SDL在此发出命中测试事件，据此实现标题栏双击最大化/还原
-            //(Wayland不发送该事件，在鼠标抬起消息中判断；Windows由系统默认处理双击标题栏)
-            if (!ownerFlag.expired() && !IsVideoDriverWayland() &&
-                (m_nLastHitTestResult == SDL_HITTEST_DRAGGABLE) && (m_pOwner != nullptr)) {
-                ProcessCaptionDoubleClick(m_ptLastHitTestPos);
-            }
-#endif
         }
         break;
     case SDL_EVENT_WINDOW_FOCUS_GAINED:
@@ -1100,12 +1087,14 @@ NativeWindow_SDL::NativeWindow_SDL(INativeWindow* pOwner):
     m_bMouseCapture(false),
     m_nIgnoreFocusLostUntil(0),
     m_nLastHitTestResult(SDL_HITTEST_NORMAL),
-    m_ptLastHitTestPos(-1, -1),
     m_nLastMouseLeaveTick(0),
     m_nLastCaptionClickTick(0),
     m_ptLastCaptionClick(-1, -1),
     m_nCaptionPollTimerId(0),
     m_bCaptionPollButtonDown(false),
+    m_bCaptionPendingMaximize(false),
+    m_nCaptionFocusLostCount(0),
+    m_bCaptionLastFocusOk(true),
     m_bCloseing(false),
     m_bChildWindow(false),
     m_closeParam(kWindowCloseNormal),
@@ -1134,6 +1123,8 @@ NativeWindow_SDL::~NativeWindow_SDL()
     m_captionPollFlag.reset();
     m_nCaptionPollTimerId = 0;
     m_bCaptionPollButtonDown = false;
+    m_bCaptionPendingMaximize = false;
+    m_nCaptionFocusLostCount = 0;
 
     //取消同步绘制窗口的watchers(确保取消，避免出现异常)
     SDL_RemoveEventWatch(OnNativeWindowExposedEvent, this);
@@ -2016,7 +2007,6 @@ int32_t NativeWindow_SDL::SDL_HitTest(SDL_Window* win, const SDL_Point* area, vo
     pt.x = area->x;
     pt.y = area->y;
     m_pOwner->OnNativeGetDpi().WindowSizeToClientSize(pt);
-    m_ptLastHitTestPos = pt;
 
 #if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //Wayland下的SDL弹出窗口(xdg_popup)不支持交互式移动和缩放：
@@ -2154,6 +2144,15 @@ void NativeWindow_SDL::ProcessCaptionDoubleClick(const UiPoint& pt)
     const int32_t nDoubleClickDistance = 4;  //双击时允许的位置偏移(像素)
     const int32_t nDx = pt.x - m_ptLastCaptionClick.x;
     const int32_t nDy = pt.y - m_ptLastCaptionClick.y;
+    //去重：同一次按下可能被"按键状态"和"焦点丢失"两种方式各检测到一次，只按一次点击处理
+    const bool bSameClick = (m_nLastCaptionClickTick != 0) &&
+                            (nNow >= m_nLastCaptionClickTick) &&
+                            ((nNow - m_nLastCaptionClickTick) <= 80) &&
+                            (nDx >= -10) && (nDx <= 10) &&
+                            (nDy >= -10) && (nDy <= 10);
+    if (bSameClick) {
+        return;
+    }
     const bool bDoubleClick = (m_nLastCaptionClickTick != 0) &&
                               (nNow >= m_nLastCaptionClickTick) &&
                               ((nNow - m_nLastCaptionClickTick) <= nDoubleClickTime) &&
@@ -2165,9 +2164,20 @@ void NativeWindow_SDL::ProcessCaptionDoubleClick(const UiPoint& pt)
         return;
     }
 
-    //双击标题栏：最大化/还原窗口（与Windows平台双击标题栏的默认行为一致）
+    //双击标题栏：由于此时窗口正处于交互式移动状态(xdg_toplevel_move/_NET_WM_MOVERESIZE)，
+    //立即请求最大化会被窗口管理器忽略，需要等按键释放、移动结束后再执行
     m_nLastCaptionClickTick = 0;
-    if (IsWindowMaximized()) {
+    m_bCaptionPendingMaximize = true;
+}
+
+void NativeWindow_SDL::DoCaptionMaximizeRestore()
+{
+    if ((m_pOwner == nullptr) || !IsWindow()) {
+        return;
+    }
+    //与Windows平台双击标题栏的默认行为一致：已最大化则还原，否则最大化
+    const bool bRestore = IsWindowMaximized();
+    if (bRestore) {
         ShowWindow(kSW_RESTORE);
     }
     else {
@@ -2177,26 +2187,36 @@ void NativeWindow_SDL::ProcessCaptionDoubleClick(const UiPoint& pt)
 
 void NativeWindow_SDL::StartCaptionPoll()
 {
-#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+#if !defined (DUILIB_BUILD_FOR_WIN)
     if ((m_sdlWindow == nullptr) || (m_pOwner == nullptr) || !IsWindow()) {
         return;
     }
-    if (!IsVideoDriverWayland() || IsUseSystemCaption() ||
-        WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
+    if (IsUseSystemCaption()) {
         return;
     }
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //Wayland弹出窗口未设置命中测试，鼠标事件正常派发，无需轮询
+    if (WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
+        return;
+    }
+#endif
     if (m_nCaptionPollTimerId != 0) {
         return;
     }
     if (!m_captionPollFlag) {
         m_captionPollFlag = std::make_shared<WeakFlag>();
     }
-    //重新开始检测时，丢弃之前记录的点击，避免与上一次的点击组成误判的双击
-    m_nLastCaptionClickTick = 0;
+    //注意：不要清空上次点击的记录(m_nLastCaptionClickTick)，因为窗口交互移动会导致
+    //轮询被反复停止/启动，清空后双击的第一次点击会被丢弃，导致双击无法识别
     m_bCaptionPollButtonDown = false;
-    //20毫秒轮询一次：SDL的命中测试吞掉按下/抬起事件后，这是唯一能感知标题栏点击的方式
+    m_bCaptionPendingMaximize = false;
+    m_nCaptionFocusLostCount = 0;
+    m_bCaptionLastFocusOk = (SDL_GetMouseFocus() == m_sdlWindow);
+    //4毫秒轮询一次：Wayland下鼠标按下的瞬间会启动交互式移动，合成器随后发送leave事件
+    //(鼠标焦点变为空,且SDL会清空按键状态)，按下事件只在leave到达前的这一小段时间内可被采样到，
+    //因此采样间隔必须远小于一帧(约16毫秒)，否则大部分按下会被漏掉
     m_nCaptionPollTimerId = GlobalManager::Instance().Timer().AddTimer(m_captionPollFlag,
-        [this]() { OnCaptionPollTimer(); }, 20);
+        [this]() { OnCaptionPollTimer(); }, 4);
 #endif
 }
 
@@ -2207,8 +2227,11 @@ void NativeWindow_SDL::StopCaptionPoll()
         m_nCaptionPollTimerId = 0;
     }
     m_captionPollFlag.reset();
-    m_nLastCaptionClickTick = 0;
+    //保留上次点击的记录：双击判定依赖时间间隔(500毫秒内)，旧记录不会造成误判
     m_bCaptionPollButtonDown = false;
+    m_bCaptionPendingMaximize = false;
+    m_nCaptionFocusLostCount = 0;
+    m_bCaptionLastFocusOk = true;
 }
 
 void NativeWindow_SDL::OnCaptionPollTimer()
@@ -2217,30 +2240,61 @@ void NativeWindow_SDL::OnCaptionPollTimer()
         StopCaptionPoll();
         return;
     }
-    if (SDL_GetMouseFocus() != m_sdlWindow) {
-        //鼠标焦点不在本窗口：停止检测
-        if (!m_bCaptionPollButtonDown) {
-            StopCaptionPoll();
-        }
-        return;
-    }
+    const bool bFocusOk = (SDL_GetMouseFocus() == m_sdlWindow);
 
-    float fGlobalX = 0.0f;
-    float fGlobalY = 0.0f;
-    SDL_MouseButtonFlags nButtons = SDL_GetGlobalMouseState(&fGlobalX, &fGlobalY);
-    const bool bLeftDown = (nButtons & SDL_BUTTON_LMASK) != 0;
+    //获取鼠标位置：即使鼠标焦点丢失，SDL_GetMouseState仍返回最后一次的位置
     float fX = 0.0f;
     float fY = 0.0f;
     SDL_GetMouseState(&fX, &fY);
     UiPoint pt((int32_t)fX, (int32_t)fY);
     m_pOwner->OnNativeGetDpi().WindowSizeToClientSize(pt);
+    const bool bInCaption = IsPtInCaptionBar(pt);
 
-    if (bLeftDown && !m_bCaptionPollButtonDown) {
-        //检测到左键按下：记录为一次标题栏点击（连续两次触发时执行最大化/还原）
+    //焦点从本窗口变为空：在Wayland下，按下标题栏会启动交互式移动并立即丢失鼠标焦点，
+    //而按下事件被SDL的命中测试吞掉（连按键状态也会被SDLK清空），
+    //因此"焦点丢失"是按下事件唯一可靠的痕迹。正常把鼠标移出窗口也会失焦，
+    //但此时最后位置不在标题栏区域，可据此区分。
+    if (!bFocusOk && m_bCaptionLastFocusOk && !m_bCaptionPollButtonDown && bInCaption) {
+        ProcessCaptionDoubleClick(pt);
+    }
+    m_bCaptionLastFocusOk = bFocusOk;
+
+    if (!bFocusOk) {
+        //鼠标焦点不在本窗口(Wayland窗口交互移动期间会短暂失焦)：
+        //不能立即停止轮询，否则停止期间发生的下一次按下会被漏掉(导致双击识别失败)；
+        //只有长时间失焦(约2秒，按4毫秒轮询间隔计算)才停止，避免定时器一直空转
+        if (++m_nCaptionFocusLostCount > 500) {
+            StopCaptionPoll();
+        }
+        return;
+    }
+    m_nCaptionFocusLostCount = 0;
+
+    float fGlobalX = 0.0f;
+    float fGlobalY = 0.0f;
+    SDL_MouseButtonFlags nButtons = SDL_GetGlobalMouseState(&fGlobalX, &fGlobalY);
+    const bool bLeftDown = (nButtons & SDL_BUTTON_LMASK) != 0;
+
+    const bool bWasDown = m_bCaptionPollButtonDown;
+    if (bLeftDown && !bWasDown) {
+        //检测到左键按下：记录为一次标题栏点击（连续两次触发时进入待执行状态）
         ProcessCaptionDoubleClick(pt);
     }
     m_bCaptionPollButtonDown = bLeftDown;
-    if (!bLeftDown && !IsPtInCaptionBar(pt)) {
+    if (!bLeftDown && bWasDown) {
+        //按键状态由按下变为松开：执行待执行的最大化/还原
+        if (m_bCaptionPendingMaximize) {
+            m_bCaptionPendingMaximize = false;
+            DoCaptionMaximizeRestore();
+        }
+    }
+    if (m_bCaptionPendingMaximize && !bLeftDown) {
+        //双击由"焦点丢失"识别时，按键状态可能始终为0(已被SDL清空)，
+        //此时焦点已恢复，说明交互式移动已结束，可以执行最大化/还原
+        m_bCaptionPendingMaximize = false;
+        DoCaptionMaximizeRestore();
+    }
+    if (!bLeftDown && !bInCaption) {
         //按键已释放且鼠标不在标题栏区域：停止轮询
         StopCaptionPoll();
     }
