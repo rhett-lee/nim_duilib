@@ -648,6 +648,18 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
                 bool bNativeHandled = false;
                 pOwner->OnNativeSetCursorMsg(NativeMsg(SDL_EVENT_MOUSE_MOTION, 0, 0), bNativeHandled);
             }
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+            //Wayland下SDL的命中测试会吞掉标题栏的按下与抬起事件：
+            //鼠标悬停在标题栏时启动定时器轮询鼠标按键状态，用于识别标题栏双击
+            if (!ownerFlag.expired() && IsVideoDriverWayland()) {
+                if (IsPtInCaptionBar(pt)) {
+                    StartCaptionPoll();
+                }
+                else if (!m_bCaptionPollButtonDown) {
+                    StopCaptionPoll();
+                }
+            }
+#endif
         }
         break;
     case SDL_EVENT_MOUSE_WHEEL:
@@ -715,13 +727,6 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
                 if (!bHandled && bDoubleClick && !ownerFlag.expired()) {
                     lResult = pOwner->OnNativeMouseLButtonDbClickMsg(pt, modifierKey, NativeMsg(SDL_EVENT_MOUSE_BUTTON_UP, 0, 0), bHandled);
                 }
-#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
-                //Wayland下SDL不发WINDOW_HIT_TEST事件：标题栏区域的按下事件被SDL吞掉后，
-                //只能根据鼠标抬起事件判断标题栏双击
-                if (!ownerFlag.expired() && IsVideoDriverWayland()) {
-                    ProcessCaptionDoubleClick(pt);
-                }
-#endif
             }
             else if (sdlEvent.button.button == SDL_BUTTON_RIGHT) {
                 //鼠标右键: 先触发右键弹起消息，然后再触发右键双击消息，避免右键弹起消息丢失的现象
@@ -1099,6 +1104,8 @@ NativeWindow_SDL::NativeWindow_SDL(INativeWindow* pOwner):
     m_nLastMouseLeaveTick(0),
     m_nLastCaptionClickTick(0),
     m_ptLastCaptionClick(-1, -1),
+    m_nCaptionPollTimerId(0),
+    m_bCaptionPollButtonDown(false),
     m_bCloseing(false),
     m_bChildWindow(false),
     m_closeParam(kWindowCloseNormal),
@@ -1123,6 +1130,11 @@ NativeWindow_SDL::NativeWindow_SDL(INativeWindow* pOwner):
 
 NativeWindow_SDL::~NativeWindow_SDL()
 {
+    //取消标题栏双击检测的定时器（通过取消标志让定时器回调失效，避免窗口销毁后回调访问无效对象）
+    m_captionPollFlag.reset();
+    m_nCaptionPollTimerId = 0;
+    m_bCaptionPollButtonDown = false;
+
     //取消同步绘制窗口的watchers(确保取消，避免出现异常)
     SDL_RemoveEventWatch(OnNativeWindowExposedEvent, this);
 
@@ -2160,6 +2172,77 @@ void NativeWindow_SDL::ProcessCaptionDoubleClick(const UiPoint& pt)
     }
     else {
         ShowWindow(kSW_SHOW_MAXIMIZED);
+    }
+}
+
+void NativeWindow_SDL::StartCaptionPoll()
+{
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    if ((m_sdlWindow == nullptr) || (m_pOwner == nullptr) || !IsWindow()) {
+        return;
+    }
+    if (!IsVideoDriverWayland() || IsUseSystemCaption() ||
+        WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
+        return;
+    }
+    if (m_nCaptionPollTimerId != 0) {
+        return;
+    }
+    if (!m_captionPollFlag) {
+        m_captionPollFlag = std::make_shared<WeakFlag>();
+    }
+    //重新开始检测时，丢弃之前记录的点击，避免与上一次的点击组成误判的双击
+    m_nLastCaptionClickTick = 0;
+    m_bCaptionPollButtonDown = false;
+    //20毫秒轮询一次：SDL的命中测试吞掉按下/抬起事件后，这是唯一能感知标题栏点击的方式
+    m_nCaptionPollTimerId = GlobalManager::Instance().Timer().AddTimer(m_captionPollFlag,
+        [this]() { OnCaptionPollTimer(); }, 20);
+#endif
+}
+
+void NativeWindow_SDL::StopCaptionPoll()
+{
+    if (m_nCaptionPollTimerId != 0) {
+        GlobalManager::Instance().Timer().RemoveTimer(m_nCaptionPollTimerId);
+        m_nCaptionPollTimerId = 0;
+    }
+    m_captionPollFlag.reset();
+    m_nLastCaptionClickTick = 0;
+    m_bCaptionPollButtonDown = false;
+}
+
+void NativeWindow_SDL::OnCaptionPollTimer()
+{
+    if ((m_sdlWindow == nullptr) || (m_pOwner == nullptr) || !IsWindow()) {
+        StopCaptionPoll();
+        return;
+    }
+    if (SDL_GetMouseFocus() != m_sdlWindow) {
+        //鼠标焦点不在本窗口：停止检测
+        if (!m_bCaptionPollButtonDown) {
+            StopCaptionPoll();
+        }
+        return;
+    }
+
+    float fGlobalX = 0.0f;
+    float fGlobalY = 0.0f;
+    SDL_MouseButtonFlags nButtons = SDL_GetGlobalMouseState(&fGlobalX, &fGlobalY);
+    const bool bLeftDown = (nButtons & SDL_BUTTON_LMASK) != 0;
+    float fX = 0.0f;
+    float fY = 0.0f;
+    SDL_GetMouseState(&fX, &fY);
+    UiPoint pt((int32_t)fX, (int32_t)fY);
+    m_pOwner->OnNativeGetDpi().WindowSizeToClientSize(pt);
+
+    if (bLeftDown && !m_bCaptionPollButtonDown) {
+        //检测到左键按下：记录为一次标题栏点击（连续两次触发时执行最大化/还原）
+        ProcessCaptionDoubleClick(pt);
+    }
+    m_bCaptionPollButtonDown = bLeftDown;
+    if (!bLeftDown && !IsPtInCaptionBar(pt)) {
+        //按键已释放且鼠标不在标题栏区域：停止轮询
+        StopCaptionPoll();
     }
 }
 

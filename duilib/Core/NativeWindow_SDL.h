@@ -646,6 +646,19 @@ public:
     */
     void ProcessCaptionDoubleClick(const UiPoint& pt);
 
+    /** 启动标题栏双击检测的定时器（仅Wayland平台使用）
+    *   SDL的命中测试会吞掉标题栏的按下与抬起事件，只能通过轮询鼠标按键状态识别点击
+    */
+    void StartCaptionPoll();
+
+    /** 停止标题栏双击检测的定时器（仅Wayland平台使用）
+    */
+    void StopCaptionPoll();
+
+    /** 标题栏双击检测的定时器回调（仅Wayland平台使用，在UI线程执行）
+    */
+    void OnCaptionPollTimer();
+
     /** 绘制窗口
     * @param [in] bPaintAll true表示消息由系统触发，需要全部绘制； false表示程序自己通过Invalidate函数触发，可支持局部绘制
     */
@@ -994,6 +1007,18 @@ private:
     /** 最近一次标题栏区域点击的位置（客户区坐标）
     */
     UiPoint m_ptLastCaptionClick;
+
+    /** 标题栏双击检测的定时器ID（0表示未启动，仅Wayland平台使用）
+    */
+    size_t m_nCaptionPollTimerId;
+
+    /** 标题栏双击检测的定时器取消标志（仅Wayland平台使用）
+    */
+    std::shared_ptr<WeakFlag> m_captionPollFlag;
+
+    /** 上一次轮询时，鼠标左键是否处于按下状态（仅Wayland平台使用）
+    */
+    bool m_bCaptionPollButtonDown;
 
     /** 窗口透明度，该值在Windows平台是UpdateLayeredWindow函数中作为参数使用(BLENDFUNCTION.SourceConstantAlpha)，其他平台功能类似
     */
