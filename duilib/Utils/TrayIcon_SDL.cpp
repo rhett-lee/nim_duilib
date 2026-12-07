@@ -116,6 +116,10 @@ private:
     */
     bool m_bHidden;
 
+    /** 是否已移除（Remove后对象不可再使用）
+    */
+    bool m_bRemoved;
+
     /** 关联的窗口指针
     */
     const Window* m_pWindow;
@@ -125,6 +129,7 @@ TrayIconImpl::TrayIconImpl() :
     m_sdlTray(nullptr),
     m_balloonNotificationId(0),
     m_bHidden(false),
+    m_bRemoved(false),
     m_pWindow(nullptr)
 {
 }
@@ -139,6 +144,7 @@ bool TrayIconImpl::Initialize(const Window* pWindow, const DString& iconFilePath
     m_pWindow = pWindow;
     m_tooltip = tooltip;
     m_bHidden = false;
+    m_bRemoved = false;
 
     // 加载图标
     m_iconSurface = LoadSDLSurfaceFromFile(pWindow, iconFilePath);
@@ -227,7 +233,7 @@ TrayIconImpl::TraySurfaceData TrayIconImpl::LoadSDLSurfaceFromFileData(const std
 
 bool TrayIconImpl::SetIcon(const Window* pWindow, const DString& iconFilePath)
 {
-    if (m_sdlTray == nullptr) {
+    if (m_bRemoved || (m_sdlTray == nullptr)) {
         return false;
     }
 
@@ -244,7 +250,7 @@ bool TrayIconImpl::SetIcon(const Window* pWindow, const DString& iconFilePath)
 
 bool TrayIconImpl::SetTooltip(const DString& tooltip)
 {
-    if (m_sdlTray == nullptr) {
+    if (m_bRemoved || (m_sdlTray == nullptr)) {
         return false;
     }
 
@@ -256,6 +262,9 @@ bool TrayIconImpl::SetTooltip(const DString& tooltip)
 
 bool TrayIconImpl::ShowBalloon(const DString& title, const DString& content, uint32_t timeoutMs)
 {
+    if (m_bRemoved) {
+        return false;
+    }
     //先移除上一个尚未消失的气泡通知，避免通知堆积
     if (m_balloonNotificationId != 0) {
         SystemNotification::Remove(m_balloonNotificationId);
@@ -274,6 +283,9 @@ bool TrayIconImpl::ShowBalloon(const DString& title, const DString& content, uin
 
 bool TrayIconImpl::Hide()
 {
+    if (m_bRemoved) {
+        return false;
+    }
     //隐藏托盘时同时移除尚未消失的气泡通知
     if (m_balloonNotificationId != 0) {
         SystemNotification::Remove(m_balloonNotificationId);
@@ -294,6 +306,9 @@ bool TrayIconImpl::Hide()
 
 bool TrayIconImpl::Show()
 {
+    if (m_bRemoved) {
+        return false;
+    }
     if (m_sdlTray != nullptr) {
         //托盘已创建：直接设置为可见状态
         if (!SDL_SetTrayVisible(m_sdlTray, true)) {
@@ -325,11 +340,14 @@ bool TrayIconImpl::Show()
 
 bool TrayIconImpl::IsTrayVisible() const
 {
-    return (m_sdlTray != nullptr) && SDL_GetTrayVisible(m_sdlTray);
+    return !m_bRemoved && (m_sdlTray != nullptr) && SDL_GetTrayVisible(m_sdlTray);
 }
 
 bool TrayIconImpl::Remove()
 {
+    if (m_bRemoved) {
+        return true;
+    }
     //先移除托盘气泡对应的系统通知，避免托盘销毁后通知残留
     if (m_balloonNotificationId != 0) {
         SystemNotification::Remove(m_balloonNotificationId);
@@ -341,11 +359,15 @@ bool TrayIconImpl::Remove()
     }
     m_iconSurface.Clear();
     m_bHidden = true;
+    m_bRemoved = true;
     return true;
 }
 
 void* TrayIconImpl::GetTrayHandle() const
 {
+    if (m_bRemoved) {
+        return nullptr;
+    }
     return (void*)m_sdlTray;
 }
 

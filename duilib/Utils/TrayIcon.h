@@ -16,12 +16,12 @@ class Window;
 enum class TrayIconMessageType
 {
     kLeftClick,        // 左键单击
-    kLeftDoubleClick,  // 左键双击      (非Windows平台，使用SDL时，无此消息)
+    kLeftDoubleClick,  // 左键双击      (使用SDL实现时无此消息)
     kRightClick,       // 右键单击
-    kRightDoubleClick, // 右键双击      (非Windows平台，使用SDL时，无此消息)
+    kRightDoubleClick, // 右键双击      (使用SDL实现时无此消息)
     kMiddleClick,      // 中键单击
-    kMouseMove,        // 鼠标移动      (非Windows平台，使用SDL时，无此消息)
-    kShowBalloon,      // 气泡提示被点击 (非Windows平台，使用SDL时，无此消息)
+    kMouseMove,        // 鼠标移动      (使用SDL实现时无此消息)
+    kShowBalloon,      // 气泡提示被点击 (使用SDL实现时无此消息)
 };
 
 /** 托盘图标消息回调函数
@@ -58,12 +58,14 @@ public:
     * @param [in] pWindow 关联的窗口指针(用于查找图片资源)，可为 nullptr
     * @param [in] iconFilePath 图标文件路径（支持*.ico格式，其他格式也支持，但推荐ICO格式）
     * @return 设置成功返回true，失败返回false
+    * 说明：托盘隐藏期间调用时，新图标会被缓存，重新显示后生效。
     */
     virtual bool SetIcon(const Window* pWindow, const DString& iconFilePath) = 0;
 
     /** 设置托盘提示文本
     * @param [in] tooltip 提示文本
     * @return 设置成功返回true，失败返回false
+    * 说明：托盘隐藏期间调用时，新提示文本会被缓存，重新显示后生效。
     */
     virtual bool SetTooltip(const DString& tooltip) = 0;
 
@@ -71,11 +73,14 @@ public:
     * @param [in] title 气泡标题（不能为空）
     * @param [in] content 气泡内容
     * @param [in] timeoutMs 显示超时时间（毫秒），默认3000ms；
-    *                       非Windows平台使用SDL实现时，显示时长由系统通知策略决定，该参数不生效
+    *                       使用SDL实现时不生效（显示时长由系统通知策略决定）
     * @return 显示成功返回true，失败返回false
-    * 说明：非Windows平台使用SDL实现时，气泡通过SDL系统通知API实现：
-    *       macOS要求程序运行在*.app包内，否则失败；Linux/FreeBSD需要系统存在通知守护进程（D-Bus）。
-    *       托盘图标被移除或销毁时，会自动移除尚未消失的气泡通知。
+    * 平台差异：
+    *   Windows原生实现：使用Shell_NotifyIcon气泡；托盘隐藏或已移除时返回false；
+    *                     用户点击气泡时通过 kShowBalloon 消息通知。
+    *   使用SDL实现：通过系统通知API实现；托盘隐藏时仍可显示，不提供点击回调；
+    *                 macOS要求程序运行在*.app包内，否则失败；Linux/FreeBSD需要系统存在通知守护进程（D-Bus）。
+    *                 托盘图标被移除或销毁时，会自动移除尚未消失的气泡通知。
     */
     virtual bool ShowBalloon(const DString& title, const DString& content, uint32_t timeoutMs = 3000) = 0;
 
@@ -96,6 +101,8 @@ public:
 
     /** 删除托盘图标
     * @return 删除成功返回true，失败返回false
+    * 说明：调用成功后，该对象的托盘功能即失效，后续 SetIcon/SetTooltip/Hide/Show/ShowBalloon
+    *       均返回false；重复调用 Remove 返回true。析构函数会自动调用本函数。
     */
     virtual bool Remove() = 0;
 

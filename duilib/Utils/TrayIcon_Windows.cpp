@@ -17,6 +17,22 @@ namespace ui
 // 自定义消息ID
 #define WM_TRAYICON_MESSAGE (WM_USER + 1024)
 
+namespace
+{
+/** Shell_NotifyIconGetRect 使用的标识结构（与 NOTIFYICONIDENTIFIER 等价，
+*  避免依赖特定版本的Windows SDK）
+*/
+struct TrayIconIdentifier
+{
+    DWORD cbSize;
+    HWND hWnd;
+    UINT uID;
+    GUID guidItem;
+};
+
+typedef HRESULT(WINAPI* pfnShell_NotifyIconGetRect)(const TrayIconIdentifier* identifier, RECT* iconLocation);
+} //namespace
+
 /** 托盘图标的Windows实现
 */
 class TrayIconImpl : public TrayIcon
@@ -63,6 +79,12 @@ private:
     */
     void DestroyCurrentIcon();
 
+    /** 获取托盘图标在屏幕上的矩形
+    * @param [out] rc 返回托盘图标的屏幕矩形
+    * @return 成功返回true，失败返回false
+    */
+    bool GetTrayIconRect(RECT& rc) const;
+
     /** 更新托盘图标
     * @param [in] dwMessage 消息类型（NIM_ADD, NIM_MODIFY, NIM_DELETE）
     * @return 成功返回true，失败返回false
@@ -98,6 +120,10 @@ private:
     */
     bool m_bHidden;
 
+    /** 是否已移除（Remove后对象不可再使用）
+    */
+    bool m_bRemoved;
+
     /** 鼠标按钮按下标记
     */
     bool m_bLeftButtonDown;
@@ -122,6 +148,7 @@ TrayIconImpl::TrayIconImpl() :
     m_hIcon(nullptr),
     m_bIconOwned(false),
     m_bHidden(false),
+    m_bRemoved(false),
     m_bLeftButtonDown(false),
     m_bRightButtonDown(false),
     m_bMiddleButtonDown(false)
@@ -184,6 +211,7 @@ bool TrayIconImpl::Initialize(const Window* pWindow, const DString& iconFilePath
     m_uID = m_nextID++;
     m_tooltip = tooltip;
     m_bHidden = false;
+    m_bRemoved = false;
 
     // 加载图标
     m_hIcon = LoadIconFromFile(pWindow, iconFilePath, m_bIconOwned);
@@ -296,11 +324,47 @@ bool TrayIconImpl::UpdateTrayIcon(DWORD dwMessage)
         ::Shell_NotifyIcon(NIM_DELETE, &nid);
         result = ::Shell_NotifyIcon(NIM_ADD, &nid);
     }
+    if (result && (dwMessage == NIM_ADD)) {
+        //固定使用经典回调语义（NOTIFYICON_VERSION = 3）：
+        //继续使用WM_LBUTTONUP/WM_RBUTTONUP、双击和WM_MOUSEMOVE等消息
+        nid.uVersion = NOTIFYICON_VERSION;
+        ::Shell_NotifyIcon(NIM_SETVERSION, &nid);
+    }
     return result == TRUE;
+}
+
+bool TrayIconImpl::GetTrayIconRect(RECT& rc) const
+{
+    rc = { 0 };
+    if (m_hWnd == nullptr) {
+        return false;
+    }
+    HMODULE hShell32 = ::GetModuleHandle(_T("shell32.dll"));
+    if (hShell32 == nullptr) {
+        return false;
+    }
+    pfnShell_NotifyIconGetRect pfnGetRect = reinterpret_cast<pfnShell_NotifyIconGetRect>(
+        ::GetProcAddress(hShell32, "Shell_NotifyIconGetRect"));
+    if (pfnGetRect == nullptr) {
+        return false;
+    }
+    TrayIconIdentifier identifier = { 0 };
+    identifier.cbSize = sizeof(identifier);
+    identifier.hWnd = m_hWnd;
+    identifier.uID = m_uID;
+    RECT rect = { 0 };
+    if (FAILED(pfnGetRect(&identifier, &rect))) {
+        return false;
+    }
+    rc = rect;
+    return true;
 }
 
 bool TrayIconImpl::SetIcon(const Window* pWindow, const DString& iconFilePath)
 {
+    if (m_bRemoved) {
+        return false;
+    }
     DestroyCurrentIcon();
 
     m_hIcon = LoadIconFromFile(pWindow, iconFilePath, m_bIconOwned);
@@ -309,18 +373,29 @@ bool TrayIconImpl::SetIcon(const Window* pWindow, const DString& iconFilePath)
         m_hIcon = ::LoadIcon(nullptr, IDI_APPLICATION);
         m_bIconOwned = false;
     }
+    if (m_bHidden) {
+        //托盘已隐藏：仅更新缓存的图标，重新显示后生效
+        return true;
+    }
     return UpdateTrayIcon(NIM_MODIFY);
 }
 
 bool TrayIconImpl::SetTooltip(const DString& tooltip)
 {
+    if (m_bRemoved) {
+        return false;
+    }
     m_tooltip = tooltip;
+    if (m_bHidden) {
+        //托盘已隐藏：仅更新缓存的提示文本，重新显示后生效
+        return true;
+    }
     return UpdateTrayIcon(NIM_MODIFY);
 }
 
 bool TrayIconImpl::ShowBalloon(const DString& title, const DString& content, uint32_t timeoutMs)
 {
-    if (m_hWnd == nullptr || m_bHidden) {
+    if (m_bRemoved || (m_hWnd == nullptr) || m_bHidden) {
         return false;
     }
 
@@ -344,37 +419,56 @@ bool TrayIconImpl::ShowBalloon(const DString& title, const DString& content, uin
 
 bool TrayIconImpl::Hide()
 {
+    if (m_bRemoved) {
+        return false;
+    }
     if (m_bHidden) {
         return true;
     }
+    if (!UpdateTrayIcon(NIM_DELETE)) {
+        return false;
+    }
     m_bHidden = true;
-    return UpdateTrayIcon(NIM_DELETE);
+    return true;
 }
 
 bool TrayIconImpl::Show()
 {
+    if (m_bRemoved) {
+        return false;
+    }
     if (!m_bHidden) {
         return true;
     }
+    if (!UpdateTrayIcon(NIM_ADD)) {
+        return false;
+    }
     m_bHidden = false;
-    return UpdateTrayIcon(NIM_ADD);
+    return true;
 }
 
 bool TrayIconImpl::IsTrayVisible() const
 {
-    return (m_hWnd != nullptr) && !m_bHidden;
+    return !m_bRemoved && (m_hWnd != nullptr) && !m_bHidden;
 }
 
 bool TrayIconImpl::Remove()
 {
+    if (m_bRemoved) {
+        return true;
+    }
     DestroyCurrentIcon();
     bool result = UpdateTrayIcon(NIM_DELETE);
     m_bHidden = true;
+    m_bRemoved = true;
     return result;
 }
 
 void* TrayIconImpl::GetTrayHandle() const
 {
+    if (m_bRemoved) {
+        return nullptr;
+    }
     return (void*)m_hWnd;
 }
 
@@ -397,6 +491,17 @@ LRESULT CALLBACK TrayIconImpl::TrayIconWndProc(HWND hWnd, UINT uMsg, WPARAM wPar
         UINT uMouseMsg = LOWORD(lParam);
         POINT pt = { 0 };
         ::GetCursorPos(&pt);
+
+        if (uMouseMsg != WM_MOUSEMOVE) {
+            //鼠标点击时，光标通常位于托盘图标上；
+            //如果不在图标范围内（通常是键盘激活），改用托盘图标位置，避免菜单弹在鼠标当前位置
+            RECT rc = { 0 };
+            if (pTrayIcon->GetTrayIconRect(rc) &&
+                ((pt.x < rc.left) || (pt.x >= rc.right) || (pt.y < rc.top) || (pt.y >= rc.bottom))) {
+                pt.x = rc.left;
+                pt.y = rc.bottom;
+            }
+        }
 
         switch (uMouseMsg) {
         case WM_LBUTTONDOWN:
@@ -425,12 +530,6 @@ LRESULT CALLBACK TrayIconImpl::TrayIconWndProc(HWND hWnd, UINT uMsg, WPARAM wPar
                 pTrayIcon->m_bRightButtonDown = false;
                 pTrayIcon->NotifyMessage(TrayIconMessageType::kRightClick, pt.x, pt.y);
             }
-            break;
-        case WM_CONTEXTMENU:
-            // 上下文菜单消息（有些系统直接发送此消息）
-            // 重置右键标记，避免重复触发
-            pTrayIcon->m_bRightButtonDown = false;
-            pTrayIcon->NotifyMessage(TrayIconMessageType::kRightClick, pt.x, pt.y);
             break;
         case WM_RBUTTONDBLCLK:
             pTrayIcon->m_bRightButtonDown = false;
