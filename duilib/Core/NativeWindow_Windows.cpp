@@ -2567,6 +2567,11 @@ LRESULT NativeWindow_Windows::OnNcHitTestMsg(UINT uMsg, WPARAM /*wParam*/, LPARA
     m_pOwner->OnNativeGetShadowCorner(rcCorner);
     rcClient.Deflate(rcCorner);
 
+    //阴影区域不属于窗口的可交互区域（边框/标题栏），统一返回HTCLIENT
+    if (!rcClient.ContainsPt(pt)) {
+        return HTCLIENT;
+    }
+
     if (!IsWindowMaximized()) {
         //非最大化状态
         UiRect rcSizeBox = m_pOwner->OnNativeGetSizeBox();
