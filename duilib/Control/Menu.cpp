@@ -45,6 +45,22 @@ namespace
         return pMenu;
     }
 
+    /** 同步隐藏整棵菜单树（不销毁窗口）
+    *   说明：菜单项的点击回调中可能弹出原生模态对话框（如MessageBox），
+    *   SDL实现下对话框阻塞期间不会派发窗口失焦事件，菜单会一直显示在对话框下方；
+    *   因此点击叶子菜单项时先同步隐藏菜单树，保证与Windows原生实现的行为一致。
+    */
+    void HideMenuWindowTree(Menu* pMenu)
+    {
+        while (pMenu != nullptr) {
+            if (!pMenu->IsClosingWnd()) {
+                pMenu->ShowWindow(kSW_HIDE);
+            }
+            WindowBase* pParentWindow = pMenu->GetParentWindow();
+            pMenu = dynamic_cast<Menu*>(pParentWindow);
+        }
+    }
+
     /** 全局"点击菜单外部关闭菜单"检测的轮询周期(毫秒)
     */
     const int32_t kMenuOutsideCheckIntervalMs = 50;
@@ -1598,6 +1614,17 @@ void MenuItem::PaintChild(ui::IRender* pRender, const ui::UiRect& rcPaint)
     }
 }
 
+bool MenuItem::HasSubMenuItem() const
+{
+    for (auto item : m_items) {
+        if ((dynamic_cast<MenuItem*>(item) != nullptr) ||
+            (dynamic_cast<SubMenu*>(item) != nullptr)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool MenuItem::CheckSubMenuItem()
 {
     bool hasSubMenu = false;
@@ -1704,6 +1731,14 @@ void MenuItem::CreateMenuWnd()
 void MenuItem::Activate(const EventArgs* pMsg)
 {
     std::weak_ptr<WeakFlag> weakFlag = GetWeakFlag();
+    if (!HasSubMenuItem()) {
+        //先隐藏菜单树：回调中若弹出原生模态对话框，SDL实现下不会派发失焦事件，
+        //菜单会一直显示在对话框下方
+        Menu* pMenu = dynamic_cast<Menu*>(GetWindow());
+        if (pMenu != nullptr) {
+            HideMenuWindowTree(pMenu);
+        }
+    }
     BaseClass::Activate(pMsg);
     if (weakFlag.expired()) {
         //在响应事件过程中，控件已经失效

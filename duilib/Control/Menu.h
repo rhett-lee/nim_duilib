@@ -458,6 +458,10 @@ private:
 private:
     friend Menu; //需要访问部分私有成员函数
 
+    /** 是否包含下级菜单项（不会创建子菜单窗口）
+    */
+    bool HasSubMenuItem() const;
+
     /** 检查子菜单，如果是下级菜单，则创建下级菜单窗口，并显示
     * @return true 表示有下级菜单并已显示
     */
