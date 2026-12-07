@@ -279,11 +279,14 @@ bool TrayIconImpl::Hide()
         SystemNotification::Remove(m_balloonNotificationId);
         m_balloonNotificationId = 0;
     }
-    // SDL的托盘API没有隐藏功能，只能销毁后重建
-    // 注意：销毁托盘会同时销毁菜单和菜单项
-    if (m_sdlTray != nullptr) {
-        SDL_DestroyTray(m_sdlTray);
-        m_sdlTray = nullptr;
+    if (m_sdlTray == nullptr) {
+        //托盘未创建：没有可隐藏的对象
+        m_bHidden = true;
+        return true;
+    }
+    //使用SDL的可见性接口隐藏托盘，避免销毁托盘导致SDL的"销毁最后一个托盘"逻辑触发退出消息
+    if (!SDL_SetTrayVisible(m_sdlTray, false)) {
+        return false;
     }
     m_bHidden = true;
     return true;
@@ -291,8 +294,14 @@ bool TrayIconImpl::Hide()
 
 bool TrayIconImpl::Show()
 {
-    // 重建托盘图标
-    if (m_sdlTray == nullptr) {
+    if (m_sdlTray != nullptr) {
+        //托盘已创建：直接设置为可见状态
+        if (!SDL_SetTrayVisible(m_sdlTray, true)) {
+            return false;
+        }
+    }
+    else {
+        //创建托盘图标
         std::string tooltipUTF8 = StringConvert::TToUTF8(m_tooltip);
 
         SDL_PropertiesID props = SDL_CreateProperties();
@@ -304,18 +313,19 @@ bool TrayIconImpl::Show()
         SDL_SetPointerProperty(props, SDL_PROP_TRAY_CREATE_SECONDARY_ACTIVATE_CALLBACK_POINTER, (void*)&TrayIconImpl::OnSDLTrayMiddleClickCallback);
         m_sdlTray = SDL_CreateTrayWithProperties(props);
         SDL_DestroyProperties(props);
-        if (m_sdlTray != nullptr) {
-            //记录已创建过托盘图标：Linux/FreeBSD 退出时需要据此规避 SDL 的 D-Bus 清理崩溃
-            MessageLoop_SDL::SetTrayIconCreated();
+        if (m_sdlTray == nullptr) {
+            return false;
         }
+        //记录已创建过托盘图标：Linux/FreeBSD 退出时需要据此规避 SDL 的 D-Bus 清理崩溃
+        MessageLoop_SDL::SetTrayIconCreated();
     }
     m_bHidden = false;
-    return m_sdlTray != nullptr;
+    return true;
 }
 
 bool TrayIconImpl::IsTrayVisible() const
 {
-    return (m_sdlTray != nullptr) && !m_bHidden;
+    return (m_sdlTray != nullptr) && SDL_GetTrayVisible(m_sdlTray);
 }
 
 bool TrayIconImpl::Remove()

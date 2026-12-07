@@ -46,16 +46,22 @@ public:
 private:
     /** 加载图标
     * @param [in] iconFilePath 图标文件路径
+    * @param [out] bIconOwned 返回图标是否由调用方创建（需要调用DestroyIcon释放）
     * @return 图标句柄，失败返回nullptr
     */
-    HICON LoadIconFromFile(const Window* pWindow, const DString& iconFilePath);
+    HICON LoadIconFromFile(const Window* pWindow, const DString& iconFilePath, bool& bIconOwned);
 
     /** 从文件数据加载图标
     * @param [in] fileData 文件数据
     * @param [in] iconFilePath 文件路径
+    * @param [out] bIconOwned 返回图标是否由调用方创建（需要调用DestroyIcon释放）
     * @return 图标句柄，失败返回nullptr
     */
-    HICON LoadIconFromFileData(const std::vector<uint8_t>& fileData, const DString& iconFilePath);
+    HICON LoadIconFromFileData(const std::vector<uint8_t>& fileData, const DString& iconFilePath, bool& bIconOwned);
+
+    /** 销毁当前图标（仅销毁自己创建的图标，共享图标不销毁）
+    */
+    void DestroyCurrentIcon();
 
     /** 更新托盘图标
     * @param [in] dwMessage 消息类型（NIM_ADD, NIM_MODIFY, NIM_DELETE）
@@ -80,6 +86,10 @@ private:
     */
     HICON m_hIcon;
 
+    /** 图标句柄是否由本对象创建（需要调用DestroyIcon释放）
+    */
+    bool m_bIconOwned;
+
     /** 提示文本
     */
     DString m_tooltip;
@@ -97,14 +107,20 @@ private:
     /** 下一个可用的托盘图标ID
     */
     static UINT m_nextID;
+
+    /** TaskbarCreated消息ID（Explorer重启后需要重新添加托盘图标）
+    */
+    static UINT m_taskbarCreatedMsg;
 };
 
 UINT TrayIconImpl::m_nextID = 1;
+UINT TrayIconImpl::m_taskbarCreatedMsg = 0;
 
 TrayIconImpl::TrayIconImpl() :
     m_hWnd(nullptr),
     m_uID(0),
     m_hIcon(nullptr),
+    m_bIconOwned(false),
     m_bHidden(false),
     m_bLeftButtonDown(false),
     m_bRightButtonDown(false),
@@ -150,7 +166,14 @@ bool TrayIconImpl::Initialize(const Window* pWindow, const DString& iconFilePath
             });
     }
 
-    m_hWnd = ::CreateWindowEx(0, wc.lpszClassName, _T(""), WS_POPUP, 0, 0, 0, 0, HWND_MESSAGE, nullptr, hInstance, nullptr);
+    //注册TaskbarCreated消息：Explorer重启后需要重新添加托盘图标
+    if (m_taskbarCreatedMsg == 0) {
+        m_taskbarCreatedMsg = ::RegisterWindowMessage(_T("TaskbarCreated"));
+    }
+
+    //注意：不能使用HWND_MESSAGE创建消息窗口，消息窗口收不到TaskbarCreated广播消息；
+    //这里创建一个不可见的顶层窗口（无WS_VISIBLE，尺寸为0），用于接收托盘消息
+    m_hWnd = ::CreateWindowEx(0, wc.lpszClassName, _T(""), WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, hInstance, nullptr);
     if (m_hWnd == nullptr) {
         return false;
     }
@@ -163,18 +186,20 @@ bool TrayIconImpl::Initialize(const Window* pWindow, const DString& iconFilePath
     m_bHidden = false;
 
     // 加载图标
-    m_hIcon = LoadIconFromFile(pWindow, iconFilePath);
+    m_hIcon = LoadIconFromFile(pWindow, iconFilePath, m_bIconOwned);
     if (m_hIcon == nullptr) {
-        // 使用默认图标
+        // 使用默认图标（共享图标，不需要销毁）
         m_hIcon = ::LoadIcon(nullptr, IDI_APPLICATION);
+        m_bIconOwned = false;
     }
 
     // 添加托盘图标
     return UpdateTrayIcon(NIM_ADD);
 }
 
-HICON TrayIconImpl::LoadIconFromFile(const Window* pWindow, const DString& iconFilePath)
+HICON TrayIconImpl::LoadIconFromFile(const Window* pWindow, const DString& iconFilePath, bool& bIconOwned)
 {
+    bIconOwned = false;
     if (iconFilePath.empty()) {
         return nullptr;
     }
@@ -196,7 +221,7 @@ HICON TrayIconImpl::LoadIconFromFile(const Window* pWindow, const DString& iconF
         GlobalManager::Instance().Zip().IsZipResExist(iconFullPath)) {
         //使用压缩包        
         GlobalManager::Instance().Zip().GetZipData(iconFullPath, fileData);
-        return LoadIconFromFileData(fileData, iconFullPath.ToString());
+        return LoadIconFromFileData(fileData, iconFullPath.ToString(), bIconOwned);
     }
     else {
         //使用本地文件
@@ -204,26 +229,41 @@ HICON TrayIconImpl::LoadIconFromFile(const Window* pWindow, const DString& iconF
         if (!iconFullPath.IsExistsFile()) {
             return nullptr;
         }
-        // 尝试从资源路径加载图标
         //注意：使用不带A/W后缀的Win32接口，路径按编译模式转换为该接口期望的编码；
         //加载失败时再读取文件数据，从内存加载图标作为兜底
+        //注意：带LR_SHARED加载的是共享图标，不能调用DestroyIcon销毁
         StringConvert::DWindowText iconFilePathT = StringConvert::ToWindowText(iconFullPath.ToString());
         HICON hIcon = static_cast<HICON>(::LoadImage(nullptr, iconFilePathT.c_str(),
                                                      IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE | LR_SHARED));
         if (hIcon != nullptr) {
+            bIconOwned = false;
             return hIcon;
         }
         FileUtil::ReadFileData(iconFullPath, fileData);
-        return LoadIconFromFileData(fileData, iconFullPath.ToString());
+        return LoadIconFromFileData(fileData, iconFullPath.ToString(), bIconOwned);
     }
 }
 
-HICON TrayIconImpl::LoadIconFromFileData(const std::vector<uint8_t>& fileData, const DString& iconFilePath)
+HICON TrayIconImpl::LoadIconFromFileData(const std::vector<uint8_t>& fileData, const DString& iconFilePath, bool& bIconOwned)
 {
+    bIconOwned = false;
     uint32_t uDpiScaleFactor = ui::GlobalManager::Instance().Dpi().GetDisplayScaleFactor();
     HICON hSmallIcon = nullptr;
     CreateIconsFromData(fileData, iconFilePath, uDpiScaleFactor, nullptr, &hSmallIcon);
+    if (hSmallIcon != nullptr) {
+        //该图标由CreateIconsFromData创建，需要调用DestroyIcon释放
+        bIconOwned = true;
+    }
     return hSmallIcon;
+}
+
+void TrayIconImpl::DestroyCurrentIcon()
+{
+    if ((m_hIcon != nullptr) && m_bIconOwned) {
+        ::DestroyIcon(m_hIcon);
+    }
+    m_hIcon = nullptr;
+    m_bIconOwned = false;
 }
 
 bool TrayIconImpl::UpdateTrayIcon(DWORD dwMessage)
@@ -261,15 +301,13 @@ bool TrayIconImpl::UpdateTrayIcon(DWORD dwMessage)
 
 bool TrayIconImpl::SetIcon(const Window* pWindow, const DString& iconFilePath)
 {
-    if (m_hIcon != nullptr) {
-        ::DestroyIcon(m_hIcon);
-        m_hIcon = nullptr;
-    }
+    DestroyCurrentIcon();
 
-    m_hIcon = LoadIconFromFile(pWindow, iconFilePath);
+    m_hIcon = LoadIconFromFile(pWindow, iconFilePath, m_bIconOwned);
     if (m_hIcon == nullptr) {
-        // 使用默认图标
+        // 使用默认图标（共享图标，不需要销毁）
         m_hIcon = ::LoadIcon(nullptr, IDI_APPLICATION);
+        m_bIconOwned = false;
     }
     return UpdateTrayIcon(NIM_MODIFY);
 }
@@ -329,10 +367,7 @@ bool TrayIconImpl::IsTrayVisible() const
 
 bool TrayIconImpl::Remove()
 {
-    if (m_hIcon != nullptr) {
-        ::DestroyIcon(m_hIcon);
-        m_hIcon = nullptr;
-    }
+    DestroyCurrentIcon();
     bool result = UpdateTrayIcon(NIM_DELETE);
     m_bHidden = true;
     return result;
@@ -348,6 +383,14 @@ LRESULT CALLBACK TrayIconImpl::TrayIconWndProc(HWND hWnd, UINT uMsg, WPARAM wPar
     TrayIconImpl* pTrayIcon = reinterpret_cast<TrayIconImpl*>(::GetProp(hWnd, _T("TrayIconImpl")));
     if (pTrayIcon == nullptr) {
         return ::DefWindowProc(hWnd, uMsg, wParam, lParam);
+    }
+
+    //Explorer重启后，需要重新添加托盘图标
+    if ((m_taskbarCreatedMsg != 0) && (uMsg == m_taskbarCreatedMsg)) {
+        if (!pTrayIcon->m_bHidden) {
+            pTrayIcon->UpdateTrayIcon(NIM_ADD);
+        }
+        return 0;
     }
 
     if (uMsg == WM_TRAYICON_MESSAGE) {
