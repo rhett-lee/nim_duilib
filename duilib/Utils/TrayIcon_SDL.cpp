@@ -78,16 +78,18 @@ private:
     TraySurfaceData LoadSDLSurfaceFromFileData(const std::vector<uint8_t>& fileData, const DString& iconFilePath);
 
     /** 鼠标点击回调事件(左键，右键，中键点击)
+    * @param [in] position 鼠标点击位置（屏幕坐标），可能为nullptr
     */
-    static bool SDLCALL OnSDLTrayLeftClickCallback(void* userdata, SDL_Tray* tray);
-    static bool SDLCALL OnSDLTrayRightClickCallback(void* userdata, SDL_Tray* tray);
-    static bool SDLCALL OnSDLTrayMiddleClickCallback(void* userdata, SDL_Tray* tray);
+    static void SDLCALL OnSDLTrayLeftClickCallback(void* userdata, SDL_Tray* tray, const SDL_FPoint* position);
+    static void SDLCALL OnSDLTrayRightClickCallback(void* userdata, SDL_Tray* tray, const SDL_FPoint* position);
+    static void SDLCALL OnSDLTrayMiddleClickCallback(void* userdata, SDL_Tray* tray, const SDL_FPoint* position);
 
     /** 鼠标点击回调事件(左键，右键，中键点击)
+    * @param [in] position 鼠标点击位置（屏幕坐标），可能为nullptr
     */
-    bool OnTrayLeftClickCallback(SDL_Tray* tray);
-    bool OnTrayRightClickCallback(SDL_Tray* tray);
-    bool OnTrayMiddleClickCallback(SDL_Tray* tray);
+    void OnTrayLeftClickCallback(SDL_Tray* tray, const SDL_FPoint* position);
+    void OnTrayRightClickCallback(SDL_Tray* tray, const SDL_FPoint* position);
+    void OnTrayMiddleClickCallback(SDL_Tray* tray, const SDL_FPoint* position);
 
     /** 获取当前鼠标位置(屏幕坐标)
     */
@@ -297,9 +299,9 @@ bool TrayIconImpl::Show()
         SDL_SetPointerProperty(props, SDL_PROP_TRAY_CREATE_ICON_POINTER, m_iconSurface.m_pIconSurface);
         SDL_SetStringProperty(props, SDL_PROP_TRAY_CREATE_TOOLTIP_STRING, tooltipUTF8.c_str());
         SDL_SetPointerProperty(props, SDL_PROP_TRAY_CREATE_USERDATA_POINTER, this);
-        SDL_SetPointerProperty(props, SDL_PROP_TRAY_CREATE_LEFTCLICK_CALLBACK_POINTER, (void*)&TrayIconImpl::OnSDLTrayLeftClickCallback);
-        SDL_SetPointerProperty(props, SDL_PROP_TRAY_CREATE_RIGHTCLICK_CALLBACK_POINTER, (void*)&TrayIconImpl::OnSDLTrayRightClickCallback);
-        SDL_SetPointerProperty(props, SDL_PROP_TRAY_CREATE_MIDDLECLICK_CALLBACK_POINTER, (void*)&TrayIconImpl::OnSDLTrayMiddleClickCallback);
+        SDL_SetPointerProperty(props, SDL_PROP_TRAY_CREATE_ACTIVATE_CALLBACK_POINTER, (void*)&TrayIconImpl::OnSDLTrayLeftClickCallback);
+        SDL_SetPointerProperty(props, SDL_PROP_TRAY_CREATE_CONTEXT_MENU_CALLBACK_POINTER, (void*)&TrayIconImpl::OnSDLTrayRightClickCallback);
+        SDL_SetPointerProperty(props, SDL_PROP_TRAY_CREATE_SECONDARY_ACTIVATE_CALLBACK_POINTER, (void*)&TrayIconImpl::OnSDLTrayMiddleClickCallback);
         m_sdlTray = SDL_CreateTrayWithProperties(props);
         SDL_DestroyProperties(props);
         if (m_sdlTray != nullptr) {
@@ -346,67 +348,79 @@ void TrayIconImpl::GetMousePosition(int32_t& x, int32_t& y)
     y = static_cast<int32_t>(fy);
 }
 
-bool SDLCALL TrayIconImpl::OnSDLTrayLeftClickCallback(void* userdata, SDL_Tray* tray)
+void SDLCALL TrayIconImpl::OnSDLTrayLeftClickCallback(void* userdata, SDL_Tray* tray, const SDL_FPoint* position)
 {
     TrayIconImpl* pThis = (TrayIconImpl*)userdata;
     if (pThis != nullptr) {
-        return pThis->OnTrayLeftClickCallback(tray);
+        pThis->OnTrayLeftClickCallback(tray, position);
     }
-    return false;
 }
 
-bool SDLCALL TrayIconImpl::OnSDLTrayRightClickCallback(void* userdata, SDL_Tray* tray)
+void SDLCALL TrayIconImpl::OnSDLTrayRightClickCallback(void* userdata, SDL_Tray* tray, const SDL_FPoint* position)
 {
     TrayIconImpl* pThis = (TrayIconImpl*)userdata;
     if (pThis != nullptr) {
-        return pThis->OnTrayRightClickCallback(tray);
+        pThis->OnTrayRightClickCallback(tray, position);
     }
-    return false;
 }
 
-bool SDLCALL TrayIconImpl::OnSDLTrayMiddleClickCallback(void* userdata, SDL_Tray* tray)
+void SDLCALL TrayIconImpl::OnSDLTrayMiddleClickCallback(void* userdata, SDL_Tray* tray, const SDL_FPoint* position)
 {
     TrayIconImpl* pThis = (TrayIconImpl*)userdata;
     if (pThis != nullptr) {
-        return pThis->OnTrayMiddleClickCallback(tray);
+        pThis->OnTrayMiddleClickCallback(tray, position);
     }
-    return false;
 }
 
-bool TrayIconImpl::OnTrayLeftClickCallback(SDL_Tray* tray)
+void TrayIconImpl::OnTrayLeftClickCallback(SDL_Tray* tray, const SDL_FPoint* position)
 {
     ASSERT(tray == m_sdlTray);
     if (tray == m_sdlTray) {
         int32_t x = 0;
         int32_t y = 0;
-        GetMousePosition(x, y);
+        if (position != nullptr) {
+            x = static_cast<int32_t>(position->x);
+            y = static_cast<int32_t>(position->y);
+        }
+        else {
+            GetMousePosition(x, y);
+        }
         NotifyMessage(TrayIconMessageType::kLeftClick, x, y);
     }
-    return false;//返回false，不显示SDL内置菜单
 }
 
-bool TrayIconImpl::OnTrayRightClickCallback(SDL_Tray* tray)
+void TrayIconImpl::OnTrayRightClickCallback(SDL_Tray* tray, const SDL_FPoint* position)
 {
     ASSERT(tray == m_sdlTray);
     if (tray == m_sdlTray) {
         int32_t x = 0;
         int32_t y = 0;
-        GetMousePosition(x, y);
+        if (position != nullptr) {
+            x = static_cast<int32_t>(position->x);
+            y = static_cast<int32_t>(position->y);
+        }
+        else {
+            GetMousePosition(x, y);
+        }
         NotifyMessage(TrayIconMessageType::kRightClick, x, y);
     }
-    return false;//返回false，不显示SDL内置菜单
 }
 
-bool TrayIconImpl::OnTrayMiddleClickCallback(SDL_Tray* tray)
+void TrayIconImpl::OnTrayMiddleClickCallback(SDL_Tray* tray, const SDL_FPoint* position)
 {
     ASSERT(tray == m_sdlTray);
     if (tray == m_sdlTray) {
         int32_t x = 0;
         int32_t y = 0;
-        GetMousePosition(x, y);
+        if (position != nullptr) {
+            x = static_cast<int32_t>(position->x);
+            y = static_cast<int32_t>(position->y);
+        }
+        else {
+            GetMousePosition(x, y);
+        }
         NotifyMessage(TrayIconMessageType::kMiddleClick, x, y);
     }
-    return false;//返回false，不显示SDL内置菜单
 }
 
 // TrayIcon 基类的Create函数，SDL平台实现
