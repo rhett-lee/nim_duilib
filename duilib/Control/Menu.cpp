@@ -1731,22 +1731,21 @@ void MenuItem::CreateMenuWnd()
 void MenuItem::Activate(const EventArgs* pMsg)
 {
     std::weak_ptr<WeakFlag> weakFlag = GetWeakFlag();
+    ControlPtrT<Menu> pMenu(dynamic_cast<Menu*>(GetWindow()));
     if (!HasSubMenuItem()) {
         //先隐藏菜单树：回调中若弹出原生模态对话框，SDL实现下不会派发失焦事件，
-        //菜单会一直显示在对话框下方
-        Menu* pMenu = dynamic_cast<Menu*>(GetWindow());
+        //菜单会一直显示在对话框下方        
         if (pMenu != nullptr) {
-            HideMenuWindowTree(pMenu);
+            HideMenuWindowTree(pMenu.get());
         }
     }
     BaseClass::Activate(pMsg);
-    if (weakFlag.expired()) {
+    if (weakFlag.expired() || (pMenu == nullptr)) {
         //在响应事件过程中，控件已经失效
         return;
     }
     DString itemName = GetName();
     size_t nItemIndex = GetListBoxIndex();
-    Menu* pMenu = dynamic_cast<Menu*>(GetWindow());
     if (pMenu != nullptr) {
         DString menuName;
         if (pMenu->GetLayoutListBox() != nullptr) {
