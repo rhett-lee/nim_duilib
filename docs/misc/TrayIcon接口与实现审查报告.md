@@ -136,15 +136,15 @@ bool TrayIconImpl::Hide()
 
 ## 5. 接口设计改进建议
 
-1. **线程模型**：SDL 的 `SDL_CreateTrayWithProperties` 内部要求主线程；Windows 要求创建线程有消息循环。建议在 `TrayIcon` 类注释中明确：`SetIcon`/`SetTooltip`/`Hide`/`Show`/`Remove`/`ShowBalloon` 及回调均在 UI 线程执行；SDL 实现可增加 `ASSERT(SDL_IsMainThread())`。
-2. **生命周期**：增加 `IsValid()`（或内部 `m_bRemoved`），明确 `Remove` 后对象不可再使用。
-3. **能力查询**：增加 `static bool IsMessageSupported(TrayIconMessageType)`，或在头文件提供支持矩阵（Windows 原生 / Windows+SDL / macOS+SDL / Linux+SDL），减少调用方按平台宏判断。
-4. **补充图标矩形接口**：`SDL_GetTrayIconRect` 和 `Shell_NotifyIconGetRect` 均可获得托盘图标矩形，用于菜单锚定；当前只能依赖点击坐标。
-5. **回调内自毁约束**：回调是同步调用的，如果用户在回调内 `reset()` 掉 `TrayIcon`，会销毁正在执行的 `std::function`（未定义行为）。建议文档禁止该用法，或改为投递消息异步派发。
-6. **次级清理项**：
-   - SDL 实现中的 `m_pWindow` 保存后从未使用；
-   - Windows 的 `m_nextID` 非原子，多 UI 线程场景存在竞争；
-   - Windows 硬编码窗口类名 `TrayIconMessageWindow`，可能与同进程其他模块冲突。
+1. **线程模型**（已完成）：SDL 的 `SDL_CreateTrayWithProperties` 内部要求主线程；Windows 要求创建线程有消息循环。已在 `TrayIcon` 类注释中明确所有接口与回调的运行线程；SDL 实现的 `Create` 增加 `ASSERT(SDL_IsMainThread())`。
+2. **生命周期**（已完成）：增加内部 `m_bRemoved`，明确 `Remove` 后对象不可再使用；`TrayIcon.h` 已补充说明。
+3. **能力查询**（已完成）：增加 `static bool TrayIcon::IsMessageSupported(TrayIconMessageType)`，使用 SDL 实现时仅单击类消息返回 true。
+4. **补充图标矩形接口**（已完成）：新增 `virtual bool GetTrayRect(UiRect&) const`；SDL 使用 `SDL_GetTrayIconRect`，Windows 使用 `Shell_NotifyIconGetRect`。
+5. **回调内自毁约束**（已完成）：在回调类型、类注释和 `SetMessageCallback` 中明确“回调同步调用，禁止在回调中销毁 `TrayIcon` 对象”。
+6. **次级清理项**（已完成）：
+   - 移除 SDL 实现中未使用的 `m_pWindow`；
+   - Windows 的 `m_nextID` 改为 `std::atomic<UINT>`；
+   - Windows 窗口类名改为包含模块句柄的唯一名称，避免与同进程其他模块冲突。
 
 ## 6. 建议修复顺序
 
@@ -152,7 +152,7 @@ bool TrayIconImpl::Hide()
 2. Windows 处理 `TaskbarCreated`，并修正图标所有权。**已完成**
 3. Windows 显式 `NIM_SETVERSION`，并用 `Shell_NotifyIconGetRect` 修正键盘菜单坐标。**已完成**
 4. 修正状态更新顺序与 `Remove` 生命周期语义。**已完成**
-5. 更新 `TrayIcon.h` 的能力说明、线程模型与平台差异注释。**已完成**（线程模型说明仍待补充）
+5. 更新 `TrayIcon.h` 的能力说明、线程模型与平台差异注释。**已完成**
 
 ## 7. 修复记录与验证
 
@@ -161,6 +161,7 @@ bool TrayIconImpl::Hide()
 修改文件：
 
 - `duilib/Utils/TrayIcon.h`
+- `duilib/Utils/TrayIcon.cpp`
 - `duilib/Utils/TrayIcon_SDL.cpp`
 - `duilib/Utils/TrayIcon_Windows.cpp`
 - `docs/misc/TrayIcon接口与实现审查报告.md`（本文档）
@@ -184,6 +185,17 @@ bool TrayIconImpl::Hide()
 | 4.5 Windows 右键可能重复上报 | 已修复 | 固定 `NIM_SETVERSION(NOTIFYICON_VERSION)`，移除 `WM_CONTEXTMENU` 分支，仅由 `WM_RBUTTONUP` 上报 |
 | 4.6 未显式 `NIM_SETVERSION`，键盘激活坐标不准 | 已修复 | 每次 `NIM_ADD` 后设置版本；新增 `GetTrayIconRect()`，键盘激活时用图标矩形定位 |
 | 4.7 头文件能力注释不准确 | 已修复 | 统一改为“使用 SDL 实现时”，并补充隐藏期间缓存、`Remove` 生命周期等说明 |
+
+接口设计改进：
+
+| 改进项 | 状态 | 修改要点 |
+| --- | --- | --- |
+| 线程模型说明与断言 | 已完成 | `TrayIcon` 类注释明确线程模型；SDL `Create` 增加 `ASSERT(SDL_IsMainThread())` |
+| 生命周期 | 已完成 | 内部 `m_bRemoved`，`Remove` 后对象失效 |
+| 能力查询 | 已完成 | 新增 `TrayIcon::IsMessageSupported()` |
+| 图标矩形接口 | 已完成 | 新增 `GetTrayRect()`，SDL/Windows 分别使用系统接口获取 |
+| 回调内自毁约束 | 已完成 | 回调与类注释中明确禁止在回调中销毁对象 |
+| 次级清理项 | 已完成 | 移除未用成员、`m_nextID` 原子化、窗口类名唯一化 |
 
 构建验证：
 

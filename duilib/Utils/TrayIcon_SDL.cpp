@@ -39,6 +39,10 @@ public:
     virtual bool Hide() override;
     virtual bool Show() override;
     virtual bool IsTrayVisible() const override;
+
+    /** 获取托盘图标在屏幕上的矩形
+    */
+    virtual bool GetTrayRect(UiRect& rect) const override;
     virtual bool Remove() override;
     virtual void* GetTrayHandle() const override;
 
@@ -119,18 +123,13 @@ private:
     /** 是否已移除（Remove后对象不可再使用）
     */
     bool m_bRemoved;
-
-    /** 关联的窗口指针
-    */
-    const Window* m_pWindow;
 };
 
 TrayIconImpl::TrayIconImpl() :
     m_sdlTray(nullptr),
     m_balloonNotificationId(0),
     m_bHidden(false),
-    m_bRemoved(false),
-    m_pWindow(nullptr)
+    m_bRemoved(false)
 {
 }
 
@@ -141,7 +140,6 @@ TrayIconImpl::~TrayIconImpl()
 
 bool TrayIconImpl::Initialize(const Window* pWindow, const DString& iconFilePath, const DString& tooltip)
 {
-    m_pWindow = pWindow;
     m_tooltip = tooltip;
     m_bHidden = false;
     m_bRemoved = false;
@@ -343,6 +341,23 @@ bool TrayIconImpl::IsTrayVisible() const
     return !m_bRemoved && (m_sdlTray != nullptr) && SDL_GetTrayVisible(m_sdlTray);
 }
 
+bool TrayIconImpl::GetTrayRect(UiRect& rect) const
+{
+    rect.Clear();
+    if (m_bRemoved || (m_sdlTray == nullptr)) {
+        return false;
+    }
+    SDL_Rect rc = { 0, 0, 0, 0 };
+    if (!SDL_GetTrayIconRect(m_sdlTray, &rc)) {
+        return false;
+    }
+    rect.left = rc.x;
+    rect.top = rc.y;
+    rect.right = rc.x + rc.w;
+    rect.bottom = rc.y + rc.h;
+    return true;
+}
+
 bool TrayIconImpl::Remove()
 {
     if (m_bRemoved) {
@@ -458,6 +473,7 @@ void TrayIconImpl::OnTrayMiddleClickCallback(SDL_Tray* tray, const SDL_FPoint* p
 // TrayIcon 基类的Create函数，SDL平台实现
 std::unique_ptr<TrayIcon> TrayIcon::Create(const Window* pWindow, const DString& iconFilePath, const DString& tooltip)
 {
+    ASSERT(SDL_IsMainThread());
     std::unique_ptr<TrayIconImpl> pTrayIcon = std::make_unique<TrayIconImpl>();
     if (pTrayIcon->Initialize(pWindow, iconFilePath, tooltip)) {
         return pTrayIcon;

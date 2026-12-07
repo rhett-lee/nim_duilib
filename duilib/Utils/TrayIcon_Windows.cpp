@@ -10,6 +10,8 @@
 #include "duilib/Utils/ApiWrapper_Windows.h"
 
 #include <shellapi.h>
+#include <atomic>
+#include <string>
 
 namespace ui
 {
@@ -56,6 +58,10 @@ public:
     virtual bool Hide() override;
     virtual bool Show() override;
     virtual bool IsTrayVisible() const override;
+
+    /** 获取托盘图标在屏幕上的矩形
+    */
+    virtual bool GetTrayRect(UiRect& rect) const override;
     virtual bool Remove() override;
     virtual void* GetTrayHandle() const override;
 
@@ -130,16 +136,16 @@ private:
     bool m_bRightButtonDown;
     bool m_bMiddleButtonDown;
 
-    /** 下一个可用的托盘图标ID
+    /** 下一个可用的托盘图标ID（多线程安全）
     */
-    static UINT m_nextID;
+    static std::atomic<UINT> m_nextID;
 
     /** TaskbarCreated消息ID（Explorer重启后需要重新添加托盘图标）
     */
     static UINT m_taskbarCreatedMsg;
 };
 
-UINT TrayIconImpl::m_nextID = 1;
+std::atomic<UINT> TrayIconImpl::m_nextID = 1;
 UINT TrayIconImpl::m_taskbarCreatedMsg = 0;
 
 TrayIconImpl::TrayIconImpl() :
@@ -164,8 +170,16 @@ TrayIconImpl::~TrayIconImpl()
     }
 }
 
-//窗口类的名称
-#define DUILIB_TRAY_MESSAGE_WINDOW_CLASS _T("TrayIconMessageWindow")
+//窗口类的名称（包含模块句柄，避免与同进程其他模块的窗口类冲突）
+static const DString& GetTrayMessageWindowClass(HINSTANCE hInstance)
+{
+    static const DString s_trayWindowClassName = [hInstance]() {
+        DString className = _T("DuiLibTrayIconWnd_");
+        className += std::to_wstring(reinterpret_cast<uintptr_t>(hInstance));
+        return className;
+        }();
+    return s_trayWindowClassName;
+}
 
 bool TrayIconImpl::Initialize(const Window* pWindow, const DString& iconFilePath, const DString& tooltip)
 {
@@ -174,13 +188,14 @@ bool TrayIconImpl::Initialize(const Window* pWindow, const DString& iconFilePath
     if (hInstance == nullptr) {
         hInstance = ::GetModuleHandle(nullptr);
     }
+    const DString& windowClassName = GetTrayMessageWindowClass(hInstance);
     
     // 注册窗口类
     WNDCLASSEX wc = { 0 };
     wc.cbSize = sizeof(WNDCLASSEX);
     wc.lpfnWndProc = TrayIconWndProc;
     wc.hInstance = hInstance;
-    wc.lpszClassName = DUILIB_TRAY_MESSAGE_WINDOW_CLASS;
+    wc.lpszClassName = windowClassName.c_str();
     ATOM ret = ::RegisterClassEx(&wc);
     ASSERT_UNUSED_VARIABLE(ret != 0 || ::GetLastError() == ERROR_CLASS_ALREADY_EXISTS);
 
@@ -188,8 +203,8 @@ bool TrayIconImpl::Initialize(const Window* pWindow, const DString& iconFilePath
     static bool bAddAtExitFunction = false;
     if (!bAddAtExitFunction) {
         bAddAtExitFunction = true;
-        GlobalManager::Instance().AddAtExitFunction([hInstance]() {
-            ::UnregisterClass(DUILIB_TRAY_MESSAGE_WINDOW_CLASS, hInstance);
+        GlobalManager::Instance().AddAtExitFunction([hInstance, windowClassName]() {
+            ::UnregisterClass(windowClassName.c_str(), hInstance);
             });
     }
 
@@ -200,7 +215,7 @@ bool TrayIconImpl::Initialize(const Window* pWindow, const DString& iconFilePath
 
     //注意：不能使用HWND_MESSAGE创建消息窗口，消息窗口收不到TaskbarCreated广播消息；
     //这里创建一个不可见的顶层窗口（无WS_VISIBLE，尺寸为0），用于接收托盘消息
-    m_hWnd = ::CreateWindowEx(0, wc.lpszClassName, _T(""), WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, hInstance, nullptr);
+    m_hWnd = ::CreateWindowEx(0, windowClassName.c_str(), _T(""), WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, hInstance, nullptr);
     if (m_hWnd == nullptr) {
         return false;
     }
@@ -208,7 +223,7 @@ bool TrayIconImpl::Initialize(const Window* pWindow, const DString& iconFilePath
     // 将this指针设置到窗口属性中
     ::SetProp(m_hWnd, _T("TrayIconImpl"), this);
 
-    m_uID = m_nextID++;
+    m_uID = m_nextID.fetch_add(1);
     m_tooltip = tooltip;
     m_bHidden = false;
     m_bRemoved = false;
@@ -450,6 +465,23 @@ bool TrayIconImpl::Show()
 bool TrayIconImpl::IsTrayVisible() const
 {
     return !m_bRemoved && (m_hWnd != nullptr) && !m_bHidden;
+}
+
+bool TrayIconImpl::GetTrayRect(UiRect& rect) const
+{
+    rect.Clear();
+    if (m_bRemoved || m_bHidden) {
+        return false;
+    }
+    RECT rc = { 0 };
+    if (!GetTrayIconRect(rc)) {
+        return false;
+    }
+    rect.left = rc.left;
+    rect.top = rc.top;
+    rect.right = rc.right;
+    rect.bottom = rc.bottom;
+    return true;
 }
 
 bool TrayIconImpl::Remove()
