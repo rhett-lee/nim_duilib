@@ -2084,6 +2084,22 @@ int32_t NativeWindow_SDL::SDL_HitTest(SDL_Window* win, const SDL_Point* area, vo
     }
 
     if (IsPtInCaptionBar(pt)) {
+#if !defined (DUILIB_BUILD_FOR_WIN)
+        //X11/macOS平台：SDL在鼠标按下时会调用命中测试函数(此时左键状态为按下)，
+        //但按下事件被命中测试吞掉、不会派发给应用，因此在这里识别点击。
+        //(Windows平台由系统默认处理双击标题栏；Wayland平台不会在按下时调用命中测试，
+        // 由NativeWindow_SDL::OnCaptionPollTimer识别)
+        //注意：命中测试在鼠标移动时也会被调用，用m_bCaptionPollButtonDown避免同一次按下被重复记录
+        if ((m_nCaptionPollTimerId != 0) && !m_bCaptionPollButtonDown) {
+            float fGlobalX = 0.0f;
+            float fGlobalY = 0.0f;
+            const SDL_MouseButtonFlags nButtons = SDL_GetGlobalMouseState(&fGlobalX, &fGlobalY);
+            if ((nButtons & SDL_BUTTON_LMASK) != 0) {
+                m_bCaptionPollButtonDown = true;
+                ProcessCaptionDoubleClick(pt);
+            }
+        }
+#endif
         //在标题栏范围内（SDL不支持HTSYSMENU和HTMAXBUTTON，此处实现与Windows默认的不同）
         return SDL_HITTEST_DRAGGABLE;//在标题栏中
     }
