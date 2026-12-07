@@ -639,6 +639,13 @@ public:
     */
     void SetLastHitTestResult(int32_t nHitTestResult) { m_nLastHitTestResult = nHitTestResult; }
 
+    /** 处理标题栏区域的双击操作（最大化/还原窗口）
+    * Windows平台的双击标题栏由系统默认处理；SDL构建下，命中测试会吞掉标题栏区域的
+    * 鼠标按下事件，SDL无法统计双击次数，这里根据连续两次点击的位置和时间间隔自行判断
+    * @param [in] pt 客户区坐标
+    */
+    void ProcessCaptionDoubleClick(const UiPoint& pt);
+
     /** 绘制窗口
     * @param [in] bPaintAll true表示消息由系统触发，需要全部绘制； false表示程序自己通过Invalidate函数触发，可支持局部绘制
     */
@@ -972,9 +979,21 @@ private:
     */
     int32_t m_nLastHitTestResult;
 
+    /** 最近一次鼠标命中测试的位置（客户区坐标，已按DPI缩放）
+    */
+    UiPoint m_ptLastHitTestPos;
+
     /** 最近一次鼠标离开窗口的时间（SDL_GetTicks 计时，0 表示尚未离开过）
     */
     uint64_t m_nLastMouseLeaveTick;
+
+    /** 最近一次标题栏区域点击的时间（SDL_GetTicks 计时，0 表示无记录）
+    */
+    uint64_t m_nLastCaptionClickTick;
+
+    /** 最近一次标题栏区域点击的位置（客户区坐标）
+    */
+    UiPoint m_ptLastCaptionClick;
 
     /** 窗口透明度，该值在Windows平台是UpdateLayeredWindow函数中作为参数使用(BLENDFUNCTION.SourceConstantAlpha)，其他平台功能类似
     */

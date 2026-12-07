@@ -715,6 +715,13 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
                 if (!bHandled && bDoubleClick && !ownerFlag.expired()) {
                     lResult = pOwner->OnNativeMouseLButtonDbClickMsg(pt, modifierKey, NativeMsg(SDL_EVENT_MOUSE_BUTTON_UP, 0, 0), bHandled);
                 }
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+                //Wayland下SDL不发WINDOW_HIT_TEST事件：标题栏区域的按下事件被SDL吞掉后，
+                //只能根据鼠标抬起事件判断标题栏双击
+                if (!ownerFlag.expired() && IsVideoDriverWayland()) {
+                    ProcessCaptionDoubleClick(pt);
+                }
+#endif
             }
             else if (sdlEvent.button.button == SDL_BUTTON_RIGHT) {
                 //鼠标右键: 先触发右键弹起消息，然后再触发右键双击消息，避免右键弹起消息丢失的现象
@@ -735,6 +742,19 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
                     lResult = pOwner->OnNativeMouseMButtonDbClickMsg(pt, modifierKey, NativeMsg(SDL_EVENT_MOUSE_BUTTON_UP, 0, 0), bHandled);
                 }
             }
+        }
+        break;
+    case SDL_EVENT_WINDOW_HIT_TEST:
+        {
+#if !defined (DUILIB_BUILD_FOR_WIN)
+            //X11/macOS平台：标题栏的鼠标按下事件被SDL用于拖动窗口，不会派发给应用；
+            //SDL在此发出命中测试事件，据此实现标题栏双击最大化/还原
+            //(Wayland不发送该事件，在鼠标抬起消息中判断；Windows由系统默认处理双击标题栏)
+            if (!ownerFlag.expired() && !IsVideoDriverWayland() &&
+                (m_nLastHitTestResult == SDL_HITTEST_DRAGGABLE) && (m_pOwner != nullptr)) {
+                ProcessCaptionDoubleClick(m_ptLastHitTestPos);
+            }
+#endif
         }
         break;
     case SDL_EVENT_WINDOW_FOCUS_GAINED:
@@ -1075,7 +1095,10 @@ NativeWindow_SDL::NativeWindow_SDL(INativeWindow* pOwner):
     m_bMouseCapture(false),
     m_nIgnoreFocusLostUntil(0),
     m_nLastHitTestResult(SDL_HITTEST_NORMAL),
+    m_ptLastHitTestPos(-1, -1),
     m_nLastMouseLeaveTick(0),
+    m_nLastCaptionClickTick(0),
+    m_ptLastCaptionClick(-1, -1),
     m_bCloseing(false),
     m_bChildWindow(false),
     m_closeParam(kWindowCloseNormal),
@@ -1981,6 +2004,7 @@ int32_t NativeWindow_SDL::SDL_HitTest(SDL_Window* win, const SDL_Point* area, vo
     pt.x = area->x;
     pt.y = area->y;
     m_pOwner->OnNativeGetDpi().WindowSizeToClientSize(pt);
+    m_ptLastHitTestPos = pt;
 
 #if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //Wayland下的SDL弹出窗口(xdg_popup)不支持交互式移动和缩放：
@@ -2091,6 +2115,52 @@ bool NativeWindow_SDL::IsPtInCaptionBar(const UiPoint& pt)
     }
     //放在标题栏上的控件，视为工作区
     return !m_pOwner->OnNativeIsPtInCaptionBarControl(pt);
+}
+
+void NativeWindow_SDL::ProcessCaptionDoubleClick(const UiPoint& pt)
+{
+    if (m_pOwner == nullptr) {
+        return;
+    }
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //Wayland弹出窗口(xdg_popup)不支持交互式移动，未设置命中测试：
+    //鼠标按下事件会正常派发给应用，双击由SDL自己识别，此处不再处理
+    if (WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
+        return;
+    }
+#endif
+    if (!IsPtInCaptionBar(pt)) {
+        //点击位置不在标题栏：清除记录，避免与后续点击组成误判的双击
+        m_nLastCaptionClickTick = 0;
+        return;
+    }
+
+    //SDL的命中测试会吞掉标题栏区域的鼠标按下事件，SDL无法统计双击次数，
+    //这里根据连续两次点击的时间间隔和位置偏移自行判断双击
+    const uint64_t nNow = SDL_GetTicks();
+    const uint64_t nDoubleClickTime = 500;   //双击的时间间隔(毫秒)
+    const int32_t nDoubleClickDistance = 4;  //双击时允许的位置偏移(像素)
+    const int32_t nDx = pt.x - m_ptLastCaptionClick.x;
+    const int32_t nDy = pt.y - m_ptLastCaptionClick.y;
+    const bool bDoubleClick = (m_nLastCaptionClickTick != 0) &&
+                              (nNow >= m_nLastCaptionClickTick) &&
+                              ((nNow - m_nLastCaptionClickTick) <= nDoubleClickTime) &&
+                              (nDx >= -nDoubleClickDistance) && (nDx <= nDoubleClickDistance) &&
+                              (nDy >= -nDoubleClickDistance) && (nDy <= nDoubleClickDistance);
+    if (!bDoubleClick) {
+        m_nLastCaptionClickTick = (nNow != 0) ? nNow : 1;
+        m_ptLastCaptionClick = pt;
+        return;
+    }
+
+    //双击标题栏：最大化/还原窗口（与Windows平台双击标题栏的默认行为一致）
+    m_nLastCaptionClickTick = 0;
+    if (IsWindowMaximized()) {
+        ShowWindow(kSW_RESTORE);
+    }
+    else {
+        ShowWindow(kSW_SHOW_MAXIMIZED);
+    }
 }
 
 void NativeWindow_SDL::InitNativeWindow()
