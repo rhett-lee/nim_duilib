@@ -4,19 +4,19 @@ description: 为 nim_duilib 窗口设计和生成 XML 布局
 trigger: 当用户需要设计界面布局、创建XML界面、修改界面结构时触发
 ---
 
-# nim_duilib XML 布局设计
+# XML 布局设计
 
-## 执行步骤
+## 1. 理解需求
 
-### 1. 理解需求
-确认用户想要的界面布局:
+确认布局需求:
 - 界面包含哪些区域（标题栏、侧边栏、内容区、底部栏等）
 - 每个区域包含哪些控件
 - 布局方式（垂直排列、水平排列、网格等）
 
-### 2. 选择合适的容器
+## 2. 选择容器
 
 **布局选择指南:**
+
 | 需求 | 推荐容器 |
 |------|---------|
 | 从上到下排列 | VBox |
@@ -28,9 +28,11 @@ trigger: 当用户需要设计界面布局、创建XML界面、修改界面结�
 | 可选择的列表 | VListBox / HListBox |
 | 大数据量列表 | VirtualVListBox |
 | 多页签切换 | TabBox |
-| 带标题栏、可折叠的卡片/分组 | PanelVBox / PanelHBox / Panel（属性见 nim-duilib-llm-reference.md 第二节） |
+| 带标题栏、可折叠的卡片/分组 | PanelVBox / PanelHBox / Panel（属性见 api-reference.md 第二节） |
+| 侧边栏导航（导航项+内容页联动、窗格收起为图标条） | NavigationView（属性见 api-reference.md 第二节） |
 
 **尺寸设置指南:**
+
 | 需求 | width/height 值 |
 |------|----------------|
 | 固定尺寸 | 数值如 "200" |
@@ -38,9 +40,10 @@ trigger: 当用户需要设计界面布局、创建XML界面、修改界面结�
 | 适应内容 | "auto" |
 | 父容器百分比 | "50%" |
 
-### 3. 常用布局模板
+## 3. 常用布局模板
 
 **表单布局（标签+输入框）:**
+
 ```xml
 <VBox padding="20,20,20,20" child_margin_y="10">
     <HBox height="auto" child_margin_x="10">
@@ -63,10 +66,11 @@ trigger: 当用户需要设计界面布局、创建XML界面、修改界面结�
 ```
 
 **左右分栏布局:**
+
 ```xml
 <HBox>
     <!-- 左侧面板 -->
-    <VBox width="200" bkcolor="bk_wnd_lightcolor">
+    <VBox width="200" bkcolor="bg_container">
         <VListBox name="nav_list" width="stretch" height="stretch"/>
     </VBox>
     <!-- 分隔线 -->
@@ -79,6 +83,7 @@ trigger: 当用户需要设计界面布局、创建XML界面、修改界面结�
 ```
 
 **工具栏+内容:**
+
 ```xml
 <VBox>
     <!-- 工具栏 -->
@@ -99,6 +104,7 @@ trigger: 当用户需要设计界面布局、创建XML界面、修改界面结�
 ```
 
 **卡片网格:**
+
 ```xml
 <VTileScrollBox columns="3" item_size="200,150" child_margin="10"
                 padding="10,10,10,10" vscrollbar="true">
@@ -112,33 +118,39 @@ trigger: 当用户需要设计界面布局、创建XML界面、修改界面结�
 </VTileScrollBox>
 ```
 
-### 4. 关键规则
+## 4. 关键规则
+
 - XML 文件编码必须是 **UTF-8**
-- `class` 属性必须写在**所有属性最前面**
+- `class` 属性必须写在**所有属性最前面**（写在后面则整个 class 被忽略，且不报错）
 - 属性值内嵌引号用**单引号 `'`** 或 **花括号 `{}`** 代替双引号
 - `<Control />` 作为弹性占位符，在 HBox/VBox 中占据剩余空间
-- 标题栏容器直接使用 `class="window_title_bar"`：类内已提供 `name="window_title_bar"`、宽高、背景色与非激活外观
-  （旧名 `window_caption_bar` 仅作兼容 fallback）
+- 标题栏容器直接使用 `class="window_title_bar"`：类内已提供 `name="window_title_bar"`、宽高、背景色与非激活外观（旧名 `window_caption_bar` 仅作兼容 fallback）
 - 窗口按钮直接使用 `class="btn_window_min"` 等公共类：类内已提供固定 name
   （`btn_window_min`/`btn_window_max`/`btn_window_restore`/`btn_window_close`/`btn_window_fullscreen`），
   实例上不要再写 name；旧名 `minbtn`/`maxbtn`/`restorebtn`/`closebtn`/`fullscreenbtn` 仅作 fallback
-- 颜色值格式: "#AARRGGBB"(ARGB) 或颜色名
+- 需要自定义控件名时，实例上的 `name` 会覆盖 Class 的 `control_name`
+- 颜色值格式: "#AARRGGBB"(ARGB) 或语义色名
 
-### 5. `<Include>` 共享 XML 片段
+## 5. `<Include>` 共享 XML 片段
 
-nim_duilib 支持用 `<Include src="fragment.xml"/>` 复用 XML 片段，让多个窗口共享同一段布局（比如公共状态栏、工具栏）。
+用 `<Include src="fragment.xml"/>` 复用 XML 片段，让多个窗口共享同一段布局（公共状态栏、工具栏等）。
 
 **路径解析规则**（`WindowBuilder::ParseIncludeXmlNode`，`WindowBuilder.cpp:1394`）
+
 - `src` 相对于**宿主 XML 所在目录**解析；找不到则回退到 window resource path
 - 推荐把共享片段与宿主 XML 放在**同一个 skin 目录**，写 `src="fragment.xml"` 最省心
 - `src` 为空时会尝试读同名的 `source` 属性；支持 `count` 属性重复包含多次
 
 **被包含 XML 的根节点**
-- 推荐用单根 `<Window>` 包裹（符合 pugixml 单根要求）；`<Window>` 上的窗口属性会被 `IsWindowAttributesApplied()` guard 忽略，**不要在被包含的 `<Window>` 上写 size/caption/layered_window 等属性**，否则会误导
-- 也可以直接用 Box 作为根（HBox/VBox/Box），实测同样工作
+
+推荐用单根 `<Window>` 包裹（符合 pugixml 单根要求）。`<Window>` 上的窗口属性会被
+`IsWindowAttributesApplied()` guard 忽略（`WindowBuilder.cpp:333-334`），
+**不要在被包含的 `<Window>` 上写 size/caption/layered_window 等属性**——写了也不生效，只会误导。
+也可以直接用 Box 作为根（HBox/VBox/Box），实测同样工作。
 
 **`FindControl` 作用域**
-- 按 Window 独立寻址，两个不同 Window 用相同 `name` **不会冲突**——这是跨窗口复用共享片段的基础
+
+按 Window 独立寻址，两个不同 Window 用相同 `name` **不会冲突**——这是跨窗口复用共享片段的基础。
 
 **历史问题（已修复，仅存档说明）**
 
@@ -179,12 +191,6 @@ else if (strClass == _T("Include")) {
     </HBox>
 </Window>
 ```
-
-**其余两条 `<Include>` 约束依然有效**
-- 被包含 XML 建议用单根 `<Window>` 包裹（符合 pugixml 单根要求）；`<Window>` 上的窗口属性会被
-  `IsWindowAttributesApplied()` guard 忽略（`WindowBuilder.cpp:333-334`），**不要在被包含的 `<Window>`
-  上写 size/caption/layered_window 等属性**，写了也不会生效，只会误导
-- `FindControl` 按 Window 独立寻址，两个不同 Window 用相同 `name` 不会冲突——这是跨窗口复用共享片段的基础
 
 **完整示例**
 

@@ -3,11 +3,12 @@ name: nim-duilib-resource-pack
 description: nim_duilib 资源打包与部署（ZIP打包、嵌入EXE、单文件发布），配置资源加载方式
 ---
 
-# nim_duilib 资源打包与部署
+# 资源打包与部署
 
 ## 三种资源加载模式
 
 ### 模式 1：本地文件夹（开发时推荐）
+
 ```cpp
 // 推荐：跨平台；macOS 下默认参数按 Bundle 布局定位资源：
 //   macOS Bundle：<App>.app/Contents/Resources/duilib/resources/
@@ -15,13 +16,21 @@ description: nim_duilib 资源打包与部署（ZIP打包、嵌入EXE、单文�
 ui::FilePath resourcePath = ui::GlobalManager::GetResourceRootPath();
 ui::GlobalManager::Instance().Startup(ui::LocalFilesResParam(resourcePath));
 ```
+
 （`ui::FilePathUtil::GetCurrentModuleDirectory()` + 手工拼 `"resources\\"` 只在 Windows 下碰巧能用，
 在 Linux/macOS 上分隔符不对，不要照抄。）
-macOS 示例 Bundle 的资源清单由构建脚本按示例名（`project()` 名称）自动推导：
+
+macOS `.app` 的构建方式、资源放置位置与签名/打包见
+`build/docs/macos-app-bundle.md`；basic 示例默认编译为 `bin/basic.app`，资源位于
+`Contents/Resources/duilib/resources/`（与普通程序的 `resources/` 同构），
+因此不需要改 C++ 代码。
+Bundle 内的资源清单由构建脚本按示例名（`project()` 名称）自动推导：
 `themes/default/global.xml` + `themes/default/public` + 示例自己的目录 +
 `themes/color_light|color_dark/global.xml` + `fonts` + `lang`，示例的
 `CMakeLists.txt` 无需配置；需要额外资源时用 `DUILIB_MACOS_BUNDLE_RESOURCES` 覆盖。
+
 目录结构：
+
 ```
 MyApp.exe
 resources/
@@ -36,6 +45,7 @@ resources/
 ```
 
 ### 模式 2：ZIP 压缩包（发布时推荐）
+
 ```cpp
 ui::ZipFileResParam resParam;
 resParam.resourcePath = _T("resources\\");     // ZIP 内的相对路径
@@ -44,13 +54,16 @@ resParam.zipFilePath += _T("resources.zip");   // ZIP 文件路径
 resParam.zipPassword = _T("");                 // 可选密码
 ui::GlobalManager::Instance().Startup(resParam);
 ```
+
 发布文件：
+
 ```
 MyApp.exe
 resources.zip        # 包含 resources/ 目录结构
 ```
 
 ### 模式 3：嵌入 EXE 资源（单文件发布，仅 Windows）
+
 ```cpp
 #include "resource.h"
 
@@ -66,6 +79,7 @@ ui::GlobalManager::Instance().Startup(resParam);
 ## 实现单 EXE 发布（模式 3 详细步骤）
 
 ### 步骤 1：创建 resource.h
+
 ```cpp
 // resource.h
 #ifndef RESOURCE_H_
@@ -77,28 +91,34 @@ ui::GlobalManager::Instance().Startup(resParam);
 ```
 
 ### 步骤 2：创建 .rc 资源文件
+
 ```rc
 // MyApp.rc
 #include "resource.h"
 IDR_THEME  THEME  "..\\..\\bin\\resources.zip"
 ```
+
 **注意**：路径是相对于 .rc 文件的位置。
 
 ### 步骤 3：制作 resources.zip
+
 使用 7-Zip 打包（推荐参数，确保 UTF-8 文件名）：
+
 ```bash
 cd bin
 7z a -tzip -mcu=on resources.zip resources/
 ```
 
 **ZIP 要求：**
+
 - 压缩算法：仅支持 Deflate（不支持 Deflate64）
 - 文件名编码：UTF-8（7-Zip 用 `-mcu=on` 参数）
 - 密码加密：仅支持 ZipCrypto（ZIP 传统加密）
 
 ### 步骤 4：在 MainThread 中切换加载模式
+
 ```cpp
-void MainThread::OnInit()
+bool MainThread::OnInit()
 {
 #ifdef NDEBUG
     // Release：使用嵌入 EXE 的 ZIP 资源
@@ -116,12 +136,15 @@ void MainThread::OnInit()
 #endif
 
     // 创建窗口...
+    return true;
 }
 ```
 
 ### 步骤 5：添加 .rc 到工程
+
 - Visual Studio：右键项目 → 添加 → 现有项 → 选择 .rc 文件
 - CMakeLists.txt：
+
 ```cmake
 # Windows 平台添加资源文件
 if(WIN32)
@@ -132,12 +155,13 @@ endif()
 ## 打包清单：应该包含什么
 
 ### 必须打包的资源
+
 ```
 resources/
 ├── themes/
 │   ├── default/
 │   │   ├── global.xml                # 必须：样式 Class、字体、兼容别名
-│   │   ├── public/                   # 必须（约 144 个文件，按目录整体复制，不要照抄数字）
+│   │   ├── public/                   # 必须（按目录整体复制，不要照抄数字）
 │   │   │   ├── button/               # 窗口按钮 SVG
 │   │   │   ├── caption/              # 标题栏图标
 │   │   │   ├── checkbox/             # 复选框图标
@@ -153,7 +177,7 @@ resources/
 │   │   │   ├── progress/             # 进度条
 │   │   │   ├── animation/            # 加载动画 JSON
 │   │   │   └── ...
-│   │   └── my_app/                   # 你的应用 XML 和图片
+│   │   └── my_app/                   # 应用 XML 和图片
 │   │       ├── main_form.xml
 │   │       └── ...
 │   ├── color_light/                  # ★ 必须：浅色主题色值 (global.xml)
@@ -167,11 +191,12 @@ resources/
 > 下的 `global.xml`（`ResourceParam.h:39/43` 定义目录名，`GlobalManager.cpp:518-524` 执行切换，
 > `ThemeManager::GetSystemColorThemePath()` 决定用哪一个）。语义色名（如 `text_default`、`bg_window_main`）
 > 都来自这两个目录，而不是 `themes/default/global.xml`。
-
-（完整溯源：`GlobalManager::Startup()` → `resParam.colorThemePath`（为空则跟随系统）→
-`Theme().SwitchColorTheme()`；运行时可用 `Window::OpenColorTheme(_T("color_dark"))` 切换。）
+>
+> 完整溯源：`GlobalManager::Startup()` → `resParam.colorThemePath`（为空则跟随系统）→
+> `Theme().SwitchColorTheme()`；运行时可用 `Window::OpenColorTheme(_T("color_dark"))` 切换。
 
 ### 严禁打包的内容
+
 | 不要打包 | 原因 |
 |---------|------|
 | themes/default/basic/ | 示例程序目录 |
@@ -199,7 +224,7 @@ resources/
 | bin/resources.zip | 编译产物压缩包 |
 
 **规则：只打包 `themes/default/global.xml` + `themes/default/public/` + `themes/color_light/` +
-`themes/color_dark/` + 你自己的应用目录 + `fonts/`(可选) + `lang/`(可选)**
+`themes/color_dark/` + 应用自己的目录 + `fonts/`(可选) + `lang/`(可选)**
 （示例程序目录按上表全部排除；`themes/theme_test/` 是测试用主题，同样不要打包）
 
 ## 跨平台注意事项

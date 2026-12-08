@@ -4,11 +4,12 @@ description: 为 nim_duilib 控件添加事件处理（支持 XML 内联事件�
 trigger: 当用户需要处理控件事件、响应用户操作、绑定回调时触发
 ---
 
-# nim_duilib 事件处理
+# 事件处理
 
 ## 方式一: XML 内联事件（无需 C++ 代码）
 
 ### 语法
+
 ```xml
 <控件 name="source">
     <Event type="事件类型" receiver="目标控件名" apply_attribute="属性名='属性值'"/>
@@ -16,6 +17,7 @@ trigger: 当用户需要处理控件事件、响应用户操作、绑定回调�
 ```
 
 ### receiver 写法
+
 | 格式 | 含义 |
 |------|------|
 | `receiver="target_name"` | 按名称在窗口中查找控件 |
@@ -27,6 +29,7 @@ trigger: 当用户需要处理控件事件、响应用户操作、绑定回调�
 ### 常见示例
 
 **点击按钮显示/隐藏面板:**
+
 ```xml
 <Button name="btn_toggle" text="切换">
     <Event type="click" receiver="panel" apply_attribute="visible='true'"/>
@@ -34,6 +37,7 @@ trigger: 当用户需要处理控件事件、响应用户操作、绑定回调�
 ```
 
 **单选切换内容:**
+
 ```xml
 <Option group="tabs" text="页签1" selected="true">
     <Event type="select" receiver="page1" apply_attribute="visible='true'"/>
@@ -46,6 +50,7 @@ trigger: 当用户需要处理控件事件、响应用户操作、绑定回调�
 ```
 
 **鼠标悬浮切换样式:**
+
 ```xml
 <Control name="card" bkcolor="white">
     <Event type="mouse_enter" receiver="" apply_attribute="bkcolor='AliceBlue'"/>
@@ -54,6 +59,7 @@ trigger: 当用户需要处理控件事件、响应用户操作、绑定回调�
 ```
 
 **鼠标悬浮播放动画:**
+
 ```xml
 <Control bkimage="file='fan.gif' auto_play='false' play_count='-1'">
     <Event type="mouse_enter" receiver="" apply_attribute="start_image_animation={}"/>
@@ -62,6 +68,7 @@ trigger: 当用户需要处理控件事件、响应用户操作、绑定回调�
 ```
 
 **修改窗口阴影类型:**
+
 ```xml
 <Option group="shadow" text="大阴影">
     <Event type="select" receiver="#window#" apply_attribute="shadow_type={big}"/>
@@ -69,6 +76,7 @@ trigger: 当用户需要处理控件事件、响应用户操作、绑定回调�
 ```
 
 **修改容器布局属性:**
+
 ```xml
 <Option group="align" text="居中对齐">
     <Event type="select" receiver="container" apply_attribute="child_halign='center'"/>
@@ -78,6 +86,7 @@ trigger: 当用户需要处理控件事件、响应用户操作、绑定回调�
 ## 方式二: C++ 事件绑定
 
 ### 常用 Attach 方法
+
 ```cpp
 // 在 OnInitWindow() 中绑定
 
@@ -115,6 +124,22 @@ if (auto* panel = dynamic_cast<ui::PanelVBox*>(FindControl(_T("my_panel")))) {
     });
 }
 
+// NavigationView 侧边栏导航（事件由 NavigationView 自身触发，与内部 TabBox 的 kEventTabSelect 无关）
+if (auto* nav = dynamic_cast<ui::NavigationView*>(FindControl(_T("nav")))) {
+    // 选中项变化：wParam 新序号，lParam 旧序号（无选中为 ui::Box::InvalidIndex）
+    nav->AttachNavSelectionChanged([](const ui::EventArgs& args) {
+        size_t nNew = (size_t)args.wParam;
+        size_t nOld = (size_t)args.lParam;
+        return true;
+    });
+    // 点击导航项：重复点击已选中项也会触发（适合刷新/回顶场景），wParam 为可选项序号
+    nav->AttachNavItemClick([](const ui::EventArgs&) { return true; });
+    // 窗格即将收起/展开：wParam 目标状态（1=收起 0=展开），返回 false 取消本次切换
+    nav->AttachNavPaneToggling([](const ui::EventArgs&) { return true; });
+    // 窗格收起/展开完成：wParam 为当前状态（1=收起 0=展开）
+    nav->AttachNavPaneToggled([](const ui::EventArgs&) { return true; });
+}
+
 // 通用事件绑定（枚举名见下方"完整事件类型列表"，取值以 duilib/duilib_defs.h 中 enum EventType 为准）
 control->AttachEvent(ui::kEventMouseEnter, handler);
 control->AttachEvent(ui::kEventMouseLeave, handler);
@@ -125,6 +150,7 @@ control->AttachEvent(ui::kEventWindowClose, handler);
 ```
 
 ### EventArgs 参数（定义见 duilib/Core/EventArgs.h）
+
 ```cpp
 struct EventArgs
 {
@@ -148,6 +174,7 @@ private:
     std::weak_ptr<WeakFlag> m_senderFlag;
 };
 ```
+
 **取发送者控件必须写 `args.GetSender()`**（返回 nullptr 表示控件已销毁），写 `args.pSender` 编译不过。
 
 ```cpp
@@ -161,11 +188,12 @@ btn->AttachClick([this](const ui::EventArgs& args) {
 ```
 
 ### 完整事件类型列表
+
 键鼠: `kEventKeyDown`, `kEventKeyUp`, `kEventChar`, `kEventMouseEnter`, `kEventMouseLeave`, `kEventMouseMove`, `kEventMouseHover`, `kEventMouseWheel`, `kEventMouseButtonDown`, `kEventMouseButtonUp`, `kEventMouseDoubleClick`, `kEventMouseRButtonDown`, `kEventMouseRButtonUp`, `kEventMouseRDoubleClick`, `kEventMouseMButtonDown`, `kEventMouseMButtonUp`, `kEventMouseMDoubleClick`, `kEventContextMenu`
 
 焦点/输入法: `kEventSetFocus`, `kEventKillFocus`, `kEventSetCursor`, `kEventCaptureChanged`, `kEventImeSetContext`, `kEventImeStartComposition`, `kEventImeComposition`, `kEventImeEndComposition`
 
-操作: `kEventClick`, `kEventRClick`, `kEventSelect`, `kEventUnSelect`, `kEventCheck`, `kEventUnCheck`, `kEventTabSelect`, `kEventTabClose`, `kEventTabNew`（TabCtrl 专用：关闭请求/新建标签按钮，不自动删除或创建标签）, `kEventExpand`, `kEventCollapse`, `kEventPanelExpanding`, `kEventPanelCollapsing`（后两个为 Panel 专用：即将展开/折叠时触发，回调返回 false 可取消）
+操作: `kEventClick`, `kEventRClick`, `kEventSelect`, `kEventUnSelect`, `kEventCheck`, `kEventUnCheck`, `kEventTabSelect`, `kEventTabClose`, `kEventTabNew`（TabCtrl 专用：关闭请求/新建标签按钮，不自动删除或创建标签）, `kEventExpand`, `kEventCollapse`, `kEventPanelExpanding`, `kEventPanelCollapsing`（后两个为 Panel 专用：即将展开/折叠时触发，回调返回 false 可取消）, `kEventNavigationItemClick`, `kEventNavigationSelectionChanged`, `kEventNavigationPaneToggling`, `kEventNavigationPaneToggled`（NavigationView 专用：导航项点击/选中变化/窗格切换前（可取消）/窗格切换后）
 
 编辑: `kEventTextChanged`, `kEventSelChanged`, `kEventReturn`, `kEventEsc`, `kEventTab`, `kEventZoom`, `kEventLinkClick`, `kEventScrollPosChanged`, `kEventValueChanged`
 
@@ -180,12 +208,16 @@ btn->AttachClick([this](const ui::EventArgs& args) {
 
 加载: `kEventLoadingStart`, `kEventLoading`, `kEventLoadingStop`
 
-> 命名陷阱: 勾选/文本/选择/值/可见性/状态/大小 相关事件都是**过去式**——`kEventCheck`（不是 Checked）、
+> **命名陷阱**: 勾选/文本/选择/值/可见性/状态/大小 相关事件都是**过去式**——`kEventCheck`（不是 Checked）、
 > `kEventTextChanged`（不是 TextChange）、`kEventSelChanged`（不是 SelChange）、
 > `kEventValueChanged`（不是 ValueChange）、`kEventVisibleChanged`（不是 VisibleChange）、
 > `kEventStateChanged`（不是 StateChange）；控件尺寸变化是 `kEventSizeChanged`，**没有 `kEventResize`**。
 
+XML 内联事件的 `type` 字符串是另一套（小写下划线，如 `click` / `text_changed` / `value_changed`），
+映射表见 `duilib/Core/EventArgs.cpp` 的 `InitEventStringMap`。两套名字不要混用。
+
 ### 注意事项
+
 - 事件回调返回 `true` 表示已处理该事件
 - 使用 `UiBind` 绑定成员函数确保弱引用安全
 - lambda 中捕获 `this` 时用 `ui::UiBind(this, lambda)` 包装，防止控件销毁后回调崩溃

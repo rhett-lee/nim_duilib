@@ -60,5 +60,6 @@ docs/Control.md docs/Control.en.md :: text_font text_color_self text_color_other
 # （color_type 是属性名，color_picker_custom_* 与 color_picker_new_color_edit
 #   是 XML 控件 name，color_picker_demo 是皮肤目录名——均非语义色名）
 # ---------------------------------------------------------------------------
+# 拾色器控件/属性名（不是语义色名，被 color_* 正则误判）
 docs/Control.md docs/Control.en.md :: color_type color_picker_custom_spectrum color_picker_custom_regular color_picker_new_color_edit
 docs/Examples.md docs/Examples.en.md :: color_picker_demo

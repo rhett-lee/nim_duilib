@@ -18,17 +18,17 @@
 | F-1 | ~~ListCtrl DataTemplate 机制：列的显示形态目前由硬编码布尔位决定，新增形态需改 4 个文件，属架构级缺口（同时影响 TreeView 节点模板、Sparkline 内嵌等下游能力）~~ | [Development-Plan.md](Development-Plan.md)（F-1 节） |
 | F-4 | ~~RichEdit 跨平台能力对齐：同一份 XML 在 Windows 有富文本，Linux/macOS 退化为纯文本；RichEdit2 缺表格、项目符号/编号列表、缩进、行距段距、对齐、上下标、字符样式、HTML/Markdown 导入导出；RichEdit_Windows 有 6 处"不支持文件拖放"~~ | [Development-Plan.md](Development-Plan.md)（F-4 节） |
 
-### 1.2 P3 工程化（H-1、H-2、H-4、H-7 待处理；H-3 已完成；H-5、H-6、H-8、H-9、H-10 明确不做）
+### 1.2 P3 工程化（H-1、H-2 待处理；H-3、H-4、H-7 已完成；H-5、H-6、H-8、H-9、H-10 明确不做）
 
 | 编号 | 事项 |
 | :--- | :--- |
 | H-1 | `.clang-format` / `.clang-tidy` 落地（命名双轨制、属性别名无人拦截） |
 | H-2 | 图片解压炸弹防护（PNG/JPEG/APNG/WEBP/GIF/SVG/ICO 均无尺寸上限校验） |
 | H-3 | ~~`docs/misc` 过时文档归档~~ —— ✅ 已完成（2026-12-08）：删除 1 份（GTK/Cairo 技术栈），为 `ListCtrl修改.md`、`ListCtrl修改2.md`、`nim_duilib 代码深度分析.md` 添加"过时文档"标注 |
-| H-4 | `.trae/` 与 `.workbuddy/` 两套 AI Skill 目录收敛（9 份中 5 份已分叉） |
+| H-4 | ~~`.trae/` 与 `.workbuddy/` 两套 AI Skill 目录收敛（9 份中 5 份已分叉）~~ —— ✅ 已完成（2026-12-08）：以 `.trae/skills` 为唯一源，`.workbuddy` 全量镜像、`.claude` 技能重新生成，`verify_allowlist.txt` 已合并 |
 | H-5 | ~~公共 PCH（600+ TU 全量重解析，Windows MSVC 编译时间偏长）~~ —— ❌ 明确不做（2026-12-08） |
 | H-6 | ~~`ListCtrl-Performance.md` 行号漂移，改为函数名 + grep 锚点~~ —— ❌ 明确不做（2026-12-08） |
-| H-7 | `README.en.md` 有双语同步标记，中文版无对应标记 |
+| H-7 | ~~`README.en.md` 有双语同步标记，中文版无对应标记~~ —— ✅ 已完成（2026-12-08 核实：中文版已有同步标记，日期均为 2026-12-06） |
 | H-8 | ~~异常处理规范（19 处 throw 穿透 try；16 个 catch 中 14 个为 `catch(...)` 且无日志）~~ —— ❌ 明确不做（2026-12-08） |
 | H-9 | ~~`LangManager` 多语言共存（当前只能激活一种语言，无语言列表、fallback、复数形式）~~ —— ❌ 明确不做（2026-12-08） |
 | H-10 | ~~性能测试体系（无 Google Benchmark、无性能回归阈值）~~ —— ❌ 明确不做（2026-12-08） |
@@ -124,7 +124,7 @@
 
 ## 六、小结
 
-- 需要推进：H-1、H-2、H-4、H-7 共 4 项工程化事项 + 1 项远期编辑器（H-3 已完成）；F-1、F-4 以及 H-5、H-6、H-8、H-9、H-10 已明确不做（2026-12-08）。
+- 需要推进：H-1、H-2 共 2 项工程化事项 + 1 项远期编辑器（H-3、H-4、H-7 已完成）；F-1、F-4 以及 H-5、H-6、H-8、H-9、H-10 已明确不做（2026-12-08）。
 - 未修复缺陷：Linux/X11 的 3 条历史遗留问题与各发行版环境问题均已确认处理完毕，不再复现；剩余为 SDL 文件对话框上游 Bug 等待核实。
 - 已清空：控件规划 1–18 项、ListCtrl 专项、打包跟进项（P3-1 ~ P3-6）均已在来源文档标记完成。
 - 待补验证：若干文档过期描述需要回写；macOS / FreeBSD / HotKey 实测已于 2026-12-08 完成；控件级拖拽源在非 Windows 不支持（2026-12-08 明确）。

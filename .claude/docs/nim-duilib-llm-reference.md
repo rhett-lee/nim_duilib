@@ -147,6 +147,7 @@
 | RichText | Control | 富文本显示(HTML子集) |
 | Progress | Label | 进度条 |
 | Slider | Progress | 滑块 |
+| RangeSlider | Progress | 双滑块范围选择（low_value/value、min_range、刻度、值气泡） |
 | CircleProgress | Progress | 圆形进度条 |
 | Popover | Label | 气泡卡片（控件自身即锚点）：trigger=click/hover/focus/manual；placement 12 方位（越界自动翻转）；title(_id) + content(_id) 或 content_xml 富内容；gap/card_width(≥120)/arrow(默认 true)/hover_delay/close_delay/auto_dismiss（manual 时"点击外部关闭"默认不生效，Esc 仍受控）；Show/Hide/Toggle/IsOpen；GetCardWindow/FindCardControl（卡片内按钮需在 AttachOpenChanged 打开回调里绑定）；事件 AttachOpenChanged（kEventPopoverOpenChanged：wParam=1/0、lParam=关闭原因）；锚点皮肤 popover_trigger(链接)/popover_anchor(按钮)/popover_anchor_primary(主色按钮)；尖角箭头 popover_arrow_up/down/left/right（public/popover/*.svg，16×9 / 9×16（含 1 像素压入卡片的重叠区以覆盖该处边线），svg_replace_colors 映射填充 bg_window_card + 描边 border_window），显示箭头时 gap 指"尖角尖端到锚点"的距离，卡片翻转时按 GetActualPlacement 重建使箭头始终指向锚点，箭头在首帧布局完成后（Flyout::AttachLayouted）按卡片实际矩形定位到锚点中心（过窄时夹持、避开圆角）；卡片窗口 shadow_type="custom"，按箭头方位用 public/shadow/shadow_popover_arrow_{up,down,left,right}.svg（无箭头用 shadow_popover.svg；模糊 4/偏移 2/边距 12、14，阴影主体在箭头一侧内缩 8 以与卡片边缘对齐，箭头带内无白带），阴影不拦截鼠标（Flyout 用 WM_NCHITTEST→HTTRANSPARENT 穿透，"浮层内/外"按 GetVisualRect 去阴影判定）；滚动跟随：卡片打开时自动 SetFollowAnchor(true)，锚点滚动/布局位移时约 50ms 内重定位、尖角继续指向锚点中心（方位不翻转、空间不足夹持工作区），锚点被滚出滚动区域（客户区或 ScrollBox 可视区域）时按 kAnchorLost 关闭 |
 | Popconfirm | Popover | 确认气泡卡片（继承 Popover）：卡片内容由控件生成"图标 + 标题 + 描述 + 取消/确定"按钮行；description(_id)（content(_id) 为兼容别名）/icon(warning|info|success|error|none)/ok_text(_id)/cancel_text(_id)/show_cancel/ok_type(primary|default|danger)/close_on_ok；Confirm()/Cancel()、AttachConfirm/AttachCancel（kEventPopconfirmConfirm/kEventPopconfirmCancel），先按钮事件再 kEventPopoverOpenChanged(wParam=0, lParam=kConfirm(4)/kCancel(5))，按钮回调里 IsOpen() 仍为 true；皮肤 popconfirm_icon_warning/info/success/error（public/popconfirm/*.svg，16×16，svg_replace_colors 圆形→语义色、字形→color_white）、popconfirm_title/popconfirm_description/popconfirm_btn/popconfirm_btn_cancel/popconfirm_btn_ok_default/popconfirm_btn_ok_primary/popconfirm_btn_ok_danger；不使用 content_xml（富内容可派生重写 BuildCardBodyXml()）；按钮文案默认取 STRID_PUBLIC_STRING_OK/STRID_PUBLIC_STRING_CANCEL |
@@ -162,6 +163,7 @@
 | TreeView | ListBox | 树形控件 |
 | TreeNode | ListBoxItem | 树节点 |
 | ListCtrl | VBox | 列表控件(Report/List/Icon视图) |
+| ChatMessageList | ScrollBox | 聊天消息列表（气泡左右分栏、文本选择复制、发送状态、图片/引用/撤回） |
 | PropertyGrid | VBox | 属性网格 |
 | HyperLink | Label | 超级链接 |
 | Line | Control | 画线控件 |
@@ -171,6 +173,9 @@
 | IPAddress | HBox | IP地址输入 |
 | HotKey | HBox | 热键输入 |
 | GroupBox/GroupVBox/GroupHBox | Box | 分组容器 |
+| Chart | Control | 轻量图表（折线/柱状/饼图，纯自绘） |
+| Timeline | Control | 垂直时间轴（节点状态连线、正序/倒序、滚动） |
+| AddressBar | HBox | 地址栏（路径分段按钮 + 编辑框、历史记录、拖放导航） |
 | ColorControl/ColorPicker* | - | 颜色选择器组件 |
 | DirectoryTree | TreeView | 目录树 |
 
@@ -250,6 +255,7 @@
 | number_only | false | bool | 仅数字 |
 | max_number / min_number | | int | 数字范围 |
 | limit_text | | int | 最大字符数 |
+| limit_chars | | string | 允许输入的字符集合（如 "abc"），按 UTF-16 码元匹配 |
 | prompt_mode | false | bool | 是否显示占位提示文字 |
 | prompt_text | | string | 占位提示文字（text 为空时显示） |
 | prompt_text_id | | string | 占位提示文字的多语言 ID |
@@ -385,6 +391,32 @@ C++：`SetFrozenColumnCount/GetFrozenColumnCount`；`SetSubItemProgress(ById)/Ge
 
 单元格编辑（C3）：列级声明编辑器类型 `ListCtrlEditorType`（`kEditText`=0 文本默认 / `kEditNumber`=1 十进制数值 / `kEditDate`=2 日期 `yyyy-mm-dd`、`yyyy/mm/dd` / `kEditCombo`=3 下拉候选，枚举补全为 `{ kEditText, kEditNumber, kEditDate, kEditCombo }`）。`kEditCombo` 候选取自按列候选列表：`SetColumnCandidates(columnIndex,candidates)` / `SetColumnCandidatesById(columnId,candidates)` / `GetColumnCandidates(columnIndex)` / `GetColumnCandidatesById(columnId)`（空列表清空候选；未配置候选的列不进入编辑）；候选浮层复用 `Flyout`+`VListBox`（主题类 `list_ctrl_combo_flyout`/`list_ctrl_combo_list`/`list_ctrl_combo_item`），鼠标点选或 `Enter` 提交、`↑`/`↓` 移动高亮、`Esc` 或点击外部取消不写回），`ListCtrlColumn::nEditorType`（默认 `kEditText`）保存于列（均定义于 `duilib/Control/ListCtrlDefs.h`）。C++：`SetColumnEditorType(columnIndex,editorType)`/`SetColumnEditorTypeById(columnId,editorType)`/`GetColumnEditorType(columnIndex)`/`GetColumnEditorTypeById(columnId)`（未设置返回 `kEditText`，类型按列ID保存、列序变化不受影响）；`EnterCellEdit(nRowIndex,nColumnId)`（进入指定单元格编辑，等同对当前格按 F2，行不可视时先滚动到可视区）；`EnterCurrentCellEdit()`（对当前格进入编辑，F2 实现入口）；`IsCellEditing()`；`GetEditingCell(ListCtrlCellId&)`（无编辑态返回无效值）。行为：Report 视图生效（`kEditCombo` 在 `kCell` 模式与行选择模式均支持，其余编辑器仅 `kCell` 模式）；触发进入编辑仅 `F2`（立即进入，不走单击链路的 600ms 定时器）与鼠标左键单击（沿用原有链路，未做双击/直接键入）；`Enter` 提交并当前格下移一行（仅 `kCell` 模式；`kRow` 行模式提交候选不移动选中行、不设置当前格、不滚动视图）、`Esc` 取消不写回、失焦提交不移动；提交按类型校验：空串合法（清空单元格）、`kEditNumber` 为十进制数值、`kEditDate` 为 `yyyy-mm-dd`/`yyyy/mm/dd`（复用 `Calendar::ParseDateString`），非法输入丢弃（不写回、不派发 `kEventLeaveEdit`）。`kEditNumber` 编辑期即限制输入字符（数字/正负号/小数点，RichEdit 字符白名单 `SetLimitChars`，键盘与粘贴均生效）；`kEditDate` 使用独立 `DateTime` 控件编辑（编辑格式 `date_calendar`、主题类 `list_ctrl_datetime`、ListCtrl 属性 `list_ctrl_datetime_class`；进入编辑自动弹出月日历，选中日期即提交，`Esc` 关闭日历不写回；复用该控件前需调用 `DateTime::ResetCalendarFlyoutState()` 清除日历浮层的"抑制重开"标志，退出编辑态前调用 `DateTime::CloseCalendarFlyout()` 关闭仍打开的浮层）。复用既有 `kEventEnterEdit`/`kEventLeaveEdit`，未新增事件（列由代码声明）。
 
+### ChatMessageList 属性(继承 ScrollBox，聊天消息列表)
+`duilib/Control/ChatMessageList.h`，XML 节点 `ChatMessageList`。消息气泡左右分栏、文本自适应换行、文字/图片头像、时间分隔条；支持文本拖选与复制、发送状态、图片/引用/撤回消息。
+| 属性 | 默认值 | 类型 | 说明 |
+|------|--------|------|------|
+| avatar_size | 36 | int | 头像直径（DPI 缩放） |
+| bubble_max_width | 480 | int | 气泡最大宽度，超出自动换行（DPI 缩放） |
+| bubble_padding_h / bubble_padding_v | 12 / 8 | int | 气泡左右 / 上下内边距（DPI 缩放） |
+| bubble_radius / bubble_spacing | 10 / 14 | int | 气泡圆角 / 相邻消息间距（DPI 缩放） |
+| show_time / show_new_message_tip | true / true | bool | 时间分隔条 / 未在底部时的"N 条新消息"提示 |
+| avatar_font / text_font / time_font | system_bold_14 / system_regular_14 / system_regular_12 | string | 头像 / 正文 / 时间字体 |
+| bubble_color_self / bubble_color_other | color_accent / bg_window_card | string | 自己 / 对方气泡底色 |
+| text_color_self / text_color_other | color_white / text_default | string | 自己 / 对方文字颜色 |
+| avatar_text_color / system_text_color | color_white / text_muted | string | 头像文字 / 系统提示颜色 |
+| auto_hide_scrollbar | true | bool | 仅鼠标悬停时显示滚动条 |
+| scrollbar_track_color / scrollbar_thumb_color | bg_scrollbar_normal / bg_scrollbar_thumb_normal | string | 滚动条轨道 / 滑块颜色 |
+| enable_selection | true | bool | 允许拖选文本（Ctrl+C 复制、Ctrl+A 全选、Esc 清除） |
+| selection_bk_color / selection_text_color | bg_list_item_selected / text_selected | string | 选中区域背景 / 文字颜色 |
+| show_status | true | bool | 是否显示发送状态（发送中/失败/已送达/已读） |
+| status_font / status_text_color / status_failed_color | system_regular_12 / text_muted / color_error | string | 状态文字字体 / 颜色 / 失败颜色 |
+| image_folder | 空 | string | 图片消息与图片头像的资源目录（为空时相对窗口 XML 目录） |
+| image_max_width / image_max_height | 180 / 180 | int | 图片消息最大显示尺寸（DPI 缩放） |
+| quote_text_color / quote_bk_color | text_muted / bg_window_main | string | 引用块文字 / 背景颜色 |
+| recalled_text_color / highlight_color | text_muted / color_accent | string | 撤回提示文字 / 定位高亮描边颜色 |
+
+C++：`AddMessage`（含 `ChatMessageSide::kOther/kSelf/kSystem`）、`InsertMessage/UpdateMessage/RemoveMessage/GetMessageById/ClearMessages/GetMessageCount`、`ScrollToBottom/ScrollToMessage/GetChatScrollPos/SetChatScrollPos`、`SetAutoScrollToBottom/IsNearBottom/GetUnreadBelowCount/ClearUnreadBelowCount`、`SetShowTime/SetShowStatus/SetMessageStatus`、`AttachMessageClick/AttachMessageDoubleClick/AttachMessageRightClick`、`HasSelection/GetSelectedText/ClearSelection/SelectAll/CopySelectedText/CopyAllText`、`RecallMessage/IsMessageRecalled`、`SetImageFolder/SetImageMaxSize`。
+
 ### StatusBar 属性(继承 HBox，状态栏)
 `duilib/Control/StatusBar.h`，XML 节点 `StatusBar`。用于显示光标位置、字数、连接状态、后台进度等状态提示（编辑器/IDE/通信类软件常用）。继承 HBox：子控件即一个个"状态面板"（Label/IconControl/Progress 等），可设固定宽度或 `width="stretch"`；相邻面板之间自动绘制竖直分隔线，右下角可选绘制尺寸手柄。跨平台通用。
 属性：`separator_width`（1，像素，0 表示不绘制分隔线）、`separator_color`（`border_window`）、`size_grip`（false，是否绘制右下角尺寸手柄）、`size_grip_resize`（true，手柄是否参与窗口拖拽缩放：true 时若状态栏停靠在窗口客户区右下角，会自动把窗口右下角可拉伸区域 size_box 的 right/bottom 扩大到覆盖手柄，从而能真正拖拽调整窗口大小；false 时仅视觉提示。注意该效果是窗口级的，扩大后窗口底边一带也成为可拉伸区域；且要求窗口本身可缩放——Windows 默认具备，SDL 等平台需在 XML 给 Window 声明非零 size_box）、`size_grip_color`（`border_window`）。
@@ -404,6 +436,26 @@ C++：`AttachToolItemClick/ClearToolItemClick`（`std::function<void(const DStri
 | horizontal | true | bool | 水平方向 |
 | progress_color | | string | 进度条颜色 |
 | progress_image | | string | 进度条图片 |
+
+### RangeSlider 属性(继承 Progress，双滑块范围选择)
+`duilib/Control/RangeSlider.h`，XML 节点 `RangeSlider`。一条轨道上放置下限、上限两个滑块，高亮选中区间；上限复用基类 `value`，下限由 `low_value` 维护。
+| 属性 | 默认值 | 类型 | 说明 |
+|------|--------|------|------|
+| low_value | 0 | double | 下限值（支持浮点） |
+| high_value | max | double | 上限值（与基类 `value` 等价） |
+| min_range | 0 | double | 下限与上限之间的最小间距 |
+| range_color / range_radius | / 0 | string / int | 高亮区间颜色 / 圆角（0 为直角，DPI 缩放） |
+| click_to_jump | true | bool | 点击轨道是否按下即跳值；false 为松开才跳值 |
+| thumb_size | 10,10 | size | 两个滑块的统一大小 |
+| thumb_normal_image / thumb_hovered_image / thumb_pressed_image / thumb_disabled_image | | string | 下限滑块各状态图片 |
+| high_thumb_normal_image / high_thumb_hovered_image / high_thumb_pressed_image / high_thumb_disabled_image | | string | 上限滑块各状态图片（为空时回退下限图片） |
+| tooltip_open / tooltip_format / tooltip_format_id | false / / | bool / string | 值气泡常显 / 格式（如 `%.0f`）/ 多语言 ID |
+| tooltip_bkcolor / tooltip_text_color | bg_tooltip / text_tooltip | string | 值气泡背景 / 文字颜色 |
+| marks / mark_color / mark_label_color | / text_disabled / text_muted | string | 刻度（`值=标签@颜色\|值`）/ 刻度点颜色 / 标签颜色 |
+| mark_dot_size / mark_label_gap | 6 / 6 | int | 刻度点直径 / 标签与轨道间距（DPI 缩放） |
+| snap_to_marks / included | false / true | bool | 是否吸附刻度 / true 高亮两滑块之间、false 高亮外侧 |
+
+C++：`GetLowValue/SetLowValue/SetLowValueNoEvent`、`GetHighValue/SetHighValue/SetHighValueNoEvent`、`SetRange/SetRangeNoEvent`（自动钳位并触发值变化事件）。值气泡与刻度可能绘制到控件外，控件及容器需 `clip="false"`。
 
 ### Combo 属性(继承 Box)
 | 属性 | 默认值 | 类型 | 说明 |
@@ -426,6 +478,66 @@ C++：`AttachToolItemClick/ClearToolItemClick`（`std::function<void(const DStri
 | current_time | | bool | 初始化为当前本地时间（`"true"` 或 `"1"` 时生效），无需在代码中手动调用 `InitLocalTime()`；与 `text` 同时使用时 `current_time` 优先 |
 
 C++ 接口：`InitLocalTime()`（设为当前时间）、`ClearTime()`、`SetDateTime/GetDateTime(tm)`、`SetDateTimeString/GetDateTimeString()`、`SetStringFormat/GetStringFormat()`、`SetEditFormat/GetEditFormat()`、`SetSpinClass/GetSpinClass()`、`SetDateLimit/GetMinDate/GetMaxDate()`、`SetDisabledDates/GetDisabledDates()`、`SetFirstDayOfWeek/GetFirstDayOfWeek()`、`SetShowSeconds/IsShowSeconds()`。值变化触发 `kEventValueChanged`。
+
+### Chart 属性(继承 Control，轻量图表)
+`duilib/Control/Chart.h`，XML 节点 `Chart`。纯自绘、不依赖第三方图表库，支持折线图（line）/柱状图（bar）/饼图（pie），三种形态共用同一份 `data`。
+| 属性 | 默认值 | 类型 | 说明 |
+|------|--------|------|------|
+| chart_type | line | string | `line` 折线 / `bar` 柱状 / `pie` 饼图 |
+| data | | string | 逗号分隔的数值序列，如 `"12,35,28,40"` |
+| data_labels | | string | 类目标签（折线/柱状的 X 轴、饼图图例），逗号分隔 |
+| title / x_axis_title / y_axis_title | | string | 图表标题 / X 轴标题 / Y 轴标题 |
+| title_id / x_axis_title_id / y_axis_title_id / data_labels_id | | string | 对应多语言 ID（优先于文本属性） |
+| series_color | color_accent | string | 系列主色；饼图各扇区按索引生成同色系明暗 |
+| axis_color / label_color | border_control_normal / text_default | string | 坐标轴与网格线颜色 / 文本标签颜色 |
+| show_value / show_grid / show_axis_values | true / true / true | bool | 显示数值 / 网格线 / Y 轴刻度值 |
+| axis_divisions | 4 | int | Y 轴刻度分段数（1~10） |
+| legend_visible | 饼图 true，其他 false | bool | 是否显示图例 |
+| line_width / line_mode | 2 / straight | int / string | 折线粗细（DPI 缩放）/ `straight` 折线、`curve` 平滑曲线 |
+| area_fill / show_data_points / line_glow | false / true / false | bool | 折线下面积填充 / 数据点圆点 / 发光效果 |
+| bar_mode / bar_radius / bar_gradient | grouped / 3 / true | string / int / bool | 柱状 `grouped` 分组、`stacked` 堆叠 / 圆角 / 渐变填充 |
+| donut / show_percent | false / false | bool | 饼图环形 / 显示百分比（替代数值） |
+| animation_enabled / animation_duration | true / 300 | bool / int | 数据更新动画开关 / 时长（毫秒） |
+
+C++：`SetChartType/GetChartType`、`SetData/AddData/ClearData/GetData`、`SetSeriesData/AddSeries/GetSeries/GetSeriesCount`、`SetDataLabels`、`SetShowValue/SetShowGrid/SetShowAxisValues`、`SetAxisDivisions`、`SetLegendVisible`、`SetLineWidth/SetLineMode/SetAreaFill/SetShowDataPoints/SetLineGlow`、`SetBarMode/SetBarRadius/SetBarGradient`、`SetDonut/SetShowPercent`、增量 `AddDataPoint/InsertDataPoint/SetDataPoint/RemoveDataPoint/SetMaxDataPoints`、坐标轴格式化 `SetYAxisLabelFormatter/SetXAxisLabelFormatter`、交互 `SetEnableTooltip/SetEnableSelect/AttachPointClick/AttachPointHover`。
+
+### Timeline 属性(继承 Control，垂直时间轴)
+`duilib/Control/Timeline.h`，XML 节点 `Timeline`。左侧节点 + 状态连接线，右侧时间/标题/正文；适用于日志、任务流、审批流。
+| 属性 | 默认值 | 类型 | 说明 |
+|------|--------|------|------|
+| item_time / item_title / item_content | | string | 数据绑定字段，`\|` 分隔多条（以最长者为准，不足为空） |
+| item_status / item_color | | string | 节点状态（pending / inprogress / completed / failed）/ 自定义节点颜色（status 为 custom 时） |
+| item_time_id / item_title_id / item_content_id | | string | 多语言 STRID 列表，语言切换时自动刷新 |
+| node_color_pending / node_color_inprogress | text_muted / color_accent | string | 待处理 / 进行中节点颜色 |
+| node_color_completed / node_color_failed | color_success / color_error | string | 已完成 / 失败节点颜色 |
+| line_color / line_style | border_control_normal / solid | string | 连接线颜色 / `solid` 实线、`dashed` 虚线 |
+| scrollbar_track_color / scrollbar_thumb_color | bg_scrollbar_normal / bg_scrollbar_thumb_normal | string | 滚动条轨道 / 滑块颜色 |
+| auto_hide_scrollbar | true | bool | 仅鼠标悬停时显示滚动条 |
+| reverse / node_size / item_spacing | false / 12 / 24 | bool / int | 倒序显示 / 节点直径 / 条目间距（DPI 缩放） |
+| empty_text / empty_text_id | | string | 空数据提示文本 / 多语言 ID |
+| loading | false | bool | 是否显示加载中状态 |
+
+C++：`AddItem/InsertItem/RemoveItemAt/ClearItems/SetItems/GetItemCount/GetItemAt/GetItems`、`SetNodeColor/GetNodeColor`、`SetLineColor/SetLineStyle`、`SetScrollbarTrackColor/SetScrollbarThumbColor`、`SetAutoHideScrollbar`、`SetReverse/SetNodeSize/SetItemSpacing`、`SetEmptyText/SetEmptyTextId/SetLoading`、`SetItemDrawCallback`、`AttachItemClick`（`kEventTimelineItemClick`，wParam=条目序号）、`GetScrollPos/SetScrollPos/ScrollToItem`。
+
+### AddressBar 属性(继承 HBox，地址栏)
+`duilib/Control/AddressBar.h`，XML 节点 `AddressBar`。显示路径的分段按钮（驱动器/根/子路径/当前项），点击进入编辑框；支持历史记录、拖放导航与右键菜单。
+| 属性 | 默认值 | 类型 | 说明 |
+|------|--------|------|------|
+| address_path | | string | 初始路径 |
+| path_tooltip | true | bool | 是否显示路径 tooltip |
+| return_update_ui / esc_update_ui / kill_focus_update_ui | true / true / true | bool | 回车 / ESC / 失焦时是否自动更新显示控件 |
+| rich_edit_class | address_bar_edit | string | 编辑框 Class |
+| reset_button_class | address_bar_reset_btn | string | "恢复当前路径"按钮 Class |
+| sub_path_hbox_class / sub_path_button_class | address_bar_sub_path_hbox / address_bar_sub_path_btn | string | 子路径容器（HBox）/ 子路径按钮 Class |
+| sub_path_root_class / sub_path_drive_class / sub_path_current_class | address_bar_sub_path_root / address_bar_sub_path_drive / address_bar_sub_path_btn_current | string | 根路径 / 驱动器 / 当前项 Class |
+| collapse_button_class / path_separator_class | address_bar_sub_path_collapse / address_bar_path_separator | string | 路径折叠按钮 / 路径分隔符 Class |
+| right_padding | 16 | int | 右侧内边距 |
+| empty_display_text / empty_display_text_id | | string | 路径为空时显示文本 / 多语言 ID |
+| history_enabled / max_history | true / 20 | bool / int | 是否启用历史记录 / 最大条数 |
+| drop_navigation / default_context_menu | true / false | bool | 是否允许拖放导航 / 是否使用默认右键菜单 |
+| history_file | | string | 历史记录文件路径 |
+
+C++：`SetAddressPath/GetAddressPath`、`ShowAddressEdit/EnterAddressEdit/IsEditing`、`GetClickedAddressPath/GetPreviousAddressPath`、`SetEnablePathTooltip`、`SetReturnUpdateUI/SetEscUpdateUI/SetKillFocusUpdateUI`、`SetRichEditClass/SetResetButtonClass`、`SetSubPathHBoxClass/SetSubPathBtnClass/SetSubPathRootClass/SetSubPathDriveClass/SetSubPathCurrentClass`、`SetCollapseBtnClass/SetPathSeparatorClass`、`SetRightPadding`。
 
 ## 四、全局资源 (global.xml)
 
