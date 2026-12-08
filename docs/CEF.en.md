@@ -18,8 +18,14 @@ The first parameter of `CefManager::Initialize` selects the global rendering mod
 
 | Mode | Initialize parameter | Implementation | Typical use | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| Window mode | `bEnableOffScreenRendering = false` | `CefControlNative` | Simple single-page embedding, performance-oriented | CEF uses a native child window and does not support `WS_EX_LAYERED` windows |
+| Window mode | `bEnableOffScreenRendering = false` | `CefControlNative` | Simple single-page embedding, performance-oriented | CEF uses a native child window and does not support layered windows: no `WS_EX_LAYERED` on Windows, and no self-drawn-shadow `depth=32` transparent window on Linux/X11 |
 | Off-screen rendering | `bEnableOffScreenRendering = true` | `CefControlOffScreen` | Multi-tab browsers, rounded corners/shadows/clipping, complex z-order | Rendering and input are handled by duilib |
+
+Differences between the two modes:
+
+- **Window mode**: CEF draws the page directly into a native child window, which is faster. However, the window must not be layered (no `WS_EX_LAYERED` on Windows; no self-drawn shadow on Linux/X11, otherwise the CEF child window cannot be created and the page stays blank), and the native child window always stays above other duilib controls, so it cannot be occluded.
+- **Off-screen rendering**: CEF renders the page into a bitmap and duilib draws it, supporting rounded corners, shadows, transparency, clipping and arbitrary z-order. It fits complex UIs such as multi-tab browsers, with slightly lower performance than window mode.
+- **Automatic switch on Wayland**: on Linux + SDL with the Wayland video driver, window mode cannot embed (CEF only embeds X11 windows), so the program automatically switches to off-screen rendering. Query the effective mode with `CefManager::IsEnableOffScreenRendering()`.
 
 Examples:
 

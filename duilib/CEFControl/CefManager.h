@@ -97,8 +97,18 @@ public:
     */
     virtual bool InitEnv();
 
-    /** 初始化cef组件
-    * @param [in] bEnableOffScreenRendering 是否开启离屏渲染
+    /** 初始化cef组件（整个进程只调用一次，必须在创建任何CefControl之前调用）
+    * @param [in] bEnableOffScreenRendering 是否开启离屏渲染。该参数决定全局的渲染模式，初始化后不能再修改：
+    *             - false：真窗口模式（控件类为CefControlNative）。CEF 直接创建原生子窗口绘制网页，
+    *                      性能较好，适合普通单页嵌入；但不支持分层窗口（Windows 下不支持 WS_EX_LAYERED，
+    *                      Linux/X11 下不支持带自绘阴影的 depth=32 透明窗口），窗口不能使用自绘阴影/圆角/透明，
+    *                      并且原生子窗口始终位于 duilib 控件之上，无法被其他控件遮挡；
+    *             - true：离屏渲染模式（控件类为CefControlOffScreen）。CEF 将网页渲染为位图后再交给 duilib 绘制，
+    *                      支持分层窗口、圆角/阴影/透明、裁剪和复杂的 z-order，适合多标签浏览器等场景，
+    *                      但渲染与输入事件转发由 duilib 接管，性能略低于真窗口模式。
+    *             注意：Linux + SDL 环境下，如果 SDL 使用 Wayland 视频驱动，真窗口模式无法嵌入（CEF 只支持
+    *                  嵌入 X11 窗口），此时即使传入 false 也会自动切换为离屏渲染；实际生效的模式可通过
+    *                  IsEnableOffScreenRendering() 获取。
     * @param [in] appName 产品名称标识符（必选参数，不可为空，用于生成CEF的缓存路径和控制进程唯一性）
     * @param [in] argc 程序启动时的参数个数(仅Linux环境使用，其他平台可传入0)
     * @param [in] argv 程序启动时的参数列表(仅Linux环境使用，其他平台可传入nullptr)

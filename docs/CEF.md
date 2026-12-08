@@ -16,8 +16,14 @@
 
 | 模式 | 初始化参数 | 实现类 | 适用场景 | 注意事项 |
 | :--- | :--- | :--- | :--- | :--- |
-| 窗口模式 | `bEnableOffScreenRendering = false` | `CefControlNative` | 普通单页嵌入、性能优先 | CEF 使用原生子窗口，不支持 `WS_EX_LAYERED` 窗口 |
+| 窗口模式 | `bEnableOffScreenRendering = false` | `CefControlNative` | 普通单页嵌入、性能优先 | CEF 使用原生子窗口，不支持分层窗口：Windows 下不支持 `WS_EX_LAYERED`，Linux/X11 下不支持带自绘阴影的 `depth=32` 透明窗口 |
 | 离屏渲染 | `bEnableOffScreenRendering = true` | `CefControlOffScreen` | 多标签浏览器、需要圆角/阴影/裁剪、复杂 z-order | 渲染与输入由 duilib 接管 |
+
+两种模式的差异：
+
+- **窗口模式**：CEF 直接创建原生子窗口绘制网页，性能更好；但窗口不能是分层窗口（Windows 下不能有 `WS_EX_LAYERED`，Linux/X11 下不能带自绘阴影，否则 CEF 子窗口无法创建、网页不显示），并且原生子窗口总在其他 duilib 控件之上，无法被遮挡。
+- **离屏渲染**：CEF 将网页渲染为位图后交给 duilib 绘制，支持圆角、阴影、透明、裁剪和任意 z-order，适合多标签浏览器等复杂界面，性能略低于窗口模式。
+- **Wayland 自动切换**：Linux + SDL 且使用 Wayland 视频驱动时，真窗口模式无法嵌入（CEF 只支持嵌入 X11 窗口），程序会自动切换为离屏渲染；实际生效的模式可通过 `CefManager::IsEnableOffScreenRendering()` 查询。
 
 示例对应关系：
 
