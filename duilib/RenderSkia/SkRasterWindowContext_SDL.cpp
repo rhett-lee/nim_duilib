@@ -484,11 +484,22 @@ bool SkRasterWindowContext_SDL::SwapPaintBuffers(const std::vector<UiRect>& rcPa
         SDL_UpdateTexture(m_sdlTextrue, nullptr, m_fSurfaceMemory.get(), m_fBackbufferSurface->width() * sizeof(uint32_t));
     }
 
+    //对渲染目标清零：透明窗口必须清成透明色，否则透明区域会残留为不透明黑色
+    SDL_SetRenderDrawColor(sdlRenderer, 0, 0, 0, 0);
+    SDL_RenderClear(sdlRenderer);
+
     //设置纹理的透明度（必须每次都设置：窗口透明度恢复为255时，需要清除上次设置的透明度
     //值，否则在无法使用窗口表面的环境下，窗口会一直保持半透明）
     SDL_SetTextureAlphaMod(m_sdlTextrue, nLayeredWindowAlpha);
-    //对源SDL窗口清零，避免透明窗口的情况下，绘制到残留图像上，导致窗口阴影越来越浓
-    SDL_RenderClear(sdlRenderer);
+    if (nLayeredWindowAlpha == 255) {
+        //纹理是Skia输出的预乘Alpha数据，且覆盖整个窗口：直接拷贝以保留逐像素Alpha
+        //（用混合模式会把预乘Alpha当作直通Alpha再次相乘，导致阴影变深）
+        SDL_SetTextureBlendMode(m_sdlTextrue, SDL_BLENDMODE_NONE);
+    }
+    else {
+        //窗口整体透明度不是255时，必须混合，alphaMod才会生效
+        SDL_SetTextureBlendMode(m_sdlTextrue, SDL_BLENDMODE_BLEND);
+    }
 
     //绘制纹理
     SDL_RenderTexture(sdlRenderer, m_sdlTextrue, nullptr, nullptr);

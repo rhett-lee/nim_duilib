@@ -1247,6 +1247,16 @@ SDL_Window* NativeWindow_SDL::CreateSdlWindow(NativeWindow_SDL* pParentWindow, c
     //同步XML文件中Window的属性，在创建窗口的时候带着这些属性
     SyncCreateWindowAttributes(createAttributes, bSupportTransparent);
 
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //X11下，透明窗口必须由窗口管理器合成后才能保留逐像素Alpha：
+    //SDL默认给窗口设置_NET_WM_BYPASS_COMPOSITOR=1(允许合成器跳过该窗口)，
+    //UKUI等窗口管理器会因此跳过合成，导致窗口阴影等透明区域显示为不透明黑色。
+    //这里显式禁止绕过合成器(该属性在创建窗口时写入)
+    if (IsLayeredWindow() && !VideoDriverUtil::IsWayland()) {
+        SDL_SetHint(SDL_HINT_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR, "false");
+    }
+#endif
+
     if (m_createParam.m_bCenterWindow) {
         //窗口居中时，计算窗口的起始位置，避免窗口弹出时出现窗口位置变动的现象
         int32_t xPos = 0;
