@@ -755,6 +755,14 @@ private:
     */
     void InitNativeWindow();
 
+    /** 是否需要设置自定义的Hit Test函数(无边框窗口，且不是Wayland的弹出窗口时需要)
+    */
+    bool IsEnableWindowHitTest() const;
+
+    /** 按当前窗口状态更新Hit Test函数(使用系统标题栏或Wayland弹出窗口时，使用系统默认的Hit Test)
+    */
+    void UpdateWindowHitTest();
+
     /** 在窗口销毁时会被调用，这是该窗口的最后一个消息（该类默认实现是清理资源，并调用OnDeleteSelf函数销毁该窗口对象）
     */
     void OnFinalMessage();

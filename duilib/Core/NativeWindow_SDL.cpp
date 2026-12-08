@@ -2304,6 +2304,48 @@ void NativeWindow_SDL::OnCaptionPollTimer()
     }
 }
 
+/** 设置窗口的Hit Test函数
+* @param [in] pWindow 窗口
+* @param [in] pOwner 自定义Hit Test的回调上下文(为nullptr时，使用系统默认的Hit Test)
+*/
+static void SetWindowHitTest(SDL_Window* pWindow, NativeWindow_SDL* pOwner)
+{
+    if (pWindow == nullptr) {
+        return;
+    }
+    bool bRet = false;
+    if (pOwner != nullptr) {
+        bRet = SDL_SetWindowHitTest(pWindow, NativeWindow_SDL_HitTest, pOwner);
+    }
+    else {
+        bRet = SDL_SetWindowHitTest(pWindow, nullptr, nullptr);
+    }
+    ASSERT_UNUSED_VARIABLE(bRet);
+}
+
+bool NativeWindow_SDL::IsEnableWindowHitTest() const
+{
+    if ((m_sdlWindow == nullptr) || IsUseSystemCaption()) {
+        //使用系统标题栏时，使用系统默认的Hit Test
+        return false;
+    }
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //Wayland下SDL弹出窗口(xdg_popup)不支持拖动/调整大小，无需设置Hit Test
+    if (WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
+        return false;
+    }
+#endif
+    return true;
+}
+
+void NativeWindow_SDL::UpdateWindowHitTest()
+{
+    if (m_sdlWindow == nullptr) {
+        return;
+    }
+    SetWindowHitTest(m_sdlWindow, IsEnableWindowHitTest() ? this : nullptr);
+}
+
 void NativeWindow_SDL::InitNativeWindow()
 {
     ASSERT(m_sdlWindow != nullptr);
@@ -2315,19 +2357,7 @@ void NativeWindow_SDL::InitNativeWindow()
     SetWindowFromID(id, this);
 
     //设置Hit Test函数
-    bool bWaylandPopupWindow = false;
-#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
-    //Wayland下SDL弹出窗口(xdg_popup)不支持拖动/调整大小，无需设置Hit Test
-    bWaylandPopupWindow = WaylandWindowHelper::IsPopupWindow(m_sdlWindow);
-#endif
-    if (!IsUseSystemCaption() && !bWaylandPopupWindow) {
-        bool nRet = SDL_SetWindowHitTest(m_sdlWindow, NativeWindow_SDL_HitTest, this);
-        ASSERT_UNUSED_VARIABLE(nRet);
-    }
-    else {
-        bool nRet = SDL_SetWindowHitTest(m_sdlWindow, nullptr, nullptr);
-        ASSERT_UNUSED_VARIABLE(nRet);
-    }
+    UpdateWindowHitTest();
 
     if (!m_createParam.m_windowTitle.empty()) {
         std::string windowTitle = StringConvert::TToUTF8(m_createParam.m_windowTitle);
@@ -2367,7 +2397,8 @@ void NativeWindow_SDL::ClearNativeWindow()
     }
 
     if (sdlWindow != nullptr) {
-        SDL_SetWindowHitTest(sdlWindow, nullptr, nullptr);
+        //销毁窗口前，先清除Hit Test函数，避免回调访问已释放的对象
+        SetWindowHitTest(sdlWindow, nullptr);
         SDL_DestroyWindow(sdlWindow);
         sdlWindow = nullptr;
     }
@@ -2814,7 +2845,7 @@ void NativeWindow_SDL::SetUseSystemCaption(bool bUseSystemCaption, bool bTrigerC
             ASSERT_UNUSED_VARIABLE(nRet);
 
             //设置Hit Test函数为默认
-            SDL_SetWindowHitTest(m_sdlWindow, nullptr, nullptr);
+            UpdateWindowHitTest();
         }
         else {
             //需要提前设置这个属性，在无边框的情况下，可以保持调整窗口大小的功能
@@ -2823,18 +2854,7 @@ void NativeWindow_SDL::SetUseSystemCaption(bool bUseSystemCaption, bool bTrigerC
             ASSERT_UNUSED_VARIABLE(nRet);
 
             //设置Hit Test函数
-            bool bWaylandPopupWindow = false;
-#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
-            //Wayland下SDL弹出窗口(xdg_popup)不支持拖动/调整大小，无需设置Hit Test
-            bWaylandPopupWindow = WaylandWindowHelper::IsPopupWindow(m_sdlWindow);
-#endif
-            if (bWaylandPopupWindow) {
-                SDL_SetWindowHitTest(m_sdlWindow, nullptr, nullptr);
-            }
-            else {
-                nRet = SDL_SetWindowHitTest(m_sdlWindow, NativeWindow_SDL_HitTest, this);
-            }
-            ASSERT_UNUSED_VARIABLE(nRet);
+            UpdateWindowHitTest();
         }
     }
     if (bTrigerChangedCallback) {
