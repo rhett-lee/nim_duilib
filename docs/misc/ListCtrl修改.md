@@ -1,3 +1,5 @@
+> **注意：过时文档（2026-12-08）**：本文档记录的工作已全部落地，仅作历史参考，请勿按本文档实施。最新内容见 [Control.md](../Control.md) 的 ListCtrl 章节与 [ListCtrl-Roadmap.md](ListCtrl-Roadmap.md)。
+
 下面把这批改动完整梳理一遍，末尾附建议的测试清单。
 
 ## 一、功能总览

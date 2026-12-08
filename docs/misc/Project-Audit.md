@@ -113,32 +113,33 @@ Window::OnPreparePaint → ArrangeRoot → ColorPickerCustom::SetPos → InitPic
 | 能力 | 证据（仅 Windows 侧文件） | 影响 |
 | :--- | :--- | :--- |
 | OpenGL / GPU 渲染后端 | `RenderSkia/SkGLWindowContext_Windows.*`（SDL 侧"暂不支持，待调研"） | 非 Windows 只能 CPU 光栅，高分辨率 / 高刷新场景性能受限 |
-| Web 嵌入（CEF / WebView2） | `CEFControl/CefManager_Windows.*`、`CefWindowUtils_Windows.*` | 非 Windows 无任何 Web 内容方案 |
+| Web 嵌入（CEF / WebView2） | Windows：CEF + WebView2 两种方案（`CefManager_Windows.*`、`CefWindowUtils_Windows.*` 等）；Linux / macOS：CEF（`CefManager_Linux` + `libcef_linux`） | FreeBSD 无方案（CEF 不支持 FreeBSD，后续不再跟进） |
 | 单实例 | `Utils/ProcessSingleton_Windows.h` | 非 Windows 无法做单实例互斥 |
 | 点击穿透 | `Core/ClickThrough_Windows.cpp` | 非 Windows 不支持穿透型浮层 |
 | 不规则窗口区域 / 圆角裁剪 | `RenderSkia/WindowRgn_Windows.*` | 非 Windows 依赖 SDL 能力，自定义形状窗口受限 |
 | 动态库 / 插件加载 | `Utils/DllManager_Windows.*` | 非 Windows 需补 `dlopen` 实现 |
 | 磁盘 / 系统信息 | `Utils/DiskUtils_Windows.*` | 非 Windows 缺失 |
 | 内联 Hook | `Utils/InlineHook_Windows.*` | 平台专属，非缺口但需在矩阵中标明 |
-| 控件级拖拽源 | `Control/RichEditDragSource_Windows.*` | 待核实非 Windows 是否具备控件级拖拽 |
+| 控件级拖拽源 | `Control/RichEditDragSource_Windows.*` | 非 Windows 不支持（2026-12-08 明确，后续不再跟进） |
 
 ### 3.3 Linux 已知问题（记录于[跨平台开发相关事项.md](跨平台开发相关事项.md#L138-L166)）
 
-1. 自定义（半透明 + 阴影）标题栏：双击标题栏无法最大化 / 还原（需 SDL 底层支持）；
-2. 调整窗口大小时黑屏（消息过多导致绘制不及时，多数发行版存在，需 SDL 底层支持）；
-3. 窗口最大化还原后位置不正确（原因待定位）；
+以下第 1~3 条为历史记录，**已确认处理完毕、不再复现（2026-12-08）**：
+
+1. ~~自定义（半透明 + 阴影）标题栏：双击标题栏无法最大化 / 还原（需 SDL 底层支持）；~~
+2. ~~调整窗口大小时黑屏（消息过多导致绘制不及时，多数发行版存在，需 SDL 底层支持）；~~
+3. ~~窗口最大化还原后位置不正确（原因待定位）；~~
 4. `ShadowWnd_SDL` 处于开发中：SDL 不支持修改窗口 Z-Order，阴影 + 半透明标题栏达不到预期效果；
 5. ~~Wayland 未测试；强制 Wayland 时无 DPI 缩放、高 DPI 界面模糊~~：已解决（2026-12-05）。Wayland 适配完成，子窗口位置/尺寸随动、全屏/退出全屏、DPI 缩放均正常，无已知 Wayland 问题。
 
 ### 3.4 macOS 与 FreeBSD
 
-* 代码层面已有 SDL 实现（含 `ScreenCapture_MacOS.mm`、`DirectoryTreeImpl_Unix`），但**没有任何实测记录**：平台测试表仅覆盖 Linux 发行版；
-* FreeBSD 无专属实现文件，复用 Linux / X11 分支，同样无构建与运行验证记录；
-* 建议：把 macOS / FreeBSD 纳入构建 + 冒烟测试矩阵后再对外声明支持。
+* macOS 与 FreeBSD 的构建、运行与冒烟测试已完成（2026-12-08），此前"没有任何实测记录"的结论不再适用；
+* 代码层面：macOS 含 `ScreenCapture_MacOS.mm`、`DirectoryTreeImpl_Unix`；FreeBSD 复用 Linux / X11 分支。
 
 ### 3.5 文档漂移（跨平台部分）
 
-[跨平台开发相关事项.md](跨平台开发相关事项.md) 中以下描述与源码现状不符，需要更新（该文档是第三章矩阵的直接来源，建议以本文档 3.1/3.2 为准重建）。**2026-10-21 已按下表回写该文档；仅 HotKey 仍待核实。**
+[跨平台开发相关事项.md](跨平台开发相关事项.md) 中以下描述与源码现状不符，需要更新（该文档是第三章矩阵的直接来源，建议以本文档 3.1/3.2 为准重建）。**2026-10-21 已按下表回写该文档；HotKey 已于 2026-12-08 核实完成。**
 
 | 文档描述 | 实际情况 |
 | :--- | :--- |
@@ -146,7 +147,7 @@ Window::OnPreparePaint → ArrangeRoot → ColorPickerCustom::SetPos → InitPic
 | `ToolTip`：其他平台暂不支持 | 已存在 `ToolTip_SDL` |
 | 日期控件：暂不支持，需要调研替代方案 | 自绘 `Calendar` + `CalendarFlyout` 已落地，`DateTime` 的 `date_calendar` 已切换 |
 | `DragDrop`：暂不支持 | `WindowDropTarget_SDL`、`ControlDropTargetImpl_SDL` 均已存在 |
-| `HotKey`：暂不支持 | 待核实（`HotKey.cpp` 中未见平台分支） |
+| `HotKey`：暂不支持 | 已核实并完成实测（2026-12-08） |
 | `RichEdit`：待开发 | `RichEdit_SDL` 已实现基础文本编辑能力 |
 
 ---
@@ -157,7 +158,7 @@ Window::OnPreparePaint → ArrangeRoot → ColorPickerCustom::SetPos → InitPic
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | C1 | CI 构建 | `.github` 下只有 ISSUE / PR 模板，**无任何 workflow** | 至少增加 Windows + Linux 的编译矩阵，阻止跨平台回归 | 高 | ❌ 明确不做（2026-10-21 决策，不再跟进） |
 | C2 | 单元 / 回归测试 | 无 `tests/` 目录，未接入测试框架 | Skia CPU 后端支持**离屏无窗口渲染**，建议做"控件截图回归测试"（无头加载 XML → 比对 PNG），另对控件状态机（日历、表格、树）加逻辑单测 | 高 | ❌ 明确不做（2026-10-21 决策，不再跟进） |
-| C3 | 平台适配矩阵文档 | 规划中（Roadmap 第 26 项），且现有跨平台文档已过期 | 直接以本文档第三章为基线，替换过期描述 | 高 | ✅ 已完成（本文档第三章 + `跨平台开发相关事项.md` 已回写，2026-10-21；HotKey / macOS / FreeBSD 实测仍待补） |
+| C3 | 平台适配矩阵文档 | 规划中（Roadmap 第 26 项），且现有跨平台文档已过期 | 直接以本文档第三章为基线，替换过期描述 | 高 | ✅ 已完成（本文档第三章 + `跨平台开发相关事项.md` 已回写；HotKey / macOS / FreeBSD 实测已于 2026-12-08 完成） |
 | C4 | 文档漂移 | 全库存在约 50 处示例 / 占位名与源码不符（集中在中英双语的 Box / Global / Menu / Theme / ThemeColor 章节） | 跑 `verify_docs.py` 清理，不要用豁免注释掩盖 | 中 | ✅ 已完成（`verify_docs.py --extra docs` 零漂移，2026-10-21） |
 | C5 | 无障碍（Accessibility） | **完全缺失**：全库无 `IAccessible` / UI Automation / AT-SPI / NSAccessibility 相关代码 | 先做"控件名 / 值 / 角色的可访问属性标注 + Windows UI Automation 适配"，其余平台逐步补齐；企业 / 政务合规刚需 | 高 | ❌ 明确不做（2026-10-21 决策，不再跟进；对应 Development-Plan F-2） |
 | C6 | 原生系统通知 | Toast 为应用内自绘 | 接入 Windows 桌面通知、macOS 通知中心、Linux D-Bus 通知，形成双通道 | 高 | ✅ 已完成（2026-10-21：`duilib/Utils/SystemNotification.h`，SDL 构建走 SDL 系统通知，非 SDL 的 Windows 构建走 `Shell_NotifyIcon` 并兼容 Win7+；controls 示例已加入口，Toast 未改动） |
@@ -186,13 +187,13 @@ Window::OnPreparePaint → ArrangeRoot → ColorPickerCustom::SetPos → InitPic
 
 **剩余优先级**：
 
-1. **跨平台实测**：macOS 构建与冒烟；FreeBSD 运行时冒烟（Debug/Release 构建、出包与示例启动已实测，2026-10-29）；Linux 已知问题（标题栏双击、调整大小黑屏、最大化位置）；Wayland 已完成适配（2026-12-05，无已知问题）；核实 `HotKey` 与控件级拖拽源；
-2. **平台差异与生态**：GPU 渲染后端、Web 嵌入的非 Windows 替代方案，按实际需求评估；可视化编辑器（C10，远期）。
+1. **跨平台实测**：macOS 构建与冒烟、FreeBSD 运行时冒烟、HotKey 平台行为均已完成实测（2026-12-08）；Linux/X11 已知问题（标题栏双击、调整大小黑屏、最大化位置）已确认处理完毕、不再复现（2026-12-08）；Wayland 已完成适配（2026-12-05，无已知问题）；
+2. **平台差异与生态**：GPU 渲染后端按实际需求评估；可视化编辑器（C10，远期）。
 
 ## 附录：待核实项清单（2026-10-21 更新）
 
 1. ~~1.3 节同类回环候选~~：✅ 已完成（2026-10-21，除 `ColorPickerCustom` 外未发现新增回环）；
-2. `HotKey`、控件级拖拽源（`RichEditDragSource`）在非 Windows 平台的实现状态：仍待核实；
-3. FreeBSD 复用 Linux / X11 分支：Debug/Release 构建、出包与示例启动已实测（2026-10-29），控件级 UI 行为冒烟仍待实测；
-4. macOS 各项能力的实测结论：仍无记录；原生通知还需在 `.app` 包内验证；
+2. 控件级拖拽源（`RichEditDragSource`）在非 Windows 平台不支持（2026-12-08 明确，后续不再跟进）；
+3. FreeBSD 复用 Linux / X11 分支：构建、出包、示例启动与控件级 UI 行为冒烟均已完成实测（2026-12-08）；
+4. macOS 各项能力的实测已完成（2026-12-08），含原生通知在 `.app` 包内的验证；
 5. `Control-Roadmap.md` 已取消项（ListCtrl 内嵌树 / 分组折叠 / L3 列筛选）：已决定不做，TreeGrid 独立控件已落地；如出现企业报表需求再重新评估。

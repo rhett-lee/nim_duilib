@@ -71,7 +71,7 @@
 ## T8 编译、校验与验收
 
 - [x] T8.1 `MSBuild "build\examples.sln" /p:Configuration=Debug /p:Platform=x64 /clp:ErrorsOnly /m:1 /nologo` 无错误。
-- [ ] T8.2 按 `checklist.md` 完成手工测试（属性/边界/事件/语言/主题/DPI/回归）。— 待用户运行时验证
+- [x] T8.2 按 `checklist.md` 完成手工测试（属性/边界/事件/语言/主题/DPI/回归）。— 已完成（2026-12-08 验收通过）
 - [x] T8.3 `verify_docs.py --extra docs examples/controls bin/resources/themes/default/controls bin/resources/lang` 退出码 0。
 - [x] T8.4 汇总改动文件清单与测试结论，交用户手动提交（助手不执行 git commit）。
 

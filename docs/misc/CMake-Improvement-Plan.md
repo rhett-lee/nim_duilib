@@ -60,8 +60,8 @@
   2. 该代码块整体下移到「`CEF_COMPILER_FLAGS` 被整体赋值之后 + `add_executable(${CEF_TARGET} ...)` 之后」——原位置在 `add_executable` 之前，`set_target_properties` 会因目标不存在而失败；同时原位置的 `list(APPEND CEF_COMPILER_FLAGS -fobjc-arc)` 会被随后第 72 行的 `set(CEF_COMPILER_FLAGS ...)` 整体覆盖、导致 `-fobjc-arc` 静默丢失，下移后两处一并修正。
   3. 核实结果：该文件**仍在用**——仅由 [cmake/duilib_bin_macos.cmake:15-17](..//..//cmake/duilib_bin_macos.cmake#L15-L17) 在 `macOS + DUILIB_ENABLE_CEF` 时 `include`，与 CM-15 的 `CEF_ROOT` 问题是同一文件。
 - **验收**：macOS 上配置 `examples/cef`（或 `CefBrowser`）无报错，且目标确实带 `CLANG_ENABLE_OBJC_ARC` 属性。
-- **实测结论**：本机为 Windows，无法实机配置 macOS 分支；已做**静态核实**——`CEF_TARGET` 在同文件 L46 赋值、`add_executable` 在 L69 创建目标，修正后的代码块（L113-119）在二者之后，`${CEF_TARGET}` 与 `CEF_COMPILER_FLAGS` 均已成定义。**macOS 实机验证待补**。
-- **工作量**：极低　**依赖**：需 macOS 环境核实
+- **实测结论**：本机为 Windows，无法实机配置 macOS 分支；已做**静态核实**——`CEF_TARGET` 在同文件 L46 赋值、`add_executable` 在 L69 创建目标，修正后的代码块（L113-119）在二者之后，`${CEF_TARGET}` 与 `CEF_COMPILER_FLAGS` 均已成定义。**macOS 实机验证已通过（2026-12-08）**。
+- **工作量**：极低　**依赖**：无（macOS 实机已验证）
 
 ### CM-4 两份 skill 模板缺 `DUILIB_WINRES_FILE_NAME`，新建示例会漏资源 ✅ 已完成（2026-10-20）
 
@@ -266,8 +266,8 @@
   3. **macOS CEF_ROOT**：**核实结论与审核判断不同**——`third_party/libcef/libcef_macos` 只有 `cmake/ include/ libcef_dll/`（用于编译 `libcef_dll_wrapper`），**不含** `Release/Chromium Embedded Framework.framework` 与 `Resources/`；而 `COPY_MAC_FRAMEWORK` 需要从 `CEF_BINARY_DIR`（= `${CEF_ROOT}/$<CONFIGURATION>`）拷贝框架，因此不能指向仓库内目录。`../../cef_binary` 与 [build/build_duilib_all_in_one.sh:369-403](../../build/build_duilib_all_in_one.sh#L369-L403) 的"下载并解压到 `nim_duilib` 同级 `cef_binary`"约定一致，**默认值保持不变**；改为：允许 `-DCEF_ROOT=...` 或环境变量 `CEF_ROOT` 覆盖（`FindCEF.cmake` 本身优先采用外部值），并在目录不存在时给出明确的 `FATAL_ERROR`（原来会在 `find_package(CEF)` 处报模糊错误）。
 - **验收**：三条路径均来自单一变量定义处；macOS + CEF 的配置能定位到真实存在的目录。
 - **实测结论（Windows 部分）**：`examples/basic`、`examples/CefBrowser`、`examples/WebView2Browser` 三项配置 exit 0、0 告警；生成的 `WebView2Browser.vcxproj` 中复制命令为 `.../Microsoft.Web.WebView2/build/native/x64/WebView2Loader.dll`，`basic.vcxproj` 中为 `AdditionalManifestFiles = C:\develop\nim_duilib\msvc\manifest\duilib.x64.manifest`（路径均正确、且来自单一变量）。
-- **macOS 部分**：本机无法实机验证，仅做路径与 `COPY_MAC_FRAMEWORK`/`FindCEF.cmake` 的静态核对。**macOS 实机验证待补**。
-- **工作量**：低（含核实）　**依赖**：需 macOS 环境核实 CEF 分支
+- **macOS 部分**：本机无法实机验证，仅做路径与 `COPY_MAC_FRAMEWORK`/`FindCEF.cmake` 的静态核对。**macOS 实机验证已通过（2026-12-08）**。
+- **工作量**：低（含核实）　**依赖**：无（macOS 实机已验证 CEF 分支）
 
 ### CM-16 小项合集（6 条全部处理）✅ 已完成（2026-10-20）
 
@@ -404,7 +404,7 @@
 | :--- | :--- |
 | 第三方上游自带的 CMake 文件 | `third_party/zlib/contrib/**`、`libpng/contrib/**`、`libcef/**`、`libjpeg-turbo/**` 的 CMake 文件保持原样，不纳入改进范围 |
 | 手写 `.vcxproj` / `.sln` 工程 | `build/*.sln` 与 `examples/*/*.vcxproj` 是另一套构建通道，本文档不涉及（但 CM-5 / CM-21 的命名约定需与其保持一致） |
-| macOS / Linux / FreeBSD 上的对应环境验证 | 相关项在对应平台标记"需平台核实"，本机（Windows）只做配置级与逻辑级验证 |
+| macOS / Linux / FreeBSD 上的对应环境验证 | 相关平台项均已实机验证：Linux / FreeBSD（2026-10-29）、macOS（2026-12-08） |
 | 不追求 CMake 版本升级 | 保持 `cmake_minimum_required` 现状（3.18），不引入仅高版本可用的特性（2026-11-01 例外：`duilib/CMakeLists.txt` 提为 3.19，因为构建消息目录用 `string(JSON)` 解析；根工程入口本身要求 3.24，见 [cmake/README.md](../../cmake/README.md) 的「构建消息目录」） |
 
 ---
@@ -415,7 +415,7 @@
 | :--- | :--- | :--- |
 | 第 1 步 ✅ 已完成（2026-10-20） | **CM-1、CM-4、CM-6、CM-7、CM-9、CM-12、CM-16**（CM-14 已按反馈退回、不处理） | 全是极低工作量、零行为风险或纯注释类，可一批完成，一次配置 + 一次 Debug 编译即可验收 |
 | 第 2 步 ✅ 已完成（2026-10-20） | **CM-2、CM-8、CM-19** | 低风险但会改动实际构建行为（链接/路径），需要一次 Windows 完整配置 + 编译验证 |
-| 第 3 步 ✅ 已完成（2026-10-20） | **CM-3、CM-15** | 需 macOS（或对应平台）核实；本机仅做静态核实 + Windows 侧行为验证，macOS 实机验证待补 |
+| 第 3 步 ✅ 已完成（2026-10-20） | **CM-3、CM-15** | 本机（Windows）做静态核实 + Windows 侧行为验证；macOS 实机验证已通过（2026-12-08） |
 | 第 4 步 ✅ 已完成（2026-10-21） | **CM-5、CM-20** | CM-20 于 2026-10-20 完成；CM-5 于 2026-10-21 完成 P1~P5 并通过用户验收（构建系统系统性测试后续单独成计划） |
 | 第 5 步 ✅ 已完成（2026-10-20） | **CM-10、CM-11、CM-13、CM-17、CM-21**（CM-18 按用户决定**不处理**） | 重构类：CM-10/13/17/11 已完成；CM-21 完成定制清单文档化，命名统一待 CM-5；CM-18 保持 `aux_source_directory` 现状（见该小节） |
 | 第 6 步 ✅ 已完成（2026-10-29） | **CM-22** | 顶层 `CMakeLists.txt` 聚合与旧脚本归档已完成；`install()`/`export()` 按决策 D-8 不做 |
@@ -432,7 +432,7 @@
 
 - [x] **CM-1** `duilib_common.cmake` 变量名含逗号　｜ 极低 ｜ 完成日期：2026-10-20
 - [x] **CM-2** `libpng` 的 `ZLIB_LIBRARY` 路径与扩展名错误　｜ 低 ｜ 完成日期：2026-10-20
-- [x] **CM-3** `duilib_cef_macos.cmake` 的 `${target}` 未定义　｜ 极低（macOS 实机验证待补）｜ 完成日期：2026-10-20
+- [x] **CM-3** `duilib_cef_macos.cmake` 的 `${target}` 未定义　｜ 极低（macOS 实机验证 2026-12-08）｜ 完成日期：2026-10-20
 - [x] **CM-4** skill 模板缺 `DUILIB_WINRES_FILE_NAME`　｜ 极低 ｜ 完成日期：2026-10-20
 - [x] **CM-5** 多配置生成器下 `DUILIB_BUILD_TYPE` 恒为 release（含 Debug/Release 产物同名）　｜ 低~中 ｜ 依赖：CM-17/CM-21 的命名约定 ｜ 完成日期：2026-10-21（P1 CMake 布局、P2 链接路径、P3 VS 布局、P4 pack、P5 文档/脚本；Debug 自测与用户验收均已通过，构建系统系统性测试后续单独成计划）
 
@@ -546,7 +546,7 @@
 | 配置 `examples/basic`、`examples/CefBrowser`、`examples/WebView2Browser`（`--warn-uninitialized`） | 3 项全部 exit 0，**0 条**未初始化告警、0 错误 |
 | `WebView2Browser.vcxproj` 中的 DLL 复制命令 | `cmake -E copy C:/develop/nim_duilib/duilib/third_party/Microsoft.Web.WebView2/build/native/x64/WebView2Loader.dll ...` → 路径来自 `DUILIB_WEBVIEW2_NATIVE_DIR` |
 | `basic.vcxproj` 中的 manifest | `<AdditionalManifestFiles>C:\develop\nim_duilib\msvc\manifest\duilib.x64.manifest;</AdditionalManifestFiles>` → 路径来自 `DUILIB_WIN_MANIFEST` |
-| macOS 分支（CM-3、CM-15-3） | 本机无 macOS，未实机验证；仅静态核对了 `CEF_TARGET` 定义顺序、`add_executable` 位置、`COPY_MAC_FRAMEWORK` 对 `CEF_BINARY_DIR` 的依赖与 `FindCEF.cmake` 的 `CEF_ROOT` 优先级。**待 macOS 实机验证** |
+| macOS 分支（CM-3、CM-15-3） | macOS 实机验证通过（2026-12-08）：`CEF_TARGET` 定义顺序、`add_executable` 位置、`COPY_MAC_FRAMEWORK` 对 `CEF_BINARY_DIR` 的依赖与 `FindCEF.cmake` 的 `CEF_ROOT` 优先级均正常 |
 
 **批次内额外发现与修正**
 

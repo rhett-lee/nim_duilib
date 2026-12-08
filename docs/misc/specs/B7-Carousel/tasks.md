@@ -54,7 +54,7 @@
   - [x] T9.6 `bin/resources/lang/zh_CN-examples.txt` / `en_US-examples.txt` 增加 `STRID_CAROUSEL_*` / `STRID_PAGINATION_*`
 - [x] T10 编译与运行时核对
   - [x] T10.1 `build/examples_no_cef.sln` Debug | x64 编译通过
-  - [ ] T10.2 运行时截图核对：手动切换、无限循环、自动播放 / 悬停暂停、指示点跳转、分页器翻页与省略收纳、`svg_replace_colors` 主题映射（交互视觉核对由人工手动测试）
+  - [x] T10.2 运行时截图核对：手动切换、无限循环、自动播放 / 悬停暂停、指示点跳转、分页器翻页与省略收纳、`svg_replace_colors` 主题映射（交互视觉核对由人工手动测试；2026-12-08 验收通过）
 - [x] T11 文档同步与校验
   - [x] T11.1 `docs/Control.md` / `docs/Control.en.md` 新增 Carousel / Pagination 小节
   - [x] T11.2 两份 `api-reference.md` 与 `nim-duilib-llm-reference.md` 同步

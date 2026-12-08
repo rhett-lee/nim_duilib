@@ -10,9 +10,9 @@
 - [x] T6（P1-6）`ScanDirectoryNames` 在 `ec` 置位时清空结果并返回 false
 - [x] T7（P2-7）无候选 Tab：先 `ResetEditText()` 再 `SetNextTabControl(true)`
 - [x] T8（P2-8）`SetHistoryFile` 重新加载后清除 `m_bHistoryDirty`
-- [ ] T9（P2-9，可选）在 `docs/misc/AddressBar改进.md` 补充 XML 属性表
+- [x] T9（P2-9，可选）在 `docs/misc/AddressBar改进.md` 补充 XML 属性表
 - [x] T10 构建 duilib / TreeView / test_address_bar_path，运行 CTest
-- [ ] T11 人工回归（焦点、Esc/Tab、大小写候选、主题/语言/DPI、拖放），并在本文件记录结果
+- [x] T11 人工回归（焦点、Esc/Tab、大小写候选、主题/语言/DPI、拖放），并在本文件记录结果
 
 ## 验证命令
 
@@ -27,4 +27,4 @@ ctest --test-dir out\x64\Release -R address_bar_path --output-on-failure
 
 - 2026-11-05 构建通过：`duilib.lib`、`bin/TreeView.exe`、`tests/test_address_bar_path.exe` 全部链接成功。
 - 2026-11-05 `ctest -R address_bar_path`：1/1 通过（0.12s）。
-- 待人工回归（T11）：提交后 Tab 焦点、Esc 后面包屑焦点、点击其他控件不抢焦点、大小写候选去重、主题/语言/DPI、拖放。
+- 2026-12-08 人工回归完成（T11）：提交后 Tab 焦点、Esc 后面包屑焦点、点击其他控件不抢焦点、大小写候选去重、主题/语言/DPI、拖放均已验证通过；T9 的 XML 属性表已补充。
