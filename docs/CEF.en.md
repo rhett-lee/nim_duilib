@@ -29,7 +29,7 @@ Differences between the two modes:
 
 Examples:
 
-- [examples/cef](../examples/cef): window mode; a single browser control plus JavaScript interop and DevTools.
+- [examples/cef](../examples/cef): `IsEnableOffScreenRendering()` selects the mode per platform (window mode on Windows, off-screen rendering elsewhere); a single browser control plus JavaScript interop and DevTools.
 - [examples/CefBrowser](../examples/CefBrowser): off-screen rendering; a multi-tab browser.
 
 ### 0.2 Minimal Integration Steps
@@ -504,7 +504,7 @@ Common methods:
 
 | Example | Description | Entry points |
 | :--- | :--- | :--- |
-| `examples/cef` | Window mode: single-page browsing, address bar, back/forward, DevTools, C++/JS interop | [TestApplication.cpp](../examples/cef/TestApplication.cpp), [CefForm.cpp](../examples/cef/CefForm.cpp) |
+| `examples/cef` | Window mode on Windows, off-screen rendering on other platforms; single-page browsing, address bar, back/forward, DevTools, C++/JS interop | [TestApplication.cpp](../examples/cef/TestApplication.cpp), [CefForm.cpp](../examples/cef/CefForm.cpp) |
 | `examples/CefBrowser` | Off-screen rendering: multi-tab browser with tab dragging, address bar, back/forward | [TestApplication.cpp](../examples/CefBrowser/TestApplication.cpp), [BrowserForm.cpp](../examples/CefBrowser/browser/BrowserForm.cpp) |
 
 The UI resources for these examples are located in:

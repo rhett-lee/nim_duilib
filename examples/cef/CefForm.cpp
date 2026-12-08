@@ -4,6 +4,17 @@
     #include <iostream>
 #endif
 
+bool IsEnableOffScreenRendering()
+{
+#ifdef DUILIB_BUILD_FOR_WIN
+    //Windows平台：使用真窗口(子窗口)模式
+    return false;
+#else
+    //非Windows平台：不使用真窗口(子窗口)模式，直接使用离屏渲染
+    return true;
+#endif
+}
+
 CefForm::CefForm()
 {
     m_pCefControl = nullptr;
@@ -35,20 +46,24 @@ void CefForm::GetCreateWindowAttributes(ui::WindowCreateAttributes& createAttrib
 {
     BaseClass::GetCreateWindowAttributes(createAttributes);
 
-#if defined (DUILIB_BUILD_FOR_LINUX_LIKE) && defined (DUILIB_BUILD_FOR_SDL)
-    //CEF的真窗口(子窗口)模式不支持分层窗口：
-    //Linux(X11)下，带自绘阴影的窗口是32位ARGB窗口(depth=32)，CEF创建的子窗口(depth=24)会失败，
-    //导致网页无法显示(CEF日志: XGetWindowAttributes failed)。
-    //Linux没有系统阴影可用，因此这里关闭窗口阴影，使该窗口成为普通的非分层窗口。
-    createAttributes.m_bShadowAttached = false;
-    createAttributes.m_bShadowAttachedDefined = true;
-    createAttributes.m_bIsLayeredWindow = false;
-    createAttributes.m_bIsLayeredWindowDefined = true;
-#endif
+    if (!IsEnableOffScreenRendering()) {
+        //真窗口(子窗口)模式：窗口不能是分层窗口，否则CEF创建的子窗口会失败，网页无法显示
+        //(Windows下为WS_EX_LAYERED，Linux/X11下为SDL_WINDOW_TRANSPARENT的depth=32窗口)
+        createAttributes.m_bIsLayeredWindow = false;
+        createAttributes.m_bIsLayeredWindowDefined = true;
+    }
 }
 
 void CefForm::OnInitWindow()
 {
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    if (!IsEnableOffScreenRendering()) {
+        //Linux(X11)下真窗口(子窗口)模式不能使用自绘阴影：
+        //窗口已按非分层窗口创建，这里把阴影类型设置为"none"，避免阴影区域显示异常
+        SetShadowType(ui::ShadowType::kShadowNone);
+    }
+#endif
+
     // 监听鼠标单击事件
     GetRoot()->AttachBubbledEvent(ui::kEventClick, UiBind(&CefForm::OnClicked, this, std::placeholders::_1), 0);
 

@@ -27,7 +27,7 @@
 
 示例对应关系：
 
-- [examples/cef](../examples/cef)：窗口模式，单个浏览器控件 + JS 互调 + 开发者工具。
+- [examples/cef](../examples/cef)：由 `IsEnableOffScreenRendering()` 按平台选择模式（Windows 使用窗口模式，非 Windows 使用离屏渲染），单个浏览器控件 + JS 互调 + 开发者工具。
 - [examples/CefBrowser](../examples/CefBrowser)：离屏渲染，多标签浏览器。
 
 ### 0.2 最小接入步骤
@@ -502,7 +502,7 @@ Linux（X11）下没有系统阴影，duilib 的自绘阴影会使窗口成为 3
 
 | 示例 | 说明 | 入口 |
 | :--- | :--- | :--- |
-| `examples/cef` | 窗口模式，单页浏览、地址栏、前进/后退、开发者工具、C++/JS 互调 | [TestApplication.cpp](../examples/cef/TestApplication.cpp)、[CefForm.cpp](../examples/cef/CefForm.cpp) |
+| `examples/cef` | Windows 下窗口模式、非 Windows 默认离屏渲染；单页浏览、地址栏、前进/后退、开发者工具、C++/JS 互调 | [TestApplication.cpp](../examples/cef/TestApplication.cpp)、[CefForm.cpp](../examples/cef/CefForm.cpp) |
 | `examples/CefBrowser` | 离屏渲染，多标签浏览器，标签拖拽、地址栏、前进/后退 | [TestApplication.cpp](../examples/CefBrowser/TestApplication.cpp)、[BrowserForm.cpp](../examples/CefBrowser/browser/BrowserForm.cpp) |
 
 两个示例的界面资源分别位于：
