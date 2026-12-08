@@ -7,6 +7,7 @@
 
 #include "duilib/Core/Box.h"
 #include "duilib/Core/GlobalManager.h"
+#include "duilib/Utils/LogUtil.h"
 
 #if defined (DUILIB_BUILD_FOR_SDL)
     #include "duilib/Core/VideoDriverUtil_SDL.h"
@@ -48,6 +49,17 @@ void CefControlNative::Init()
         //地址栏无法输入中文)；开启该开关后，设置普通控件焦点时会把窗口焦点一并设置回来
         //(设置CEF控件自身的焦点时，不会与原生子窗口争抢输入焦点)
         GetWindow()->SetCheckSetWindowFocus(true);
+#elif defined (DUILIB_BUILD_FOR_LINUX_LIKE) && defined (DUILIB_BUILD_FOR_SDL)
+        //CEF的真窗口(子窗口)模式不支持分层窗口：
+        //Linux(X11)下分层窗口是32位ARGB窗口(depth=32)，CEF创建的子窗口(depth=24)会失败，导致网页无法显示。
+        //此类窗口需要关闭自绘阴影(layered_window="false"、shadow_attached="false")
+        const bool bIsLayeredWindow = GetWindow()->NativeWnd()->IsLayeredWindow();
+        if (bIsLayeredWindow) {
+            LogUtil::OutputLine(_T("CefControlNative::Init: CEF真窗口模式不支持分层窗口(Linux/X11)，")
+                                _T("请为该窗口设置 shadow_attached=\"false\"、layered_window=\"false\"，")
+                                _T("或改用离屏渲染模式(bEnableOffScreenRendering = true)"));
+        }
+        ASSERT(!bIsLayeredWindow && _T("CefControlNative::Init layered window error!"));
 #endif
         m_pBrowserHandler = new CefBrowserHandler;
         m_pBrowserHandler->SetHostWindow(GetWindow());

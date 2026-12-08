@@ -464,6 +464,8 @@ pCef->CallJSFunction(_T("jsFunctionName"),
 
 窗口模式下 CEF 使用原生子窗口，不支持 `WS_EX_LAYERED` 窗口。如果界面需要圆角、透明、分层窗口或复杂遮挡关系，建议改用离屏渲染模式。
 
+Linux（X11）下没有系统阴影，duilib 的自绘阴影会使窗口成为 32 位 ARGB 的分层窗口（depth=32），而 CEF 的子窗口（depth=24）无法在这样的窗口中创建，表现为网页不显示，日志中出现 `XGetWindowAttributes failed`。因此 Linux 下使用真窗口模式时，该窗口需要关闭自绘阴影（`shadow_attached="false"`、`layered_window="false"`），或改用离屏渲染模式（`bEnableOffScreenRendering = true`）。
+
 ---
 
 ## 4. 关键类与 API 速查

@@ -466,6 +466,8 @@ Call `UnRegisterCppFunc(_T("ShowMessageBox"))` when the method is no longer need
 
 In window mode, CEF uses a native child window and does not support `WS_EX_LAYERED` windows. If the UI requires rounded corners, transparency, layered windows, or complex occlusion, use off-screen rendering instead.
 
+On Linux (X11) there is no system shadow, so duilib's self-drawn shadow makes the window a 32-bit ARGB layered window (depth=32). A CEF child window (depth=24) cannot be created inside such a window, which shows up as a blank page and `XGetWindowAttributes failed` in the log. When using native window mode on Linux, disable the self-drawn shadow for that window (`shadow_attached="false"`, `layered_window="false"`), or switch to off-screen rendering (`bEnableOffScreenRendering = true`).
+
 ---
 
 ## 4. Key Classes and API Reference
