@@ -4,6 +4,8 @@ English | [简体中文](Menu.md)
 
 # Menu Usage Guide
 
+<img width="900" src="./Images/Menu.png"/>
+
 This guide explains how to use popup menus (`Menu`), menu items (`MenuItem`), and menu bars (`MenuBar`) in nim_duilib, including XML structure, C++ usage, event handling, submenus, context menus, and common issues.
 
 - Menu XML files are usually placed under the window resource directory, for example `menu/settings_menu.xml`.

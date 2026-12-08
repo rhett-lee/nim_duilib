@@ -2,6 +2,8 @@
 
 # 菜单使用指南
 
+<img width="900" src="./Images/Menu.png"/>
+
 本文介绍 nim_duilib 中弹出菜单（`Menu`）、菜单项（`MenuItem`）和菜单栏（`MenuBar`）的使用方式，包括 XML 结构、C++ 调用、事件处理、子菜单、右键菜单和常见问题。
 
 - 菜单通常放在窗口资源目录下，例如 `menu/settings_menu.xml`。
