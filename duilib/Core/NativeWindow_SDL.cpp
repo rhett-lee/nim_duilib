@@ -2024,63 +2024,51 @@ int32_t NativeWindow_SDL::SDL_HitTest(SDL_Window* win, const SDL_Point* area, vo
     m_pOwner->OnNativeGetShadowCorner(rcCorner);
     rcClient.Deflate(rcCorner);
 
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //Wayland平台：窗口阴影是绘制在窗口表面内部(不是系统的边框)，而且右侧/下方的
+    //阴影边距比左侧/上方更大，用户会在窗口可见边缘附近(包含阴影区域)调整窗口大小；
+    //如果只允许客户区内部参与，右侧/下方几乎无法命中调整大小的边框。
+    //其他平台(Windows/X11/macOS)保持原有行为：只有客户区内部的边框可调整大小
+    const bool bAllowShadowResize = VideoDriverUtil::IsWayland();
+#else
+    const bool bAllowShadowResize = false;
+#endif
+    if (!IsWindowMaximized() && (bAllowShadowResize || rcClient.ContainsPt(pt))) {
+        //非最大化状态
+        const UiRect rcSizeBox = m_pOwner->OnNativeGetSizeBox();
+        const bool bTop = pt.y < (rcClient.top + rcSizeBox.top);
+        const bool bBottom = pt.y > (rcClient.bottom - rcSizeBox.bottom);
+        const bool bLeft = pt.x < (rcClient.left + rcSizeBox.left);
+        const bool bRight = pt.x > (rcClient.right - rcSizeBox.right);
+        if (bTop && bLeft) {
+            return SDL_HITTEST_RESIZE_TOPLEFT;//在窗口边框的左上角。
+        }
+        else if (bTop && bRight) {
+            return SDL_HITTEST_RESIZE_TOPRIGHT;//在窗口边框的右上角
+        }
+        else if (bBottom && bLeft) {
+            return SDL_HITTEST_RESIZE_BOTTOMLEFT;//在窗口边框的左下角
+        }
+        else if (bBottom && bRight) {
+            return SDL_HITTEST_RESIZE_BOTTOMRIGHT;//在窗口边框的右下角
+        }
+        else if (bTop) {
+            return SDL_HITTEST_RESIZE_TOP;//在窗口的上水平边框中
+        }
+        else if (bBottom) {
+            return SDL_HITTEST_RESIZE_BOTTOM;//在窗口的下水平边框中
+        }
+        else if (bLeft) {
+            return SDL_HITTEST_RESIZE_LEFT;//在窗口的左边框
+        }
+        else if (bRight) {
+            return SDL_HITTEST_RESIZE_RIGHT;//在窗口的右边框中
+        }
+    }
+
     //阴影区域不属于窗口的可交互区域（边框/标题栏），统一返回NORMAL
     if (!rcClient.ContainsPt(pt)) {
         return SDL_HITTEST_NORMAL;
-    }
-
-    if (!IsWindowMaximized()) {
-        //非最大化状态
-        UiRect rcSizeBox = m_pOwner->OnNativeGetSizeBox();
-        if (pt.y < rcClient.top + rcSizeBox.top) {
-            if (pt.y >= rcClient.top) {
-                if (pt.x < (rcClient.left + rcSizeBox.left) && pt.x >= rcClient.left) {
-                    return SDL_HITTEST_RESIZE_TOPLEFT;//在窗口边框的左上角。
-                }
-                else if (pt.x > (rcClient.right - rcSizeBox.right) && pt.x <= rcClient.right) {
-                    return SDL_HITTEST_RESIZE_TOPRIGHT;//在窗口边框的右上角
-                }
-                else {
-                    return SDL_HITTEST_RESIZE_TOP;//在窗口的上水平边框中
-                }
-            }
-            else {
-                return SDL_HITTEST_NORMAL;//在工作区中
-            }
-        }
-        else if (pt.y > rcClient.bottom - rcSizeBox.bottom) {
-            if (pt.y <= rcClient.bottom) {
-                if (pt.x < (rcClient.left + rcSizeBox.left) && pt.x >= rcClient.left) {
-                    return SDL_HITTEST_RESIZE_BOTTOMLEFT;//在窗口边框的左下角
-                }
-                else if (pt.x > (rcClient.right - rcSizeBox.right) && pt.x <= rcClient.right) {
-                    return SDL_HITTEST_RESIZE_BOTTOMRIGHT;//在窗口边框的右下角
-                }
-                else {
-                    return SDL_HITTEST_RESIZE_BOTTOM;//在窗口的下水平边框中
-                }
-            }
-            else {
-                return SDL_HITTEST_NORMAL;//在工作区中
-            }
-        }
-
-        if (pt.x < rcClient.left + rcSizeBox.left) {
-            if (pt.x >= rcClient.left) {
-                return SDL_HITTEST_RESIZE_LEFT;//在窗口的左边框
-            }
-            else {
-                return SDL_HITTEST_NORMAL;//在工作区中
-            }
-        }
-        if (pt.x > rcClient.right - rcSizeBox.right) {
-            if (pt.x <= rcClient.right) {
-                return SDL_HITTEST_RESIZE_RIGHT;//在窗口的右边框中
-            }
-            else {
-                return SDL_HITTEST_NORMAL;//在工作区中
-            }
-        }
     }
 
     if (IsPtInCaptionBar(pt)) {
@@ -2577,7 +2565,7 @@ void NativeWindow_SDL::UpdateWaylandInputRegion()
 
     //获取阴影边距：阴影边距为空时(例如未启用阴影)，整个窗口都接收鼠标事件，不需要排除阴影区域
     UiPadding rcShadowCorner;
-    if (bClickThrough && (m_pOwner != nullptr)) {
+    if (m_pOwner != nullptr) {
         m_pOwner->OnNativeGetShadowCorner(rcShadowCorner);
     }
     const bool bApplyClickThrough = bClickThrough && !rcShadowCorner.IsEmpty();
@@ -2834,8 +2822,18 @@ void NativeWindow_SDL::SetUseSystemCaption(bool bUseSystemCaption, bool bTrigerC
             bool nRet = SDL_SetWindowBordered(m_sdlWindow, false);
             ASSERT_UNUSED_VARIABLE(nRet);
 
-            //设置HitTest函数
-            nRet = SDL_SetWindowHitTest(m_sdlWindow, NativeWindow_SDL_HitTest, this);
+            //设置Hit Test函数
+            bool bWaylandPopupWindow = false;
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+            //Wayland下SDL弹出窗口(xdg_popup)不支持拖动/调整大小，无需设置Hit Test
+            bWaylandPopupWindow = WaylandWindowHelper::IsPopupWindow(m_sdlWindow);
+#endif
+            if (bWaylandPopupWindow) {
+                SDL_SetWindowHitTest(m_sdlWindow, nullptr, nullptr);
+            }
+            else {
+                nRet = SDL_SetWindowHitTest(m_sdlWindow, NativeWindow_SDL_HitTest, this);
+            }
             ASSERT_UNUSED_VARIABLE(nRet);
         }
     }
