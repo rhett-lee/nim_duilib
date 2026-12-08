@@ -40,7 +40,7 @@
 | :--- | :--- | :--- |
 | P2 控件 | 已完成 | — |
 | P3 架构 | ❌ 明确不做 | F-1、F-4（2026-12-08 决策，不再跟进） |
-| P3 工程化 | 部分明确不做 | 待做：H-1、H-2（H-3、H-4、H-7 已完成）；❌ 明确不做：H-5、H-6、H-8、H-9、H-10（2026-12-08 决策） |
+| P3 工程化 | 部分明确不做 | 待做：H-2（H-1、H-3、H-4、H-7 已完成）；❌ 明确不做：H-5、H-6、H-8、H-9、H-10（2026-12-08 决策） |
 | 应用层能力（Control-Roadmap 第五、六节） | 待做 | 可视化编辑器（远期）；打包见 B-3 |
 | **明确不做（不再跟进）** | ❌ | A-3、B-1（含 B-1.1 ~ B-1.3）、B-2、B-4、C-4、D-2、D-4、D-8、E-6①、E-8、E-9、E-11 ②④、F-1、F-2（含 F-2.1 ~ F-2.3）、F-3、F-4、H-5、H-6、H-8、H-9、H-10；Control-Roadmap 的无障碍、安装/签名/公证剩余项、应用内更新、文件关联 / URL Scheme、开机自启 + 托盘菜单 API |
 
@@ -781,7 +781,7 @@ XML 属性 `tab_ctrl_orientation`（`horz` / `vert`）。方向切换经 `Box::R
 
 | ID | 项 | 现状 | 工作量 |
 | :--- | :--- | :--- | :--- |
-| **H-1** | `.clang-format` + `.clang-tidy` 落地 | 两者均不存在，仅有 `.editorconfig`(13 行) 与 `duilib.ruleset`。命名双轨制（1479 个 `m_` 前缀 vs 27 个无前缀）、属性别名混乱（`text_id`/`textid`/`tooltiptextid` 三种写法并存于 `Control.cpp:453`）无人拦截 | 3–5 天 |
+| **H-1** | `.clang-format` + `.clang-tidy` 落地 | ✅ 已完成（2026-12-08）：根目录新增 `.clang-format`（4 空格、函数/类 Allman、控制语句 K&R、140 列）与 `.clang-tidy`（成员变量 `m_` 前缀等命名规则 + 高风险检查）；新增 `build/check_attr_aliases.py` 检查属性别名的顺序与冲突；CMake 增加 `DUILIB_ENABLE_CLANG_TIDY` 开关（默认关闭）。存量代码不做全量重排/重命名，修改时逐步整改 | 3–5 天 |
 | **H-2** | 图片解压炸弹防护 | 全库无 `maxWidth`/`maxHeight`/像素总量校验，PNG/JPEG/APNG/WEBP/GIF/SVG/ICO 全走无上限路径。类比 `ZipManager.cpp:132` 直接 `resize(uncompressed_size)` 亦无上限 | 3–5 天 |
 | **H-3** | `docs/misc` 过时文档归档 | ✅ 已完成（2026-12-08）：`跨平台界面库基础组件设计.md` 已删除；`ListCtrl修改.md` / `ListCtrl修改2.md`、`nim_duilib 代码深度分析.md` 已在文首添加"过时文档"标注 | 1–2 天 |
 | **H-4** | AI Skill 目录收敛 | ✅ 已完成（2026-12-08）：以 `.trae/skills` 为唯一源，`.workbuddy/skills` 全量镜像（18 个文件哈希一致），`.claude/skills` 的 7 个技能按源重新生成并保留各自 front matter；`verify_allowlist.txt` 的豁免条目已合并。后续只维护 `.trae` | 2–3 天 |
@@ -896,7 +896,7 @@ A 组 5 项中已完成 4 项（A-1、A-2、A-4、A-5）；A-3（SDL3 版本锁�
   - [~] F-2.3 macOS AX / Linux AT-SPI
 - [~] **F-3** RTL 布局　｜ 2–3 周 ｜ 状态：❌ 明确不做（2026-10-21 决策，不再跟进）
 - [~] **F-4** RichEdit 跨平台能力对齐　｜ 高 ｜ 状态：❌ 明确不做（2026-12-08 决策，不再跟进）
-- [ ] **H-1** `.clang-format` + `.clang-tidy`　｜ 3–5 天 ｜ 完成日期：______
+- [x] **H-1** `.clang-format` + `.clang-tidy`　｜ 3–5 天 ｜ 完成日期：2026-12-08（含属性别名检查脚本与 CMake 开关）
 - [ ] **H-2** 图片/解压炸弹防护　｜ 3–5 天 ｜ 完成日期：______
 - [x] **H-3** `docs/misc` 过时文档归档　｜ 1–2 天 ｜ 完成日期：2026-12-08（删除 1 份、加过时标注 3 份）
 - [x] **H-4** AI Skill 目录单一化　｜ 2–3 天 ｜ 完成日期：2026-12-08（以 .trae 为唯一源，镜像 .workbuddy、重生成 .claude）

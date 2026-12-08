@@ -1,0 +1,88 @@
+# nim_duilib 统一代码格式化配置（clang-format 14+）
+#
+# 用法：
+#   clang-format -i path/to/file.cpp
+#   或在 VS Code / CLion / Visual Studio 中启用"保存时格式化"
+#
+# 说明：
+#   仓库现有代码尚未全量格式化，请只对新增或修改的文件应用本配置，
+#   避免一次性全量格式化产生大量无关 diff。
+---
+Language: Cpp
+BasedOnStyle: LLVM
+
+# ---------- 缩进 ----------
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ContinuationIndentWidth: 4
+ConstructorInitializerIndentWidth: 4
+AccessModifierOffset: -4
+NamespaceIndentation: None
+
+# ---------- 括号风格 ----------
+# 函数/类/命名空间：左大括号独占一行（Allman）
+# if/for/while 等控制语句：左大括号留在行尾（K&R），与现有代码一致
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterClass: true
+  AfterStruct: true
+  AfterEnum: true
+  AfterFunction: true
+  AfterNamespace: true
+  AfterUnion: true
+  AfterExternBlock: true
+  AfterControlStatement: Never
+  BeforeCatch: true
+  BeforeElse: true
+  BeforeLambdaBody: false
+  SplitEmptyFunction: true
+  SplitEmptyRecord: false
+  SplitEmptyNamespace: true
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortLambdasOnASingleLine: All
+
+# ---------- 列宽 ----------
+# 现有代码大量按约 120~140 列手工换行，取 140 作为折中：
+# 既不会把常用的一行内联函数拆开，也不会让长条件无限延伸
+ColumnLimit: 140
+
+# ---------- 指针/引用：类型靠左（Type* name） ----------
+PointerAlignment: Left
+DerivePointerAlignment: false
+ReferenceAlignment: Pointer
+
+# ---------- 空格 ----------
+SpaceBeforeParens: ControlStatements
+SpaceAfterCStyleCast: false
+SpaceBeforeInheritanceColon: false
+SpacesInAngles: Never
+
+# ---------- 构造函数初始化列表 ----------
+# 冒号保留在构造函数行，初始化项每行一个，与现有代码一致
+BreakConstructorInitializers: AfterColon
+PackConstructorInitializers: Never
+
+# ---------- 注释与预处理指令 ----------
+ReflowComments: false
+IndentPPDirectives: BeforeHash
+PPIndentWidth: 4
+
+# ---------- 头文件 ----------
+# 保持人工分组顺序，不自动排序
+SortIncludes: false
+IncludeBlocks: Preserve
+
+# ---------- 其他 ----------
+FixNamespaceComments: false
+EmptyLineBeforeAccessModifier: Leave
+AlignAfterOpenBracket: Align
+BinPackArguments: true
+BinPackParameters: false
+AllowAllParametersOfDeclarationOnNextLine: false
+AlignOperands: Align
+BreakBeforeBinaryOperators: None
+SeparateDefinitionBlocks: Leave

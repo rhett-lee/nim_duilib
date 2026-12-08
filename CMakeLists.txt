@@ -17,6 +17,17 @@ set_property(CACHE DUILIB_DEPS_MODE PROPERTY STRINGS off prepare auto)
 option(DUILIB_PREFLIGHT "Run the two-stage environment preflight" ON)
 option(DUILIB_PREFLIGHT_ONLY "Run preflight and exit without configuring targets" OFF)
 
+# 可选的 clang-tidy 静态检查：默认关闭，开启后编译时按根目录 .clang-tidy 执行
+option(DUILIB_ENABLE_CLANG_TIDY "Run clang-tidy during compilation (requires clang-tidy in PATH)" OFF)
+if(DUILIB_ENABLE_CLANG_TIDY)
+    find_program(DUILIB_CLANG_TIDY_EXECUTABLE NAMES clang-tidy)
+    if(NOT DUILIB_CLANG_TIDY_EXECUTABLE)
+        message(FATAL_ERROR "DUILIB_ENABLE_CLANG_TIDY=ON, but clang-tidy was not found in PATH")
+    endif()
+    set(CMAKE_CXX_CLANG_TIDY "${DUILIB_CLANG_TIDY_EXECUTABLE}")
+    message(STATUS "clang-tidy enabled: ${DUILIB_CLANG_TIDY_EXECUTABLE}")
+endif()
+
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/duilib_i18n.cmake")
 
 # ---------------------------------------------------------------------------
