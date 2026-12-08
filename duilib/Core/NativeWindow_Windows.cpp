@@ -2539,130 +2539,140 @@ LRESULT NativeWindow_Windows::OnNcCalcSizeMsg(UINT uMsg, WPARAM /*wParam*/, LPAR
     return 0;
 }
 
-LRESULT NativeWindow_Windows::OnNcHitTestMsg(UINT uMsg, WPARAM /*wParam*/, LPARAM lParam, bool& bHandled)
+/** 计算客户区坐标系下的标题栏矩形
+* @param [in] rcClient 客户区矩形(已排除阴影区域)
+* @param [in] rcCaption 标题栏范围(以客户区左上角为基准，其中bottom表示标题栏高度)
+* @return 标题栏矩形
+*/
+static UiRect GetCaptionRect(const UiRect& rcClient, const UiRect& rcCaption)
 {
-    ASSERT_UNUSED_VARIABLE(uMsg == WM_NCHITTEST);
-    if (IsUseSystemCaption()) {
-        //使用系统标题栏时，不需要处理，系统默认即可
-        bHandled = false;
-        return 0;
-    }
-
-    bHandled = true;
-    if (IsWindowFullscreen()) {
-        //全屏状态下，整个窗口在工作区中
-        return HTCLIENT;
-    }
-
-    UiPoint pt;
-    pt.x = GET_X_LPARAM(lParam);
-    pt.y = GET_Y_LPARAM(lParam);
-    ScreenToClient(pt);
-
-    UiRect rcClient;
-    GetClientRect(rcClient);
-
-    //客户区域，排除掉阴影部分区域
-    UiPadding rcCorner;
-    m_pOwner->OnNativeGetShadowCorner(rcCorner);
-    rcClient.Deflate(rcCorner);
-
-    //阴影区域不属于窗口的可交互区域（边框/标题栏），统一返回HTCLIENT
-    if (!rcClient.ContainsPt(pt)) {
-        return HTCLIENT;
-    }
-
-    if (!IsWindowMaximized()) {
-        //非最大化状态
-        UiRect rcSizeBox = m_pOwner->OnNativeGetSizeBox();
-        if (pt.y < rcClient.top + rcSizeBox.top) {
-            if (pt.y >= rcClient.top) {
-                if (pt.x < (rcClient.left + rcSizeBox.left) && pt.x >= rcClient.left) {
-                    return HTTOPLEFT;//在窗口边框的左上角。
-                }
-                else if (pt.x > (rcClient.right - rcSizeBox.right) && pt.x <= rcClient.right) {
-                    return HTTOPRIGHT;//在窗口边框的右上角
-                }
-                else {
-                    return HTTOP;//在窗口的上水平边框中
-                }
-            }
-            else {
-                return HTCLIENT;//在工作区中
-            }
-        }
-        else if (pt.y > rcClient.bottom - rcSizeBox.bottom) {
-            if (pt.y <= rcClient.bottom) {
-                if (pt.x < (rcClient.left + rcSizeBox.left) && pt.x >= rcClient.left) {
-                    return HTBOTTOMLEFT;//在窗口边框的左下角
-                }
-                else if (pt.x > (rcClient.right - rcSizeBox.right) && pt.x <= rcClient.right) {
-                    return HTBOTTOMRIGHT;//在窗口边框的右下角
-                }
-                else {
-                    return HTBOTTOM;//在窗口的下水平边框中
-                }
-            }
-            else {
-                return HTCLIENT;//在工作区中
-            }
-        }
-
-        if (pt.x < rcClient.left + rcSizeBox.left) {
-            if (pt.x >= rcClient.left) {
-                return HTLEFT;//在窗口的左边框
-            }
-            else {
-                return HTCLIENT;//在工作区中
-            }
-        }
-        if (pt.x > rcClient.right - rcSizeBox.right) {
-            if (pt.x <= rcClient.right) {
-                return HTRIGHT;//在窗口的右边框中
-            }
-            else {
-                return HTCLIENT;//在工作区中
-            }
-        }
-    }
-
-    UiRect rcCaption;
-    m_pOwner->OnNativeGetCaptionRect(rcCaption);
-    //标题栏区域的矩形范围
     UiRect rcCaptionRect;
     rcCaptionRect.left = rcClient.left + rcCaption.left;
     rcCaptionRect.right = rcClient.right - rcCaption.right;
     rcCaptionRect.top = rcClient.top + rcCaption.top;
     rcCaptionRect.bottom = rcClient.top + rcCaption.bottom;
-    if (rcCaptionRect.ContainsPt(pt)) {
-        //在标题栏范围内
-        UiRect sysMenuRect;
-        m_pOwner->OnNativeGetSysMenuRect(sysMenuRect);
-        sysMenuRect.Offset(rcClient.left, rcClient.top);
-        sysMenuRect.Intersect(rcCaptionRect);
-        if (!sysMenuRect.IsEmpty()) {
-            if (sysMenuRect.ContainsPt(pt)) {                
-                return HTSYSMENU;//在系统菜单矩形区域内
-            }
-        }
+    return rcCaptionRect;
+}
 
-        //是否支持显示贴靠布局菜单
-        bool bPtInMaximizeRestoreButton = false;        
-        if (IsEnableSnapLayoutMenu()) {
-            bPtInMaximizeRestoreButton = m_pOwner->OnNativeIsPtInMaximizeRestoreButton(pt);
-        }
-        if (bPtInMaximizeRestoreButton) {
-            return HTMAXBUTTON; //在最大化按钮或者还原按钮上，显示贴靠布局菜单
-        }
-        else if (m_pOwner->OnNativeIsPtInCaptionBarControl(pt)) {
-            return HTCLIENT;//在工作区中（放在标题栏上的控件，视为工作区）
-        }
-        else {
-            return HTCAPTION;//在标题栏中
+/** 计算调整窗口大小的命中结果
+* @param [in] pt 鼠标位置(客户区坐标)
+* @param [in] rcClient 客户区矩形(已排除阴影区域)
+* @param [in] rcSizeBox 调整大小的边框范围
+* @param [out] nHitTest 命中结果(HTTOP/HTBOTTOM/HTLEFT/HTRIGHT及其组合)
+* @return true 表示命中调整大小的边框，false 表示未命中
+*/
+static bool GetResizeHitTestResult(const UiPoint& pt, const UiRect& rcClient, const UiRect& rcSizeBox, LRESULT& nHitTest)
+{
+    //阴影区域不属于客户区，不参与命中判断
+    if (!rcClient.ContainsPt(pt)) {
+        return false;
+    }
+    //边框命中区域：客户区边界向内rcSizeBox的范围，水平/垂直方向可两两组合成四个角
+    const bool bTop = pt.y < (rcClient.top + rcSizeBox.top);
+    const bool bBottom = pt.y > (rcClient.bottom - rcSizeBox.bottom);
+    const bool bLeft = pt.x < (rcClient.left + rcSizeBox.left);
+    const bool bRight = pt.x > (rcClient.right - rcSizeBox.right);
+    if (bTop && bLeft) {
+        nHitTest = HTTOPLEFT;//在窗口边框的左上角
+    }
+    else if (bTop && bRight) {
+        nHitTest = HTTOPRIGHT;//在窗口边框的右上角
+    }
+    else if (bBottom && bLeft) {
+        nHitTest = HTBOTTOMLEFT;//在窗口边框的左下角
+    }
+    else if (bBottom && bRight) {
+        nHitTest = HTBOTTOMRIGHT;//在窗口边框的右下角
+    }
+    else if (bTop) {
+        nHitTest = HTTOP;//在窗口的上水平边框中
+    }
+    else if (bBottom) {
+        nHitTest = HTBOTTOM;//在窗口的下水平边框中
+    }
+    else if (bLeft) {
+        nHitTest = HTLEFT;//在窗口的左边框中
+    }
+    else if (bRight) {
+        nHitTest = HTRIGHT;//在窗口的右边框中
+    }
+    else {
+        return false;
+    }
+    return true;
+}
+
+LRESULT NativeWindow_Windows::OnNcHitTestMsg(UINT uMsg, WPARAM /*wParam*/, LPARAM lParam, bool& bHandled)
+{
+    ASSERT_UNUSED_VARIABLE(uMsg == WM_NCHITTEST);
+    if (IsUseSystemCaption()) {
+        //使用系统标题栏时，不需要处理，由系统默认处理
+        bHandled = false;
+        return 0;
+    }
+
+    bHandled = true;
+    //全屏状态下，整个窗口都在工作区中
+    if (IsWindowFullscreen()) {
+        return HTCLIENT;
+    }
+
+    //把鼠标位置(屏幕坐标)转换为客户区坐标
+    UiPoint pt;
+    pt.x = GET_X_LPARAM(lParam);
+    pt.y = GET_Y_LPARAM(lParam);
+    ScreenToClient(pt);
+
+    //客户区域：排除阴影部分区域
+    UiRect rcClient;
+    GetClientRect(rcClient);
+    UiPadding rcCorner;
+    m_pOwner->OnNativeGetShadowCorner(rcCorner);
+    rcClient.Deflate(rcCorner);
+
+    //1. 调整窗口大小的边框(最大化状态不可调整)
+    if (!IsWindowMaximized()) {
+        LRESULT nHitTest = HTCLIENT;
+        if (GetResizeHitTestResult(pt, rcClient, m_pOwner->OnNativeGetSizeBox(), nHitTest)) {
+            return nHitTest;
         }
     }
-    //其他，在工作区中
-    return HTCLIENT;
+
+    //2. 阴影区域不属于窗口的可交互区域(不能拖动、不能双击)，统一返回HTCLIENT
+    if (!rcClient.ContainsPt(pt)) {
+        return HTCLIENT;
+    }
+
+    //3. 标题栏区域
+    UiRect rcCaption;
+    m_pOwner->OnNativeGetCaptionRect(rcCaption);
+    const UiRect rcCaptionRect = GetCaptionRect(rcClient, rcCaption);
+    if (!rcCaptionRect.ContainsPt(pt)) {
+        //其他，在工作区中
+        return HTCLIENT;
+    }
+
+    //3.1 系统菜单区域(例如点击标题栏左侧的窗口图标)
+    UiRect sysMenuRect;
+    m_pOwner->OnNativeGetSysMenuRect(sysMenuRect);
+    sysMenuRect.Offset(rcClient.left, rcClient.top);
+    sysMenuRect.Intersect(rcCaptionRect);
+    if (!sysMenuRect.IsEmpty() && sysMenuRect.ContainsPt(pt)) {
+        return HTSYSMENU;
+    }
+
+    //3.2 最大化/还原按钮：显示贴靠布局菜单(需要系统支持)
+    if (IsEnableSnapLayoutMenu() && m_pOwner->OnNativeIsPtInMaximizeRestoreButton(pt)) {
+        return HTMAXBUTTON;
+    }
+
+    //3.3 放在标题栏上的控件(例如按钮)，视为工作区
+    if (m_pOwner->OnNativeIsPtInCaptionBarControl(pt)) {
+        return HTCLIENT;
+    }
+
+    //3.4 其余部分为标题栏，由系统实现拖动与双击最大化/还原
+    return HTCAPTION;
 }
 
 LRESULT NativeWindow_Windows::OnGetMinMaxInfoMsg(UINT uMsg, WPARAM /*wParam*/, LPARAM lParam, bool& bHandled)

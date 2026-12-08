@@ -1990,19 +1990,71 @@ static SDL_HitTestResult SDLCALL NativeWindow_SDL_HitTest(SDL_Window* win,
     return (SDL_HitTestResult)nHitTestResult;
 }
 
+/** 计算调整窗口大小的命中结果
+* @param [in] pt 鼠标位置(客户区坐标)
+* @param [in] rcClient 客户区矩形(已排除阴影区域)
+* @param [in] rcSizeBox 调整大小的边框范围
+* @param [in] bIncludeShadow 是否允许阴影区域参与调整大小(仅Wayland平台需要)
+* @param [out] nHitTest 命中结果
+* @return true 表示命中调整大小的边框，false 表示未命中
+*/
+static bool GetResizeHitTestResult(const UiPoint& pt, const UiRect& rcClient, const UiRect& rcSizeBox,
+                                   bool bIncludeShadow, int32_t& nHitTest)
+{
+    //阴影区域不属于客户区，只有Wayland平台允许在阴影区域调整窗口大小
+    if (!bIncludeShadow && !rcClient.ContainsPt(pt)) {
+        return false;
+    }
+    //边框命中区域：客户区边界向内rcSizeBox的范围，水平/垂直方向可两两组合成四个角
+    const bool bTop = pt.y < (rcClient.top + rcSizeBox.top);
+    const bool bBottom = pt.y > (rcClient.bottom - rcSizeBox.bottom);
+    const bool bLeft = pt.x < (rcClient.left + rcSizeBox.left);
+    const bool bRight = pt.x > (rcClient.right - rcSizeBox.right);
+    if (bTop && bLeft) {
+        nHitTest = SDL_HITTEST_RESIZE_TOPLEFT;//在窗口边框的左上角
+    }
+    else if (bTop && bRight) {
+        nHitTest = SDL_HITTEST_RESIZE_TOPRIGHT;//在窗口边框的右上角
+    }
+    else if (bBottom && bLeft) {
+        nHitTest = SDL_HITTEST_RESIZE_BOTTOMLEFT;//在窗口边框的左下角
+    }
+    else if (bBottom && bRight) {
+        nHitTest = SDL_HITTEST_RESIZE_BOTTOMRIGHT;//在窗口边框的右下角
+    }
+    else if (bTop) {
+        nHitTest = SDL_HITTEST_RESIZE_TOP;//在窗口的上水平边框中
+    }
+    else if (bBottom) {
+        nHitTest = SDL_HITTEST_RESIZE_BOTTOM;//在窗口的下水平边框中
+    }
+    else if (bLeft) {
+        nHitTest = SDL_HITTEST_RESIZE_LEFT;//在窗口的左边框中
+    }
+    else if (bRight) {
+        nHitTest = SDL_HITTEST_RESIZE_RIGHT;//在窗口的右边框中
+    }
+    else {
+        return false;
+    }
+    return true;
+}
+
 int32_t NativeWindow_SDL::SDL_HitTest(SDL_Window* win, const SDL_Point* area, void* data)
 {
+    //基本校验：只处理本窗口；使用系统标题栏时由系统处理，不使用自定义命中测试
     if (((NativeWindow_SDL*)data != this) ||
         (area == nullptr) || (win != GetWindowHandle()) ||
         IsUseSystemCaption() || (m_pOwner == nullptr)) {
         return SDL_HITTEST_NORMAL;
     }
 
-    //全屏模式, 只返回客户区域属性
+    //全屏状态下，整个窗口都在工作区中
     if (IsWindowFullscreen()) {
         return SDL_HITTEST_NORMAL;
     }
 
+    //把鼠标位置转换为客户区坐标
     UiPoint pt;
     pt.x = area->x;
     pt.y = area->y;
@@ -2016,10 +2068,9 @@ int32_t NativeWindow_SDL::SDL_HitTest(SDL_Window* win, const SDL_Point* area, vo
     }
 #endif
 
+    //客户区域：排除阴影部分区域
     UiRect rcClient;
     GetClientRect(rcClient);
-
-    //客户区域，排除掉阴影部分区域
     UiPadding rcCorner;
     m_pOwner->OnNativeGetShadowCorner(rcCorner);
     rcClient.Deflate(rcCorner);
@@ -2029,70 +2080,46 @@ int32_t NativeWindow_SDL::SDL_HitTest(SDL_Window* win, const SDL_Point* area, vo
     //阴影边距比左侧/上方更大，用户会在窗口可见边缘附近(包含阴影区域)调整窗口大小；
     //如果只允许客户区内部参与，右侧/下方几乎无法命中调整大小的边框。
     //其他平台(Windows/X11/macOS)保持原有行为：只有客户区内部的边框可调整大小
-    const bool bAllowShadowResize = VideoDriverUtil::IsWayland();
+    const bool bIncludeShadow = VideoDriverUtil::IsWayland();
 #else
-    const bool bAllowShadowResize = false;
+    const bool bIncludeShadow = false;
 #endif
-    if (!IsWindowMaximized() && (bAllowShadowResize || rcClient.ContainsPt(pt))) {
-        //非最大化状态
-        const UiRect rcSizeBox = m_pOwner->OnNativeGetSizeBox();
-        const bool bTop = pt.y < (rcClient.top + rcSizeBox.top);
-        const bool bBottom = pt.y > (rcClient.bottom - rcSizeBox.bottom);
-        const bool bLeft = pt.x < (rcClient.left + rcSizeBox.left);
-        const bool bRight = pt.x > (rcClient.right - rcSizeBox.right);
-        if (bTop && bLeft) {
-            return SDL_HITTEST_RESIZE_TOPLEFT;//在窗口边框的左上角。
-        }
-        else if (bTop && bRight) {
-            return SDL_HITTEST_RESIZE_TOPRIGHT;//在窗口边框的右上角
-        }
-        else if (bBottom && bLeft) {
-            return SDL_HITTEST_RESIZE_BOTTOMLEFT;//在窗口边框的左下角
-        }
-        else if (bBottom && bRight) {
-            return SDL_HITTEST_RESIZE_BOTTOMRIGHT;//在窗口边框的右下角
-        }
-        else if (bTop) {
-            return SDL_HITTEST_RESIZE_TOP;//在窗口的上水平边框中
-        }
-        else if (bBottom) {
-            return SDL_HITTEST_RESIZE_BOTTOM;//在窗口的下水平边框中
-        }
-        else if (bLeft) {
-            return SDL_HITTEST_RESIZE_LEFT;//在窗口的左边框
-        }
-        else if (bRight) {
-            return SDL_HITTEST_RESIZE_RIGHT;//在窗口的右边框中
-        }
+
+    //1. 调整窗口大小的边框(最大化状态不可调整)
+    int32_t nHitTest = SDL_HITTEST_NORMAL;
+    if (!IsWindowMaximized() &&
+        GetResizeHitTestResult(pt, rcClient, m_pOwner->OnNativeGetSizeBox(), bIncludeShadow, nHitTest)) {
+        return nHitTest;
     }
 
-    //阴影区域不属于窗口的可交互区域（边框/标题栏），统一返回NORMAL
+    //2. 阴影区域不属于窗口的可交互区域(不能拖动、不能双击)，统一返回NORMAL
     if (!rcClient.ContainsPt(pt)) {
         return SDL_HITTEST_NORMAL;
     }
 
-    if (IsPtInCaptionBar(pt)) {
-#if !defined (DUILIB_BUILD_FOR_WIN)
-        //X11/macOS平台：SDL在鼠标按下时会调用命中测试函数(此时左键状态为按下)，
-        //但按下事件被命中测试吞掉、不会派发给应用，因此在这里识别点击。
-        //(Windows平台由系统默认处理双击标题栏；Wayland平台不会在按下时调用命中测试，
-        // 由NativeWindow_SDL::OnCaptionPollTimer识别)
-        //注意：命中测试在鼠标移动时也会被调用，用m_bCaptionPollButtonDown避免同一次按下被重复记录
-        if ((m_nCaptionPollTimerId != 0) && !m_bCaptionPollButtonDown) {
-            float fGlobalX = 0.0f;
-            float fGlobalY = 0.0f;
-            const SDL_MouseButtonFlags nButtons = SDL_GetGlobalMouseState(&fGlobalX, &fGlobalY);
-            if ((nButtons & SDL_BUTTON_LMASK) != 0) {
-                m_bCaptionPollButtonDown = true;
-                ProcessCaptionDoubleClick(pt);
-            }
-        }
-#endif
-        //在标题栏范围内（SDL不支持HTSYSMENU和HTMAXBUTTON，此处实现与Windows默认的不同）
-        return SDL_HITTEST_DRAGGABLE;//在标题栏中
+    //3. 标题栏区域：返回DRAGGABLE，拖动由SDL实现
+    if (!IsPtInCaptionBar(pt)) {
+        //其他，在工作区中
+        return SDL_HITTEST_NORMAL;
     }
-    //其他，在工作区中
-    return SDL_HITTEST_NORMAL;
+#if !defined (DUILIB_BUILD_FOR_WIN)
+    //X11/macOS平台：SDL在鼠标按下时会调用命中测试函数(此时左键状态为按下)，
+    //但按下事件被命中测试吞掉、不会派发给应用，因此在这里识别点击。
+    //(Windows平台由系统默认处理双击标题栏；Wayland平台不会在按下时调用命中测试，
+    // 由NativeWindow_SDL::OnCaptionPollTimer识别)
+    //注意：命中测试在鼠标移动时也会被调用，用m_bCaptionPollButtonDown避免同一次按下被重复记录
+    if ((m_nCaptionPollTimerId != 0) && !m_bCaptionPollButtonDown) {
+        float fGlobalX = 0.0f;
+        float fGlobalY = 0.0f;
+        const SDL_MouseButtonFlags nButtons = SDL_GetGlobalMouseState(&fGlobalX, &fGlobalY);
+        if ((nButtons & SDL_BUTTON_LMASK) != 0) {
+            m_bCaptionPollButtonDown = true;
+            ProcessCaptionDoubleClick(pt);
+        }
+    }
+#endif
+    //在标题栏范围内（SDL不支持HTSYSMENU和HTMAXBUTTON，此处实现与Windows默认的不同）
+    return SDL_HITTEST_DRAGGABLE;
 }
 
 bool NativeWindow_SDL::IsPtInCaptionBar(const UiPoint& pt)
