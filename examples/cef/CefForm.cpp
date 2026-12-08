@@ -31,6 +31,22 @@ DString CefForm::GetSkinFile()
     return _T("cef.xml");
 }
 
+void CefForm::GetCreateWindowAttributes(ui::WindowCreateAttributes& createAttributes)
+{
+    BaseClass::GetCreateWindowAttributes(createAttributes);
+
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE) && defined (DUILIB_BUILD_FOR_SDL)
+    //CEF的真窗口(子窗口)模式不支持分层窗口：
+    //Linux(X11)下，带自绘阴影的窗口是32位ARGB窗口(depth=32)，CEF创建的子窗口(depth=24)会失败，
+    //导致网页无法显示(CEF日志: XGetWindowAttributes failed)。
+    //Linux没有系统阴影可用，因此这里关闭窗口阴影，使该窗口成为普通的非分层窗口。
+    createAttributes.m_bShadowAttached = false;
+    createAttributes.m_bShadowAttachedDefined = true;
+    createAttributes.m_bIsLayeredWindow = false;
+    createAttributes.m_bIsLayeredWindowDefined = true;
+#endif
+}
+
 void CefForm::OnInitWindow()
 {
     // 监听鼠标单击事件

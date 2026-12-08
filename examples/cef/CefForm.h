@@ -32,6 +32,10 @@ public:
     virtual DString GetSkinFile() override;
 
 protected:
+    /** 获取创建窗口的属性（在创建原生窗口前调用）
+    */
+    virtual void GetCreateWindowAttributes(ui::WindowCreateAttributes& createAttributes) override;
+
     /** 当窗口创建完成以后调用此函数，供子类中做一些初始化的工作
     */
     virtual void OnInitWindow() override;
