@@ -58,7 +58,9 @@ std::unique_ptr<IImage> ImageDecoder_JPEG::LoadImageData(const ImageDecodeParam&
                                   fImageSizeScale,
                                   bAsyncDecode,
                                   rcMaxDestRectSize,
-                                  bAssertEnabled)) {
+                                  bAssertEnabled,
+                                  decodeParam.m_loadLimits,
+                                  &decodeParam.m_bLoadLimitExceeded)) {
         return Image_Bitmap::MakeImage(pImage);
     }
     return nullptr;

@@ -9,9 +9,33 @@
 #include "duilib/Utils/FilePathUtil.h"
 #include "duilib/Utils/FileUtil.h"
 #include <cstring>
+#include <algorithm>
 
 namespace ui
 {
+/** 检查ICO目录项的数量与尺寸是否超过限制
+* @param [in] loadLimits 图片加载限制
+* @param [in] iconInfoList 图标项信息列表
+* @param [in] imageFilePath 图片路径（仅用于日志）
+* @return 返回true表示未超过限制
+*/
+static bool CheckIcoLimit(const ImageLoadLimits& loadLimits,
+                          const std::vector<ImageDecoderUtil::IcoImageInfo>& iconInfoList,
+                          const FilePath& imageFilePath)
+{
+    if (iconInfoList.empty()) {
+        return true;
+    }
+    uint32_t nMaxWidth = 0;
+    uint32_t nMaxHeight = 0;
+    for (const ImageDecoderUtil::IcoImageInfo& iconInfo : iconInfoList) {
+        nMaxWidth = std::max(nMaxWidth, iconInfo.m_nWidth);
+        nMaxHeight = std::max(nMaxHeight, iconInfo.m_nHeight);
+    }
+    //目录项数量按帧数限制处理
+    return CheckImageSizeLimit(loadLimits, nMaxWidth, nMaxHeight,
+                               (uint32_t)iconInfoList.size(), imageFilePath, _T("ICO/CUR"));
+}
 ImageDecoder_ICO::ImageDecoder_ICO()
 {
 }
@@ -71,20 +95,52 @@ std::unique_ptr<IImage> ImageDecoder_ICO::LoadImageData(const ImageDecodeParam& 
         //解析失败时，回退到同步解码
     }
 
-    bool bLoaded = false;
+    //同步解码：先解析目录信息并检查限制，避免目录项过多导致大量内存分配
+    std::vector<uint8_t> localFileData;
+    const std::vector<uint8_t>* pIcoFileData = nullptr;
     if ((decodeParam.m_pFileData != nullptr) && !decodeParam.m_pFileData->empty()) {
-        std::vector<uint8_t>& fileData = *decodeParam.m_pFileData;
-        bLoaded = ImageDecoderUtil::LoadIcoFromMemory(fileData, bIconAsAnimation, nIconSizeScaled, imageData);
+        pIcoFileData = decodeParam.m_pFileData.get();
     }
     else if (!decodeParam.m_imageFilePath.IsEmpty()) {
-        bLoaded = ImageDecoderUtil::LoadIcoFromFile(decodeParam.m_imageFilePath, bIconAsAnimation, nIconSizeScaled, imageData);
+        FileUtil::ReadFileData(decodeParam.m_imageFilePath, localFileData);
+        if (!localFileData.empty()) {
+            pIcoFileData = &localFileData;
+        }
+    }
+    if (pIcoFileData != nullptr) {
+        std::vector<ImageDecoderUtil::IcoImageInfo> iconInfoList;
+        if (ImageDecoderUtil::GetIcoImageInfo(*pIcoFileData, iconInfoList) &&
+            !CheckIcoLimit(decodeParam.m_loadLimits, iconInfoList, decodeParam.m_imageFilePath)) {
+            decodeParam.m_bLoadLimitExceeded = true;
+            return nullptr;
+        }
+    }
+
+    bool bLoaded = false;
+    if (pIcoFileData != nullptr) {
+        bLoaded = ImageDecoderUtil::LoadIcoFromMemory(*pIcoFileData, bIconAsAnimation, nIconSizeScaled, imageData);
     }
     else {
         ASSERT(0);
     }
     
     if (bLoaded) {
-        ASSERT(!imageData.empty());        
+        ASSERT(!imageData.empty());
+        //检查加载结果的数量与尺寸是否超过限制
+        {
+            uint32_t nMaxWidth = 0;
+            uint32_t nMaxHeight = 0;
+            for (const UiImageData& item : imageData) {
+                nMaxWidth = std::max(nMaxWidth, item.m_imageWidth);
+                nMaxHeight = std::max(nMaxHeight, item.m_imageHeight);
+            }
+            if (!CheckImageSizeLimit(decodeParam.m_loadLimits, nMaxWidth, nMaxHeight,
+                                     (uint32_t)imageData.size(), decodeParam.m_imageFilePath,
+                                     _T("ICO/CUR"))) {
+                decodeParam.m_bLoadLimitExceeded = true;
+                return nullptr;
+            }
+        }
         if (imageData.size() == 1) {
             UiImageData& bitmapData = imageData[0];
             ASSERT(bitmapData.m_imageHeight > 0);
@@ -130,6 +186,11 @@ std::unique_ptr<IImage> ImageDecoder_ICO::LoadImageDataAsync(const ImageDecodePa
     //只解析目录信息，选择需要显示的图标项
     std::vector<ImageDecoderUtil::IcoImageInfo> iconInfoList;
     if (!ImageDecoderUtil::GetIcoImageInfo(*pFileData, iconInfoList)) {
+        return nullptr;
+    }
+    //检查目录项数量与尺寸是否超过限制（必须在像素解码之前）
+    if (!CheckIcoLimit(decodeParam.m_loadLimits, iconInfoList, decodeParam.m_imageFilePath)) {
+        decodeParam.m_bLoadLimitExceeded = true;
         return nullptr;
     }
     const int32_t nIconIndex = ImageDecoderUtil::SelectIcoImageInfo(iconInfoList, nIconSizeScaled);

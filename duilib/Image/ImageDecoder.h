@@ -4,6 +4,7 @@
 #include "duilib/Core/UiTypes.h"
 #include "duilib/Core/Callback.h"
 #include "duilib/Utils/FilePath.h"
+#include "duilib/Image/ImageLoadLimit.h"
 
 namespace ui
 {
@@ -337,6 +338,12 @@ public:
 
     //图片加载失败时，代码断言的设置（debug编译时启用，用于排查图片加载过程中的错误，尤其时图片数据错误导致加载失败的问题）
     bool m_bAssertEnabled = true;
+
+    //图片加载限制（防止图片解压炸弹：压缩文件很小、解码后像素内存极大）
+    ImageLoadLimits m_loadLimits;
+
+    //是否因为超过图片加载限制而被拒绝（解码器设置；调用方据此跳过图片加载失败的断言）
+    mutable bool m_bLoadLimitExceeded = false;
 
 public:
     //如果是多帧图片，是否加载所有帧（true表示加载所有帧；false表示只加载第1帧, 按单帧图片加载）

@@ -119,12 +119,14 @@ public:
     */
     virtual std::shared_ptr<IBitmap> GetBitmap(const UiSize& szImageSize, SvgReplaceColorCallbackFunction svgReplaceColorCallback) override
     {
-        const uint32_t nImageWidth = szImageSize.cx > 0 ? (uint32_t)szImageSize.cx : m_nImageWidth;
-        const uint32_t nImageHeight = szImageSize.cy > 0 ? (uint32_t)szImageSize.cy : m_nImageHeight;
+        uint32_t nImageWidth = szImageSize.cx > 0 ? (uint32_t)szImageSize.cx : m_nImageWidth;
+        uint32_t nImageHeight = szImageSize.cy > 0 ? (uint32_t)szImageSize.cy : m_nImageHeight;
         ASSERT((nImageWidth > 0) && (nImageHeight > 0));
         if ((nImageWidth == 0) || (nImageHeight == 0)) {
             return nullptr;
         }
+        //按加载限制钳制光栅化尺寸（超限时按比例缩小，而不是拒绝）
+        ScaleImageSizeToLimit(m_loadLimits, nImageWidth, nImageHeight);
 
         //检查颜色值是否变化，如果变化则需要重新生成图片
         if (!m_svgReplaceTextList.empty() && !m_svgText.empty()) {
@@ -140,6 +142,8 @@ public:
                 float fImageSizeScale = m_fImageSizeScale;
                 sk_sp<SkSVGDOM> svgDom = SvgImageImpl::LoadSvgImage(spMemStream.get(), fImageSizeScale, false,
                                                                     nLoadedImageWidth, nLoadedImageHeight);
+                //按加载限制钳制尺寸，与m_nImageWidth/m_nImageHeight的比较口径保持一致
+                ScaleImageSizeToLimit(m_loadLimits, nLoadedImageWidth, nLoadedImageHeight);
                 ASSERT(svgDom != nullptr);
                 ASSERT(nLoadedImageWidth == m_nImageWidth);
                 ASSERT(nLoadedImageHeight == m_nImageHeight);
@@ -407,6 +411,9 @@ public:
     //缩放比例
     float m_fImageSizeScale = IMAGE_SIZE_SCALE_NONE;
 
+    //图片加载限制（用于钳制光栅化尺寸，防止图片解压炸弹）
+    ImageLoadLimits m_loadLimits;
+
 public:
     //SVG源码文本
     DStringA m_svgText;
@@ -527,12 +534,15 @@ std::unique_ptr<IImage> ImageDecoder_SVG::LoadImageData(const ImageDecodeParam& 
     if (svgDom == nullptr) {
         return nullptr;
     }
+    //按加载限制钳制SVG的固有尺寸（超限时按比例缩小，而不是拒绝）
+    ScaleImageSizeToLimit(decodeParam.m_loadLimits, nImageWidth, nImageHeight);
 
     SvgImageImpl* pSvgImageImpl = new SvgImageImpl;
     std::shared_ptr<ISvgImage> pSvgImage(pSvgImageImpl);
     pSvgImageImpl->m_nImageWidth = nImageWidth;
     pSvgImageImpl->m_nImageHeight = nImageHeight;
     pSvgImageImpl->m_fImageSizeScale = fImageSizeScale;
+    pSvgImageImpl->m_loadLimits = decodeParam.m_loadLimits;
     pSvgImageImpl->m_svgDom = svgDom;
 
     //保存需要替换的源数据

@@ -10,6 +10,12 @@ Version numbers are maintained in `duilib/duilib_version.h` in
 
 ### Added
 
+- Image decompression-bomb protection: `ImageLoadLimits` (16384 per side, 32 MP per frame,
+  256 MP for all frames, 512 frames, 128 MB file) with
+  `GlobalManager::SetImageLoadLimits/GetImageLoadLimits`. PNG/APNG, JPEG, GIF, WEBP, ICO,
+  SVG and the common decoder validate dimensions, pixel count, total pixels and frame count
+  before allocating pixel memory; the decoder factory validates file size. Rejections are
+  logged and do not trigger Debug assertions. Added the `test_image_load_limit` unit test.
 - Root CMake project and unified entry `python3 build/build.py`:
   `build` (default), `deps`, `test`, `pack`, `doctor`, `clean`; build trees live in
   `out/<arch>/<Config>`.

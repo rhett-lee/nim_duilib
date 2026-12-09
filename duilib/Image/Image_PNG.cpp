@@ -2,15 +2,44 @@
 #include "duilib/Image/APngDecoder.h"
 #include "duilib/Core/GlobalManager.h"
 #include "duilib/Render/IRender.h"
+#include "duilib/Utils/FileUtil.h"
 
 #include <vector>
 #include <cmath>
 #include <fstream>
 #include <atomic>
 #include <climits>
+#include <algorithm>
 
 namespace ui
 {
+namespace
+{
+    //PNG附属块的单块内存分配上限，与libpng默认值(8MB)保持一致，避免放宽其默认保护
+    constexpr uint64_t kPngChunkMallocMax = 8ull << 20;
+
+    /** 从PNG文件头部数据中解析IHDR的宽高，并检查是否超过限制
+    *   该检查发生在交给libpng之前，确保尺寸超限时也能输出统一的拒绝日志
+    * @return 返回true表示未超限（数据不足时也返回true，交给libpng继续判断）
+    */
+    bool CheckPngHeaderLimit(const uint8_t* pData, size_t nSize,
+                             const ImageLoadLimits& loadLimits,
+                             const FilePath& imageFilePath)
+    {
+        //PNG签名8字节 + IHDR长度4字节 + IHDR类型4字节 + 宽4字节 + 高4字节
+        if ((pData == nullptr) || (nSize < 24)) {
+            return true;
+        }
+        if (memcmp(pData + 12, "IHDR", 4) != 0) {
+            return true;
+        }
+        const uint32_t nWidth = ((uint32_t)pData[16] << 24) | ((uint32_t)pData[17] << 16) |
+                                ((uint32_t)pData[18] << 8) | (uint32_t)pData[19];
+        const uint32_t nHeight = ((uint32_t)pData[20] << 24) | ((uint32_t)pData[21] << 16) |
+                                 ((uint32_t)pData[22] << 8) | (uint32_t)pData[23];
+        return CheckImageSizeLimit(loadLimits, nWidth, nHeight, 1, imageFilePath, _T("PNG/APNG"));
+    }
+}
 //PNG/APNG的解码功能封装
 namespace ReadPngHeader
 {
@@ -84,7 +113,8 @@ namespace ReadPngHeader
     }
 
     //从内存数据加载图片信息
-    bool load_apng_image_info(const std::vector<uint8_t>& fileData, PngImageInfo& pngImageInfo)
+    bool load_apng_image_info(const std::vector<uint8_t>& fileData, PngImageInfo& pngImageInfo,
+                              const ImageLoadLimits& loadLimits)
     {
         pngImageInfo.width = 0;
         pngImageInfo.height = 0;
@@ -123,6 +153,10 @@ namespace ReadPngHeader
         // 设置内存读取回调和用户数据
         PngBuffer buf = { fileData.data(), fileData.size(), 0 };
         png_set_read_fn(png, &buf, png_read_mem_callback);
+
+        //限制单边尺寸和超大附属块的内存分配（防止图片解压炸弹）
+        png_set_user_limits(png, (png_uint_32)loadLimits.m_nMaxWidth, (png_uint_32)loadLimits.m_nMaxHeight);
+        png_set_chunk_malloc_max(png, (png_alloc_size_t)std::min<uint64_t>(loadLimits.m_nMaxFileSize, kPngChunkMallocMax));
 
         // 注册用户块回调
         png_set_read_user_chunk_fn(png, &pngImageInfo, read_chunk_callback);
@@ -182,7 +216,8 @@ namespace ReadPngHeader
     }
 
     //从文件加载图片信息
-    bool load_apng_image_info(const std::string& filePath, PngImageInfo& pngImageInfo)
+    bool load_apng_image_info(const std::string& filePath, PngImageInfo& pngImageInfo,
+                              const ImageLoadLimits& loadLimits)
     {
         // 初始化输出结构
         pngImageInfo.width = 0;
@@ -229,6 +264,10 @@ namespace ReadPngHeader
 
         // 设置文件读取回调
         png_set_read_fn(png, &fp, png_read_file_callback);
+
+        //限制单边尺寸和超大附属块的内存分配（防止图片解压炸弹）
+        png_set_user_limits(png, (png_uint_32)loadLimits.m_nMaxWidth, (png_uint_32)loadLimits.m_nMaxHeight);
+        png_set_chunk_malloc_max(png, (png_alloc_size_t)std::min<uint64_t>(loadLimits.m_nMaxFileSize, kPngChunkMallocMax));
 
         // 告诉 libpng 我们已经读取了 8 字节签名
         png_set_sig_bytes(png, 8);
@@ -439,8 +478,13 @@ bool Image_PNG::LoadImageFile(std::vector<uint8_t>& fileData,
                               bool bAsyncDecode,
                               float fImageSizeScale,
                               const UiSize& rcMaxDestRectSize,
-                              bool bAssertEnabled)
+                              bool bAssertEnabled,
+                              const ImageLoadLimits& loadLimits,
+                              bool* bLimitExceeded)
 {
+    if (bLimitExceeded != nullptr) {
+        *bLimitExceeded = false;
+    }
     ASSERT(!fileData.empty() || !imageFilePath.IsEmpty());
     if (fileData.empty() && imageFilePath.IsEmpty()) {
         return false;
@@ -452,22 +496,57 @@ bool Image_PNG::LoadImageFile(std::vector<uint8_t>& fileData,
     m_impl->m_fileData.swap(fileData);
 
     if (!m_impl->m_fileData.empty()) {
+        //在交给libpng之前先检查IHDR尺寸，确保尺寸超限时输出统一的拒绝日志
+        if (!CheckPngHeaderLimit(m_impl->m_fileData.data(), m_impl->m_fileData.size(),
+                                 loadLimits, imageFilePath)) {
+            m_impl->m_fileData.swap(fileData);
+            if (bLimitExceeded != nullptr) {
+                *bLimitExceeded = true;
+            }
+            return false;
+        }
         //只加载关键信息，不解码图片数据
         ReadPngHeader::PngImageInfo pngImageInfo;
-        bool bLoaded = ReadPngHeader::load_apng_image_info(m_impl->m_fileData, pngImageInfo);
+        bool bLoaded = ReadPngHeader::load_apng_image_info(m_impl->m_fileData, pngImageInfo, loadLimits);
         if (!bLoaded) {
             //加载失败时，需要恢复原文件数据
             m_impl->m_fileData.swap(fileData);
             return false;
         }
+        //检查图片尺寸和帧数是否超过限制（必须在分配像素内存之前）
+        if (!CheckImageSizeLimit(loadLimits, pngImageInfo.width, pngImageInfo.height,
+                                 pngImageInfo.frame_count, imageFilePath, _T("PNG/APNG"))) {
+            m_impl->m_fileData.swap(fileData);
+            if (bLimitExceeded != nullptr) {
+                *bLimitExceeded = true;
+            }
+            return false;
+        }
         return m_impl->InitImageData(fileData, pngImageInfo, bLoadAllFrames, bAsyncDecode, fImageSizeScale, rcMaxDestRectSize);
     }
     else {
+        //在交给libpng之前先检查IHDR尺寸，确保尺寸超限时输出统一的拒绝日志
+        std::vector<uint8_t> headerData;
+        FileUtil::ReadFileHeaderData(imageFilePath, 24, headerData);
+        if (!CheckPngHeaderLimit(headerData.data(), headerData.size(), loadLimits, imageFilePath)) {
+            if (bLimitExceeded != nullptr) {
+                *bLimitExceeded = true;
+            }
+            return false;
+        }
         DStringA pngFileName = imageFilePath.NativePathA();
         ASSERT(!pngFileName.empty());
         ReadPngHeader::PngImageInfo pngImageInfo;
-        bool bLoaded = ReadPngHeader::load_apng_image_info(pngFileName, pngImageInfo);
+        bool bLoaded = ReadPngHeader::load_apng_image_info(pngFileName, pngImageInfo, loadLimits);
         if (!bLoaded) {
+            return false;
+        }
+        //检查图片尺寸和帧数是否超过限制（必须在分配像素内存之前）
+        if (!CheckImageSizeLimit(loadLimits, pngImageInfo.width, pngImageInfo.height,
+                                 pngImageInfo.frame_count, imageFilePath, _T("PNG/APNG"))) {
+            if (bLimitExceeded != nullptr) {
+                *bLimitExceeded = true;
+            }
             return false;
         }
         m_impl->m_fileData.clear();

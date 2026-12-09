@@ -198,6 +198,7 @@ TrayIconImpl::TraySurfaceData TrayIconImpl::LoadSDLSurfaceFromFileData(const std
     decodeParam.m_imageFilePath = iconFilePath;
     decodeParam.m_fImageSizeScale = fImageSizeScale;
     decodeParam.m_pFileData = std::make_shared<std::vector<uint8_t>>(fileData);
+    decodeParam.m_loadLimits = GlobalManager::Instance().GetImageLoadLimits(); //图片加载限制（防止图片解压炸弹）
     decodeParam.m_rcMaxDestRectSize.cx = (int32_t)std::round(32 * fImageSizeScale);
     decodeParam.m_rcMaxDestRectSize.cy = decodeParam.m_rcMaxDestRectSize.cx;
     std::shared_ptr<IBitmap> pBitmap = imageDecoders.DecodeImageData(decodeParam);

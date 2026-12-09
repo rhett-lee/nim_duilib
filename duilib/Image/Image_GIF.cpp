@@ -106,6 +106,87 @@ static void UiGifFreeDecoder(GifFileType* gif, int* error_code)
     DGifCloseFile(gif, error_code);
 }
 
+/** 预扫描GIF帧数（不分配像素内存，避免DGifSlurp一次性解码全部帧时耗尽内存）
+* @param [in] fileData 图片文件数据（如果为空，则按文件路径打开）
+* @param [in] imageFilePath 图片文件路径
+* @param [in] nMaxFrames 帧数上限（扫描到超过该值时提前结束）
+* @return 返回帧数；返回0表示扫描失败（图片数据有错误）
+*/
+static uint32_t UiGifGetFrameCount(const std::vector<uint8_t>& fileData,
+                                   const FilePath& imageFilePath,
+                                   uint32_t nMaxFrames)
+{
+    int nErrorCode = 0;
+    GifFileType* dec = nullptr;
+    if (!fileData.empty()) {
+        dec = UiGifInitDecoder(fileData.data(), fileData.size(), &nErrorCode);
+    }
+    else {
+        DStringA gifFileName = imageFilePath.NativePathA();
+        dec = DGifOpenFileName(gifFileName.c_str(), &nErrorCode);
+    }
+    if (dec == nullptr) {
+        return 0;
+    }
+
+    uint32_t nFrameCount = 0;
+    bool bOk = true;
+    GifRecordType recordType = UNDEFINED_RECORD_TYPE;
+    do {
+        if (DGifGetRecordType(dec, &recordType) == GIF_ERROR) {
+            bOk = false;
+            break;
+        }
+        if (recordType == IMAGE_DESC_RECORD_TYPE) {
+            ++nFrameCount;
+            if (DGifGetImageHeader(dec) == GIF_ERROR) {
+                bOk = false;
+                break;
+            }
+            //跳过该帧的像素数据
+            int nCodeSize = 0;
+            GifByteType* pCodeBlock = nullptr;
+            if (DGifGetCode(dec, &nCodeSize, &pCodeBlock) == GIF_ERROR) {
+                bOk = false;
+                break;
+            }
+            while (pCodeBlock != nullptr) {
+                if (DGifGetCodeNext(dec, &pCodeBlock) == GIF_ERROR) {
+                    bOk = false;
+                    break;
+                }
+            }
+            if (!bOk) {
+                break;
+            }
+            if (nFrameCount > nMaxFrames) {
+                //已超过帧数上限，无需继续扫描
+                break;
+            }
+        }
+        else if (recordType == EXTENSION_RECORD_TYPE) {
+            int nExtCode = 0;
+            GifByteType* pExtension = nullptr;
+            if (DGifGetExtension(dec, &nExtCode, &pExtension) == GIF_ERROR) {
+                bOk = false;
+                break;
+            }
+            while (pExtension != nullptr) {
+                if (DGifGetExtensionNext(dec, &pExtension) == GIF_ERROR) {
+                    bOk = false;
+                    break;
+                }
+            }
+            if (!bOk) {
+                break;
+            }
+        }
+    } while (recordType != TERMINATE_RECORD_TYPE);
+
+    UiGifFreeDecoder(dec, &nErrorCode);
+    return bOk ? nFrameCount : 0;
+}
+
 // RGBA 像素结构体
 struct UiGifRGBA {
     uint8_t r, g, b, a;
@@ -393,8 +474,13 @@ bool Image_GIF::LoadImageFile(std::vector<uint8_t>& fileData,
                               bool bAsyncDecode,
                               float fImageSizeScale,
                               const UiSize& rcMaxDestRectSize,
-                              bool bAssertEnabled)
+                              bool bAssertEnabled,
+                              const ImageLoadLimits& loadLimits,
+                              bool* bLimitExceeded)
 {
+    if (bLimitExceeded != nullptr) {
+        *bLimitExceeded = false;
+    }
     ASSERT(!fileData.empty() || !imageFilePath.IsEmpty());
     if (fileData.empty() && imageFilePath.IsEmpty()) {
         return false;
@@ -405,12 +491,48 @@ bool Image_GIF::LoadImageFile(std::vector<uint8_t>& fileData,
     m_impl->m_fileData.clear();
     m_impl->m_fileData.swap(fileData);
 
+    //检查画布尺寸和帧数是否超过限制（必须在DGifSlurp分配像素内存之前）
+    auto CheckGifLimit = [&](GifFileType* dec, bool& bLimit) -> bool {
+        bLimit = false;
+        const uint32_t nCanvasWidth = (uint32_t)dec->SWidth;
+        const uint32_t nCanvasHeight = (uint32_t)dec->SHeight;
+        if (!CheckImageSizeLimit(loadLimits, nCanvasWidth, nCanvasHeight, 1,
+                                 imageFilePath, _T("GIF"))) {
+            bLimit = true;
+            return false;
+        }
+        const uint32_t nFrameCount = UiGifGetFrameCount(m_impl->m_fileData, imageFilePath,
+                                                        loadLimits.m_nMaxFrames);
+        if (nFrameCount == 0) {
+            //图片数据有错误
+            return false;
+        }
+        if (nFrameCount > loadLimits.m_nMaxFrames) {
+            //帧数超过限制（输出日志）
+            CheckImageSizeLimit(loadLimits, nCanvasWidth, nCanvasHeight, nFrameCount,
+                                imageFilePath, _T("GIF"));
+            bLimit = true;
+            return false;
+        }
+        return true;
+    };
+
     if (!m_impl->m_fileData.empty()) {
         int nErrorCode = 0;
         GifFileType* dec = UiGifInitDecoder(m_impl->m_fileData.data(), m_impl->m_fileData.size(), &nErrorCode);
         if (dec == nullptr) {
             //加载失败时，需要恢复原文件数据
             m_impl->m_fileData.swap(fileData);
+            return false;
+        }
+        bool bLimit = false;
+        if (!CheckGifLimit(dec, bLimit)) {
+            UiGifFreeDecoder(dec, nullptr);
+            if (bLimit && (bLimitExceeded != nullptr)) {
+                *bLimitExceeded = true;
+            }
+            m_impl->m_fileData.swap(fileData);
+            m_impl->m_bDecodeError = true;
             return false;
         }
         return m_impl->InitImageData(dec, fileData, bLoadAllFrames, bAsyncDecode, fImageSizeScale, rcMaxDestRectSize);
@@ -421,6 +543,15 @@ bool Image_GIF::LoadImageFile(std::vector<uint8_t>& fileData,
         int nErrorCode = 0;
         GifFileType* dec = DGifOpenFileName(gifFileName.c_str(), &nErrorCode);
         if (dec == nullptr) {
+            return false;
+        }
+        bool bLimit = false;
+        if (!CheckGifLimit(dec, bLimit)) {
+            UiGifFreeDecoder(dec, nullptr);
+            if (bLimit && (bLimitExceeded != nullptr)) {
+                *bLimitExceeded = true;
+            }
+            m_impl->m_bDecodeError = true;
             return false;
         }
         std::vector<uint8_t> emptyFileData;

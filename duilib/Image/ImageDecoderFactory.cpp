@@ -1,5 +1,7 @@
 #include "ImageDecoderFactory.h"
 #include "duilib/Utils/PerformanceUtil.h"
+#include "duilib/Utils/FilePathUtil.h"
+#include "duilib/Utils/StringUtil.h"
 
 namespace ui 
 {
@@ -54,6 +56,20 @@ std::unique_ptr<IImage> ImageDecoderFactory::LoadImageData(const ImageDecodePara
     ASSERT(!imageFilePath.empty() || bHasFileData);
     if (imageFilePath.empty() && !bHasFileData) {
         return nullptr;
+    }
+
+    //检查图片文件的字节数是否超过限制（防止图片解压炸弹；在解码前检查，避免读取超大文件）
+    uint64_t nFileSize = bHasFileData ? (uint64_t)decodeParam.m_pFileData->size() : 0;
+    if ((nFileSize == 0) && !imageFilePath.empty()) {
+        nFileSize = decodeParam.m_imageFilePath.GetFileSize();
+    }
+    if (nFileSize > 0) {
+        DString formatName = FilePathUtil::GetFileExtension(imageFilePath);
+        StringUtil::MakeUpperString(formatName);
+        if (!CheckImageFileSizeLimit(decodeParam.m_loadLimits, nFileSize,
+                                     decodeParam.m_imageFilePath, formatName)) {
+            return nullptr;
+        }
     }
 
     //文件头数据，用做图片格式的签名校验
@@ -123,7 +139,9 @@ std::shared_ptr<IBitmap> ImageDecoderFactory::DecodeImageData(const ImageDecodeP
     newDecodeParam.m_bLoadAllFrames = false;//只加载单帧图片，不支持多帧
     newDecodeParam.m_bAsyncDecode = false;  //不支持异步线程解码
     std::shared_ptr<IImage> pImage = LoadImageData(newDecodeParam);
-    ASSERT(pImage != nullptr);
+    if (!newDecodeParam.m_bLoadLimitExceeded) {
+        ASSERT(pImage != nullptr); //图片加载失败时，断言（因超过图片加载限制被拒绝时不断言）
+    }
     if (pImage != nullptr) {
         ASSERT((pImage->GetImageType() == ImageType::kImageBitmap) || (pImage->GetImageType() == ImageType::kImageSvg));
         if (pImage->GetImageType() == ImageType::kImageBitmap) {

@@ -202,8 +202,13 @@ bool Image_JPEG::LoadImageFile(std::vector<uint8_t>& fileData,
                                float fImageSizeScale,
                                bool bAsyncDecode,
                                const UiSize& rcMaxDestRectSize,
-                               bool bAssertEnabled)
+                               bool bAssertEnabled,
+                               const ImageLoadLimits& loadLimits,
+                               bool* bLimitExceeded)
 {
+    if (bLimitExceeded != nullptr) {
+        *bLimitExceeded = false;
+    }
     ASSERT(!fileData.empty() || !imageFilePath.IsEmpty());
     if (fileData.empty() && imageFilePath.IsEmpty()) {
         return false;
@@ -239,6 +244,15 @@ bool Image_JPEG::LoadImageFile(std::vector<uint8_t>& fileData,
             if (!headerData.empty() &&
                 GetImageSizeFromHeader(headerData, nHeaderWidth, nHeaderHeight) &&
                 (nHeaderWidth > 0) && (nHeaderHeight > 0)) {
+                //检查图片尺寸是否超过限制（必须在分配像素内存之前）
+                if (!CheckImageSizeLimit(loadLimits, nHeaderWidth, nHeaderHeight, 1,
+                                         imageFilePath, _T("JPEG"))) {
+                    m_impl->m_bDecodeError = true;
+                    if (bLimitExceeded != nullptr) {
+                        *bLimitExceeded = true;
+                    }
+                    return false;
+                }
                 if (!ImageUtil::IsValidImageScale(fImageSizeScale)) {
                     fImageSizeScale = 1.0f;
                 }
@@ -298,6 +312,15 @@ bool Image_JPEG::LoadImageFile(std::vector<uint8_t>& fileData,
     }
     if ((width <= 0) || (height <= 0)) {
         m_impl->m_bDecodeError = true;
+        return false;
+    }
+    //检查图片尺寸是否超过限制（必须在分配像素内存之前）
+    if (!CheckImageSizeLimit(loadLimits, (uint32_t)width, (uint32_t)height, 1,
+                             imageFilePath, _T("JPEG"))) {
+        m_impl->m_bDecodeError = true;
+        if (bLimitExceeded != nullptr) {
+            *bLimitExceeded = true;
+        }
         return false;
     }
     if (!ImageUtil::IsValidImageScale(fImageSizeScale)) {

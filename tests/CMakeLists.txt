@@ -1453,6 +1453,39 @@ add_test(NAME image_core
          COMMAND test_image_core
 )
 
+# Image 目录：覆盖 ImageLoadLimits（图片解压炸弹防护）的默认值、
+# 单边尺寸/像素总数/帧数/文件大小的边界检查、32位乘法溢出保护、
+# SVG光栅化尺寸钳制，以及 PNG/GIF 解码器的限制接入。
+# 该测试为纯逻辑测试，不创建窗口，也不依赖图片资源。
+add_executable(test_image_load_limit
+    test_image_load_limit.cpp
+)
+target_include_directories(test_image_load_limit PRIVATE
+    "${CMAKE_CURRENT_LIST_DIR}/../"
+)
+target_link_libraries(test_image_load_limit PRIVATE duilib)
+if(WIN32)
+    target_link_directories(test_image_load_limit PRIVATE
+        "${DUILIB_LIB_PATH}"
+        "${DUILIB_SKIA_LIB_PATH}"
+    )
+    target_link_libraries(test_image_load_limit PRIVATE
+        ${DUILIB_LIBS} ${DUILIB_SKIA_LIBS} ${DUILIB_SDL_LIBS}
+        Comctl32 Imm32 Opengl32 User32 shlwapi WinInet
+    )
+    if(DUILIB_ENABLE_CEF)
+        target_link_directories(test_image_load_limit PRIVATE "${DUILIB_CEF_LIB_PATH}")
+        target_link_libraries(test_image_load_limit PRIVATE ${DUILIB_CEF_LIBS})
+    endif()
+    target_compile_definitions(test_image_load_limit PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+endif()
+if(MSVC)
+    target_compile_options(test_image_load_limit PRIVATE /utf-8)
+endif()
+add_test(NAME image_load_limit
+         COMMAND test_image_load_limit
+)
+
 # CEFControl 目录：覆盖 CefMemoryBlock 的初始化校验、整图/脏区域增量复制、
 # 尺寸变化重建、PaintData 的目标区域与裁剪、MakeImageSnapshot 的尺寸调整与参数校验，
 # 以及 CefUnregistedCallbackList / CefAutoUnregister 的回调注册、注销、清空与析构语义。

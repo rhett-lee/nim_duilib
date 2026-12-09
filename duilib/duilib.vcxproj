@@ -489,6 +489,7 @@
     <ClCompile Include="Image\ImageDecoder_SVG.cpp" />
     <ClCompile Include="Image\ImageDecoder_WEBP.cpp" />
     <ClCompile Include="Image\ImageInfo.cpp" />
+    <ClCompile Include="Image\ImageLoadLimit.cpp" />
     <ClCompile Include="Image\ImageLoadParam.cpp" />
     <ClCompile Include="Image\ImagePlayer.cpp" />
     <ClCompile Include="Image\ImageUtil.cpp" />
@@ -970,6 +971,7 @@
     <ClInclude Include="Image\ImageDecoder_SVG.h" />
     <ClInclude Include="Image\ImageDecoder_WEBP.h" />
     <ClInclude Include="Image\ImageInfo.h" />
+    <ClInclude Include="Image\ImageLoadLimit.h" />
     <ClInclude Include="Image\ImageLoadParam.h" />
     <ClInclude Include="Image\ImagePlayer.h" />
     <ClInclude Include="Image\ImageUtil.h" />

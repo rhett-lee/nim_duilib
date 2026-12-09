@@ -226,8 +226,13 @@ bool Image_WEBP::LoadImageFile(std::vector<uint8_t>& fileData,
                                bool bAsyncDecode,
                                float fImageSizeScale,
                                const UiSize& rcMaxDestRectSize,
-                               bool bAssertEnabled)
+                               bool bAssertEnabled,
+                               const ImageLoadLimits& loadLimits,
+                               bool* bLimitExceeded)
 {
+    if (bLimitExceeded != nullptr) {
+        *bLimitExceeded = false;
+    }
     ASSERT(!fileData.empty() || !imageFilePath.IsEmpty());
     if (fileData.empty() && imageFilePath.IsEmpty()) {
         return false;
@@ -236,8 +241,16 @@ bool Image_WEBP::LoadImageFile(std::vector<uint8_t>& fileData,
     if (fileData.empty()) {
         if (bAsyncDecode) {
             //异步解码：加载阶段只读取文件头部的数据，完整的文件数据延迟到解码线程读取
-            if (LoadImageInfoFromFileHeader(imageFilePath, fImageSizeScale, rcMaxDestRectSize, bAssertEnabled)) {
+            bool bHeaderLimitExceeded = false;
+            if (LoadImageInfoFromFileHeader(imageFilePath, fImageSizeScale, rcMaxDestRectSize,
+                                            bAssertEnabled, loadLimits, bHeaderLimitExceeded)) {
                 return true;
+            }
+            if (bHeaderLimitExceeded) {
+                if (bLimitExceeded != nullptr) {
+                    *bLimitExceeded = true;
+                }
+                return false;
             }
         }
         //没有支持文件路径的接口, 需要读取到内存
@@ -262,6 +275,32 @@ bool Image_WEBP::LoadImageFile(std::vector<uint8_t>& fileData,
 
     m_impl->m_webpData.bytes = m_impl->m_fileData.data();
     m_impl->m_webpData.size = m_impl->m_fileData.size();
+
+    //检查画布尺寸和帧数是否超过限制（必须在WebPAnimDecoderNew分配画布内存之前）
+    {
+        WebPDemuxer* pDemux = WebPDemux(&m_impl->m_webpData);
+        if (pDemux != nullptr) {
+            const uint32_t nCanvasWidth = (uint32_t)WebPDemuxGetI(pDemux, WEBP_FF_CANVAS_WIDTH);
+            const uint32_t nCanvasHeight = (uint32_t)WebPDemuxGetI(pDemux, WEBP_FF_CANVAS_HEIGHT);
+            uint32_t nFrameCount = (uint32_t)WebPDemuxGetI(pDemux, WEBP_FF_FRAME_COUNT);
+            WebPDemuxDelete(pDemux);
+            if (nFrameCount == 0) {
+                nFrameCount = 1;
+            }
+            if (!CheckImageSizeLimit(loadLimits, nCanvasWidth, nCanvasHeight, nFrameCount,
+                                     imageFilePath, _T("WEBP"))) {
+                if (bNeedRestoreData) {
+                    m_impl->m_fileData.swap(fileData);
+                }
+                m_impl->m_webpData = { 0, 0 };
+                m_impl->m_bDecodeError = true;
+                if (bLimitExceeded != nullptr) {
+                    *bLimitExceeded = true;
+                }
+                return false;
+            }
+        }
+    }
 
     WebPAnimDecoderOptions dec_options;
     WebPAnimDecoderOptionsInit(&dec_options);
@@ -340,8 +379,11 @@ bool Image_WEBP::LoadImageFile(std::vector<uint8_t>& fileData,
 bool Image_WEBP::LoadImageInfoFromFileHeader(const FilePath& imageFilePath,
                                              float fImageSizeScale,
                                              const UiSize& rcMaxDestRectSize,
-                                             bool bAssertEnabled)
+                                             bool bAssertEnabled,
+                                             const ImageLoadLimits& loadLimits,
+                                             bool& bLimitExceeded)
 {
+    bLimitExceeded = false;
     //只读取文件头部的数据，用于解析图片的宽高
     std::vector<uint8_t> headerData;
     FileUtil::ReadFileHeaderData(imageFilePath, 4 * 1024, headerData);
@@ -363,6 +405,13 @@ bool Image_WEBP::LoadImageInfoFromFileHeader(const FilePath& imageFilePath,
         const uint32_t nCanvasHeight = (uint32_t)WebPDemuxGetI(pDemux, WEBP_FF_CANVAS_HEIGHT);
         //动画图片的帧数需要解析完整的文件数据才能得到，因此只对静态图片做延迟加载
         if (((nFormatFlags & ANIMATION_FLAG) == 0) && (nCanvasWidth > 0) && (nCanvasHeight > 0)) {
+            //检查画布尺寸是否超过限制（必须在分配像素内存之前）
+            if (!CheckImageSizeLimit(loadLimits, nCanvasWidth, nCanvasHeight, 1,
+                                     imageFilePath, _T("WEBP"))) {
+                bLimitExceeded = true;
+                WebPDemuxDelete(pDemux);
+                return false;
+            }
             m_impl->ClearImageData();
             m_impl->m_bDecodeError = false;
             m_impl->m_bAssertEnabled = bAssertEnabled;

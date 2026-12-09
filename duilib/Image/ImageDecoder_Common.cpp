@@ -9,6 +9,17 @@
 
 namespace ui
 {
+/** 获取用于日志显示的图片格式名称（优先使用文件后缀）
+*/
+static DString GetCommonFormatName(const FilePath& imageFilePath)
+{
+    DString formatName = FilePathUtil::GetFileExtension(imageFilePath.ToString());
+    StringUtil::MakeUpperString(formatName);
+    if (formatName.empty()) {
+        formatName = _T("COMMON");
+    }
+    return formatName;
+}
 ImageDecoder_Common::ImageDecoder_Common()
 {
 }
@@ -70,6 +81,25 @@ std::unique_ptr<IImage> ImageDecoder_Common::LoadImageData(const ImageDecodePara
     }
     UiImageData imageData;
     bool bLoaded = false;
+    //同步解码：先预检查图片尺寸（必须在分配像素内存之前）
+    {
+        uint32_t nWidth = 0;
+        uint32_t nHeight = 0;
+        bool bGotImageSize = false;
+        if ((decodeParam.m_pFileData != nullptr) && !decodeParam.m_pFileData->empty()) {
+            bGotImageSize = ImageDecoderUtil::GetImageSizeFromMemory(*decodeParam.m_pFileData, nWidth, nHeight);
+        }
+        else if (!decodeParam.m_imageFilePath.IsEmpty()) {
+            bGotImageSize = ImageDecoderUtil::GetImageSizeFromFile(decodeParam.m_imageFilePath, nWidth, nHeight);
+        }
+        if (bGotImageSize && (nWidth > 0) && (nHeight > 0)) {
+            if (!CheckImageSizeLimit(decodeParam.m_loadLimits, nWidth, nHeight, 1,
+                                     decodeParam.m_imageFilePath, GetCommonFormatName(decodeParam.m_imageFilePath))) {
+                decodeParam.m_bLoadLimitExceeded = true;
+                return nullptr;
+            }
+        }
+    }
     if ((decodeParam.m_pFileData != nullptr) && !decodeParam.m_pFileData->empty()) {
         std::vector<uint8_t>& fileData = *decodeParam.m_pFileData;
         bLoaded = ImageDecoderUtil::LoadImageFromMemory(fileData, imageData);
@@ -81,6 +111,12 @@ std::unique_ptr<IImage> ImageDecoder_Common::LoadImageData(const ImageDecodePara
         ASSERT(0);
     }
     if (bLoaded) {
+        //检查图片尺寸是否超过限制（必须在分配像素内存之前）
+        if (!CheckImageSizeLimit(decodeParam.m_loadLimits, imageData.m_imageWidth, imageData.m_imageHeight, 1,
+                                 decodeParam.m_imageFilePath, GetCommonFormatName(decodeParam.m_imageFilePath))) {
+            decodeParam.m_bLoadLimitExceeded = true;
+            return nullptr;
+        }
         // 防止 uint32_t → int32_t 截断为负数
         if ((imageData.m_imageWidth == 0) || (imageData.m_imageHeight == 0) ||
             (imageData.m_imageWidth > (uint32_t)INT32_MAX) || (imageData.m_imageHeight > (uint32_t)INT32_MAX)) {
@@ -115,6 +151,12 @@ std::unique_ptr<IImage> ImageDecoder_Common::LoadImageDataAsync(const ImageDecod
     }
     if (!bGotImageSize || (nWidth == 0) || (nHeight == 0) ||
         (nWidth > (uint32_t)INT32_MAX) || (nHeight > (uint32_t)INT32_MAX)) {
+        return nullptr;
+    }
+    //检查图片尺寸是否超过限制（必须在分配像素内存之前）
+    if (!CheckImageSizeLimit(decodeParam.m_loadLimits, nWidth, nHeight, 1,
+                             decodeParam.m_imageFilePath, GetCommonFormatName(decodeParam.m_imageFilePath))) {
+        decodeParam.m_bLoadLimitExceeded = true;
         return nullptr;
     }
 

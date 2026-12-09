@@ -22,6 +22,8 @@ public:
     * @param [in] fImageSizeScale 图片缩放百分比
     * @param [in] rcMaxDestRectSize 目标区域大小，用于优化加载性能
     * @param [in] bAssertEnabled 当遇到图片数据错误时，是否允许断言
+    * @param [in] loadLimits 图片加载限制（防止图片解压炸弹）
+    * @param [out] bLimitExceeded 返回true表示因为超过加载限制而拒绝
     */
     bool LoadImageFile(std::vector<uint8_t>& fileData,
                        const FilePath& imageFilePath,
@@ -29,7 +31,9 @@ public:
                        bool bAsyncDecode,
                        float fImageSizeScale,
                        const UiSize& rcMaxDestRectSize,
-                       bool bAssertEnabled);
+                       bool bAssertEnabled,
+                       const ImageLoadLimits& loadLimits,
+                       bool* bLimitExceeded = nullptr);
 
 public:
     /** 获取图片宽度

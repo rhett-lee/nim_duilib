@@ -61,7 +61,9 @@ std::unique_ptr<IImage> ImageDecoder_PNG::LoadImageData(const ImageDecodeParam& 
                                   bAsyncDecode,
                                   fImageSizeScale,
                                   rcMaxDestRectSize,
-                                  bAssertEnabled)) {
+                                  bAssertEnabled,
+                                  decodeParam.m_loadLimits,
+                                  &decodeParam.m_bLoadLimitExceeded)) {
         return nullptr;
     }
     

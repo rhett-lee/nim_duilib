@@ -170,6 +170,7 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
         decodeParam.m_bAssertEnabled = loadParam.IsAssertEnabled();       //加载图片失败时是否允许断言（一般只影响图片数据错误导致的问题）
         decodeParam.m_svgReplaceColors = loadParam.GetSvgReplaceColors(); //SVG格式的颜色替换参数(支持将颜色A替换为颜色B，从而避免每个颜色主题下，都要单独配置一个svg文件，现在只要一个svg就够了)
         decodeParam.m_svgReplaceColorCallback = svgReplaceColorCallback;  //用于替换SVG格式颜色值参数的回调函数
+        decodeParam.m_loadLimits = GlobalManager::Instance().GetImageLoadLimits(); //图片加载限制（防止图片解压炸弹）
 
         //加载图片     
         std::unique_ptr<IImage> pImageData = ImageDecoders.LoadImageData(decodeParam);
@@ -184,8 +185,8 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
             }
         }
 #endif
-        if (loadParam.IsAssertEnabled() && bEnableAssert) {
-            ASSERT(pImageData != nullptr); //图片加载失败时，断言
+        if (loadParam.IsAssertEnabled() && bEnableAssert && !decodeParam.m_bLoadLimitExceeded) {
+            ASSERT(pImageData != nullptr); //图片加载失败时，断言（因超过图片加载限制被拒绝时不断言）
         }        
         if (pImageData == nullptr) {
             //加载失败

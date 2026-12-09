@@ -807,6 +807,7 @@ static bool CreateIconsFromImageData(const std::vector<uint8_t>& iconFileData,
         decodeParam.m_fImageSizeScale = fImageSizeScale;
         decodeParam.m_pFileData = std::make_shared<std::vector<uint8_t>>(iconFileData);
         decodeParam.m_rcMaxDestRectSize = UiSize(winIconInfo.cxIcon, winIconInfo.cyIcon);
+        decodeParam.m_loadLimits = GlobalManager::Instance().GetImageLoadLimits(); //图片加载限制（防止图片解压炸弹）
         std::shared_ptr<IBitmap> pBitmap = imageDecoders.DecodeImageData(decodeParam);
         if (pBitmap == nullptr) {
             continue;

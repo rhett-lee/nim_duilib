@@ -454,6 +454,16 @@ int32_t GlobalManager::GetImageDecodeThreadCount() const
     return m_nImageDecodeThreadCount;
 }
 
+void GlobalManager::SetImageLoadLimits(const ImageLoadLimits& loadLimits)
+{
+    m_imageLoadLimits = loadLimits;
+}
+
+const ImageLoadLimits& GlobalManager::GetImageLoadLimits() const
+{
+    return m_imageLoadLimits;
+}
+
 int32_t GlobalManager::GetNextImageDecodeThread()
 {
     AssertUIThread();

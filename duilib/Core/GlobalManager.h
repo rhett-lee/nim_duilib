@@ -205,6 +205,17 @@ public:
     */
     int32_t GetNextImageDecodeThread();
 
+    /** 设置图片加载限制（防止图片解压炸弹：压缩文件很小、解码后像素内存极大）
+    *   各图片解码器在分配解码内存前，会按该限制检查图片尺寸、帧数和文件大小，超限则拒绝加载
+    * @param [in] loadLimits 图片加载限制
+    * @note 该配置在解码图片时读取，可在运行期随时修改；修改后仅对之后加载的图片生效
+    */
+    void SetImageLoadLimits(const ImageLoadLimits& loadLimits);
+
+    /** 获取图片加载限制
+    */
+    const ImageLoadLimits& GetImageLoadLimits() const;
+
 public:
     /** 获取绘制接口类对象
     */
@@ -679,6 +690,10 @@ private:
     /** 图片解码线程的轮询索引（用于均衡分配解码任务）
     */
     uint32_t m_nImageDecodeThreadIndex = 0;
+
+    /** 图片加载限制（防止图片解压炸弹）
+    */
+    ImageLoadLimits m_imageLoadLimits;
 
     /** 别名管理
     */

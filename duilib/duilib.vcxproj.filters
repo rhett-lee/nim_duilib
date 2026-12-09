@@ -702,6 +702,9 @@
     <ClCompile Include="Image\ImageDecoder_Common.cpp">
       <Filter>Image</Filter>
     </ClCompile>
+    <ClCompile Include="Image\ImageLoadLimit.cpp">
+      <Filter>Image</Filter>
+    </ClCompile>
     <ClCompile Include="Image\ImageDecoder_JPEG.cpp">
       <Filter>Image</Filter>
     </ClCompile>
@@ -1818,6 +1821,9 @@
       <Filter>Image</Filter>
     </ClInclude>
     <ClInclude Include="Image\ImageDecoder_Common.h">
+      <Filter>Image</Filter>
+    </ClInclude>
+    <ClInclude Include="Image\ImageLoadLimit.h">
       <Filter>Image</Filter>
     </ClInclude>
     <ClInclude Include="Image\ImageDecoder_JPEG.h">

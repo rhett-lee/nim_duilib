@@ -23,6 +23,9 @@ public:
     * @param [in] bAsyncDecode 是否支持异步线程解码图片数据
     * @param [in] fImageSizeScale 图片缩放百分比
     * @param [in] rcMaxDestRectSize 目标区域大小，用于优化加载性能
+    * @param [in] bAssertEnabled 当遇到图片数据错误时，是否允许断言
+    * @param [in] loadLimits 图片加载限制（防止图片解压炸弹）
+    * @param [out] bLimitExceeded 返回true表示因为超过加载限制而拒绝
     */
     bool LoadImageFile(std::vector<uint8_t>& fileData,
                        const FilePath& imageFilePath,
@@ -30,7 +33,9 @@ public:
                        bool bAsyncDecode,
                        float fImageSizeScale,
                        const UiSize& rcMaxDestRectSize,
-                       bool bAssertEnabled);
+                       bool bAssertEnabled,
+                       const ImageLoadLimits& loadLimits,
+                       bool* bLimitExceeded = nullptr);
 
 public:
     /** 获取图片宽度
@@ -112,12 +117,16 @@ private:
     * @param [in] fImageSizeScale 图片缩放百分比
     * @param [in] rcMaxDestRectSize 目标区域大小，用于优化加载性能
     * @param [in] bAssertEnabled 当遇到图片数据错误时，是否允许断言
+    * @param [in] loadLimits 图片加载限制（防止图片解压炸弹）
+    * @param [out] bLimitExceeded 返回true表示图片超过加载限制（需要直接拒绝，不再回退读取完整文件）
     * @return 返回true表示解析成功（完整的文件数据延迟到解码线程读取），返回false表示需要回退到读取完整文件
     */
     bool LoadImageInfoFromFileHeader(const FilePath& imageFilePath,
                                      float fImageSizeScale,
                                      const UiSize& rcMaxDestRectSize,
-                                     bool bAssertEnabled);
+                                     bool bAssertEnabled,
+                                     const ImageLoadLimits& loadLimits,
+                                     bool& bLimitExceeded);
 
     /** 准备解码所需的数据：完整的文件数据与解码句柄（可以在多线程中调用）
     *   加载阶段对于大文件只记录了文件路径，文件数据与解码句柄在此处补齐

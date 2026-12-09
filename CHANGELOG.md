@@ -10,6 +10,11 @@
 
 ### 新增
 
+- 新增图片解压炸弹防护：`ImageLoadLimits`（单边 16384、单帧 32MP、所有帧合计 256MP、
+  512 帧、128MB 文件）与 `GlobalManager::SetImageLoadLimits/GetImageLoadLimits`；
+  PNG/APNG、JPEG、GIF、WEBP、ICO、SVG 及通用解码器在分配像素内存前校验尺寸、像素总数、
+  总像素与帧数，解码工厂统一校验文件大小，超限时输出日志且不触发 Debug 断言；
+  新增单元测试 `test_image_load_limit`。
 - 根 CMake 工程与统一构建入口 `python3 build/build.py`：`build`（默认）、`deps`、`test`、`pack`、`doctor`、`clean`；
   构建树统一为 `out/<arch>/<Config>`。
 - 依赖自动准备：版本清单 `cmake/third_party_versions.json` 锁定 Skia、SDL3 与 CEF，
