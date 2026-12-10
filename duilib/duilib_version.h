@@ -7,6 +7,6 @@
 #define DUILIB_VER_MAJOR    1
 #define DUILIB_VER_MINOR    0
 #define DUILIB_VER_PATCH    2026
-#define DUILIB_VER_BUILD    1023
+#define DUILIB_VER_BUILD    1210
 
 #endif //DUILIB_VERSION_H_
