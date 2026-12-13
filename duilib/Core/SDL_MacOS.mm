@@ -81,7 +81,15 @@ bool ModifyNsWindowShadowType(void* pNSWindow, NativeWindowShadowType nativeShad
         NSWindowStyleMask requiredMask = NSWindowStyleMaskTitled | NSWindowStyleMaskFullSizeContentView
                                        | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable;
         if ((window.styleMask & requiredMask) != requiredMask) {
+            //注意：setStyleMask 会重置 contentView 的 nextResponder（视图响应链）。
+            //      SDL 的事件监听器正好是 contentView 的 nextResponder，一旦被重置，
+            //      标题栏区域的鼠标按下会冒泡到 NSThemeFrame，被当作窗口拖动吞掉，
+            //      表现为自绘标题栏上的按钮点击无响应。这里保存并在修改后恢复。
+            NSResponder* oldNextResponder = contentView.nextResponder;
             [window setStyleMask:requiredMask];
+            if (contentView.nextResponder != oldNextResponder) {
+                contentView.nextResponder = oldNextResponder;
+            }
 
             [[window standardWindowButton:NSWindowCloseButton] setHidden:YES];
             [[window standardWindowButton:NSWindowMiniaturizeButton] setHidden:YES];
