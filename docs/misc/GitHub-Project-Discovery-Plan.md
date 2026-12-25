@@ -13,7 +13,7 @@
 
 - ✅ **4.1.3 Release 已发布**：`v1.0.2026.1225`，资产为 Windows SDK 包（16.4 MB）与轻量体验包（33.1 MB），7z 固实压缩，附 `SHA256SUMS.txt` 与中英 `RELEASE-NOTES`；下一个版本起建议同步产物格式与文档口径。
 - ✅ **4.1.2 README 首屏改造完成**：徽章行（Stars / Forks / License / C++20 / Platforms / Website / Releases / Discussions / CI）、首屏快速入口、30 秒了解、方案对比、社区与贡献区块；中英文同步。
-- ✅ **4.1.1 素材侧完成**：Social preview 封面图已生成（`docs/Images/social-preview.png`）。About 的 Website / Description / Topics / Pin 仍需仓库管理员在 GitHub 设置中填写（`[你]`）。
+- ✅ **4.1.1 仓库 About 已完成**：Website、Description、Topics、Social preview（`docs/Images/social-preview.png`）与 Pin 仓库均已由维护者在 GitHub 仓库设置中完成。
 - ✅ **4.2.1 轻量 CI 已落地**：`.github/workflows/ci.yml` 在 ubuntu 与 windows 上运行构建/文档/打包脚本单测与 XML 属性别名检查（不编译 Skia/CEF），README 增加 CI 徽章；完整构建矩阵仍为后续项。
 - ✅ **4.2.2 社区文件已补齐**：`CONTRIBUTING.md`/`.en.md`、`CODE_OF_CONDUCT.md`/`.en.md`、`SECURITY.md`/`.en.md`；Issue 模板补充版本、平台/架构、编译器、构建命令、`doctor` 输出、日志与最小复现；PR 模板改为中英检查清单；新增 `config.yml` 引导 Discussions / 文档索引 / 私密安全报告。
 - ✅ **4.3 部分完成**：`llms.txt` 已提供，README 已突出 AI 辅助开发技能。
@@ -292,7 +292,7 @@
 
 ### 5.2 需要你来做（`[你]`）
 
-- [ ] 在 GitHub 仓库 About 填写 Website、更新 Description、补充 Topics、上传 Social preview、Pin 仓库
+- [x] 在 GitHub 仓库 About 填写 Website、更新 Description、补充 Topics、上传 Social preview、Pin 仓库（2026-12-25 已完成）
 - [x] 在 GitHub 创建 Release 并上传体验包/SDK 包（或提供最小权限 Token 让我代做）（2026-12-25：`v1.0.2026.1225` 已发布）
 - [x] 确认体验包形态（轻量包 / 完整包 / 是否同时提供 SDK 包）（2026-12-25：SDK 包 + 轻量体验包，7z 固实压缩）
 - [ ] 在仓库 Settings 中确认 Actions 已启用、设置标签、创建 Discussions 分类与置顶帖
@@ -319,10 +319,10 @@
 
 ### 阶段 0：先补齐“能下载、能跳转”
 
-- [ ] `[你]` 完成仓库 About（Website / Description / Topics / Social preview / Pin）
+- [x] `[你]` 完成仓库 About（Website / Description / Topics / Social preview / Pin）（2026-12-25）
 - [x] `[AI]` 生成 Social preview 封面图，并提交 README 首屏改造（含官网、Releases、Docs 入口）（2026-12-25）
 - [x] `[协作]` 创建第一个 GitHub Release（可先回填最新 tag），上传 Windows 轻量体验包（2026-12-25：`v1.0.2026.1225`，含 SDK 包与体验包）
-- [ ] `[AI]` 官网增加“下载体验”入口，确认与仓库双向链接
+- [x] `[AI]` 官网增加“下载体验”入口，确认与仓库双向链接（2026-12-25：Hero 主按钮“下载体验包”→ Releases 最新版，Quick Start 副标题补充 Windows 体验包下载提示；官网原有的仓库 / Releases / Discuss 入口与 README 官网徽章构成双向链接）
 
 ### 阶段 1：补齐信任与贡献入口
 
@@ -381,7 +381,7 @@
 
 ## 9. 最小行动清单（建议先做这 5 件）
 
-- [ ] `[你]` 填仓库 Website、更新 Description 与 Topics、上传 Social preview、Pin 仓库
+- [x] `[你]` 填仓库 Website、更新 Description 与 Topics、上传 Social preview、Pin 仓库（2026-12-25）
 - [x] `[AI]` 改造 README / README.en 首屏，并生成 Social preview 封面图（2026-12-25）
 - [x] `[协作]` 创建第一个 GitHub Release，上传 Windows 轻量体验包（2026-12-25：`v1.0.2026.1225`）
 - [x] `[AI]` 补齐 CONTRIBUTING、Issue/PR 模板、轻量 CI 与徽章（2026-12-25）
