@@ -784,7 +784,9 @@ git tag 建议用 `v<版本号>` 格式，便于与包名对应。
 
 ## 发布流程
 
-完整的人工步骤见 [Release-Checklist.md](misc/Release-Checklist.md)（不随发布包分发）。
+完整的人工步骤见 [Release-Checklist.md](misc/Release-Checklist.md)（不随发布包分发），
+在 GitHub 网页上创建 Release 的内容要求与点击顺序见
+[GitHub Release 操作指导](misc/GitHub-Release-Guide.md)。
 自动化部分由 `build/release.py` 提供：它只调用 `pack.py` 并校验产物，
 **不执行 commit、tag、push**。
 
