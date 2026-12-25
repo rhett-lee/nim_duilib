@@ -118,7 +118,8 @@ git push origin --tags
 
 ## 7. 归档与清理
 
-- [ ] 上传 `dist/<版本>/` 下的全部压缩包、`SHA256SUMS.txt` 与中英发布说明。
+- [ ] 上传 `dist/<版本>/` 下的全部压缩包、`SHA256SUMS.txt` 与中英发布说明
+      （GitHub 网页上的填写内容与点击顺序见 [GitHub Release 操作指导](GitHub-Release-Guide.md)）。
 - [ ] 查看历史产物：
 
   ```
