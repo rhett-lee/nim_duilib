@@ -1,61 +1,99 @@
 English | [简体中文](README.md)
 
-> Last synced: 2026-12-06
+> Last synced: 2026-12-25
 
 # nim_duilib
 
-[nim_duilib](https://github.com/rhett-lee/nim_duilib) is a cross-platform desktop UI library based on **C++20**, derived from the classic duilib (evolved through NIM_Duilib_Framework): XML describes the UI structure and styles, C++ implements the business logic, and Skia does the rendering. The same UI code can be built for Windows, Linux, macOS and FreeBSD, which suits desktop clients that need native capabilities (tray, web controls, system notifications, DPI awareness) without rewriting the UI for every platform.
+[![Stars](https://img.shields.io/github/stars/rhett-lee/nim_duilib?style=flat-square&color=blue)](https://github.com/rhett-lee/nim_duilib/stargazers)
+[![Forks](https://img.shields.io/github/forks/rhett-lee/nim_duilib?style=flat-square&color=blue)](https://github.com/rhett-lee/nim_duilib/network/members)
+[![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=flat-square)](https://isocpp.org/)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20FreeBSD-lightgrey?style=flat-square)](#platform-verification-status)
+[![Website](https://img.shields.io/badge/website-rhett--lee.github.io-3898EC?style=flat-square)](https://rhett-lee.github.io/)
+[![Releases](https://img.shields.io/badge/download-releases-success?style=flat-square)](https://github.com/rhett-lee/nim_duilib/releases)
+[![Discussions](https://img.shields.io/badge/discussions-join-blueviolet?style=flat-square)](https://github.com/rhett-lee/nim_duilib/discussions)
+
+**Quick links**: [Download builds](https://github.com/rhett-lee/nim_duilib/releases) | [5-minute quick start](#quick-start) | [Website](https://rhett-lee.github.io/) | [Documentation index](docs/Summary.en.md) | [Discussions](https://github.com/rhett-lee/nim_duilib/discussions) | [Issues](https://github.com/rhett-lee/nim_duilib/issues)
+
+[nim_duilib](https://github.com/rhett-lee/nim_duilib) is a cross-platform desktop UI library based on **C++20**, derived from the classic duilib (evolved through NIM_Duilib_Framework): XML describes the UI structure and styles, C++ implements the business logic, and Skia does the rendering.
+The same UI code builds for Windows, Linux, macOS and FreeBSD, which suits desktop clients that need native capabilities (tray, web controls, system notifications, DPI awareness) without rewriting the UI for every platform.
 
 - Language standard: regular development uses `main` (the default branch, C++20); `develop` is the C++20 development branch, and `develop-cpp17` is C++17 (Windows VS2017/VS2019 only)
 - Supported platforms: Windows 7/10/11 (x86/x64/arm64; Windows 7 uses CEF 109), Linux x64, macOS x64/arm64, FreeBSD x64
-- Version: see [duilib/duilib_version.h](duilib/duilib_version.h); release packages on GitHub Releases; change history in [CHANGELOG.en.md](CHANGELOG.en.md)
+- Version: see [duilib/duilib_version.h](duilib/duilib_version.h); release packages on [GitHub Releases](https://github.com/rhett-lee/nim_duilib/releases); change history in [CHANGELOG.en.md](CHANGELOG.en.md)
 - License: [MIT](LICENSE)
 
-![GitHub](https://img.shields.io/badge/license-MIT-green.svg)
+## In 30 Seconds
 
-## Positioning and Scope
-
-Confirming up front what the library covers, and what still needs extra work, avoids rework after the technology choice.
-
-**Positioning**: a C++ UI library for desktop clients. It fits desktop applications that need deep UI customization while covering Windows/Linux/macOS, and projects migrating from duilib / NIM_Duilib_Framework. It provides the *UI layer*: windows, layouts, controls, rendering, resources and events; networking, storage and business logic remain in your own code or third-party libraries.
-
-**Scope** (the points that matter most when getting started):
-
-- **Rendering**: Skia is the required backend for vector drawing, text and animation. The build script prepares and compiles it automatically from the [version manifest](cmake/third_party_versions.json), so no manual build is needed; if that step fails it is usually a network or toolchain issue, and `doctor` points out which item is missing.
-- **Development workflow**: XML + C++ is the primary approach; the repository ships no visual designer. Bundled Claude, WorkBuddy and TRAE AI skills (same content) can help generate UI code; see "Advanced Usage".
-- **Platform-specific features**: WebView2 is Windows only; "independent DPI settings" is Windows only; system window shadows are Windows/macOS only.
-- **CEF**: enabled by default on Windows/Linux/macOS; not supported on FreeBSD or MinGW. Version 156 is the default (requires Windows 10+); to run web controls on Windows 7, build with `--cef-version 109`.
-- **Animation**: GIF/APNG/WebP/Lottie work out of the box; PAG is disabled by default and can only be enabled on Windows with the MSVC solution (libpag must be compiled yourself).
-- **SDL3**: off by default on Windows (enable with `--sdl`), mandatory on Linux/macOS/FreeBSD for window management and input.
-- **Runtime library**: static runtime (/MT, /MTd) is the Windows default; add `--md` for the dynamic runtime (/MD, /MDd).
-- **DLL mode**: with `--dll` on Windows MSVC the library is built as a dynamic library, producing `bin/duilib.dll` (`bin/duilib_d.dll` for Debug, `duilib32*.dll` on x86) with the import library at `lib/<arch>/<Config>/duilib.lib`. It suits dynamic loading, smaller executables, or sharing one library between several programs; a program can use either the static library or the DLL, and the DLL must be shipped with it.
-
-## Key Features
-
-The following capabilities cover the most common desktop client needs; most of them can be verified directly in the example programs.
-
-- **XML-driven layout**: UI structure and business logic are separated, so adjusting a layout or re-skinning only requires editing XML instead of reorganizing C++ code.
-- **Rich controls and containers**: basic controls, virtual lists, trees, menus, property grids, tab pages and more, plus support for custom controls and custom containers.
-- **Skia windowless rendering**: most controls do not depend on native window handles, and the backend can draw on CPU or GPU, keeping complex UIs smooth.
-- **Event driven**: callbacks can be bound in C++, or event handlers configured directly in XML, keeping interaction logic centralized and readable.
-- **Image formats**: SVG/PNG/GIF/JPG/BMP/APNG/WEBP/ICO.
-- **Animation formats**: GIF, APNG, WEBP, Lottie JSON, PAG (off by default).
-- **Multi-language, dynamic skinning, light/dark themes and accent colors**: strings and colors are managed centrally, and switching language or theme needs no restart.
-- **Window shadows**: rounded and square shadows, plus system shadows on Windows and macOS.
-- **DPI awareness**: Unaware, SystemAware, PerMonitorAware and PerMonitorAware_V2 (Windows).
-- **Web controls**: CEF (Windows/Linux/macOS) and WebView2 (Windows only).
+| Aspect | Details |
+| :--- | :--- |
+| What it is | The C++ **UI layer** for desktop clients: windows, layouts, controls, rendering, resources and events; networking, storage and business logic stay in your own code or third-party libraries |
+| Who it is for | Desktop applications that need deep UI customization across Windows/Linux/macOS; projects migrating from duilib / NIM_Duilib_Framework; clients that need web controls, tray icons or system notifications |
+| Who it is not for | Projects that want to avoid a C++ toolchain entirely; command-line-only tools; teams that require a drag-and-drop visual designer (none is shipped) |
+| Fastest way to try | Download the Windows demo package from [Releases](https://github.com/rhett-lee/nim_duilib/releases) and run the examples, or follow [Quick Start](#quick-start) to build from source (the first build compiles Skia; 10 GB disk and 8 GB RAM recommended) |
+| Technical highlights | Skia windowless rendering with XML layouts, 50+ new controls/containers, one codebase for four platforms, CEF/WebView2, DPI awareness, i18n and theming |
+| AI assistance | Bundled Claude / WorkBuddy / TRAE skills (same content) that let an AI generate windows, XML layouts and event code; see [AI-Assisted Development](#ai-assisted-development) |
 
 ## UI Preview
 
-The screenshot below shows `examples/controls` at runtime, giving a quick view of how the common controls look by default. Fonts, colors and images all come from the XML skin resources under `bin/resources`; replacing those resources produces a completely different visual style, which is also the basis for dynamic skinning.
+Fonts, colors and images all come from the XML skin resources under `bin/resources`; replacing those resources produces a completely different visual style, which is also the basis for dynamic skinning.
 
-<img width="760" src="docs/Images/controls.png"/>
+**Control gallery (examples/controls)** | **Multi-language and theming**
 
-The first screenshot shows the full control demo; the second is the minimal window of `examples/basic`, the starting point for your own application:
+<img width="420" src="docs/Images/controls.png" alt="nim_duilib control gallery: buttons, inputs, lists, tab pages and more"/> <img width="420" src="docs/Images/ColorTheme.png" alt="nim_duilib theme switching: light/dark themes and accent colors"/>
 
-<img width="480" src="docs/Images/basic.png"/>
+**Chat UI** | **Web control (CEF)**
+
+<img width="420" src="docs/Images/chat.png" alt="nim_duilib chat UI example: conversation list, message bubbles and emoji panel"/> <img width="420" src="docs/Images/cef.png" alt="nim_duilib embedded CEF browser control example"/>
 
 Screenshots and descriptions of the other examples (basic, render, layout, ListCtrl, TreeView, CEF, ...) are in [docs/Examples.en.md](docs/Examples.en.md).
+
+## Table of Contents
+
+- [In 30 Seconds](#in-30-seconds) | [UI Preview](#ui-preview)
+- [Quick Start](#quick-start) | [Requirements](#requirements) | [Building and Running per Platform](#building-and-running-per-platform)
+- [Key Features](#key-features) | [AI-Assisted Development](#ai-assisted-development) | [Why nim_duilib](#why-nim_duilib)
+- [Positioning and Scope](#positioning-and-scope) | [Platform Verification Status](#platform-verification-status)
+- [Learning Path for Newcomers](#learning-path-for-newcomers) | [Next Step: Create Your First Application](#next-step-create-your-first-application) | [Cross-Platform Development Notes](#cross-platform-development-notes)
+- [Directory Layout](#directory-layout) | [Packaging and Release](#packaging-and-release) | [Advanced Usage](#advanced-usage) | [FAQ](#faq)
+- [Community and Contributing](#community-and-contributing) | [Differences from Upstream duilib / NIM_Duilib_Framework](#differences-from-upstream-duilib--nim_duilib_framework)
+
+## Quick Start
+
+Prerequisites: the compilers and build tools from [Requirements](#requirements) (VS 2022/2026 + Windows 11 SDK + LLVM on Windows; gcc/clang + CMake + Ninja + Python 3.8+ on Unix) and a reachable GitHub. The first build compiles Skia and downloads CEF, so reserve **at least 10 GB of free disk space** and **8 GB of RAM**; dependencies are cached next to the repository (change the location with `--deps-root`), and later incremental builds skip the downloads and compilation.
+
+```bash
+git clone https://github.com/rhett-lee/nim_duilib.git
+cd nim_duilib
+python3 build/build.py doctor
+python3 build/build.py
+```
+
+On Windows run the same four commands in cmd (use `py -3` when `python3` is unavailable); all four platforms share the same build entry.
+
+A successful build ends with `[OK] build finished` (`[ERROR] build failed` otherwise). Run `bin\basic.exe` (`./bin/basic` on Unix, `open bin/basic.app` on macOS) to see the minimal window; once that works, the toolchain, dependencies and runtime resources are all in place.
+
+- `doctor` only checks the environment and does not modify the repository. If something is missing or too old it gives a hint, so fix the environment first; a normal run looks like:
+
+  ```
+  [OK] platform windows/x64
+  [OK] python3 3.13.0 (...)
+  [OK] cmake 4.0.2
+  [OK] generator Ninja
+  [OK] deps root ...
+  ```
+
+- To check only that the library compiles: `python3 build/build.py build --no-examples --target duilib`.
+- To skip the CEF examples for now: `python3 build/build.py --cmake-arg=-DDUILIB_ENABLE_CEF=OFF` (the other examples still build).
+- Debug build: `python3 build/build.py --config Debug`. One invocation builds one configuration; run it twice for both.
+
+> **Windows note**: when there is no `python3` command, replace the leading `python3` with `py -3` (for example `py -3 build\build.py deps`), or with the `python` that points to Python 3 (check with `--version` first). This only changes how `build.py` is launched; the Skia build stage still requires `python3` on PATH, otherwise it aborts before compiling Skia.
+
+Per-platform details, the command reference, the VS solution and DLL mode are in [Building and Running per Platform](#building-and-running-per-platform).
+
+### Why Always `python3 build/build.py`
+
+The repository no longer ships a separate build script per platform, and every command is written as `python3 build/build.py`: the Skia build scripts call `python3` directly and fail before compiling Skia when it is missing, and common macOS/Linux environments only provide `python3`. `build.py` detects the platform and compiler, selects the generator, prepares dependencies, and provides the subcommands `doctor` (environment check), `deps` (dependencies only), `test` (unit tests), `pack` (packaging) and `clean` (cleanup). Without a subcommand it is equivalent to `python3 build/build.py build`, i.e. a Release build of the library and examples.
 
 ## Requirements
 
@@ -111,7 +149,7 @@ Linux also needs distribution-provided development packages for X11, fonts, Open
 
 ### Platform Verification Status
 
-The table records only results for which evidence exists in the repository; combinations without a verification record are never described as "supported".
+The table records only results for which evidence exists in the repository; combinations without a verification record are never described as "supported". You are welcome to post verification reports for your platform in [Issues](https://github.com/rhett-lee/nim_duilib/issues).
 
 | Platform / arch | Verification environment | Status |
 | :--- | :--- | :--- |
@@ -125,17 +163,7 @@ The table records only results for which evidence exists in the repository; comb
 
 Items still marked **pending confirmation**: Linux arm64, macOS arm64, actual verification on Linux distributions other than Ubuntu, and the minimum macOS version. Detailed cases, commands and results are in [build/testing/docs/test-matrix.md](build/testing/docs/test-matrix.md) (Chinese).
 
-## Quick Start
-
-The steps below assume the compilers and build tools from the tables above are installed and GitHub is reachable. See the previous section for the time and resources of the first build; dependencies are cached next to the repository (change the location with `--deps-root`), so later incremental builds no longer download or compile them.
-
-### Why Always `python3 build/build.py`
-
-The repository no longer ships a separate build script per platform, and every command is written as `python3 build/build.py`: the Skia build scripts call `python3` directly and fail before compiling Skia when it is missing, and common macOS/Linux environments only provide `python3`. `build.py` detects the platform and compiler, selects the generator, prepares dependencies, and provides the subcommands `doctor` (environment check), `deps` (dependencies only), `test` (unit tests), `pack` (packaging) and `clean` (cleanup).
-
-Without a subcommand, `python3 build/build.py` is equivalent to `python3 build/build.py build`, i.e. a Release build of the library and examples.
-
-> **Windows note**: when there is no `python3` command, replace the leading `python3` with `py -3` (for example `py -3 build\build.py deps`), or with the `python` that points to Python 3 (check with `--version` first). This only changes how `build.py` is launched; the Skia build stage still requires `python3` on PATH, otherwise it aborts before compiling Skia.
+## Building and Running per Platform
 
 ### Windows (verified: Windows 10/11 x64 + VS 2022/VS 2026)
 
@@ -149,20 +177,8 @@ python3 build/build.py
 bin\basic.exe
 ```
 
-- `doctor` only checks the environment and does not modify the repository. A normal run looks like this (versions and paths vary); if something is missing or too old it gives a hint, so fix the environment first:
-
-  ```
-  [OK] platform windows/x64
-  [OK] python3 3.13.0 (...)
-  [OK] cmake 4.0.2
-  [OK] generator Ninja
-  [OK] deps root ...
-  ```
 - The first build prepares dependencies and then compiles. On success the log ends with `[OK] build finished`; on failure it ends with `[ERROR] build failed` and points to the compiler output above.
 - Output: example programs in `bin\` (same name for Debug/Release), static libraries in `lib\x64\Release`, build tree in `out\x64\Release`. If `bin\basic.exe` opens its window, the toolchain, dependencies and runtime resources are all in place.
-- To check only that the library compiles: `python3 build/build.py build --no-examples --target duilib`.
-- To skip the CEF examples for now: `python3 build/build.py --cmake-arg=-DDUILIB_ENABLE_CEF=OFF` (the other examples still build).
-- Debug build: `python3 build/build.py --config Debug`. One invocation builds one configuration; run it twice for both.
 
 ### Linux / macOS / FreeBSD
 
@@ -242,13 +258,59 @@ python3 build/build.py --dll --config Release
 - This mode supports Windows + MSVC only; Linux/macOS/FreeBSD still build static libraries. `--dll` does not enable SDL as a side effect; add `--sdl` when needed.
 - When packaging, `pack.py` collects `bin/duilib*.dll` automatically and appends `-dll` to the package name; switching between DLL and static mode cleans the build directory automatically so old artifacts are never mixed in.
 
-### Learning Path for Newcomers
+## Key Features
 
-1. Follow the steps above to run `basic`, confirming the toolchain, dependencies and resources work.
+The following capabilities cover the most common desktop client needs; most of them can be verified directly in the example programs.
+
+- **XML-driven layout**: UI structure and business logic are separated, so adjusting a layout or re-skinning only requires editing XML instead of reorganizing C++ code.
+- **Rich controls and containers**: basic controls, virtual lists, trees, menus, property grids, tab pages and more, plus support for custom controls and custom containers.
+- **Skia windowless rendering**: most controls do not depend on native window handles, and the backend can draw on CPU or GPU, keeping complex UIs smooth.
+- **Event driven**: callbacks can be bound in C++, or event handlers configured directly in XML, keeping interaction logic centralized and readable.
+- **Image formats**: SVG/PNG/GIF/JPG/BMP/APNG/WEBP/ICO.
+- **Animation formats**: GIF, APNG, WEBP, Lottie JSON, PAG (off by default).
+- **Multi-language, dynamic skinning, light/dark themes and accent colors**: strings and colors are managed centrally, and switching language or theme needs no restart.
+- **Window shadows**: rounded and square shadows, plus system shadows on Windows and macOS.
+- **DPI awareness**: Unaware, SystemAware, PerMonitorAware and PerMonitorAware_V2 (Windows).
+- **Web controls**: CEF (Windows/Linux/macOS) and WebView2 (Windows only).
+
+## AI-Assisted Development
+
+The repository ships three AI configurations—Claude, WorkBuddy and TRAE—with the same skill content, only loaded differently; an AI can generate windows, XML layouts, event handlers, themes and resource packs that follow this project's conventions without being fed the documentation first. For Claude, run `.claude/register.bat` (Windows) or `bash .claude/register.sh` (Linux/macOS) to register the skills, then run `/nim-init` in any project; WorkBuddy and TRAE project-level skills need no registration script and trigger by intent. The three guides are [CLAUDE.md](CLAUDE.md), [WORKBUDDY.md](WORKBUDDY.md) and [TRAE.md](TRAE.md), and the reference manual is [.claude/docs/nim-duilib-llm-reference.md](.claude/docs/nim-duilib-llm-reference.md).
+
+## Why nim_duilib
+
+| Option | Typical scenario | Strengths | Trade-offs |
+| :--- | :--- | :--- | :--- |
+| **nim_duilib** (this project) | Native window capabilities plus deep UI customization across Windows/Linux/macOS | XML + Skia, 50+ new controls, CEF/WebView2, DPI/i18n/theming, one codebase for four platforms | The first build compiles Skia (about 10 GB of disk); no visual designer; a small community |
+| Classic duilib / NIM_Duilib_Framework | Windows-only maintenance of legacy projects | Plenty of samples and articles, small footprint, quick to start | Mostly GDI rendering and no cross-platform support; APIs and XML differ from this project, so migration needs a checklist |
+| Qt | Large commercial desktop applications that need a mature IDE, widgets and commercial support | Complete widget set, mature toolchain and ecosystem, commercial support | LGPL/commercial licensing constraints and a large footprint; migrating from duilib means rewriting the UI layer |
+| Dear ImGui | Tool panels, debug UIs and immediate-mode interaction | Extremely light, quick to learn, renderer-agnostic | Not a complete desktop UI framework (no native windows, tray or web controls); weaker for complex layouts and long-form text |
+| Electron / web stack | Web teams delivering cross-platform applications quickly | Mature front-end ecosystem, consistent cross-platform behavior | Large size and memory usage, non-native experience, weaker system integration |
+
+## Positioning and Scope
+
+Confirming up front what the library covers, and what still needs extra work, avoids rework after the technology choice.
+
+**Positioning**: a C++ UI library for desktop clients. It fits desktop applications that need deep UI customization while covering Windows/Linux/macOS, and projects migrating from duilib / NIM_Duilib_Framework. It provides the *UI layer*: windows, layouts, controls, rendering, resources and events; networking, storage and business logic remain in your own code or third-party libraries.
+
+**Scope** (the points that matter most when getting started):
+
+- **Rendering**: Skia is the required backend for vector drawing, text and animation. The build script prepares and compiles it automatically from the [version manifest](cmake/third_party_versions.json), so no manual build is needed; if that step fails it is usually a network or toolchain issue, and `doctor` points out which item is missing.
+- **Development workflow**: XML + C++ is the primary approach; the repository ships no visual designer. Bundled Claude, WorkBuddy and TRAE AI skills (same content) can help generate UI code; see [AI-Assisted Development](#ai-assisted-development).
+- **Platform-specific features**: WebView2 is Windows only; "independent DPI settings" is Windows only; system window shadows are Windows/macOS only.
+- **CEF**: enabled by default on Windows/Linux/macOS; not supported on FreeBSD or MinGW. Version 156 is the default (requires Windows 10+); to run web controls on Windows 7, build with `--cef-version 109`.
+- **Animation**: GIF/APNG/WebP/Lottie work out of the box; PAG is disabled by default and can only be enabled on Windows with the MSVC solution (libpag must be compiled yourself).
+- **SDL3**: off by default on Windows (enable with `--sdl`), mandatory on Linux/macOS/FreeBSD for window management and input.
+- **Runtime library**: static runtime (/MT, /MTd) is the Windows default; add `--md` for the dynamic runtime (/MD, /MDd).
+- **DLL mode**: with `--dll` on Windows MSVC the library is built as a dynamic library, producing `bin/duilib.dll` (`bin/duilib_d.dll` for Debug, `duilib32*.dll` on x86) with the import library at `lib/<arch>/<Config>/duilib.lib`. It suits dynamic loading, smaller executables, or sharing one library between several programs; a program can use either the static library or the DLL, and the DLL must be shipped with it.
+
+## Learning Path for Newcomers
+
+1. Follow [Quick Start](#quick-start) to run `basic`, confirming the toolchain, dependencies and resources work.
 2. Write your first window: Windows + VS users read [Getting-Started.en.md](docs/Getting-Started.en.md); CMake users (Windows/Linux/macOS/FreeBSD) read [Getting-Started-CMake.en.md](docs/Getting-Started-CMake.en.md) (SDK integration details are in [Deployment.en.md](docs/Deployment.en.md)).
 3. Learn XML layouts and controls: [Windows](docs/Window.en.md), [containers/layouts](docs/Box.en.md), [controls](docs/Control.en.md), [events](docs/Events.en.md).
 4. Compare with [examples/](examples) for a similar scenario and adapt it to your UI.
-5. See "Packaging and Release" when you are ready to ship.
+5. See [Packaging and Release](#packaging-and-release) when you are ready to ship.
 
 ### Next Step: Create Your First Application
 
@@ -355,7 +417,7 @@ Browse by task:
 
 **Writing the UI**
 
-- First window: [examples/basic](examples/basic) is the minimal project; the step-by-step tutorial is in [docs/Getting-Started.en.md](docs/Getting-Started.en.md) (it uses the VS solution, so take `python3 build/build.py deps` as the dependency-preparation command and this document's "Quick Start" as the build entry); CMake users can follow [docs/Getting-Started-CMake.en.md](docs/Getting-Started-CMake.en.md).
+- First window: [examples/basic](examples/basic) is the minimal project; the step-by-step tutorial is in [docs/Getting-Started.en.md](docs/Getting-Started.en.md) (it uses the VS solution, so take `python3 build/build.py deps` as the dependency-preparation command and [Quick Start](#quick-start) as the build entry); CMake users can follow [docs/Getting-Started-CMake.en.md](docs/Getting-Started-CMake.en.md).
 - UI development documents: [Windows](docs/Window.en.md), [containers/layouts](docs/Box.en.md), [controls](docs/Control.en.md), [menus](docs/Menu.en.md), [global styles](docs/Global.en.md), [events](docs/Events.en.md), [XML nodes](docs/XmlNode.en.md), [XML events](docs/XmlEvents.en.md), [XML editing helper tools](docs/XmlTools.en.md) (parse error locations, static checks, editor completion and validation).
 
 **Built-in dialogs and notifications**
@@ -375,7 +437,7 @@ Browse by task:
 **Other**
 
 - Enabling PAG: Windows + the MSVC solution only. Set `LibPagEnabled` to `1` in [msvc/PropertySheets/LibPagSettings.props](msvc/PropertySheets/LibPagSettings.props) and build libpag as described in [libpag-build.md](duilib/third_party/libpag/windows/libpag-build.md) (Chinese); CMake builds do not include PAG.
-- AI-assisted development: the repository ships three configurations—Claude, WorkBuddy and TRAE—with the same skill content, only loaded differently: Claude uses `.claude/skills/` with a registration script, WorkBuddy uses `.workbuddy/skills/nim-duilib/`, and TRAE uses `.trae/skills/nim-duilib/`; the three guides are [CLAUDE.md](CLAUDE.md) (Chinese), [WORKBUDDY.md](WORKBUDDY.md) (Chinese) and [TRAE.md](TRAE.md) (Chinese). For Claude, first run `.claude/register.bat` (Windows) or `bash .claude/register.sh` (Linux/macOS) to register the skills, then run `/nim-init` in any project; WorkBuddy and TRAE project-level skills need no registration script and trigger by intent. Start with `/nim-duilib-create-window`, `/nim-duilib-xml-layout`, `/nim-duilib-add-control`, `/nim-duilib-event-handler`, `/nim-duilib-theme` and `/nim-duilib-resource-pack`; the reference manual is [.claude/docs/nim-duilib-llm-reference.md](.claude/docs/nim-duilib-llm-reference.md) (Chinese).
+- AI-assisted development: see [AI-Assisted Development](#ai-assisted-development); start with `/nim-duilib-create-window`, `/nim-duilib-xml-layout`, `/nim-duilib-add-control`, `/nim-duilib-event-handler`, `/nim-duilib-theme` and `/nim-duilib-resource-pack`.
 - Change history: [CHANGELOG.en.md](CHANGELOG.en.md).
 
 ## FAQ
@@ -389,21 +451,24 @@ The table lists the most common symptoms and their fixes; for anything else, the
 | `doctor` reports that Visual Studio is missing | Install the C++ desktop workload of VS 2022 or 2026; when several versions coexist, select one explicitly with `--vs-version 17` (or `18`) |
 | CMake version too old | Upgrade to 3.24+ (3.25+ recommended); the CMake shipped with NFSChina/UOS is older than 3.24 and must be installed manually |
 | Skia fails with unknown target CPU 'x86-64-v3' / bad value 'x86-64-v3' | Compiler too old: install clang 12+ (recommended) or gcc 11+; the compilers bundled with NFSChina/UOS are not sufficient |
-| `python3` command not found | Install Python 3 and make sure `python3` is on PATH; see "Why Always `python3 build/build.py`" for the Windows special case |
+| `python3` command not found | Install Python 3 and make sure `python3` is on PATH; see the Windows note in [Quick Start](#quick-start) |
 | `bin/` still holds old examples after switching Debug/Release | `build.py` removes the examples of the other configuration automatically; when invoking CMake by hand, clean `bin/` yourself |
 | CEF examples do not run | Check that the runtime directory exists: `bin/libcef_win/<arch>` on Windows (`bin/libcef_win_109/<arch>` for CEF 109), `bin/libcef_linux` on Linux, and the App Bundle on macOS (see [build/docs/macos-app-bundle.en.md](build/docs/macos-app-bundle.en.md)); package with `pack --with-cef`, and keep the CEF version used for building and packaging identical |
 | No text on Linux | Install fontconfig and a CJK font, see [build/docs/linux-dependencies.en.md](build/docs/linux-dependencies.en.md) |
 | WebView2 example fails to start | Check that `bin/WebView2Loader.dll` was generated; see the FAQ in [cmake/README.en.md](cmake/README.en.md) |
-| Don't know how to create your own project | See "Next Step: Create Your First Application"; for a real project integrate the SDK as described in [Deployment.en.md](docs/Deployment.en.md) |
-| Unsure which files to ship after packaging | See the runtime file list in "Packaging and Release" |
+| Don't know how to create your own project | See [Next Step: Create Your First Application](#next-step-create-your-first-application); for a real project integrate the SDK as described in [Deployment.en.md](docs/Deployment.en.md) |
+| Unsure which files to ship after packaging | See the runtime file list in [Packaging and Release](#packaging-and-release) |
 | Other build problems | [build/docs/build-reference.en.md §10 Troubleshooting](build/docs/build-reference.en.md) |
 
-## License and Contributing
+## Community and Contributing
 
+- **Questions and discussions**: usage, selection and experience sharing go to [Discussions](https://github.com/rhett-lee/nim_duilib/discussions); reproducible defects and concrete feature requests go to [Issues](https://github.com/rhett-lee/nim_duilib/issues), where the repository provides a [bug report](.github/ISSUE_TEMPLATE/bug_report.md) and a [feature request](.github/ISSUE_TEMPLATE/feature_request.md) template (Chinese).
+- **Contributing code**: target the `develop` branch; before submitting, run `python3 build/build.py test` and make sure at least one platform builds Release successfully; keep documentation in pairs (`X.md` / `X.en.md`) when adding or changing docs. The PR checklist is in the [PR template](.github/pull_request_template.md) (Chinese).
+- **Platform verification**: macOS arm64, Linux arm64 and distributions other than Ubuntu still have no full verification record (see [Platform Verification Status](#platform-verification-status)). If the build or the examples work in your environment, post the platform, compiler/version, build command and results in Issues so the documentation can be updated accordingly.
+- **Contributors**: thanks to all [contributors](https://github.com/rhett-lee/nim_duilib/graphs/contributors); the commit history and each person's changes are visible on that page.
+- **Current development plan**: enrich controls and features; keep testing and improving the SDL3-based cross-platform window engine (X11, XWayland and pure Wayland are all supported, with no known issues); fix defects.
 - **License**: this project uses the MIT license, see [LICENSE](LICENSE). Keep the copyright notice and license text when distributing derived programs.
 - **Third-party components**: overview in [THIRD-PARTY-NOTICES.en.md](THIRD-PARTY-NOTICES.en.md), per-component licenses in [licenses/](licenses); SDK packages contain `LICENSES/`, which must be kept when the SDK is distributed.
-- **Feedback and contributions**: through GitHub issues/PRs; the repository provides a [bug report](.github/ISSUE_TEMPLATE/bug_report.md) (Chinese), a [feature request](.github/ISSUE_TEMPLATE/feature_request.md) (Chinese) and a [PR template](.github/pull_request_template.md) (Chinese). Before submitting, run `python3 build/build.py test` and make sure at least one platform builds Release successfully.
-- **Current development plan**: enrich controls and features; keep testing and improving the SDL3-based cross-platform window engine (X11, XWayland and pure Wayland are all supported, with no known issues); fix defects.
 
 ## Differences from Upstream duilib / NIM_Duilib_Framework
 

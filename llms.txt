@@ -1,0 +1,69 @@
+# nim_duilib
+
+> nim_duilib is a cross-platform C++20 desktop UI framework evolved from duilib: XML layouts, Skia rendering, 50+ controls and containers, CEF/WebView2 web controls, DPI awareness, i18n and theming. One UI codebase builds for Windows, Linux, macOS and FreeBSD.
+> nim_duilib 是基于 duilib 演进的跨平台 C++20 桌面 UI 框架：XML 布局、Skia 渲染、50+ 控件与容器、CEF/WebView2 网页控件、DPI 感知、多语言与主题；同一套界面代码可构建到 Windows / Linux / macOS / FreeBSD。
+
+- Repository: https://github.com/rhett-lee/nim_duilib
+- Website: https://rhett-lee.github.io/
+- Downloads (demo packages and SDK packages): https://github.com/rhett-lee/nim_duilib/releases
+- License: MIT (see https://github.com/rhett-lee/nim_duilib/blob/main/LICENSE)
+- Language standard: C++20 (`main` and `develop` branches); `develop-cpp17` keeps a C++17 variant for Windows VS2017/VS2019
+- Build entry for every platform: `python3 build/build.py` (subcommands `doctor`, `deps`, `build`, `test`, `pack`, `clean`)
+
+## What it is
+
+An interface layer for desktop clients: windows, layouts, controls, rendering, resources and events. Networking, storage and business logic stay in the host application. It targets applications that need deep UI customization plus native capabilities (tray icon, web controls, system notifications, DPI awareness) across Windows, Linux and macOS.
+
+Suitable for: desktop clients with heavily customized UIs, projects migrating from duilib / NIM_Duilib_Framework, applications needing embedded browsers.
+Not suitable for: projects avoiding a C++ toolchain, command-line tools, teams that require a drag-and-drop visual designer.
+
+## Key capabilities
+
+- XML-driven layout with C++ event handlers; UI structure separated from business logic.
+- Skia rendering without native window handles for most controls; CPU or GPU backend.
+- 50+ added controls and containers: virtual lists, trees, menus, property grids, tab pages, RichEdit, color picker and more.
+- Web controls: CEF on Windows/Linux/macOS, WebView2 on Windows only.
+- Image formats SVG/PNG/GIF/JPG/BMP/APNG/WEBP/ICO; animations GIF/APNG/WEBP/Lottie/PAG (PAG off by default).
+- Multi-language resources, dynamic skinning, light/dark themes and accent colors, no restart required.
+- DPI awareness modes Unaware / SystemAware / PerMonitorAware / PerMonitorAware_V2 (Windows).
+- Window shadows including system shadows on Windows and macOS.
+- Bundled Claude / WorkBuddy / TRAE AI skills for generating windows, XML layouts, controls, events, themes and resource packs.
+
+## Documentation
+
+- Chinese README: https://github.com/rhett-lee/nim_duilib/blob/main/README.md
+- English README: https://github.com/rhett-lee/nim_duilib/blob/main/README.en.md
+- Documentation index (中文): https://github.com/rhett-lee/nim_duilib/blob/main/docs/Summary.md
+- Documentation index (English): https://github.com/rhett-lee/nim_duilib/blob/main/docs/Summary.en.md
+- Getting started with CMake: https://github.com/rhett-lee/nim_duilib/blob/main/docs/Getting-Started-CMake.en.md
+- SDK integration and deployment: https://github.com/rhett-lee/nim_duilib/blob/main/docs/Deployment.en.md
+- Window styles: https://github.com/rhett-lee/nim_duilib/blob/main/docs/Window.en.md
+- Layouts and containers: https://github.com/rhett-lee/nim_duilib/blob/main/docs/Box.en.md
+- Controls: https://github.com/rhett-lee/nim_duilib/blob/main/docs/Control.en.md
+- Events: https://github.com/rhett-lee/nim_duilib/blob/main/docs/Events.en.md
+- Global styles (fonts, colors, images): https://github.com/rhett-lee/nim_duilib/blob/main/docs/Global.en.md
+- CEF control: https://github.com/rhett-lee/nim_duilib/blob/main/docs/CEF.en.md
+- Build reference: https://github.com/rhett-lee/nim_duilib/blob/main/build/docs/build-reference.en.md
+- Linux system dependencies: https://github.com/rhett-lee/nim_duilib/blob/main/build/docs/linux-dependencies.en.md
+- Examples: https://github.com/rhett-lee/nim_duilib/blob/main/docs/Examples.en.md
+- Differences from upstream duilib: https://github.com/rhett-lee/nim_duilib/blob/main/docs/Differences.en.md
+- Changelog: https://github.com/rhett-lee/nim_duilib/blob/main/CHANGELOG.en.md
+
+## AI skill entry points
+
+- Claude: `CLAUDE.md`, skills registered by `.claude/register.bat` (Windows) or `.claude/register.sh` (Linux/macOS), then `/nim-init`
+- WorkBuddy: `WORKBUDDY.md`, project-level skills under `.workbuddy/skills/nim-duilib/`
+- TRAE: `TRAE.md`, project-level skills under `.trae/skills/nim-duilib/`
+- Common commands: `/nim-duilib-create-window`, `/nim-duilib-xml-layout`, `/nim-duilib-add-control`, `/nim-duilib-event-handler`, `/nim-duilib-theme`, `/nim-duilib-resource-pack`
+
+## Platform verification status
+
+Verified: Windows 7 x64 (CEF 109), Windows 10/11 x64, macOS x64, Linux x64 (Ubuntu, VMware), FreeBSD x64.
+Partially verified: Windows arm64 (build/packaging only, no physical device).
+Not verified: macOS arm64, Linux arm64, Linux distributions other than Ubuntu. Do not claim support for unverified combinations.
+
+## Optional
+
+- Examples source: https://github.com/rhett-lee/nim_duilib/tree/main/examples
+- Control roadmap: https://github.com/rhett-lee/nim_duilib/blob/main/docs/Control-Roadmap.en.md
+- Third-party notices: https://github.com/rhett-lee/nim_duilib/blob/main/THIRD-PARTY-NOTICES.en.md
