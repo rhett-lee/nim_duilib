@@ -19,7 +19,9 @@
 - ✅ **4.3 部分完成**：`llms.txt` 已提供，README 已突出 AI 辅助开发技能。
 - ✅ **4.2.3 文案侧完成**：`docs/misc/Good-First-Issues.md` 提供 10 条入门任务文案（平台验证 / 文档 / 示例），可直接复制创建 Issue。
 - ✅ **4.2.3 已完成**：Discussions 六个分类已建、欢迎帖已发布并置顶、首批 good first issue 已按 `docs/misc/Good-First-Issues.md` 创建；标签沿用仓库默认标签，不再新增自定义标签。
-- ⏳ **待推进**：4.2.3 的公开 Roadmap（Projects 或 `docs/Roadmap.md`）；4.3 文档图片 WebP 化与文档图片 `alt` 补全（`[AI]`，量较大）；4.4 生态分发与 4.5 长期运营。
+- ✅ **4.3 官网 SEO 基建完成（2026-12-25）**：`index.html` 补齐 canonical / hreflang / OG / Twitter / JSON-LD，新增 `/en/` 独立英文页（`tools/gen_en.py` 生成、`data-default-lang="en"`）、`robots.txt`、`sitemap.xml`、站点 `llms.txt` 与 `assets/og-cover.png`；搜索引擎 sitemap 提交仍待维护者操作。
+- ⏳ **待推进**：4.2.3 的公开 Roadmap（Projects 或 `docs/Roadmap.md`）；4.4 生态分发与 4.5 长期运营。
+- ⏭️ **已评估不做**：4.3 的“文档图片 WebP 化 / 补 alt / 中英链接一致性”——实测 `docs/Images` 34 张 PNG 共 7.3 MB，无损 WebP 约 2.95 MB（-60%），但 `alt` 已 100% 覆盖、相对链接与中英成对已由 CI 的 `test_docs` 守护，且图片不进 SDK 包，收益不足以抵消 34 个二进制文件替换成本（2026-12-25 决策）。
 
 ---
 
@@ -237,9 +239,10 @@
 
 1. **仓库关键词与 README 关键词**
    - Description、Topics、README 首段、docs 标题中统一覆盖：C++20、duilib、cross-platform、desktop UI、Skia、XML、CEF、WebView2、FreeBSD、DPI-aware、i18n、theming
-2. **官网 SEO（与主页方案配合）**
-   - OG/Twitter、canonical、JSON-LD、`robots.txt`、`sitemap.xml`、`/en/` 独立页、`llms.txt`
-   - 官网与仓库双向链接：README → 官网；官网 → 仓库、Releases、Discussions、Docs
+2. **官网 SEO（与主页方案配合）（✅ 已完成，2026-12-25）**
+   - ✅ OG/Twitter、canonical、JSON-LD、`robots.txt`、`sitemap.xml`（含 hreflang 互指）、`/en/` 独立页、`llms.txt`、分享封面 `assets/og-cover.png`（1280×640）
+   - ✅ 官网与仓库双向链接：README → 官网；官网 → 仓库、Releases、Discussions、Docs
+   - ⏳ 仅剩维护者在 Google / Bing / 百度站长平台提交 sitemap（`[你]`）
 3. **文档站（可选，P2）**
    - 用 MkDocs Material / VitePress 将 `docs/` 发布为可搜索文档站（可挂在官网 `/docs/` 或独立子域）
    - 保留 GitHub Markdown 为源文件，构建时生成；加 `hreflang` 与 sitemap
@@ -248,9 +251,10 @@
    - Google Search Console、Bing Webmaster、百度搜索资源平台提交 sitemap
    - 仓库根目录或站点增加 `llms.txt`，汇总项目定位、文档索引、核心卖点
    - 在 README 突出 AI 技能（Claude / WorkBuddy / TRAE），方便 AI 工具引用
-5. **文档图片优化**
-   - `docs/Images` 7.2 MB PNG → WebP（README 与文档中引用），保留原图或按需替换
-   - 给图片补 `alt`，提升可访问性与图片搜索
+5. **文档图片优化（已评估，不做，2026-12-25）**
+   - ~~`docs/Images` 7.2 MB PNG → WebP~~：实测无损 WebP 约 2.95 MB（-60%），但图片不随 SDK 分发、官网使用独立素材，收益仅限仓库体积与文档加载
+   - ~~给图片补 `alt`~~：README 与 `docs/*.md` 的 18 处图片引用已 100% 带 `alt`
+   - 中英链接一致性已由 CI 的 `test_docs`（相对链接 + 中英成对）持续守护
 
 ### 4.4 P1/P2：生态分发
 
@@ -288,8 +292,8 @@
 - [x] 起草 `llms.txt`、README AI 技能区块（2026-12-25）
 - [x] 整理 good first issue 清单与 Issue 文案（2026-12-25：`docs/misc/Good-First-Issues.md` 含 10 条可直接创建的文案，创建动作见 4.2.3 `[协作]`）
 - [ ] 起草技术文章（中文 + 英文）、Awesome 条目文案、vcpkg/Conan recipe 初稿
-- [ ] 文档图片转 WebP、补 `alt`、检查中英文链接一致性
-- [ ] 配合官网方案实现 SEO、`/en/`、`robots.txt`、`sitemap.xml`
+- [x] ~~文档图片转 WebP、补 `alt`、检查中英文链接一致性~~ —— 已评估不做（2026-12-25）：alt 已全覆盖、链接由 CI 守护、WebP 收益有限
+- [x] 配合官网方案实现 SEO、`/en/`、`robots.txt`、`sitemap.xml`（2026-12-25：另含 `llms.txt`、JSON-LD 与 OG 封面）
 
 ### 5.2 需要你来做（`[你]`）
 
@@ -331,7 +335,7 @@
 - [x] `[AI]` 新增轻量 CI workflow 与徽章（先跑脚本单测、链接检查、文档同步检查）（2026-12-25：`ci.yml` + README 徽章）
 - [x] `[协作]` 设置 Discussions 分类、置顶欢迎帖、创建首批 good first issue（2026-12-25）
 - [ ] `[你]` 提交 Google / Bing / 百度 sitemap（配合官网 SEO 上线）
-- [ ] `[AI]` 文档图片 WebP 化、README.en 同步检查
+- [x] ~~`[AI]` 文档图片 WebP 化、README.en 同步检查~~ —— 已评估不做（2026-12-25）；README 中英同步检查后续并入 4.3 的可选项
 
 ### 阶段 2：扩大曝光
 

@@ -58,8 +58,8 @@
 | :--- | :--- | :--- | :--- |
 | 阶段 0 | 完成合并提交并推送到 GitHub，确认 Pages 更新 | `[AI]`（需网络）或 `[你]` | `git push origin main` 成功，主页显示新版本 |
 | 阶段 1 | GitHub 仓库设置（Website / Description / Topics / Social preview / Pin） | `[你]` | 仓库 About 区域完整，主页可从仓库直达 |
-| 阶段 1 | 主页 SEO 基建（OG、Twitter、canonical、JSON-LD、robots、sitemap、`llms.txt`） | `[AI]` | 分享有预览图，Search Console 可提交 |
-| 阶段 1 | `/en/` 独立英文页 + `hreflang` | `[AI]` | 中英文各有独立 URL，互相声明语言版本 |
+| 阶段 1 | 主页 SEO 基建（OG、Twitter、canonical、JSON-LD、robots、sitemap、`llms.txt`） | `[AI]` | ✅ 已完成（2026-12-25）：`index.html` 头部补齐 meta 与 JSON-LD，新增 `robots.txt`、`sitemap.xml`、`llms.txt` 与 `assets/og-cover.png`（1280×640） |
+| 阶段 1 | `/en/` 独立英文页 + `hreflang` | `[AI]` | ✅ 已完成（2026-12-25）：`/en/index.html` 由 `tools/gen_en.py` 生成，`data-default-lang="en"` 固定英文首屏，语言按钮在 `/` 与 `/en/` 间跳转，双方 canonical + hreflang 互指 |
 | 阶段 1 | README / README.en 首屏改造 | `[AI]` | 首屏有官网链接、GIF/截图、定位、快速开始、对比表 |
 | 阶段 1 | 图片性能优化（WebP/AVIF、预加载） | `[AI]` | 截图体积明显下降，首屏加载更快 |
 | 阶段 1 | 主页转化优化（下载体验按钮、对比区块） | `[AI]` 出代码，`[协作]` 提供下载包 | ✅ 下载入口已完成（2026-12-25：Hero 主按钮“下载体验包”→ Releases 最新版，Quick Start 副标题补充 Windows 体验包提示）；对比区块待办 |
@@ -269,18 +269,18 @@
 
 ### 阶段 1：仓库与页面基建
 
-- [ ] `[你]` 完成 GitHub About 设置（Website / Description / Topics / Social preview / Pin）
-- [ ] `[AI]` 增加 OG/Twitter/canonical/JSON-LD、`robots.txt`、`sitemap.xml`、`llms.txt`
-- [ ] `[AI]` 增加 `/en/` 独立英文页与 `hreflang`
-- [ ] `[AI]` 图片转 WebP/AVIF 与首屏预加载
-- [ ] `[AI]` 改造 README / README.en 首屏
+- [x] `[你]` 完成 GitHub About 设置（Website / Description / Topics / Social preview / Pin）（2026-12-25）
+- [x] `[AI]` 增加 OG/Twitter/canonical/JSON-LD、`robots.txt`、`sitemap.xml`、`llms.txt`（2026-12-25）
+- [x] `[AI]` 增加 `/en/` 独立英文页与 `hreflang`（2026-12-25：`tools/gen_en.py` 生成，切换在 `/` 与 `/en/` 间跳转）
+- [ ] `[AI]` 图片转 WebP/AVIF 与首屏预加载（与主仓库图片优化同为“已评估不做”，若后续关注首屏性能再单独评估）
+- [x] `[AI]` 改造 README / README.en 首屏（2026-12-25）
 - [ ] `[你]` 在 Google / Bing / 百度提交 sitemap
 - [ ] 记录基线数据（stars、访问量、收录数）
 
 ### 阶段 2：降低首次体验门槛
 
 - [ ] `[协作]` 制作 Windows 体验包并发布到 GitHub Releases
-- [ ] `[AI]` 主页 Hero 增加“下载体验”按钮
+- [x] `[AI]` 主页 Hero 增加“下载体验”按钮（2026-12-25）
 - [ ] `[AI]` 增加“为什么选择 nim_duilib / 方案对比”区块
 - [ ] `[协作]` 录制 15 秒演示 GIF/视频并放入 README 与主页
 - [ ] `[协作]` 发布第一篇中文技术文章
