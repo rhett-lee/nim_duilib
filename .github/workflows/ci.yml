@@ -37,11 +37,19 @@ jobs:
         with:
           python-version: '3.x'
 
+      - name: XML 属性别名检查
+        shell: bash
+        run: python build/check_attr_aliases.py --check
+
       - name: 构建与文档单元测试
         shell: bash
         env:
           PYTHONUTF8: '1'
         run: |
+          # GitHub 的 bash 默认带 -e -o pipefail，任一模块失败会直接中断，
+          # 后面把失败摘要写进注解的逻辑就跑不到；这里显式关掉。
+          set +e
+          set +o pipefail
           # Windows 上的 bash 是 Git Bash，会设置 MSYSTEM，使 build.py 误判为
           # MinGW 环境（进而要求 mingw-w64 编译器）。这里显式清除，保持与
           # 普通 cmd / PowerShell 构建一致。
@@ -53,15 +61,14 @@ jobs:
             echo "=== ${pattern} ==="
             log_file="${RUNNER_TEMP}/${pattern}.log"
             python -m unittest discover -s build/testing -p "${pattern}" 2>&1 | tee "${log_file}"
-            if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+            code=${PIPESTATUS[0]}
+            if [ "${code}" -ne 0 ]; then
               status=1
-              # 失败摘要写进注解：公开仓库的运行页与 API 都能读到，便于定位
-              summary=$(tail -n 12 "${log_file}" | tr -d '\r' | tr '\n' '|' | cut -c1-800)
-              echo "::error title=${pattern} 失败::${summary}"
+              # 失败摘要写进注解：公开仓库的运行页与 API 都能直接看到
+              summary=$(tail -n 12 "${log_file}" | tr -d '\r' | tr '\n' '|' | sed 's/%/%25/g' | cut -c1-700)
+              echo "::error title=${pattern} exit=${code}::${summary}"
+              echo "----- ${pattern} 末尾日志（40 行） -----"
+              tail -n 40 "${log_file}"
             fi
           done
           exit "${status}"
-
-      - name: XML 属性别名检查
-        shell: bash
-        run: python build/check_attr_aliases.py --check

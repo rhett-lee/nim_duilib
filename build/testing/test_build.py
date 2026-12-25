@@ -187,7 +187,10 @@ class NinjaDiscoveryTests(unittest.TestCase):
         expected = self._fake_ninja(deps / "skia" / "bin" / name)
         args = SimpleNamespace(deps_root=str(deps), skia_ref=None)
         with mock.patch.object(entry.shutil, "which", return_value=None):
-            self.assertEqual(entry._find_ninja({"PATH": ""}, None, args), expected)
+            found = entry._find_ninja({"PATH": ""}, None, args)
+        # Windows CI 的 TEMP 是 8.3 短路径（如 RUNNER~1），实现内部会做 resolve，
+        # 两边统一按 resolve() 后的路径比较，避免短路径表示差异导致误报。
+        self.assertEqual(Path(found).resolve(), expected.resolve())
 
     def test_missing_everywhere(self):
         with mock.patch.object(entry.shutil, "which", return_value=None):
@@ -1217,7 +1220,8 @@ class DryRunOutputTests(unittest.TestCase):
             self.assertTrue((target / "keep.txt").exists())
             lines = [line for line in output.getvalue().splitlines() if line.strip()]
             self.assertEqual(len(lines), 1)
-            self.assertIn(str(target), lines[0])
+            # CI 的 TEMP 为 8.3 短路径，脚本输出的是展开后的长路径，按 resolve 比较
+            self.assertIn(str(target.resolve()), lines[0])
 
 
 class PackCommandTests(unittest.TestCase):

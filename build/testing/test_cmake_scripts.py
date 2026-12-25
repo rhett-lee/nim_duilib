@@ -1423,6 +1423,9 @@ class ConfigureSmokeTests(unittest.TestCase):
                     "No CMAKE_CXX_COMPILER could be found",
                     "could not find any instance of Visual Studio",
                     "CMAKE_CXX_COMPILER not set",
+                    # prepare 模式会做依赖工具预检（gn、ninja、clang 等）。CI 镜像通常
+                    # 没装 gn，这属于环境缺失而非 CMake 改动回归，按跳过处理。
+                    "required tool not found",
                 )
                 if any(marker in output for marker in environment_missing):
                     self.skipTest("no usable compiler/generator in this environment")
