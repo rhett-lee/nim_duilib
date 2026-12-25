@@ -6,7 +6,7 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Version numbers are maintained in `duilib/duilib_version.h` in
 `MAJOR.MINOR.PATCH.BUILD` form; `BUILD` uses `MMDD` without a leading zero.
 
-## [Unreleased]
+## [1.0.2026.1210] - 2026-12-10
 
 ### Added
 

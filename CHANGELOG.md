@@ -6,7 +6,7 @@
 版本号由 `duilib/duilib_version.h` 统一维护，格式为
 `MAJOR.MINOR.PATCH.BUILD`，其中 `BUILD` 按 `MMDD` 书写且不补零。
 
-## [Unreleased]
+## [1.0.2026.1210] - 2026-12-10
 
 ### 新增
 
