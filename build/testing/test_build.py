@@ -110,7 +110,11 @@ class VsGeneratorTests(unittest.TestCase):
 
     def test_windows_without_ninja_uses_installed_vs_generator(self):
         install = Path("C:/Program Files/Microsoft Visual Studio/18/Community")
-        with mock.patch.object(entry.sys, "platform", "win32"), \
+        # 本用例验证的是 MSVC 分支：Git Bash / MSYS2 会设置 MSYSTEM，
+        # 那会走 MinGW 分支并要求 mingw-w64 编译器，因此必须隔离该变量。
+        env = {key: value for key, value in os.environ.items() if key != "MSYSTEM"}
+        with mock.patch.dict(os.environ, env, clear=True), \
+                mock.patch.object(entry.sys, "platform", "win32"), \
                 mock.patch.object(entry, "_msvc_environment",
                                   return_value=({"PATH": ""}, install)), \
                 mock.patch.object(entry, "_find_ninja", return_value=None):
