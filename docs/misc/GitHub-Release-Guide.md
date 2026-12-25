@@ -13,8 +13,8 @@
 
 | 组成 | 内容要求 | 谁产出 |
 | :--- | :--- | :--- |
-| Tag | `v<版本号>`，与 `duilib/duilib_version.h` 一致，例如 `v1.0.2026.1210` | `git tag` 或网页新建 |
-| 标题 | `nim_duilib <版本号>`，必要时加日期，例如 `nim_duilib 1.0.2026.1210` | 手工 |
+| Tag | `v<版本号>`，与 `duilib/duilib_version.h` 一致，例如 `v1.0.2026.1225` | `git tag` 或网页新建 |
+| 标题 | `nim_duilib <版本号>`，必要时加日期，例如 `nim_duilib 1.0.2026.1225` | 手工 |
 | 说明（Release Notes） | 概览 + 变更分类 + 下载与校验 + 平台验证口径 + 已知限制 | `release.py finalize` 生成正文，手工加摘要 |
 | 资产（Assets） | 体验包 / SDK 包 / `SHA256SUMS.txt`，命名见第 4 节 | `release.py package` |
 
@@ -225,12 +225,12 @@ sha256sum -c SHA256SUMS.txt
 ### 5.1 正常发版（新 tag）
 
 1. 打开 `https://github.com/rhett-lee/nim_duilib/releases/new`
-2. **Choose a tag** → 输入 `v1.0.2026.1210` → 选择 `Create new tag: v1.0.2026.1210 on publish`
+2. **Choose a tag** → 输入 `v1.0.2026.1225` → 选择 `Create new tag: v1.0.2026.1225 on publish`
 3. **Target**：优先选 `main`（与 README 声明一致），即先把 `develop` 合并到
    `main` 再发版。若本次**来不及合并**、需要直接从 `develop` 发布，则这里选
    `develop`，并在说明的“已知限制”里加一句：本版本对应 `develop` 上的
    `v<版本>`，`main` 会在下一次合并时同步到同一提交（快进合并后 tag 仍然有效）
-4. **Release title**：`nim_duilib 1.0.2026.1210`
+4. **Release title**：`nim_duilib 1.0.2026.1225`
 5. **Describe this release**：粘贴第 3 节模板并替换占位符
 6. **Attach binaries**：把 `dist/<版本>/` 下的压缩包与 `SHA256SUMS.txt` 拖进
    “Attach binaries by dropping them here”
@@ -252,8 +252,8 @@ sha256sum -c SHA256SUMS.txt
 ### 5.2 在本地先打好 tag 的流程（等价做法）
 
 ```bash
-git tag -a v1.0.2026.1210 -m "release 1.0.2026.1210"
-git push origin v1.0.2026.1210
+git tag -a v1.0.2026.1225 -m "release 1.0.2026.1225"
+git push origin v1.0.2026.1225
 ```
 
 之后在网页上 `Choose a tag` 选这个已存在的 tag（不要重复新建），其余步骤同上。
@@ -284,7 +284,7 @@ git show "2026-10-30(main):msvc/dllRes/version.h" | grep DUILIB_VER
   `历史版本快照 2026-10-30`，说明里写明“该 tag 早于现行版本号规范，
   不提供二进制资产，仅作源码存档”，**不上传资产**（旧 tag 的产物与当前
   版本不可比，上传会误导）
-- **方案 B**：不回填，直接从 `v1.0.2026.1210` 开始建立 Release 习惯，
+- **方案 B**：不回填，直接从 `v1.0.2026.1225` 开始建立 Release 习惯，
   在 README/官网只说“从本版本起提供下载”
 
 无论选哪个，都不要给旧 tag 挂当前版本的压缩包。
