@@ -63,13 +63,13 @@
 | 阶段 1 | README / README.en 首屏改造 | `[AI]` | 首屏有官网链接、GIF/截图、定位、快速开始、对比表 |
 | 阶段 1 | 图片性能优化（WebP/AVIF、预加载） | `[AI]` | 截图体积明显下降，首屏加载更快 |
 | 阶段 1 | 主页转化优化（下载体验按钮、对比区块） | `[AI]` 出代码，`[协作]` 提供下载包 | ✅ 下载入口已完成（2026-12-25：Hero 主按钮“下载体验包”→ Releases 最新版，Quick Start 副标题补充 Windows 体验包提示）；对比区块待办 |
-| 阶段 1 | 搜索引擎提交（Google / Bing / 百度） | `[你]` | sitemap 已提交，站点被收录 |
+| 阶段 1 | 搜索引擎提交（Google / Bing / 百度） | `[你]` | ⏭️ 已决定不做（2026-12-25：无相关账号）；`sitemap.xml` / `robots.txt` 已提供，依赖自然抓取 |
 | 阶段 2 | Windows 免编译体验包 | `[协作]` | Releases 有可下载 zip，主页按钮可点击 |
 | 阶段 2 | 演示视频 / GIF | `[协作]` | README 与主页 Hero 有动态演示 |
 | 阶段 2 | 技术文章（中文 + 英文） | `[协作]` | 至少 2 篇文章发布并带官网/仓库链接 |
 | 阶段 3 | Awesome 列表 PR | `[协作]` | 提交 PR 并被合并 |
 | 阶段 3 | 包管理器收录（vcpkg / Conan / MSYS2 / Homebrew） | `[协作]` | 至少 1 个包索引可搜到 |
-| 阶段 3 | 国内镜像与社区运营 | `[你]` | Gitee/GitCode/CNB 镜像、社群/公众号（可选） |
+| 阶段 3 | 国内镜像与社区运营 | `[你]` | ⏭️ 国内镜像已决定不做（2026-12-25）；社群/公众号仍可选 |
 | 持续 | 发布节奏、Discussions、good first issue、数据复盘 | `[协作]` | 每月一次复盘 |
 
 ---
@@ -198,14 +198,18 @@
 2. 本地构建并打包后，在 GitHub Releases 创建版本、上传 zip、填写 Release Notes。
 3. 如果希望我来执行：需要你确认包内容，并提供可推送的 GitHub Token 或已登录的 `gh` CLI。
 
-### 4.3 搜索引擎提交
+### 4.3 搜索引擎提交（⏭️ 已决定不做，2026-12-25）
 
-1. 登录并验证站点所有权：
+> 维护者没有 Google Search Console / Bing Webmaster / 百度搜索资源平台的账号，此项不再推进。
+> 站点已提供 `robots.txt` 与 `sitemap.xml`，并主动声明 canonical 与 hreflang，依赖搜索引擎自然抓取；
+> 后续如需查看收录情况，可用 `site:rhett-lee.github.io` 在公开搜索结果中自查，无需账号。
+
+1. ~~登录并验证站点所有权~~：
    - Google Search Console：<https://search.google.com/search-console>
    - Bing Webmaster Tools：<https://www.bing.com/webmasters>
    - 百度搜索资源平台：<https://ziyuan.baidu.com/>
-2. 我可以在你提供验证码后，把验证文件或 `<meta>` 标签加入站点；提交 sitemap 与“请求编入索引”需要你在控制台点击。
-3. 可选：在 Google Search Console 查看搜索词，反馈给我做页面关键词优化。
+2. ~~我可以在你提供验证码后，把验证文件或 `<meta>` 标签加入站点；提交 sitemap 与“请求编入索引”需要你在控制台点击。~~
+3. ~~可选：在 Google Search Console 查看搜索词，反馈给我做页面关键词优化。~~
 
 ### 4.4 社区与内容发布
 
@@ -218,10 +222,12 @@
    - 发布到 B 站 / YouTube，并回填链接到 README 与主页。
 3. 公众号/社群/QQ 群（可选）：发布项目进展与教程。
 
-### 4.5 国内镜像与基础设施（可选）
+### 4.5 国内镜像与基础设施（⏭️ 已决定不做，2026-12-25）
 
-1. 是否建立 Gitee / GitCode / CNB 镜像（GitHub 在国内访问不稳定）。
-2. 是否使用自定义域名（可选；使用 `rhett-lee.github.io` 也可以）。
+> 维护者决定维持现状：不建国内镜像、不启用自定义域名，继续使用 `rhett-lee.github.io`。
+
+1. ~~是否建立 Gitee / GitCode / CNB 镜像（GitHub 在国内访问不稳定）。~~
+2. ~~是否使用自定义域名（可选；使用 `rhett-lee.github.io` 也可以）。~~
 3. 是否接受第三方 CDN（当前访问统计使用 jsDelivr + CounterAPI），以及是否需要隐私说明。
 
 ### 4.6 包管理器与外部 PR
@@ -253,7 +259,7 @@
 | 发布技术文章 | 各平台登录态（或你手动发布） | 完成初稿、配图、排版、链接检查 |
 | 录制演示视频 | 你本机录屏或授权桌面操作 | 提供分镜脚本、录制步骤、字幕文案 |
 | 搜索引擎验证 | 平台账号 + 验证码 | 添加验证文件/meta，检查 sitemap |
-| 配置国内镜像/自定义域名 | 镜像账号 / 域名 DNS 权限 | 配置 Pages、同步脚本、验证 HTTPS |
+| ~~配置国内镜像/自定义域名~~ | — | 已决定不做（2026-12-25） | — |
 
 > 安全提示：Token 请使用最小权限（Fine-grained PAT，仅限目标仓库）并设置有效期；不需要把密码或长期 Token 写入仓库。
 
@@ -274,7 +280,7 @@
 - [x] `[AI]` 增加 `/en/` 独立英文页与 `hreflang`（2026-12-25：`tools/gen_en.py` 生成，切换在 `/` 与 `/en/` 间跳转）
 - [ ] `[AI]` 图片转 WebP/AVIF 与首屏预加载（与主仓库图片优化同为“已评估不做”，若后续关注首屏性能再单独评估）
 - [x] `[AI]` 改造 README / README.en 首屏（2026-12-25）
-- [ ] `[你]` 在 Google / Bing / 百度提交 sitemap
+- [x] ~~`[你]` 在 Google / Bing / 百度提交 sitemap~~ —— 已决定不做（2026-12-25：无相关账号）
 - [ ] 记录基线数据（stars、访问量、收录数）
 
 ### 阶段 2：降低首次体验门槛
@@ -290,7 +296,7 @@
 - [ ] `[协作]` 发布英文文章（Reddit / Hacker News / Lobsters / dev.to）
 - [ ] `[协作]` 提交 Awesome 列表 PR
 - [ ] `[协作]` 提交 vcpkg / Conan / MSYS2 等包管理器 PR
-- [ ] `[你]` 建立国内镜像（可选）与社群/公众号（可选）
+- [x] ~~`[你]` 建立国内镜像（可选）~~ —— 已决定不做（2026-12-25）；社群/公众号仍可选
 - [ ] `[协作]` 建立发布节奏、Discussions 置顶、good first issue
 - [ ] 每月复盘一次来源数据并调整关键词与内容
 
@@ -303,8 +309,8 @@
 | GitHub Stars | 347 | 持续增长，重点看来源质量 | GitHub 仓库页 |
 | Forks | 95 | 持续增长 | GitHub 仓库页 |
 | 主页访问量 | 待统计 | 每月环比增长 | CounterAPI / Search Console / 自建统计 |
-| 搜索引擎收录页数 | 待查询 | 中英文页面均被收录 | Google / Bing / 百度站长 |
-| 搜索词曝光 | 待查询 | 覆盖 “C++ UI framework”“duilib”“跨平台桌面 UI”等 | Search Console |
+| 搜索引擎收录页数 | 待查询 | 中英文页面均被收录 | 公开 `site:` 查询（无需账号） |
+| 搜索词曝光 | 待查询 | 覆盖 “C++ UI framework”“duilib”“跨平台桌面 UI”等 | 公开搜索结果 / 第三方工具（无 Search Console 账号） |
 | Release 下载量 | 0（暂无体验包） | 体验包上线后统计 | GitHub Releases |
 | 外链/文章阅读量 | 0 | 至少 2 篇有效文章 | 各内容平台 |
 | Awesome / 包管理器收录 | 0 | 至少 1 个列表或包索引 | 对应仓库/索引 |
