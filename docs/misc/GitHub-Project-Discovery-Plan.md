@@ -19,8 +19,9 @@
 - ✅ **4.3 部分完成**：`llms.txt` 已提供，README 已突出 AI 辅助开发技能。
 - ✅ **4.2.3 文案侧完成**：`docs/misc/Good-First-Issues.md` 提供 10 条入门任务文案（平台验证 / 文档 / 示例），可直接复制创建 Issue。
 - ✅ **4.2.3 已完成**：Discussions 六个分类已建、欢迎帖已发布并置顶、首批 good first issue 已按 `docs/misc/Good-First-Issues.md` 创建；标签沿用仓库默认标签，不再新增自定义标签。
-- ✅ **4.3 官网 SEO 基建完成（2026-12-25）**：`index.html` 补齐 canonical / hreflang / OG / Twitter / JSON-LD，新增 `/en/` 独立英文页（`tools/gen_en.py` 生成、`data-default-lang="en"`）、`robots.txt`、`sitemap.xml`、站点 `llms.txt` 与 `assets/og-cover.png`；搜索引擎 sitemap 提交仍待维护者操作。
-- ⏳ **待推进**：4.2.3 的公开 Roadmap（Projects 或 `docs/Roadmap.md`）；4.4 生态分发与 4.5 长期运营。
+- ✅ **4.3 官网 SEO 基建完成（2026-12-25）**：`index.html` 补齐 canonical / hreflang / OG / Twitter / JSON-LD，新增 `/en/` 独立英文页（`tools/gen_en.py` 生成、`data-default-lang="en"`）、`robots.txt`、`sitemap.xml`、站点 `llms.txt` 与 `assets/og-cover.png`；搜索平台 sitemap 提交决定不做（无账号，站点已提供 robots/sitemap 供自然抓取）。
+- ⏭️ **已决定不做（2026-12-25）**：国内镜像、自定义域名、单独维护公开 Roadmap——项目维持现状，改用 CHANGELOG、Issues、Milestones 表达计划与外链由 GitHub 原生提供。
+- ⏳ **待推进**：4.4 生态分发（技术文章、视频、Awesome 列表、包管理器）与 4.5 长期运营。
 - ⏭️ **已评估不做**：4.3 的“文档图片 WebP 化 / 补 alt / 中英链接一致性”——实测 `docs/Images` 34 张 PNG 共 7.3 MB，无损 WebP 约 2.95 MB（-60%），但 `alt` 已 100% 覆盖、相对链接与中英成对已由 CI 的 `test_docs` 守护，且图片不进 SDK 包，收益不足以抵消 34 个二进制文件替换成本（2026-12-25 决策）。
 
 ---
@@ -233,7 +234,7 @@
   - 补充英文文档翻译或截图更新
   - 示例程序小改进、文档错别字、链接修复
   - 为未验证平台补充测试报告模板
-- ⏳ 维护一份公开 Roadmap（可用 Projects 或 `docs/Roadmap.md`），让用户知道项目在往哪走
+- ⏭️ ~~维护一份公开 Roadmap（可用 Projects 或 `docs/Roadmap.md`）~~（2026-12-25 决定不做：计划通过 CHANGELOG、Issues 与 Milestones 体现，避免维护第二份路线图）
 
 ### 4.3 P1：搜索可见性与文档体验
 
@@ -242,13 +243,13 @@
 2. **官网 SEO（与主页方案配合）（✅ 已完成，2026-12-25）**
    - ✅ OG/Twitter、canonical、JSON-LD、`robots.txt`、`sitemap.xml`（含 hreflang 互指）、`/en/` 独立页、`llms.txt`、分享封面 `assets/og-cover.png`（1280×640）
    - ✅ 官网与仓库双向链接：README → 官网；官网 → 仓库、Releases、Discussions、Docs
-   - ⏳ 仅剩维护者在 Google / Bing / 百度站长平台提交 sitemap（`[你]`）
+   - ⏭️ 搜索平台提交 sitemap（Google / Bing / 百度）已决定不做（2026-12-25：无相关账号；`sitemap.xml` 与 `robots.txt` 已就绪，站内链接足够让爬虫自然发现）
 3. **文档站（可选，P2）**
    - 用 MkDocs Material / VitePress 将 `docs/` 发布为可搜索文档站（可挂在官网 `/docs/` 或独立子域）
    - 保留 GitHub Markdown 为源文件，构建时生成；加 `hreflang` 与 sitemap
    - 文档站上线后，Google 搜索长尾词（控件属性、XML 写法、CEF 配置）会比 GitHub blob 页面更易排名
 4. **搜索引擎与 AI 搜索**
-   - Google Search Console、Bing Webmaster、百度搜索资源平台提交 sitemap
+   - ~~Google Search Console、Bing Webmaster、百度搜索资源平台提交 sitemap~~（2026-12-25 决定不做：无相关账号；站点已提供 `sitemap.xml` / `robots.txt`）
    - 仓库根目录或站点增加 `llms.txt`，汇总项目定位、文档索引、核心卖点
    - 在 README 突出 AI 技能（Claude / WorkBuddy / TRAE），方便 AI 工具引用
 5. **文档图片优化（已评估，不做，2026-12-25）**
@@ -265,7 +266,7 @@
 | 容器/开发环境 | 提供 Linux Dockerfile / Dev Container | `[AI]` 起草，`[协作]` 验证 | 降低 Linux 首次构建门槛 |
 | 技术文章 | 5 个选题：现代化改造、XML+Skia 聊天界面、Win7 CEF 156/109、AI 技能实践、跨平台构建系统 | `[协作]` | 我写初稿与配图；你发布到掘金/知乎/CSDN/V2EX/Reddit/HN 等 |
 | 视频 | 15 秒演示 GIF + 5 分钟上手视频 | `[协作]` | 我提供分镜与脚本；你录制并发布 B 站/YouTube |
-| 国内镜像 | Gitee / GitCode / CNB 同步 + 社区账号 | `[你]` | 缓解 GitHub 访问不稳定；文章导流 |
+| 国内镜像 | Gitee / GitCode / CNB 同步 + 社区账号 | `[你]` | ⏭️ 已决定不做（2026-12-25） |
 | 相关项目互链 | 在 duilib / NIM_Duilib_Framework 等相关生态中合理引用（遵守各项目规则） | `[协作]` | 先沟通再提 PR，避免被视为广告 |
 | Showcase | 收集使用 nim_duilib 的产品/项目，放 README 与官网 | `[协作]` | 需要你或社区提供案例 |
 
@@ -275,7 +276,7 @@
 - 每月整理一次 Contributors / 感谢名单；在 Release Notes 中致谢
 - 维护 Roadmap 与 Milestones；让外部用户看到下一步计划
 - 可选：`CITATION.cff`（便于学术引用与发现）、OpenSSF Scorecard 徽章、Star History 图表
-- 可选：自定义域名、文档站搜索、版本化文档
+- ⏭️ ~~可选：自定义域名、文档站搜索、版本化文档~~（2026-12-25 决定不做自定义域名，继续使用 `rhett-lee.github.io`）
 
 ---
 
@@ -302,9 +303,9 @@
 - [x] 确认体验包形态（轻量包 / 完整包 / 是否同时提供 SDK 包）（2026-12-25：SDK 包 + 轻量体验包，7z 固实压缩）
 - [x] 在仓库 Settings 中确认 Actions 已启用、设置标签、创建 Discussions 分类与置顶帖（2026-12-25：分类与置顶帖已完成；标签沿用默认，未新增）
 - [ ] 发布技术文章、录制视频、在社区发帖（或提供登录态/授权）
-- [ ] 登录 Google Search Console / Bing / 百度站长提交 sitemap
+- [x] ~~登录 Google Search Console / Bing / 百度站长提交 sitemap~~ —— 已决定不做（2026-12-25：无相关账号）
 - [ ] 提交 Awesome / 包管理器 PR（或提供 Token）
-- [ ] 决定是否建立国内镜像、自定义域名、Roadmap 公开程度
+- [x] ~~决定是否建立国内镜像、自定义域名、Roadmap 公开程度~~ —— 已决定均不做（2026-12-25）：不建国内镜像、不启用自定义域名、不单独维护公开 Roadmap
 - [ ] 网络稳定时推送本地提交（当前本地还有规划文档与合并提交待推送）
 
 ### 5.3 授权后我可以代为完成（`[协作]`）
@@ -334,7 +335,7 @@
 - [x] `[AI]` 新增 CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / Issue 模板 / PR 模板（2026-12-25）
 - [x] `[AI]` 新增轻量 CI workflow 与徽章（先跑脚本单测、链接检查、文档同步检查）（2026-12-25：`ci.yml` + README 徽章）
 - [x] `[协作]` 设置 Discussions 分类、置顶欢迎帖、创建首批 good first issue（2026-12-25）
-- [ ] `[你]` 提交 Google / Bing / 百度 sitemap（配合官网 SEO 上线）
+- [x] ~~`[你]` 提交 Google / Bing / 百度 sitemap（配合官网 SEO 上线）~~ —— 已决定不做（2026-12-25：无相关账号）
 - [x] ~~`[AI]` 文档图片 WebP 化、README.en 同步检查~~ —— 已评估不做（2026-12-25）；README 中英同步检查后续并入 4.3 的可选项
 
 ### 阶段 2：扩大曝光
@@ -349,8 +350,8 @@
 
 - [ ] `[协作]` 固定发布节奏，Release Notes 与 CHANGELOG 对齐
 - [ ] `[协作]` 每月复盘 GitHub Traffic、Search Console、Release 下载量
-- [ ] `[协作]` 维护 Roadmap、Showcase、Contributors 致谢
-- [ ] `[你]` 按需推进国内镜像与社群
+- [ ] `[协作]` 维护 Showcase、Contributors 致谢（公开 Roadmap 已决定不做）
+- [x] ~~`[你]` 按需推进国内镜像与社群~~ —— 国内镜像已决定不做（2026-12-25），社群账号按需自定
 
 ---
 
