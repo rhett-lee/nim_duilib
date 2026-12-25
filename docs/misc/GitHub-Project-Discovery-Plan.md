@@ -18,7 +18,8 @@
 - ✅ **4.2.2 社区文件已补齐**：`CONTRIBUTING.md`/`.en.md`、`CODE_OF_CONDUCT.md`/`.en.md`、`SECURITY.md`/`.en.md`；Issue 模板补充版本、平台/架构、编译器、构建命令、`doctor` 输出、日志与最小复现；PR 模板改为中英检查清单；新增 `config.yml` 引导 Discussions / 文档索引 / 私密安全报告。
 - ✅ **4.3 部分完成**：`llms.txt` 已提供，README 已突出 AI 辅助开发技能。
 - ✅ **4.2.3 文案侧完成**：`docs/misc/Good-First-Issues.md` 提供 10 条入门任务文案（平台验证 / 文档 / 示例），可直接复制创建 Issue。
-- ⏳ **待推进**：4.2.3 在仓库创建 Discussions 分类、置顶欢迎帖、按文案建 Issue 与看板（`[协作]`）；4.3 文档图片 WebP 化与文档图片 `alt` 补全（`[AI]`，量较大）；4.4 生态分发与 4.5 长期运营。
+- ✅ **4.2.3 已完成**：Discussions 六个分类已建、欢迎帖已发布并置顶、首批 good first issue 已按 `docs/misc/Good-First-Issues.md` 创建；标签沿用仓库默认标签，不再新增自定义标签。
+- ⏳ **待推进**：4.2.3 的公开 Roadmap（Projects 或 `docs/Roadmap.md`）；4.3 文档图片 WebP 化与文档图片 `alt` 补全（`[AI]`，量较大）；4.4 生态分发与 4.5 长期运营。
 
 ---
 
@@ -220,17 +221,17 @@
 
 验收：Community Health 明显提升；新 Issue 自动带上环境信息；PR 有明确检查清单。
 
-#### 4.2.3 Discussions 与 Good First Issues（`[协作]`）
+#### 4.2.3 Discussions 与 Good First Issues（✅ 文案与仓库设置均已完成，2026-12-25）
 
-- 设置 Discussions 分类：Announcements、General、Q&A、Show and tell、Ideas、Platform verification
-- 发布并置顶欢迎帖：项目定位、官网/文档/Release 链接、提问规范、如何贡献
-- 在 README 和 Issue 模板中引导“问题去 Discussions，缺陷去 Issues”
-- 创建一批真实、可认领的入门任务：
+- ✅ 设置 Discussions 分类：Announcements、General、Q&A、Show and tell、Ideas、Platform verification
+- ✅ 发布并置顶欢迎帖：项目定位、官网/文档/Release 链接、提问规范、如何贡献（文案见 `docs/misc/Good-First-Issues.md` 第 5.2 节）
+- ✅ 在 README 和 Issue 模板中引导"问题去 Discussions，缺陷去 Issues"（`config.yml` 已生效）
+- ✅ 创建一批真实、可认领的入门任务（首批 Issue 已按清单创建，标签沿用仓库默认标签，未新增自定义标签）：
   - 验证 macOS arm64 / Linux arm64 / Ubuntu 外发行版
   - 补充英文文档翻译或截图更新
   - 示例程序小改进、文档错别字、链接修复
   - 为未验证平台补充测试报告模板
-- 维护一份公开 Roadmap（可用 Projects 或 `docs/Roadmap.md`），让用户知道项目在往哪走
+- ⏳ 维护一份公开 Roadmap（可用 Projects 或 `docs/Roadmap.md`），让用户知道项目在往哪走
 
 ### 4.3 P1：搜索可见性与文档体验
 
@@ -295,7 +296,7 @@
 - [x] 在 GitHub 仓库 About 填写 Website、更新 Description、补充 Topics、上传 Social preview、Pin 仓库（2026-12-25 已完成）
 - [x] 在 GitHub 创建 Release 并上传体验包/SDK 包（或提供最小权限 Token 让我代做）（2026-12-25：`v1.0.2026.1225` 已发布）
 - [x] 确认体验包形态（轻量包 / 完整包 / 是否同时提供 SDK 包）（2026-12-25：SDK 包 + 轻量体验包，7z 固实压缩）
-- [ ] 在仓库 Settings 中确认 Actions 已启用、设置标签、创建 Discussions 分类与置顶帖
+- [x] 在仓库 Settings 中确认 Actions 已启用、设置标签、创建 Discussions 分类与置顶帖（2026-12-25：分类与置顶帖已完成；标签沿用默认，未新增）
 - [ ] 发布技术文章、录制视频、在社区发帖（或提供登录态/授权）
 - [ ] 登录 Google Search Console / Bing / 百度站长提交 sitemap
 - [ ] 提交 Awesome / 包管理器 PR（或提供 Token）
@@ -328,7 +329,7 @@
 
 - [x] `[AI]` 新增 CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / Issue 模板 / PR 模板（2026-12-25）
 - [x] `[AI]` 新增轻量 CI workflow 与徽章（先跑脚本单测、链接检查、文档同步检查）（2026-12-25：`ci.yml` + README 徽章）
-- [ ] `[协作]` 设置 Discussions 分类、置顶欢迎帖、创建首批 good first issue
+- [x] `[协作]` 设置 Discussions 分类、置顶欢迎帖、创建首批 good first issue（2026-12-25）
 - [ ] `[你]` 提交 Google / Bing / 百度 sitemap（配合官网 SEO 上线）
 - [ ] `[AI]` 文档图片 WebP 化、README.en 同步检查
 

@@ -1,7 +1,7 @@
 # Good First Issue 清单与文案
 
-> 文档日期：2026-12-25
-> 用途：供维护者在 GitHub 批量创建入门任务（`good first issue` 标签）。每条包含建议标题、正文、标签与验收标准，可直接复制到 Issue。
+> 文档日期：2026-12-25（首批 Issue 已按本文创建；标签沿用仓库默认标签，未新增自定义标签）
+> 用途：供维护者在 GitHub 批量创建入门任务。每条包含建议标题、正文、标签与验收标准，可直接复制到 Issue。
 > 关联文档：[GitHub-Project-Discovery-Plan.md](GitHub-Project-Discovery-Plan.md)（4.2.3 节）。
 
 ## 使用说明
@@ -9,7 +9,7 @@
 - 标题带 `[good first issue]` 前缀，正文保持"背景 → 要做什么 → 验收 → 参考文件"的结构，降低认领门槛。
 - 平台验证类任务统一要求提供：平台与发行版版本、CPU 架构、编译器版本、构建命令、`python3 build/build.py doctor` 输出、运行了哪些示例。
 - 文档类任务必须中英文成对（`X.md` / `X.en.md`），并在 PR 中勾选 [PR 模板](../../.github/pull_request_template.md) 的清单。
-- 建议标签：`good first issue`、`documentation`、`needs verification`、`platform: macos` 等（标签需维护者在仓库 Settings 中预先创建）。
+- 标签：首批 Issue 沿用仓库默认标签（如 `bug`、`enhancement`、`documentation`、`good first issue` 若已存在），**不新增自定义标签**；下文中的标签建议仅作分类参考，新建 Issue 时按现有默认标签选择即可。
 
 ## 一、平台验证类（`needs verification`）
 
@@ -94,3 +94,68 @@
 - 在 [Discussions](https://github.com/rhett-lee/nim_duilib/discussions) 发一条欢迎帖，说明"如何认领入门任务"
 - 为本清单建立 Project（看板）列：`待认领` / `进行中` / `待评审` / `已完成`
 - 认领后由维护者添加 `in progress` 标签，避免重复劳动
+
+## 五、Discussions 分类与置顶欢迎帖
+
+### 5.1 建议分类（Settings → General → Discussions 或 Discussions 页面左侧 "Categories"）
+
+| 分类 | 格式 | 用途 |
+| :--- | :--- | :--- |
+| Announcements | Announcement | 版本发布、计划变更（建议只允许维护者发帖） |
+| General | Open-ended | 综合讨论、选型与经验交流 |
+| Q&A | Question | 用法提问（提问者可标记最佳答案） |
+| Ideas | Open-ended | 功能想法（明确后再转 Issue） |
+| Show and tell | Open-ended | 用 nim_duilib 做的项目、截图、案例 |
+| Platform verification | Open-ended | 各平台构建与运行验证报告 |
+
+### 5.2 置顶欢迎帖文案（Announcements，中英同帖）
+
+```markdown
+# 欢迎来到 nim_duilib Discussions / Welcome to nim_duilib Discussions
+
+nim_duilib 是一个基于 duilib 演进的现代跨平台 C++20 桌面 UI 框架：XML 布局 + Skia 渲染，50+ 新增控件与容器，支持 Windows / Linux / macOS / FreeBSD。
+
+## 快速入口 / Quick links
+
+- 下载体验包（Windows 7z，免编译直接运行示例）：https://github.com/rhett-lee/nim_duilib/releases
+- 5 分钟快速开始：https://github.com/rhett-lee/nim_duilib/blob/main/README.md#快速开始
+- 官网：https://rhett-lee.github.io/
+- 文档索引：https://github.com/rhett-lee/nim_duilib/blob/main/docs/Summary.md
+- 贡献指南：https://github.com/rhett-lee/nim_duilib/blob/main/CONTRIBUTING.md
+
+## 提问与反馈怎么选 / Where to post
+
+- **用法提问、选型建议、经验分享** → Q&A / General
+- **可复现的缺陷** → Issues（模板会要求版本、平台、构建命令与日志）
+- **明确的功能需求** → Ideas 讨论清楚后再转 Issue
+- **安全漏洞** → 按 SECURITY.md 私密报告，**不要公开发帖**
+
+## 新手可以做什么 / Good first issues
+
+不需要读完整套代码就能参与：
+
+- 在未验证平台（macOS arm64、Linux arm64、Ubuntu 之外发行版）跑一次构建并提交报告
+- 修正文档错别字、失效链接、补充截图 `alt`
+- 给示例程序做小改进（如 basic 增加主题切换）
+
+入门任务清单见仓库 `docs/misc/Good-First-Issues.md`，对应 Issue 带 `good first issue` 标签。
+
+## 提交问题时请附上 / Please include
+
+平台与版本、架构、编译器版本、构建命令、`python3 build/build.py doctor` 输出、报错日志或截图。信息越完整，问题解决越快。
+
+祝使用愉快，也欢迎分享你的作品到 Show and tell。
+```
+
+### 5.3 标签（保持默认，不新增自定义标签）
+
+首批 Issue 直接使用仓库默认标签，下表仅记录映射关系，便于后续按默认标签筛选：
+
+| 用途 | 使用的默认标签 |
+| :--- | :--- |
+| 入门任务、平台验证、待验证 | `good first issue`（若默认不含此标签，则用 `help wanted` 或 `question`） |
+| 文档类任务 | `documentation` |
+| 缺陷类入门任务 | `bug` |
+| 功能类入门任务 | `enhancement` |
+| 已被认领 | 不新增标签，用 Issue 的 Assignee 表示 |
+
