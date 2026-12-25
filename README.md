@@ -7,6 +7,7 @@
 [![Stars](https://img.shields.io/github/stars/rhett-lee/nim_duilib?style=flat-square&color=blue)](https://github.com/rhett-lee/nim_duilib/stargazers)
 [![Forks](https://img.shields.io/github/forks/rhett-lee/nim_duilib?style=flat-square&color=blue)](https://github.com/rhett-lee/nim_duilib/network/members)
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+[![CI](https://github.com/rhett-lee/nim_duilib/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rhett-lee/nim_duilib/actions/workflows/ci.yml)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=flat-square)](https://isocpp.org/)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20FreeBSD-lightgrey?style=flat-square)](#平台验证状态)
 [![Website](https://img.shields.io/badge/website-rhett--lee.github.io-3898EC?style=flat-square)](https://rhett-lee.github.io/)
@@ -461,7 +462,9 @@ python3 build/build.py pack --out-dir dist     # 指定输出目录（默认为 
 ## 社区与贡献
 
 - **提问与讨论**：用法、选型、经验分享请到 [Discussions](https://github.com/rhett-lee/nim_duilib/discussions)；可复现的缺陷与明确的功能需求提到 [Issues](https://github.com/rhett-lee/nim_duilib/issues)，仓库提供 [bug 报告](.github/ISSUE_TEMPLATE/bug_report.md) 与 [功能建议](.github/ISSUE_TEMPLATE/feature_request.md) 模板。
-- **贡献代码**：PR 请指向 `develop` 分支；提交前建议运行 `python3 build/build.py test`，并确保至少一个平台的 Release 构建通过；新增或修改文档时保持中英文成对（`X.md` / `X.en.md`）。PR 检查清单见 [PR 模板](.github/pull_request_template.md)。
+- **贡献代码**：先读[贡献指南](CONTRIBUTING.md)；PR 请指向 `develop` 分支，提交前建议运行 `python3 build/build.py test`，并确保至少一个平台的 Release 构建通过；新增或修改文档时保持中英文成对（`X.md` / `X.en.md`）。PR 检查清单见 [PR 模板](.github/pull_request_template.md)。
+- **行为准则**：所有项目空间遵循[行为准则](CODE_OF_CONDUCT.md)，遇到不可接受的行为请私密联系维护者。
+- **安全漏洞**：按[安全策略](SECURITY.md)私密报告，不要提交公开 Issue。
 - **平台验证招募**：macOS arm64、Linux arm64 与 Ubuntu 之外的发行版目前没有完整验证记录（见[平台验证状态](#平台验证状态)）。如果你在这些环境跑通了构建或示例，欢迎在 Issues 提交说明平台、编译器/版本、构建命令与运行结果，我们会据实更新文档。
 - **贡献者**：感谢所有[贡献者](https://github.com/rhett-lee/nim_duilib/graphs/contributors)，提交历史与各自改动可在该页面查看。
 - **当前开发计划**：丰富控件与功能；持续测试和完善基于 SDL3 的跨平台窗口引擎（X11、XWayland 与纯 Wayland 均已适配，无已知问题）；修复缺陷。

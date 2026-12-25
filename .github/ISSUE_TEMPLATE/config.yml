@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 用法提问与讨论 / Questions and discussions
+    url: https://github.com/rhett-lee/nim_duilib/discussions
+    about: 用法疑问、选型建议、经验分享请到 Discussions；可复现缺陷与明确需求再提 Issue。
+  - name: 文档索引 / Documentation
+    url: https://github.com/rhett-lee/nim_duilib/blob/main/docs/Summary.md
+    about: 先查文档与常见问题，多数构建问题按"环境与依赖要求"即可解决。
+  - name: 安全漏洞 / Security
+    url: https://github.com/rhett-lee/nim_duilib/security/policy
+    about: 安全漏洞请按 SECURITY.md 私密报告，不要在公开 Issue 中披露细节。

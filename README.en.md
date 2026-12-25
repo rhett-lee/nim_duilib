@@ -7,6 +7,7 @@ English | [简体中文](README.md)
 [![Stars](https://img.shields.io/github/stars/rhett-lee/nim_duilib?style=flat-square&color=blue)](https://github.com/rhett-lee/nim_duilib/stargazers)
 [![Forks](https://img.shields.io/github/forks/rhett-lee/nim_duilib?style=flat-square&color=blue)](https://github.com/rhett-lee/nim_duilib/network/members)
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+[![CI](https://github.com/rhett-lee/nim_duilib/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rhett-lee/nim_duilib/actions/workflows/ci.yml)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=flat-square)](https://isocpp.org/)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20FreeBSD-lightgrey?style=flat-square)](#platform-verification-status)
 [![Website](https://img.shields.io/badge/website-rhett--lee.github.io-3898EC?style=flat-square)](https://rhett-lee.github.io/)
@@ -463,7 +464,9 @@ The table lists the most common symptoms and their fixes; for anything else, the
 ## Community and Contributing
 
 - **Questions and discussions**: usage, selection and experience sharing go to [Discussions](https://github.com/rhett-lee/nim_duilib/discussions); reproducible defects and concrete feature requests go to [Issues](https://github.com/rhett-lee/nim_duilib/issues), where the repository provides a [bug report](.github/ISSUE_TEMPLATE/bug_report.md) and a [feature request](.github/ISSUE_TEMPLATE/feature_request.md) template (Chinese).
-- **Contributing code**: target the `develop` branch; before submitting, run `python3 build/build.py test` and make sure at least one platform builds Release successfully; keep documentation in pairs (`X.md` / `X.en.md`) when adding or changing docs. The PR checklist is in the [PR template](.github/pull_request_template.md) (Chinese).
+- **Contributing code**: read [CONTRIBUTING.en.md](CONTRIBUTING.en.md) first. Target the `develop` branch; before submitting, run `python3 build/build.py test` and make sure at least one platform builds Release successfully; keep documentation in pairs (`X.md` / `X.en.md`) when adding or changing docs. The PR checklist is in the [PR template](.github/pull_request_template.md) (Chinese).
+- **Code of conduct**: all project spaces follow [CODE_OF_CONDUCT.en.md](CODE_OF_CONDUCT.en.md); report unacceptable behavior privately to the maintainers.
+- **Security**: report vulnerabilities privately as described in [SECURITY.en.md](SECURITY.en.md), never in a public issue.
 - **Platform verification**: macOS arm64, Linux arm64 and distributions other than Ubuntu still have no full verification record (see [Platform Verification Status](#platform-verification-status)). If the build or the examples work in your environment, post the platform, compiler/version, build command and results in Issues so the documentation can be updated accordingly.
 - **Contributors**: thanks to all [contributors](https://github.com/rhett-lee/nim_duilib/graphs/contributors); the commit history and each person's changes are visible on that page.
 - **Current development plan**: enrich controls and features; keep testing and improving the SDL3-based cross-platform window engine (X11, XWayland and pure Wayland are all supported, with no known issues); fix defects.

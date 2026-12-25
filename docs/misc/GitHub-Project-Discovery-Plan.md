@@ -9,6 +9,17 @@
 > - `[你]`：需要你在 GitHub / 平台账号 / 本地环境中操作或决策
 > - `[协作]`：我先产出初稿或脚本，你确认/授权后发布或上传
 
+### 进度更新（2026-12-25）
+
+- ✅ **4.1.3 Release 已发布**：`v1.0.2026.1225`，资产为 Windows SDK 包（16.4 MB）与轻量体验包（33.1 MB），7z 固实压缩，附 `SHA256SUMS.txt` 与中英 `RELEASE-NOTES`；下一个版本起建议同步产物格式与文档口径。
+- ✅ **4.1.2 README 首屏改造完成**：徽章行（Stars / Forks / License / C++20 / Platforms / Website / Releases / Discussions / CI）、首屏快速入口、30 秒了解、方案对比、社区与贡献区块；中英文同步。
+- ✅ **4.1.1 素材侧完成**：Social preview 封面图已生成（`docs/Images/social-preview.png`）。About 的 Website / Description / Topics / Pin 仍需仓库管理员在 GitHub 设置中填写（`[你]`）。
+- ✅ **4.2.1 轻量 CI 已落地**：`.github/workflows/ci.yml` 在 ubuntu 与 windows 上运行构建/文档/打包脚本单测与 XML 属性别名检查（不编译 Skia/CEF），README 增加 CI 徽章；完整构建矩阵仍为后续项。
+- ✅ **4.2.2 社区文件已补齐**：`CONTRIBUTING.md`/`.en.md`、`CODE_OF_CONDUCT.md`/`.en.md`、`SECURITY.md`/`.en.md`；Issue 模板补充版本、平台/架构、编译器、构建命令、`doctor` 输出、日志与最小复现；PR 模板改为中英检查清单；新增 `config.yml` 引导 Discussions / 文档索引 / 私密安全报告。
+- ✅ **4.3 部分完成**：`llms.txt` 已提供，README 已突出 AI 辅助开发技能。
+- ✅ **4.2.3 文案侧完成**：`docs/misc/Good-First-Issues.md` 提供 10 条入门任务文案（平台验证 / 文档 / 示例），可直接复制创建 Issue。
+- ⏳ **待推进**：4.2.3 在仓库创建 Discussions 分类、置顶欢迎帖、按文案建 Issue 与看板（`[协作]`）；4.3 文档图片 WebP 化与文档图片 `alt` 补全（`[AI]`，量较大）；4.4 生态分发与 4.5 长期运营。
+
 ---
 
 ## 1. 核心判断
@@ -267,14 +278,14 @@
 
 ### 5.1 我可以直接完成（`[AI]`）
 
-- [ ] 改造 `README.md` / `README.en.md` 首屏：徽章、目录、官网/Release/Docs/Discussions 入口、演示素材位、方案对比、Contributors、AI 技能简介
-- [ ] 新增 `CONTRIBUTING.md` / `CONTRIBUTING.en.md`、`CODE_OF_CONDUCT.md`、`SECURITY.md`
-- [ ] 完善 `.github/ISSUE_TEMPLATE/*`、`pull_request_template.md`、`config.yml`
-- [ ] 编写 `.github/workflows/*.yml` 初版（轻量检查；可选构建矩阵）
-- [ ] 生成 1280×640 Social preview / OG 封面图
-- [ ] 起草 Release Notes 模板、版本发布清单、回填现有 tag 的说明
-- [ ] 起草 `llms.txt`、README AI 技能区块
-- [ ] 整理 good first issue 清单与 Issue 文案
+- [x] 改造 `README.md` / `README.en.md` 首屏：徽章、目录、官网/Release/Docs/Discussions 入口、演示素材位、方案对比、Contributors、AI 技能简介（2026-12-25 完成；演示素材目前是静态截图，GIF 待阶段 2 补充）
+- [x] 新增 `CONTRIBUTING.md` / `CONTRIBUTING.en.md`、`CODE_OF_CONDUCT.md` / `.en.md`、`SECURITY.md` / `.en.md`（2026-12-25）
+- [x] 完善 `.github/ISSUE_TEMPLATE/*`、`pull_request_template.md`、`config.yml`（2026-12-25）
+- [x] 编写 `.github/workflows/*.yml` 初版（轻量检查；可选构建矩阵）（2026-12-25：`ci.yml` 覆盖 ubuntu + windows 的脚本单测与属性别名检查，构建矩阵待评估）
+- [x] 生成 1280×640 Social preview / OG 封面图（2026-12-25：`docs/Images/social-preview.png`）
+- [x] 起草 Release Notes 模板、版本发布清单、回填现有 tag 的说明（2026-12-25：`docs/misc/GitHub-Release-Guide.md` 与 `build/release.py finalize` 已产出中英 `RELEASE-NOTES`）
+- [x] 起草 `llms.txt`、README AI 技能区块（2026-12-25）
+- [x] 整理 good first issue 清单与 Issue 文案（2026-12-25：`docs/misc/Good-First-Issues.md` 含 10 条可直接创建的文案，创建动作见 4.2.3 `[协作]`）
 - [ ] 起草技术文章（中文 + 英文）、Awesome 条目文案、vcpkg/Conan recipe 初稿
 - [ ] 文档图片转 WebP、补 `alt`、检查中英文链接一致性
 - [ ] 配合官网方案实现 SEO、`/en/`、`robots.txt`、`sitemap.xml`
@@ -282,8 +293,8 @@
 ### 5.2 需要你来做（`[你]`）
 
 - [ ] 在 GitHub 仓库 About 填写 Website、更新 Description、补充 Topics、上传 Social preview、Pin 仓库
-- [ ] 在 GitHub 创建 Release 并上传体验包/SDK 包（或提供最小权限 Token 让我代做）
-- [ ] 确认体验包形态（轻量包 / 完整包 / 是否同时提供 SDK 包）
+- [x] 在 GitHub 创建 Release 并上传体验包/SDK 包（或提供最小权限 Token 让我代做）（2026-12-25：`v1.0.2026.1225` 已发布）
+- [x] 确认体验包形态（轻量包 / 完整包 / 是否同时提供 SDK 包）（2026-12-25：SDK 包 + 轻量体验包，7z 固实压缩）
 - [ ] 在仓库 Settings 中确认 Actions 已启用、设置标签、创建 Discussions 分类与置顶帖
 - [ ] 发布技术文章、录制视频、在社区发帖（或提供登录态/授权）
 - [ ] 登录 Google Search Console / Bing / 百度站长提交 sitemap
@@ -309,14 +320,14 @@
 ### 阶段 0：先补齐“能下载、能跳转”
 
 - [ ] `[你]` 完成仓库 About（Website / Description / Topics / Social preview / Pin）
-- [ ] `[AI]` 生成 Social preview 封面图，并提交 README 首屏改造（含官网、Releases、Docs 入口）
-- [ ] `[协作]` 创建第一个 GitHub Release（可先回填最新 tag），上传 Windows 轻量体验包
+- [x] `[AI]` 生成 Social preview 封面图，并提交 README 首屏改造（含官网、Releases、Docs 入口）（2026-12-25）
+- [x] `[协作]` 创建第一个 GitHub Release（可先回填最新 tag），上传 Windows 轻量体验包（2026-12-25：`v1.0.2026.1225`，含 SDK 包与体验包）
 - [ ] `[AI]` 官网增加“下载体验”入口，确认与仓库双向链接
 
 ### 阶段 1：补齐信任与贡献入口
 
-- [ ] `[AI]` 新增 CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / Issue 模板 / PR 模板
-- [ ] `[AI]` 新增轻量 CI workflow 与徽章（先跑脚本单测、链接检查、文档同步检查）
+- [x] `[AI]` 新增 CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / Issue 模板 / PR 模板（2026-12-25）
+- [x] `[AI]` 新增轻量 CI workflow 与徽章（先跑脚本单测、链接检查、文档同步检查）（2026-12-25：`ci.yml` + README 徽章）
 - [ ] `[协作]` 设置 Discussions 分类、置顶欢迎帖、创建首批 good first issue
 - [ ] `[你]` 提交 Google / Bing / 百度 sitemap（配合官网 SEO 上线）
 - [ ] `[AI]` 文档图片 WebP 化、README.en 同步检查
@@ -371,7 +382,7 @@
 ## 9. 最小行动清单（建议先做这 5 件）
 
 - [ ] `[你]` 填仓库 Website、更新 Description 与 Topics、上传 Social preview、Pin 仓库
-- [ ] `[AI]` 改造 README / README.en 首屏，并生成 Social preview 封面图
-- [ ] `[协作]` 创建第一个 GitHub Release，上传 Windows 轻量体验包
-- [ ] `[AI]` 补齐 CONTRIBUTING、Issue/PR 模板、轻量 CI 与徽章
+- [x] `[AI]` 改造 README / README.en 首屏，并生成 Social preview 封面图（2026-12-25）
+- [x] `[协作]` 创建第一个 GitHub Release，上传 Windows 轻量体验包（2026-12-25：`v1.0.2026.1225`）
+- [x] `[AI]` 补齐 CONTRIBUTING、Issue/PR 模板、轻量 CI 与徽章（2026-12-25）
 - [ ] `[协作]` 发布第一篇技术文章 + 提交第一个 Awesome 列表 PR

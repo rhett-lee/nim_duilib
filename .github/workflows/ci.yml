@@ -1,0 +1,51 @@
+# 轻量检查：构建脚本、文档与打包脚本的单元测试（不编译 Skia / CEF）
+#
+# 目的：给外部贡献提供"检查通过"的信任信号，同时不引入大编译成本。
+# 完整编译矩阵（Windows/Linux/macOS/FreeBSD + CEF）不在本工作流内，
+# 需要时通过 workflow_dispatch 手动执行或单独增加。
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lightweight:
+    name: 脚本与文档检查（${{ matrix.os }}）
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: 构建与文档单元测试
+        shell: bash
+        run: |
+          set -e
+          for pattern in test_docs.py test_build.py test_pack.py test_release.py test_cmake_scripts.py; do
+            echo "=== $pattern ==="
+            python -m unittest discover -s build/testing -p "$pattern"
+          done
+
+      - name: XML 属性别名检查
+        shell: bash
+        run: python build/check_attr_aliases.py --check
