@@ -19,8 +19,8 @@
 - ✅ **4.3 部分完成**：`llms.txt` 已提供，README 已突出 AI 辅助开发技能。
 - ✅ **4.2.3 文案侧完成**：`docs/misc/Good-First-Issues.md` 提供 10 条入门任务文案（平台验证 / 文档 / 示例），可直接复制创建 Issue。
 - ✅ **4.2.3 已完成**：Discussions 六个分类已建、欢迎帖已发布并置顶、首批 good first issue 已按 `docs/misc/Good-First-Issues.md` 创建；标签沿用仓库默认标签，不再新增自定义标签。
-- ✅ **4.3 官网 SEO 基建完成（2026-12-25）**：`index.html` 补齐 canonical / hreflang / OG / Twitter / JSON-LD，新增 `/en/` 独立英文页（`tools/gen_en.py` 生成、`data-default-lang="en"`）、`robots.txt`、`sitemap.xml`、站点 `llms.txt` 与 `assets/og-cover.png`；搜索平台 sitemap 提交决定不做（无账号，站点已提供 robots/sitemap 供自然抓取）。
-- ⏭️ **已决定不做（2026-12-25）**：国内镜像、自定义域名、单独维护公开 Roadmap——项目维持现状，改用 CHANGELOG、Issues、Milestones 表达计划与外链由 GitHub 原生提供。
+- ✅ **4.3 官网 SEO 基建完成并已上线（2026-12-25）**：`index.html` 补齐 canonical / hreflang / OG / Twitter / JSON-LD，新增 `/en/` 独立英文页（`tools/gen_en.py` 生成、`data-default-lang="en"`）、`robots.txt`、`sitemap.xml`、站点 `llms.txt` 与 `assets/og-cover.png`；PR 合并后线上验证 `/`、`/en/`、`/sitemap.xml`、`/robots.txt` 均返回 200。搜索平台 sitemap 提交决定不做（无账号）。
+- ⏭️ **已决定不做（2026-12-25）**：国内镜像、自定义域名、单独维护公开 Roadmap、独立文档站（MkDocs/VitePress）——项目维持现状，计划通过 CHANGELOG、Issues、Milestones 表达，文档继续使用 GitHub Markdown。
 - ⏳ **待推进**：4.4 生态分发（技术文章、视频、Awesome 列表、包管理器）与 4.5 长期运营。
 - ⏭️ **已评估不做**：4.3 的“文档图片 WebP 化 / 补 alt / 中英链接一致性”——实测 `docs/Images` 34 张 PNG 共 7.3 MB，无损 WebP 约 2.95 MB（-60%），但 `alt` 已 100% 覆盖、相对链接与中英成对已由 CI 的 `test_docs` 守护，且图片不进 SDK 包，收益不足以抵消 34 个二进制文件替换成本（2026-12-25 决策）。
 
@@ -244,8 +244,8 @@
    - ✅ OG/Twitter、canonical、JSON-LD、`robots.txt`、`sitemap.xml`（含 hreflang 互指）、`/en/` 独立页、`llms.txt`、分享封面 `assets/og-cover.png`（1280×640）
    - ✅ 官网与仓库双向链接：README → 官网；官网 → 仓库、Releases、Discussions、Docs
    - ⏭️ 搜索平台提交 sitemap（Google / Bing / 百度）已决定不做（2026-12-25：无相关账号；`sitemap.xml` 与 `robots.txt` 已就绪，站内链接足够让爬虫自然发现）
-3. **文档站（可选，P2）**
-   - 用 MkDocs Material / VitePress 将 `docs/` 发布为可搜索文档站（可挂在官网 `/docs/` 或独立子域）
+3. **文档站（已决定不做，2026-12-25）**
+   - ~~用 MkDocs Material / VitePress 将 `docs/` 发布为可搜索文档站（可挂在官网 `/docs/` 或独立子域）~~：维护成本与双份内容同步风险高于收益，继续使用 GitHub 上的 Markdown 文档
    - 保留 GitHub Markdown 为源文件，构建时生成；加 `hreflang` 与 sitemap
    - 文档站上线后，Google 搜索长尾词（控件属性、XML 写法、CEF 配置）会比 GitHub blob 页面更易排名
 4. **搜索引擎与 AI 搜索**
@@ -344,7 +344,7 @@
 - [ ] `[协作]` 提交 2–3 个 Awesome 列表 PR
 - [ ] `[协作]` 发布 15 秒演示 GIF 与 5 分钟上手视频
 - [ ] `[协作]` 评估并提交 vcpkg / Conan 等包管理器收录
-- [ ] `[AI]` 起草文档站配置（MkDocs/VitePress），`[你]` 确认部署方式
+- [x] ~~`[AI]` 起草文档站配置（MkDocs/VitePress），`[你]` 确认部署方式~~ —— 已决定不做（2026-12-25）：继续以 GitHub Markdown 文档为准，不引入第二套文档站
 
 ### 阶段 3：持续运营与复盘
 

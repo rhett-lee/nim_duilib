@@ -12,6 +12,18 @@
 
 ---
 
+## 0. 进度更新（2026-12-25）
+
+- ✅ **阶段 0 完成**：官网改动已通过 PR 合并到 `main` 并发布；线上 `/`、`/en/`、`/sitemap.xml`、`/robots.txt`、`/llms.txt`、`/assets/og-cover.png` 均返回 200。
+- ✅ **SEO 基建完成**：canonical、hreflang（zh-CN / en / x-default）、OG + Twitter 卡片、JSON-LD、`robots.txt`、`sitemap.xml`、`/en/` 独立英文页（`tools/gen_en.py` 生成）、站点 `llms.txt`、1280×640 分享封面。
+- ✅ **仓库与发布侧完成**：About（Website / Description / Topics / Social preview / Pin）已填写；README/README.en 首屏含官网入口、徽章与截图；Windows 体验包以 7z 固实压缩随 `v1.0.2026.1225` 发布（SDK 16.4 MB、示例包 33.1 MB）。
+- ✅ **外链初稿完成**：awesome-cpp 条目与 PR 描述已产出，PR 已提交（等待维护者评审与 CI）。
+- ⏭️ **已决定不做**：搜索引擎 sitemap 提交（无相关账号）、截图 WebP/AVIF 与首屏预加载、国内镜像、自定义域名、独立文档站。
+- ✅ **竞品对比区块完成（2026-12-25）**：官网新增 `#compare` 区块，对比 nim_duilib / Qt Widgets / Dear ImGui / Electron 的定位、界面描述、渲染、依赖体积、许可、典型场景与上手成本，中英双语、移动端表格内部滚动，导航新增「对比」入口。
+- ⏳ **仍待推进**：FAQ 扩展、访问统计与隐私说明、演示视频/GIF、技术文章、包管理器 recipe、基线数据复盘。
+
+---
+
 ## 1. 目标与现状
 
 ### 1.1 目标
@@ -22,7 +34,9 @@
 2. **搜索引擎与 AI 搜索**：Google / Bing / 百度 / ChatGPT / Perplexity 等
 3. **技术社区与内容平台**：掘金、知乎、CSDN、V2EX、Reddit、Hacker News、B 站等
 
-### 1.2 当前基线（2026-12-25 通过 GitHub API 获取）
+### 1.2 方案建立时的基线（2026-12-25 通过 GitHub API 获取）
+
+> 下表是建立方案时的快照，用于对照；已完成/已放弃的项见第 0 节与第 2 节。
 
 | 项目 | 当前值 |
 | :--- | :--- |
@@ -56,21 +70,22 @@
 
 | 阶段 | 事项 | 负责人 | 产出/验收 |
 | :--- | :--- | :--- | :--- |
-| 阶段 0 | 完成合并提交并推送到 GitHub，确认 Pages 更新 | `[AI]`（需网络）或 `[你]` | `git push origin main` 成功，主页显示新版本 |
+| 阶段 0 | 完成合并提交并推送到 GitHub，确认 Pages 更新 | `[AI]`（需网络）或 `[你]` | ✅ 已完成（2026-12-25）：PR 合并到 `main` 后 Pages 自动发布，线上 `/`、`/en/`、`/sitemap.xml`、`/robots.txt` 均 200 |
 | 阶段 1 | GitHub 仓库设置（Website / Description / Topics / Social preview / Pin） | `[你]` | 仓库 About 区域完整，主页可从仓库直达 |
 | 阶段 1 | 主页 SEO 基建（OG、Twitter、canonical、JSON-LD、robots、sitemap、`llms.txt`） | `[AI]` | ✅ 已完成（2026-12-25）：`index.html` 头部补齐 meta 与 JSON-LD，新增 `robots.txt`、`sitemap.xml`、`llms.txt` 与 `assets/og-cover.png`（1280×640） |
 | 阶段 1 | `/en/` 独立英文页 + `hreflang` | `[AI]` | ✅ 已完成（2026-12-25）：`/en/index.html` 由 `tools/gen_en.py` 生成，`data-default-lang="en"` 固定英文首屏，语言按钮在 `/` 与 `/en/` 间跳转，双方 canonical + hreflang 互指 |
-| 阶段 1 | README / README.en 首屏改造 | `[AI]` | 首屏有官网链接、GIF/截图、定位、快速开始、对比表 |
-| 阶段 1 | 图片性能优化（WebP/AVIF、预加载） | `[AI]` | 截图体积明显下降，首屏加载更快 |
-| 阶段 1 | 主页转化优化（下载体验按钮、对比区块） | `[AI]` 出代码，`[协作]` 提供下载包 | ✅ 下载入口已完成（2026-12-25：Hero 主按钮“下载体验包”→ Releases 最新版，Quick Start 副标题补充 Windows 体验包提示）；对比区块待办 |
+| 阶段 1 | README / README.en 首屏改造 | `[AI]` | ✅ 已完成（2026-12-25）：首屏含官网入口与徽章、定位说明、截图与快速开始 |
+| 阶段 1 | 图片性能优化（WebP/AVIF、预加载） | `[AI]` | ⏭️ 已决定不做（2026-12-25）：实测无损 WebP 收益有限，且截图不随 SDK 分发 |
+| 阶段 1 | 主页转化优化（下载体验按钮、对比区块） | `[AI]` 出代码，`[协作]` 提供下载包 | ✅ 已完成（2026-12-25）：下载入口 + `#compare` 竞品对比表（中英双语、移动端表格内滚动） |
 | 阶段 1 | 搜索引擎提交（Google / Bing / 百度） | `[你]` | ⏭️ 已决定不做（2026-12-25：无相关账号）；`sitemap.xml` / `robots.txt` 已提供，依赖自然抓取 |
-| 阶段 2 | Windows 免编译体验包 | `[协作]` | Releases 有可下载 zip，主页按钮可点击 |
-| 阶段 2 | 演示视频 / GIF | `[协作]` | README 与主页 Hero 有动态演示 |
-| 阶段 2 | 技术文章（中文 + 英文） | `[协作]` | 至少 2 篇文章发布并带官网/仓库链接 |
-| 阶段 3 | Awesome 列表 PR | `[协作]` | 提交 PR 并被合并 |
-| 阶段 3 | 包管理器收录（vcpkg / Conan / MSYS2 / Homebrew） | `[协作]` | 至少 1 个包索引可搜到 |
+| 阶段 2 | Windows 免编译体验包 | `[协作]` | ✅ 已完成（2026-12-25）：`v1.0.2026.1225` 发布 SDK 与示例包（7z 固实压缩，33.1 MB），Hero 按钮指向 Releases |
+| 阶段 2 | 演示视频 / GIF | `[协作]` | ⏳ 待办：README 与主页 Hero 暂无动态演示 |
+| 阶段 2 | 技术文章（中文 + 英文） | `[协作]` | ⏳ 待办：选题与初稿未开始 |
+| 阶段 3 | Awesome 列表 PR | `[协作]` | ⏳ 已提交 PR（2026-12-25：awesome-cpp GUI 段新增一行，等待评审与 CI） |
+| 阶段 3 | 包管理器收录（vcpkg / Conan / MSYS2 / Homebrew） | `[协作]` | ⏳ 未启动：需长期维护 port，建议按精力再定 |
 | 阶段 3 | 国内镜像与社区运营 | `[你]` | ⏭️ 国内镜像已决定不做（2026-12-25）；社群/公众号仍可选 |
-| 持续 | 发布节奏、Discussions、good first issue、数据复盘 | `[协作]` | 每月一次复盘 |
+| 阶段 3 | 独立文档站（MkDocs/VitePress） | — | ⏭️ 已决定不做（2026-12-25）：继续使用 GitHub Markdown 文档 |
+| 持续 | 发布节奏、Discussions、good first issue、数据复盘 | `[协作]` | 🔄 基础已就绪（CI、Discussions 分类与置顶帖、首批 good first issue）；缺每月数据复盘 |
 
 ---
 
@@ -80,7 +95,7 @@
 
 ### 3.1 P0：页面 SEO 与分享基础
 
-1. **Open Graph / Twitter Card**
+1. **Open Graph / Twitter Card（✅ 已完成）**
    - 在 `index.html` 的 `<head>` 增加：
      - `og:type`、`og:title`、`og:description`、`og:url`、`og:image`、`og:image:width/height`
      - `twitter:card=summary_large_image`、`twitter:title`、`twitter:description`、`twitter:image`
@@ -88,24 +103,24 @@
    - 生成 `assets/og-cover.png`（1200×630），使用现有截图 + 品牌标识 + 一句话定位。
    - 验收：用浏览器/抓取工具检查 meta 完整，分享预览图可访问。
 
-2. **结构化数据与抓取文件**
+2. **结构化数据与抓取文件（✅ 已完成）**
    - 增加 JSON-LD：`SoftwareSourceCode` / `SoftwareApplication`，包含名称、描述、许可证、仓库地址、官网地址、编程语言。
    - 新增 `robots.txt`（允许抓取，声明 sitemap 地址）。
    - 新增 `sitemap.xml`（包含 `/`、`/en/`）。
    - 新增 `llms.txt`（面向 AI 搜索/助手的项目摘要、文档索引、核心卖点）。
 
-3. **独立英文页面**
+3. **独立英文页面（✅ 已完成）**
    - 新增 `/en/index.html`，默认 `data-lang="en"`，导航/切换按钮指向中文页。
    - 中英文页面互相加 `hreflang="zh-CN"` / `hreflang="en"` / `hreflang="x-default"`。
    - 验收：直接访问 `/en/` 显示英文；语言切换在两页间正常跳转；无重复内容惩罚风险（canonical 指向各自语言版本）。
 
-4. **性能优化**
+4. **性能优化（⏭️ 已决定不做）**
    - 将 `assets/screenshots/*.png` 批量转 WebP（保留原图或按需保留 PNG），首屏图加 `preload`，非首屏图保持 `loading="lazy"`。
    - 验收：`assets/` 体积明显下降；Lighthouse/Edge 检查首屏加载正常、无破图。
 
 ### 3.2 P0：README 与仓库文案
 
-1. **README / README.en 首屏改造**
+1. **README / README.en 首屏改造（✅ 已完成）**
    - 顶部增加：官网徽章/链接、License、C++20、平台、示例数量等 badges。
    - 首屏加入演示截图/GIF 占位（待素材后替换）。
    - 增加“3 行看懂 nim_duilib”定位说明。
@@ -113,28 +128,29 @@
    - 快速开始保留 4 条命令，并链接到主页与文档。
    - 验收：README 首屏在 GitHub 上直接可看到官网入口、定位与截图。
 
-2. **仓库 About 文案建议**
+2. **仓库 About 文案建议（✅ 已完成：你已填写 Website / Description / Topics / Social preview）**
    - 提供英文+中文双语 Description 文案（你复制到 GitHub 设置）。
    - 提供 Topics 建议清单（你勾选/粘贴）。
 
-3. **Release Notes 模板与 CHANGELOG 摘要**
+3. **Release Notes 模板与 CHANGELOG 摘要（✅ 已完成：`build/release.py finalize` 自动生成中英 RELEASE-NOTES）**
    - 提供中英文 Release Notes 模板，便于你每次发版时直接填。
 
 ### 3.3 P1：主页转化与内容
 
-1. **主页增加“下载体验”入口**
+1. **主页增加“下载体验”入口（✅ 已完成）**
    - Hero 增加按钮，链接到 `https://github.com/rhett-lee/nim_duilib/releases/latest`（或你指定的固定 tag）。
    - 说明“无需编译，下载解压即可运行示例”（待体验包上线后启用）。
 
-2. **增加“为什么选择 nim_duilib / 方案对比”区块**
+2. **增加“为什么选择 nim_duilib / 方案对比”区块（✅ 已完成）**
+   - 页面新增 `#compare` 区块：7 个维度对比 Qt Widgets / Dear ImGui / Electron，客观陈述不贬低竞品；原「平台能力对比」矩阵保留。
    - 承接 “C++ UI framework”、“duilib vs Qt”、“跨平台桌面 UI” 等搜索意图。
    - 内容保持客观：适用场景、能力差异、迁移成本。
 
-3. **FAQ 扩展与关键词覆盖**
+3. **FAQ 扩展与关键词覆盖（⏳ 部分完成：22 张图片 `alt` 已齐全，FAQ 未扩展）**
    - 补充“和 Qt / ImGui / Electron 有什么区别”“是否支持 WebAssembly”“是否支持高 DPI”“如何迁移旧 duilib 项目”等问答。
    - 为页面图片补全中英文 `alt` 文本。
 
-4. **访问统计与隐私说明（可选）**
+4. **访问统计与隐私说明（⏳ 待办）**
    - 评估当前 CounterAPI 统计脚本：是否需要在页面显示计数、是否需要加载失败兜底、是否补充隐私说明。
    - 如需，可改为自托管统计或去掉第三方脚本，避免影响加载与隐私合规。
 
@@ -148,7 +164,7 @@
      - 《让 AI 读懂你的 UI 框架：nim_duilib 的 AI 技能实践》
    - 每篇包含：痛点、方案、截图/GIF、关键代码、官网与仓库链接。
 
-2. **Awesome 列表提交文案**
+2. **Awesome 列表提交文案（✅ 已完成：awesome-cpp 条目与 PR 描述已产出并提交 PR）**
    - 整理可提交的列表与对应条目文案（`awesome-cpp`、`awesome-gui`、`awesome-windows`、`awesome-cross-platform`、`awesome-sdl` 等）。
    - 提供符合各列表格式的 PR 描述草稿。
 
@@ -157,7 +173,7 @@
 
 ### 3.5 数据与验收
 
-- 整理一份基线数据表（stars、forks、访问量、搜索收录、下载量）。
+- 基线数据：已在 §1.2 建立方案建立时的快照（stars 347 / forks 95、访问与收录待补），后续可每月补一次对比。
 - 每次改动后检查：本地预览、页面无控制台错误、图片无破图、中英文/明暗主题/移动端布局正常。
 
 ---
@@ -166,7 +182,7 @@
 
 以下事项涉及账号权限、仓库设置或人工决策，需要你操作（或明确授权我代为操作）。
 
-### 4.1 GitHub 仓库设置（优先级最高，几分钟可完成）
+### 4.1 GitHub 仓库设置（✅ 已完成，2026-12-25）
 
 1. **About → Website**
    - 填入：`https://rhett-lee.github.io/`
@@ -189,14 +205,11 @@
 5. **Pin 仓库**
    - 在个人主页 Pin `nim_duilib`，增加曝光。
 
-### 4.2 发布 Windows 体验包
+### 4.2 发布 Windows 体验包（✅ 已完成，2026-12-25）
 
-1. 确认要发布的形态（需要你决策）：
-   - **轻量包**：不含 CEF（体积小，启动快，覆盖控件/布局/主题/聊天/RichEdit 等大部分示例）
-   - **完整包**：含 CEF 运行时（体积大，能体验 CEF/浏览器示例）
-   - 建议：轻量包为主，完整包可选。
-2. 本地构建并打包后，在 GitHub Releases 创建版本、上传 zip、填写 Release Notes。
-3. 如果希望我来执行：需要你确认包内容，并提供可推送的 GitHub Token 或已登录的 `gh` CLI。
+1. ~~确认要发布的形态~~：最终发布 SDK 包（16.4 MB）与轻量示例包（33.1 MB），均为 7z 固实压缩。
+2. ~~本地构建并打包后，在 GitHub Releases 创建版本、上传 zip、填写 Release Notes。~~ → 已随 `v1.0.2026.1225` 发布（含 SHA256SUMS 与中英 RELEASE-NOTES）。
+3. ~~如果希望我来执行：需要你确认包内容，并提供可推送的 GitHub Token 或已登录的 `gh` CLI。~~ → 已手工执行完成。
 
 ### 4.3 搜索引擎提交（⏭️ 已决定不做，2026-12-25）
 
@@ -232,20 +245,16 @@
 
 ### 4.6 包管理器与外部 PR
 
-1. 向 `microsoft/vcpkg`、Conan Center、MSYS2、Homebrew tap 等提交 PR：
+1. 向 `microsoft/vcpkg`、Conan Center、MSYS2、Homebrew tap 等提交 PR（⏳ 未启动）：
    - 需要你的 GitHub 账号、CI 交互与维护者沟通；
    - 我可以先产出 recipe 与 PR 描述初稿。
-2. Awesome 列表 PR：需要你的账号提交（或授权我使用 Token 提交）。
+2. Awesome 列表 PR（✅ 已完成提交，2026-12-25）：`awesome-cpp` 已在 GUI 段新增一行，分支 `add-nim-duilib` 已推送并创建 PR，等待评审。
 
-### 4.7 推送与发布确认
+### 4.7 推送与发布确认（✅ 已完成）
 
-- 当前本地 `main` 已包含新主页 + 合并提交 `4e0bdb3`，但之前推送因 GitHub 连接不稳定未完成。
-- 需要你在网络稳定时执行：
-  ```bash
-  cd /e/develop/rhett-lee.github.io
-  git push origin main
-  ```
-- 或确认网络恢复后由我重试推送。
+- 官网改动通过 PR #1（下载入口）与 PR #3（SEO 与 `/en/`）合并到 `main`，Pages 已自动发布。
+- 分支保护提示：`main` 曾配置必需检查 `github-pages`，导致 PR 提示 `Missing successful active github-pages deployment`；解除该必需检查后即可正常合并。
+- `develop` 为官网的日常分支，改动流程：本地提交 → 推送 `develop` → 提 PR 到 `main` → 合并发布。
 
 ---
 
@@ -253,9 +262,10 @@
 
 | 事项 | 需要你提供 | 我可以完成的部分 |
 | :--- | :--- | :--- |
-| 修改 GitHub 仓库 About（Website/Description/Topics/Social preview） | GitHub Token（repo 权限）或 `gh` CLI 已登录 | 直接调用 API 设置并验证 |
-| 创建 Release 并上传体验包 | Token + 确认包形态 | 构建/整理 zip、创建 Release、上传资产 |
-| 提交 Awesome 列表 / 包管理器 PR | Token 或你确认 PR 文案 | 生成改动、提交 PR、跟进 CI 报错 |
+| ~~修改 GitHub 仓库 About~~ | — | ✅ 已完成（2026-12-25） |
+| ~~创建 Release 并上传体验包~~ | — | ✅ 已完成（2026-12-25：两个 7z 包 + SHA256SUMS + 中英说明） |
+| ~~提交 Awesome 列表 PR~~ | — | ✅ 已完成（2026-12-25：awesome-cpp PR 等待评审） |
+| 提交包管理器 recipe PR | Token 或你确认 PR 文案 | 产出 vcpkg/Conan recipe 初稿并按需提交 |
 | 发布技术文章 | 各平台登录态（或你手动发布） | 完成初稿、配图、排版、链接检查 |
 | 录制演示视频 | 你本机录屏或授权桌面操作 | 提供分镜脚本、录制步骤、字幕文案 |
 | 搜索引擎验证 | 平台账号 + 验证码 | 添加验证文件/meta，检查 sitemap |
