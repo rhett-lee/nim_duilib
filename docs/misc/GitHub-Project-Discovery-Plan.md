@@ -263,7 +263,7 @@
 | 渠道 | 动作 | 负责人 | 说明 |
 | :--- | :--- | :--- | :--- |
 | Awesome 列表 | 向 `awesome-cpp`、`awesome-gui`、`awesome-windows`、`awesome-cross-platform` 等提 PR | `[协作]` | 我准备条目文案与 PR 描述；你提交或授权 Token |
-| 包管理器 | vcpkg port、Conan recipe、MSYS2 PKGBUILD、Homebrew tap（按平台优先级） | `[协作]` | 先做 vcpkg/Conan；需验证 CMake 安装/导出与 SDK 产物 |
+| 包管理器 | vcpkg port、Conan recipe、MSYS2 PKGBUILD、Homebrew tap（按平台优先级） | `[协作]` | 先做 vcpkg/Conan：初稿已放在 `packaging/vcpkg/`、`packaging/conan/`；**vcpkg 已于 2026-12-26 在真实环境实测**（`x64-windows-static` 安装 + 消费端运行通过；`x64-windows-static-md` 与 `sdl3` 为已知限制），提交主仓库前仍需 Skia 自动构建等改造（见 `docs/misc/Package-Manager-Recipes.md`） |
 | 容器/开发环境 | 提供 Linux Dockerfile / Dev Container | `[AI]` 起草，`[协作]` 验证 | 降低 Linux 首次构建门槛 |
 | 技术文章 | 5 个选题：现代化改造、XML+Skia 聊天界面、Win7 CEF 156/109、AI 技能实践、跨平台构建系统 | `[协作]` | ✅ 已完成（2026-12-26）：首篇中英文初稿见 `docs/misc/articles/`；中文版已发布到多个内容平台（链接不在此记录），英文版暂不发布 |
 | 视频 | 15 秒演示 GIF + 5 分钟上手视频 | `[协作]` | 我提供分镜与脚本；你录制并发布 B 站/YouTube |
@@ -304,7 +304,7 @@
 - [x] 起草 Release Notes 模板、版本发布清单、回填现有 tag 的说明（2026-12-25：`docs/misc/GitHub-Release-Guide.md` 与 `build/release.py finalize` 已产出中英 `RELEASE-NOTES`）
 - [x] 起草 `llms.txt`、README AI 技能区块（2026-12-25）
 - [x] 整理 good first issue 清单与 Issue 文案（2026-12-25：`docs/misc/Good-First-Issues.md` 含 10 条可直接创建的文案，创建动作见 4.2.3 `[协作]`）
-- [x] 起草技术文章（中文 + 英文）、Awesome 条目文案、vcpkg/Conan recipe 初稿（2026-12-26：文章初稿见 `docs/misc/articles/`；Awesome 条目已提交 2 个 PR；recipe 尚未开始）
+- [x] 起草技术文章（中文 + 英文）、Awesome 条目文案、vcpkg/Conan recipe 初稿（2026-12-26：文章初稿见 `docs/misc/articles/`；Awesome 条目已提交 2 个 PR；recipe 初稿见 `packaging/vcpkg/`、`packaging/conan/`，说明与差距见 `docs/misc/Package-Manager-Recipes.md`）
 - [x] ~~文档图片转 WebP、补 `alt`、检查中英文链接一致性~~ —— 已评估不做（2026-12-25）：alt 已全覆盖、链接由 CI 守护、WebP 收益有限
 - [x] 配合官网方案实现 SEO、`/en/`、`robots.txt`、`sitemap.xml`（2026-12-25：另含 `llms.txt`、JSON-LD 与 OG 封面）
 

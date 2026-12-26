@@ -1,0 +1,24 @@
+{
+  "name": "nim-duilib",
+  "version-string": "1.0.2026.1225",
+  "description": "Cross-platform C++20 desktop UI library evolved from duilib: XML layouts, Skia rendering, DPI awareness.",
+  "homepage": "https://github.com/rhett-lee/nim_duilib",
+  "documentation": "https://rhett-lee.github.io/",
+  "license": "MIT",
+  "supports": "windows | linux | osx",
+  "dependencies": [
+    "vcpkg-cmake",
+    {
+      "name": "sdl3",
+      "platform": "!windows"
+    }
+  ],
+  "features": {
+    "sdl3": {
+      "description": "Build the optional SDL3 rendering backend (DUILIB_ENABLE_SDL=ON).",
+      "dependencies": [
+        "sdl3"
+      ]
+    }
+  }
+}

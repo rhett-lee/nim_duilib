@@ -368,3 +368,5 @@ healthchecksdb
 /dist
 /out
 /temp
+# vcpkg port 的本地验证旁路（记录本机 Skia 路径，不应提交）
+/packaging/vcpkg/ports/nim-duilib/skia-path.txt
