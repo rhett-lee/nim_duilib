@@ -41,11 +41,11 @@ Fonts, colors and images all come from the XML skin resources under `bin/resourc
 
 **Control gallery (examples/controls)** | **Multi-language and theming**
 
-<img width="420" src="docs/Images/controls.png" alt="nim_duilib control gallery: buttons, inputs, lists, tab pages and more"/> <img width="420" src="docs/Images/ColorTheme.png" alt="nim_duilib theme switching: light/dark themes and accent colors"/>
+<img width="420" src="docs/Images/readme/controls.webp" alt="nim_duilib control gallery: buttons, inputs, lists, tab pages and more"/> <img width="420" src="docs/Images/readme/ColorTheme.webp" alt="nim_duilib theme switching: light/dark themes and accent colors"/>
 
 **Chat UI** | **Web control (CEF)**
 
-<img width="420" src="docs/Images/chat.png" alt="nim_duilib chat UI example: conversation list, message bubbles and emoji panel"/> <img width="420" src="docs/Images/cef.png" alt="nim_duilib embedded CEF browser control example"/>
+<img width="420" src="docs/Images/readme/chat.webp" alt="nim_duilib chat UI example: conversation list, message bubbles and emoji panel"/> <img width="420" src="docs/Images/readme/cef.webp" alt="nim_duilib embedded CEF browser control example"/>
 
 Screenshots and descriptions of the other examples (basic, render, layout, ListCtrl, TreeView, CEF, ...) are in [docs/Examples.en.md](docs/Examples.en.md).
 
