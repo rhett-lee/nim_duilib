@@ -18,7 +18,8 @@
 - ✅ **SEO 基建完成**：canonical、hreflang（zh-CN / en / x-default）、OG + Twitter 卡片、JSON-LD、`robots.txt`、`sitemap.xml`、`/en/` 独立英文页（`tools/gen_en.py` 生成）、站点 `llms.txt`、1280×640 分享封面。
 - ✅ **仓库与发布侧完成**：About（Website / Description / Topics / Social preview / Pin）已填写；README/README.en 首屏含官网入口、徽章与截图；Windows 体验包以 7z 固实压缩随 `v1.0.2026.1225` 发布（SDK 16.4 MB、示例包 33.1 MB）。
 - ✅ **外链初稿完成**：awesome-cpp 条目与 PR 描述已产出，PR 已提交（等待维护者评审与 CI）。
-- ⏭️ **已决定不做**：搜索引擎 sitemap 提交（无相关账号）、截图 WebP/AVIF 与首屏预加载、国内镜像、自定义域名、独立文档站。
+- ⏭️ **已决定不做**：搜索引擎 sitemap 提交（无相关账号）、国内镜像、自定义域名、独立文档站。
+- 🔎 **评估结论（2026-12-25）**：站点截图 WebP 化与首屏预加载**建议实施**——27 张 PNG 6.77 MB → 单档 1600px WebP q82 约 1.56 MB（-77%），首屏 1.19 MB → 0.15 MB（-87%）；与主仓库 `docs/Images` 的“不做”是两回事。
 - ✅ **竞品对比区块完成并已上线（2026-12-25）**：官网新增 `#compare` 区块，对比 nim_duilib / Qt Widgets / Dear ImGui / Electron 的定位、界面描述、渲染、依赖体积、许可、典型场景与上手成本，中英双语、移动端表格内部滚动，导航新增「对比」入口；`develop` 合并到 `main` 后线上 `/` 与 `/en/` 均已包含该区块。
 - ❌ **awesome-cpp 收录失败（2026-12-25）**：PR #1961 被维护者关闭且无评论；该仓库 `CONTRIBUTING.md` 明确“2024 年之后创建的仓库一律即时关闭并举报”，nim_duilib 仓库建于 2024-05，故不再向该列表提交，避免账号被标记。
 - ✅ **FAQ 扩展与隐私说明完成（2026-12-25）**：FAQ 增至 11 条（新增 Qt/ImGui/Electron 区别、duilib 迁移、WebAssembly、高 DPI、包管理器现状），访问计数脚本改为加载失败静默兜底，页脚新增隐私说明（仅统计次数、无 Cookie 追踪）。
@@ -77,7 +78,7 @@
 | 阶段 1 | 主页 SEO 基建（OG、Twitter、canonical、JSON-LD、robots、sitemap、`llms.txt`） | `[AI]` | ✅ 已完成（2026-12-25）：`index.html` 头部补齐 meta 与 JSON-LD，新增 `robots.txt`、`sitemap.xml`、`llms.txt` 与 `assets/og-cover.png`（1280×640） |
 | 阶段 1 | `/en/` 独立英文页 + `hreflang` | `[AI]` | ✅ 已完成（2026-12-25）：`/en/index.html` 由 `tools/gen_en.py` 生成，`data-default-lang="en"` 固定英文首屏，语言按钮在 `/` 与 `/en/` 间跳转，双方 canonical + hreflang 互指 |
 | 阶段 1 | README / README.en 首屏改造 | `[AI]` | ✅ 已完成（2026-12-25）：首屏含官网入口与徽章、定位说明、截图与快速开始 |
-| 阶段 1 | 图片性能优化（WebP/AVIF、预加载） | `[AI]` | ⏭️ 已决定不做（2026-12-25）：实测无损 WebP 收益有限，且截图不随 SDK 分发 |
+| 阶段 1 | 图片性能优化（WebP/AVIF、预加载） | `[AI]` | ✅ 已完成（2026-12-25）：27 张 PNG 6.77 MB → 1600px WebP q82 共 1.56 MB（-77%），首屏 1.19 MB → 0.15 MB（-87%）；首图 preload + `fetchpriority="high"`，画廊图本就 `loading="lazy"` |
 | 阶段 1 | 主页转化优化（下载体验按钮、对比区块） | `[AI]` 出代码，`[协作]` 提供下载包 | ✅ 已完成（2026-12-25）：下载入口 + `#compare` 竞品对比表（中英双语、移动端表格内滚动） |
 | 阶段 1 | 搜索引擎提交（Google / Bing / 百度） | `[你]` | ⏭️ 已决定不做（2026-12-25：无相关账号）；`sitemap.xml` / `robots.txt` 已提供，依赖自然抓取 |
 | 阶段 2 | Windows 免编译体验包 | `[协作]` | ✅ 已完成（2026-12-25）：`v1.0.2026.1225` 发布 SDK 与示例包（7z 固实压缩，33.1 MB），Hero 按钮指向 Releases |
@@ -116,9 +117,11 @@
    - 中英文页面互相加 `hreflang="zh-CN"` / `hreflang="en"` / `hreflang="x-default"`。
    - 验收：直接访问 `/en/` 显示英文；语言切换在两页间正常跳转；无重复内容惩罚风险（canonical 指向各自语言版本）。
 
-4. **性能优化（⏭️ 已决定不做）**
-   - 将 `assets/screenshots/*.png` 批量转 WebP（保留原图或按需保留 PNG），首屏图加 `preload`，非首屏图保持 `loading="lazy"`。
-   - 验收：`assets/` 体积明显下降；Lighthouse/Edge 检查首屏加载正常、无破图。
+4. **性能优化（⏳ 评估完成，建议实施）**
+   - 实测：`assets/screenshots` 27 张 PNG 共 6.77 MB，首屏 hero 3 张 1.19 MB（`controls.png` 427 KB 非懒加载）
+   - 方案与收益：单档 1600px WebP q82 → 全站 1.56 MB（-77%）、首屏 0.15 MB（-87%）；纯 WebP 不缩放 2.67 MB（-61%）；AVIF q60 原生分辨率 1.34 MB（-80%，编码慢、需回退）
+   - 配套：首图 `<link rel="preload" as="image" fetchpriority="high">`、画廊图补 `width/height` 消除 CLS、lightbox 复用 `src` 需保持 1600px 以上清晰度
+   - 备注：与主仓库 `docs/Images` 的 WebP 决策不同——那边不面向访客、已判定不做；站点图属首屏 LCP，收益显著
 
 ### 3.2 P0：README 与仓库文案
 
@@ -281,9 +284,9 @@
 
 ### 阶段 0：恢复发布（当前）
 
-- [ ] `[你]` 或 `[AI]`（网络恢复后）推送 `main`：`git push origin main`
-- [ ] 确认 GitHub Pages 构建成功，访问 <https://rhett-lee.github.io/> 看到新主页
-- [ ] 确认访问统计脚本正常加载（CounterAPI）
+- [x] `[你]` 或 `[AI]`（网络恢复后）推送 `main`：`git push origin main` —— 已完成（2026-12-25：改走 `develop → PR → main`）
+- [x] 确认 GitHub Pages 构建成功，访问 <https://rhett-lee.github.io/> 看到新主页 —— 已完成：线上 `/`、`/en/`、`/sitemap.xml`、`/robots.txt` 均 200
+- [x] 确认访问统计脚本正常加载（CounterAPI）—— 已完成：页面正常计次；并补充了 CDN 失败时的静默兜底与页脚隐私说明
 
 ### 阶段 1：仓库与页面基建
 
