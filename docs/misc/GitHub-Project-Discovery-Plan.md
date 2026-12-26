@@ -266,10 +266,20 @@
 | 容器/开发环境 | 提供 Linux Dockerfile / Dev Container | `[AI]` 起草，`[协作]` 验证 | 降低 Linux 首次构建门槛 |
 | 技术文章 | 5 个选题：现代化改造、XML+Skia 聊天界面、Win7 CEF 156/109、AI 技能实践、跨平台构建系统 | `[协作]` | 我写初稿与配图；你发布到掘金/知乎/CSDN/V2EX/Reddit/HN 等 |
 | 视频 | 15 秒演示 GIF + 5 分钟上手视频 | `[协作]` | 我提供分镜与脚本；你录制并发布 B 站/YouTube |
-| Awesome 列表 | awesome-cpp 等精选列表的条目 PR | `[协作]` | ❌ awesome-cpp 已拒绝（2026-12-25：仓库建于 2024-05，触发其 `CONTRIBUTING` 的“2024 年后创建的仓库一律关闭并举报”规则；换其他列表前需先读规则） |
+| Awesome 列表 | 精选列表的条目 PR | `[协作]` | ⚠️ 已提交 2 个（2026-12-26）：`0voice/Awesome_c-cpp_Projects`、`RobLoach/awesome-sdl`，等待评审；awesome-cpp 因“2024 年后创建的仓库一律关闭”永久不可用 |
 | 国内镜像 | Gitee / GitCode / CNB 同步 + 社区账号 | `[你]` | ⏭️ 已决定不做（2026-12-25） |
 | 相关项目互链 | 在 duilib / NIM_Duilib_Framework 等相关生态中合理引用（遵守各项目规则） | `[协作]` | 先沟通再提 PR，避免被视为广告 |
 | Showcase | 收集使用 nim_duilib 的产品/项目，放 README 与官网 | `[协作]` | 需要你或社区提供案例 |
+
+**Awesome 列表调研结论（2026-12-26，逐一核对了各仓库规则与活跃度）**
+
+- ✅ **`0voice/Awesome_c-cpp_Projects`（约 1.5k stars，2025-08 活跃）**：有“图形界面”分类（已收录 Qt、WTL、AUI、Boden、CEGUI、Elements），条目格式 `| [名称](链接) | 中文简介 |`，无 CONTRIBUTING 限制；中文受众匹配 —— **建议优先提交**。
+- ✅ **`RobLoach/awesome-sdl`（47 stars，2026-12 活跃）**：有 `GUI & UI Toolkits` 分类，CONTRIBUTING 要求表格 `| [library](link) | Description | [MIT][MIT] |`、描述不加句号、需满足“被社区使用 / 活跃维护 / 至少有文档”，无年份门槛 —— **建议提交**，描述需点明 SDL3 后端。
+- ⚠️ `uhub/awesome-cpp`（约 1.2k stars，活跃）：README 是上千条无分类的扁平列表（已含 `duilib/duilib`），无 CONTRIBUTING，追加一行价值与审核路径都不明确 —— 优先级最低。
+- ❌ `jobbole/awesome-cpp-cn`（约 11k stars）：2023-12 后停更、12 个 open issue，且为 awesome-cpp 的中文翻译，不建议提交。
+- ❌ `xwal/awesome-cef`（5 stars）：2015 年后停更，不建议提交。
+- 🔎 `HelloGitHub`：中文读者量大，但属编辑挑选制（需自荐），成功率取决于项目故事性，列为后续可选项。
+- ⛔ `fffaraz/awesome-cpp`：`CONTRIBUTING` 规定“2024 年之后创建的仓库一律关闭并举报”，本项目永久不符合，不再提交。
 
 ### 4.5 P2：长期运营
 
