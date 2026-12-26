@@ -266,6 +266,7 @@
 | 容器/开发环境 | 提供 Linux Dockerfile / Dev Container | `[AI]` 起草，`[协作]` 验证 | 降低 Linux 首次构建门槛 |
 | 技术文章 | 5 个选题：现代化改造、XML+Skia 聊天界面、Win7 CEF 156/109、AI 技能实践、跨平台构建系统 | `[协作]` | 我写初稿与配图；你发布到掘金/知乎/CSDN/V2EX/Reddit/HN 等 |
 | 视频 | 15 秒演示 GIF + 5 分钟上手视频 | `[协作]` | 我提供分镜与脚本；你录制并发布 B 站/YouTube |
+| Awesome 列表 | awesome-cpp 等精选列表的条目 PR | `[协作]` | ❌ awesome-cpp 已拒绝（2026-12-25：仓库建于 2024-05，触发其 `CONTRIBUTING` 的“2024 年后创建的仓库一律关闭并举报”规则；换其他列表前需先读规则） |
 | 国内镜像 | Gitee / GitCode / CNB 同步 + 社区账号 | `[你]` | ⏭️ 已决定不做（2026-12-25） |
 | 相关项目互链 | 在 duilib / NIM_Duilib_Framework 等相关生态中合理引用（遵守各项目规则） | `[协作]` | 先沟通再提 PR，避免被视为广告 |
 | Showcase | 收集使用 nim_duilib 的产品/项目，放 README 与官网 | `[协作]` | 需要你或社区提供案例 |
