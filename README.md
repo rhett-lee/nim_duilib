@@ -41,11 +41,11 @@
 
 **控件大全（examples/controls）** ｜ **多语言与主题切换**
 
-<img width="420" src="docs/Images/controls.png" alt="nim_duilib 控件演示：按钮、输入框、列表、标签页等常用控件"/> <img width="420" src="docs/Images/ColorTheme.png" alt="nim_duilib 主题切换演示：浅色/深色主题与强调色"/>
+<img width="420" src="docs/Images/readme/controls.webp" alt="nim_duilib 控件演示：按钮、输入框、列表、标签页等常用控件"/> <img width="420" src="docs/Images/readme/ColorTheme.webp" alt="nim_duilib 主题切换演示：浅色/深色主题与强调色"/>
 
 **聊天界面** ｜ **网页控件（CEF）**
 
-<img width="420" src="docs/Images/chat.png" alt="nim_duilib 聊天界面示例：会话列表、消息气泡与表情面板"/> <img width="420" src="docs/Images/cef.png" alt="nim_duilib 内嵌 CEF 浏览器控件示例"/>
+<img width="420" src="docs/Images/readme/chat.webp" alt="nim_duilib 聊天界面示例：会话列表、消息气泡与表情面板"/> <img width="420" src="docs/Images/readme/cef.webp" alt="nim_duilib 内嵌 CEF 浏览器控件示例"/>
 
 其余示例（basic、render、layout、ListCtrl、TreeView、CEF 等）的截图与说明见 [docs/Examples.md](docs/Examples.md)。
 
