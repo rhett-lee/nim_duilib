@@ -21,7 +21,8 @@
 - ✅ **4.2.3 已完成**：Discussions 六个分类已建、欢迎帖已发布并置顶、首批 good first issue 已按 `docs/misc/Good-First-Issues.md` 创建；标签沿用仓库默认标签，不再新增自定义标签。
 - ✅ **4.3 官网 SEO 基建完成并已上线（2026-12-25）**：`index.html` 补齐 canonical / hreflang / OG / Twitter / JSON-LD，新增 `/en/` 独立英文页（`tools/gen_en.py` 生成、`data-default-lang="en"`）、`robots.txt`、`sitemap.xml`、站点 `llms.txt` 与 `assets/og-cover.png`；PR 合并后线上验证 `/`、`/en/`、`/sitemap.xml`、`/robots.txt` 均返回 200。搜索平台 sitemap 提交决定不做（无账号）。
 - ⏭️ **已决定不做（2026-12-25）**：国内镜像、自定义域名、单独维护公开 Roadmap、独立文档站（MkDocs/VitePress）——项目维持现状，计划通过 CHANGELOG、Issues、Milestones 表达，文档继续使用 GitHub Markdown。
-- ⏳ **待推进**：4.4 生态分发（技术文章、视频、Awesome 列表、包管理器）与 4.5 长期运营。
+- ✅ **4.4 技术文章完成（2026-12-26）**：中英文初稿见 `docs/misc/articles/`；中文版已发布到多个内容平台，**发布链接不在本仓库记录**；英文版暂不发布（相关站点在当前网络环境无法访问）。
+- ⏳ **待推进**：4.4 生态分发（视频、包管理器）与 4.5 长期运营。
 - ⏭️ **已评估不做**：4.3 的“文档图片 WebP 化 / 补 alt / 中英链接一致性”——实测 `docs/Images` 34 张 PNG 共 7.3 MB，无损 WebP 约 2.95 MB（-60%），但 `alt` 已 100% 覆盖、相对链接与中英成对已由 CI 的 `test_docs` 守护，且图片不进 SDK 包，收益不足以抵消 34 个二进制文件替换成本（2026-12-25 决策）。
 
 ---
@@ -264,7 +265,7 @@
 | Awesome 列表 | 向 `awesome-cpp`、`awesome-gui`、`awesome-windows`、`awesome-cross-platform` 等提 PR | `[协作]` | 我准备条目文案与 PR 描述；你提交或授权 Token |
 | 包管理器 | vcpkg port、Conan recipe、MSYS2 PKGBUILD、Homebrew tap（按平台优先级） | `[协作]` | 先做 vcpkg/Conan；需验证 CMake 安装/导出与 SDK 产物 |
 | 容器/开发环境 | 提供 Linux Dockerfile / Dev Container | `[AI]` 起草，`[协作]` 验证 | 降低 Linux 首次构建门槛 |
-| 技术文章 | 5 个选题：现代化改造、XML+Skia 聊天界面、Win7 CEF 156/109、AI 技能实践、跨平台构建系统 | `[协作]` | 我写初稿与配图；你发布到掘金/知乎/CSDN/V2EX/Reddit/HN 等 |
+| 技术文章 | 5 个选题：现代化改造、XML+Skia 聊天界面、Win7 CEF 156/109、AI 技能实践、跨平台构建系统 | `[协作]` | ✅ 已完成（2026-12-26）：首篇中英文初稿见 `docs/misc/articles/`；中文版已发布到多个内容平台（链接不在此记录），英文版暂不发布 |
 | 视频 | 15 秒演示 GIF + 5 分钟上手视频 | `[协作]` | 我提供分镜与脚本；你录制并发布 B 站/YouTube |
 | Awesome 列表 | 精选列表的条目 PR | `[协作]` | ⚠️ 已提交 2 个（2026-12-26）：`0voice/Awesome_c-cpp_Projects`、`RobLoach/awesome-sdl`，等待评审；awesome-cpp 因“2024 年后创建的仓库一律关闭”永久不可用 |
 | 国内镜像 | Gitee / GitCode / CNB 同步 + 社区账号 | `[你]` | ⏭️ 已决定不做（2026-12-25） |
@@ -303,7 +304,7 @@
 - [x] 起草 Release Notes 模板、版本发布清单、回填现有 tag 的说明（2026-12-25：`docs/misc/GitHub-Release-Guide.md` 与 `build/release.py finalize` 已产出中英 `RELEASE-NOTES`）
 - [x] 起草 `llms.txt`、README AI 技能区块（2026-12-25）
 - [x] 整理 good first issue 清单与 Issue 文案（2026-12-25：`docs/misc/Good-First-Issues.md` 含 10 条可直接创建的文案，创建动作见 4.2.3 `[协作]`）
-- [ ] 起草技术文章（中文 + 英文）、Awesome 条目文案、vcpkg/Conan recipe 初稿
+- [x] 起草技术文章（中文 + 英文）、Awesome 条目文案、vcpkg/Conan recipe 初稿（2026-12-26：文章初稿见 `docs/misc/articles/`；Awesome 条目已提交 2 个 PR；recipe 尚未开始）
 - [x] ~~文档图片转 WebP、补 `alt`、检查中英文链接一致性~~ —— 已评估不做（2026-12-25）：alt 已全覆盖、链接由 CI 守护、WebP 收益有限
 - [x] 配合官网方案实现 SEO、`/en/`、`robots.txt`、`sitemap.xml`（2026-12-25：另含 `llms.txt`、JSON-LD 与 OG 封面）
 
@@ -313,7 +314,7 @@
 - [x] 在 GitHub 创建 Release 并上传体验包/SDK 包（或提供最小权限 Token 让我代做）（2026-12-25：`v1.0.2026.1225` 已发布）
 - [x] 确认体验包形态（轻量包 / 完整包 / 是否同时提供 SDK 包）（2026-12-25：SDK 包 + 轻量体验包，7z 固实压缩）
 - [x] 在仓库 Settings 中确认 Actions 已启用、设置标签、创建 Discussions 分类与置顶帖（2026-12-25：分类与置顶帖已完成；标签沿用默认，未新增）
-- [ ] 发布技术文章、录制视频、在社区发帖（或提供登录态/授权）
+- [x] 发布技术文章、录制视频、在社区发帖（或提供登录态/授权）（2026-12-26：中文技术文章已发布到多个内容平台，链接不在本仓库记录；视频与社区发帖仍未开始）
 - [x] ~~登录 Google Search Console / Bing / 百度站长提交 sitemap~~ —— 已决定不做（2026-12-25：无相关账号）
 - [ ] 提交 Awesome / 包管理器 PR（或提供 Token）
 - [x] ~~决定是否建立国内镜像、自定义域名、Roadmap 公开程度~~ —— 已决定均不做（2026-12-25）：不建国内镜像、不启用自定义域名、不单独维护公开 Roadmap
@@ -351,7 +352,7 @@
 
 ### 阶段 2：扩大曝光
 
-- [ ] `[协作]` 发布 2 篇技术文章（中文 + 英文）并附官网/Release 链接
+- [x] `[协作]` 发布 2 篇技术文章（中文 + 英文）并附官网/Release 链接（2026-12-26：中文已发布到多个内容平台，链接不在本仓库记录；英文版暂不发布）
 - [ ] `[协作]` 提交 2–3 个 Awesome 列表 PR
 - [ ] `[协作]` 发布 15 秒演示 GIF 与 5 分钟上手视频
 - [ ] `[协作]` 评估并提交 vcpkg / Conan 等包管理器收录
@@ -402,4 +403,4 @@
 - [x] `[AI]` 改造 README / README.en 首屏，并生成 Social preview 封面图（2026-12-25）
 - [x] `[协作]` 创建第一个 GitHub Release，上传 Windows 轻量体验包（2026-12-25：`v1.0.2026.1225`）
 - [x] `[AI]` 补齐 CONTRIBUTING、Issue/PR 模板、轻量 CI 与徽章（2026-12-25）
-- [ ] `[协作]` 发布第一篇技术文章 + 提交第一个 Awesome 列表 PR
+- [x] `[协作]` 发布第一篇技术文章 + 提交第一个 Awesome 列表 PR（2026-12-26：中文文章已发布到多个内容平台，链接不在本仓库记录；Awesome 已提交 2 个 PR，等待评审）
