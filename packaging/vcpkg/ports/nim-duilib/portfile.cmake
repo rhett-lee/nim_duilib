@@ -56,6 +56,36 @@ if(NOT _skia_root OR NOT EXISTS "${_skia_root}/include/core/SkSurface.h")
         "nim-duilib 需要预置 Skia 源码树：请设置环境变量 NIM_DUILIB_SKIA_ROOT "
         "指向包含 include/core/SkSurface.h 的目录。")
 endif()
+# Skia 变体必须与本次构建的配置和 CRT 保持一致，否则下游链接会报 LNK2038。
+# 变体命名规则：<prefix>.release / <prefix>.release.md / <prefix>.debug / <prefix>.debug.mdd
+set(_skia_prefix "${_skia_variant}")
+string(REGEX REPLACE "\\.release\\.md$|\\.debug\\.mdd$|\\.release$|\\.debug$" "" _skia_prefix "${_skia_variant}")
+if(_skia_prefix STREQUAL _skia_variant)
+    # 非标准变体名，不做猜测，沿用调用方提供的值
+    set(_skia_variant_wanted "${_skia_variant}")
+elseif(VCPKG_BUILD_TYPE STREQUAL "debug")
+    if(VCPKG_CRT_LINKAGE STREQUAL "dynamic")
+        set(_skia_variant_wanted "${_skia_prefix}.debug.mdd")
+    else()
+        set(_skia_variant_wanted "${_skia_prefix}.debug")
+    endif()
+else()
+    if(VCPKG_CRT_LINKAGE STREQUAL "dynamic")
+        set(_skia_variant_wanted "${_skia_prefix}.release.md")
+    else()
+        set(_skia_variant_wanted "${_skia_prefix}.release")
+    endif()
+endif()
+if(NOT _skia_variant_wanted STREQUAL _skia_variant)
+    if(IS_DIRECTORY "${_skia_root}/out/${_skia_variant_wanted}")
+        set(_skia_variant "${_skia_variant_wanted}")
+    else()
+        message(WARNING
+            "Skia 变体与 triplet 不匹配：期望 ${_skia_variant_wanted}，实际只有 "
+            "${_skia_variant}；下游链接可能出现 LNK2038，请先构建对应变体。")
+    endif()
+endif()
+
 if(NOT _skia_variant OR NOT IS_DIRECTORY "${_skia_root}/out/${_skia_variant}")
     message(FATAL_ERROR
         "nim-duilib 需要预置 Skia 构建产物：请设置 NIM_DUILIB_SKIA_VARIANT 为 "

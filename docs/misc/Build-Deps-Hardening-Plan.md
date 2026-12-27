@@ -222,6 +222,14 @@ Get-FileHash build\skia_patch\skia.2026-10-30.src.zip -Algorithm SHA256
 
 ### S1 保底：预检 + 哈希校验（低风险）
 
+> 状态：**已完成**（2026-12-27，提交 `d4685da2`、`c1eca22a`、`b4d615cd`）。
+> 与原设计的偏差：消息键实际命名为 `deps.skia_patch_sha256_mismatch` / `_hint`；doctor
+> 的网络与磁盘结论复用现有 `_ok_line` / `_warn_line`，未新增 `doctor.net_*` / `doctor.disk_*`
+> 键；`archive` 字段未同批加入（S2 暂缓）；CMake 侧负向校验未单独实测——脚本执行顺序是
+> 先对齐源码仓库再校验补丁，直接 `cmake -P` 会改动真实仓库。
+> 验证：`test_build.py` 120 通过、`test_cmake_scripts.py` 71 通过、`doctor` 输出正常、
+> Debug 构建通过、Python 侧负向（篡改清单 sha256）按预期失败。
+
 改动文件：
 
 - `cmake/third_party_versions.json`：加 `patchZipSha256`（S1）+ `archive`（S2 用，可同批加）
