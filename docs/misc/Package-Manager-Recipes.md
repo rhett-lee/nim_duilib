@@ -17,9 +17,11 @@
 recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
 
 - 编译走根工程 CMake（`build.py` 同款入口，关闭预检与依赖自举）；
-- 安装走 `build/pack.py` 产出 SDK 包，再按 SDK 布局落到包目录——因此包内
-  `include/`、`lib/`、`bin/`、`lib/cmake/nim_duilib/` 与 GitHub Release 资产一致，
-  下游 `find_package(nim_duilib CONFIG REQUIRED)` 直接可用。
+- 安装走上游 `cmake --install`（`DUILIB_INSTALL=ON`），`include/`、`lib/`、`bin/`
+  与 `share/nim_duilib/`（配置 + 导出目标）一次装齐，下游
+  `find_package(nim_duilib CONFIG REQUIRED)` 直接可用；GitHub Release 资产仍由
+  `build/pack.py` 产出，两者布局相容（配置脚本按“候选 + 存在性探测”兼容
+  `lib/cmake/nim_duilib` 与 `share/nim_duilib`）。
 
 ## 二、为什么不能照抄普通 recipe
 
@@ -57,11 +59,11 @@ recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
 | 4 | CEF 未纳入 | 有 WebView 需求的用户拿不到 CEF 版本 | CEF 需要整包二进制发行版（约 300 MB）+ 编译 wrapper，建议先只在 SDK 发布包里提供，recipe 保持 `DUILIB_ENABLE_CEF=OFF` |
 | 5 | 平台依赖声明不完整 | `x64-linux`/`x64-osx` 缺 freetype/fontconfig/X11，且非 Windows 平台 SDL3 被强制开启（`cmake/duilib_root_options.cmake`），SDL3 库也不在 `lib/` 下 | vcpkg 侧补 `freetype`、`fontconfig`、`sdl3` 依赖并由 CMake 消费；Conan 侧补对应 `requires` |
 | 6 | Conan 侧未提供 `test_package` | `conan create` 不做消费端验证 | vcpkg 侧已提供 `test_package/`；Conan 侧按同样思路补 |
-| 7 | 上游 `install()` 规则缺失 | 两个 recipe 都得靠 `pack.py` 绕行 | 长期建议给 5 个库与头文件补 `install()`/导出目标，recipe 即可回归标准写法（改动较大，需单独评估） |
+| 7 | ~~上游 `install()` 规则缺失~~ | 已解决 | 上游已补 `install()`/`install(EXPORT)`（见 `docs/misc/Install-Export-Assessment.md` S1–S4）；portfile 改用 `vcpkg_cmake_install()` + `vcpkg_cmake_config_fixup(PACKAGE_NAME nim_duilib)`，不再经 `pack.py` 中转 |
 | 8 | ~~运行库与 triplet 的匹配~~ | 已解决 | 按 `VCPKG_CRT_LINKAGE` 传 `DUILIB_MD`、按 `VCPKG_LIBRARY_LINKAGE` 传 `DUILIB_DLL`；Skia 变体须与 CRT 一致（`/MT` → `*.release`，`/MD` → `*.release.md`） |
-| 9 | ~~vcpkg post-build 检查 6 项告警~~ | 已解决 | 安装 `usage`、声明 `VCPKG_POLICY_DLLS_IN_STATIC_LIBRARY` / `MISMATCHED_NUMBER_OF_BINARIES`，CMake 配置保留 `lib/cmake/nim_duilib` 并跳过位置检查（`vcpkg_cmake_config_fixup` 会破坏包根推导，不可用） |
+| 9 | ~~vcpkg post-build 检查 6 项告警~~ | 已解决 | 安装 `usage`、声明 `VCPKG_POLICY_DLLS_IN_STATIC_LIBRARY` / `MISMATCHED_NUMBER_OF_BINARIES`；CMake 配置改落 `share/nim_duilib`，`vcpkg_cmake_config_fixup` 可正常处理，不再需要跳过 `lib/cmake` 位置检查 |
 
-其中 1、8、9 已完成；6 的 vcpkg 侧已完成、Conan 侧待补；2、3、7 会改动构建系统，建议按“先自维护 overlay → 再尝试上游 PR”的节奏推进。
+其中 1、7、8、9 已完成；6 的 vcpkg 侧已完成、Conan 侧待补；2、3 会改动构建系统，建议按“先自维护 overlay → 再尝试上游 PR”的节奏推进。
 
 ## 四、vcpkg 本地验证
 
@@ -103,6 +105,19 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
   --overlay-ports=<仓库>\packaging\vcpkg\ports --triplet x64-windows-static `
   --x-install-root=E:\develop\vcpkg\installed-debug
 ```
+
+本地改上游后立即验证，用 `NIM_DUILIB_SOURCE_DIR` 直连工作区：
+
+```powershell
+# vcpkg 会过滤环境变量，必须显式放行，否则回退到下载 tag 源码（可能是旧代码）
+$env:VCPKG_KEEP_ENV_VARS = 'NIM_DUILIB_SOURCE_DIR'
+$env:NIM_DUILIB_SOURCE_DIR = '<仓库>'
+E:\develop\vcpkg\vcpkg.exe install nim-duilib:x64-windows-static `
+  --overlay-ports=<仓库>\packaging\vcpkg\ports --no-binarycaching
+```
+
+注意 vcpkg 会把源码复制到 `buildtrees/nim-duilib/src/` 快照并复用；上游有改动却
+仍报“旧行为”时，先删除该 `src/` 目录再装。
 
 下游接入：
 

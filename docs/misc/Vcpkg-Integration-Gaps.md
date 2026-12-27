@@ -103,7 +103,7 @@ skia_use_expat=true + skia_use_system_expat=false
 
 | # | 问题 | 事实依据 |
 | :--- | :--- | :--- |
-| 1 | 上游无 `install()` / `export()` | `CMakeLists.txt`、`duilib/CMakeLists.txt`、`cmake/duilib_bin.cmake` 中 grep 不到 `install(` / `export(`；portfile 只能手工 `file(INSTALL)` 并用 4 个 POLICY 跳过检查。改造范围与风险见 `Install-Export-Assessment.md` |
+| 1 | ~~上游无 `install()` / `export()`~~ **已消解**（`Install-Export-Assessment.md` S1–S4） | 原本 grep 不到 `install(` / `export(`，portfile 只能手工 `file(INSTALL)` 并用 4 个 POLICY 跳过检查。现由 `cmake/duilib_install.cmake` 提供标准安装与导出目标（`nim_duilib::duilib`），portfile 改为 `vcpkg_cmake_install()` + `config_fixup`，两个 POLICY 已移除 |
 | 3 | 无 `versions` 基线 | `versions/n-/nim-duilib.json` 与 `baseline.json` 不存在 |
 
 ### 4.3 需 portfile 适配（可工作，但依赖现有绕行手段）

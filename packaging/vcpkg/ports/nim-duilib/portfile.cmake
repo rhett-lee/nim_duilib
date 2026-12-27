@@ -93,18 +93,8 @@ if(NOT _skia_variant OR NOT IS_DIRECTORY "${_skia_root}/out/${_skia_variant}")
 endif()
 
 # ---------------------------------------------------------------------------
-# 架构与配置映射
+# 配置
 # ---------------------------------------------------------------------------
-if(VCPKG_TARGET_ARCHITECTURE STREQUAL "x64")
-    set(_duilib_arch "x64")
-elseif(VCPKG_TARGET_ARCHITECTURE STREQUAL "x86")
-    set(_duilib_arch "x86")
-elseif(VCPKG_TARGET_ARCHITECTURE STREQUAL "arm64")
-    set(_duilib_arch "arm64")
-else()
-    message(FATAL_ERROR "不支持的架构：${VCPKG_TARGET_ARCHITECTURE}")
-endif()
-
 # SDK 包是单配置的：一个 triplet 只构建并安装一种配置。
 # 与 vcpkg 的常规做法（Release + Debug 同时提供）不同，Debug 需要在
 # 单独 triplet 下以 VCPKG_BUILD_TYPE=debug 安装，见说明文档的“已知差距”。
@@ -170,6 +160,9 @@ vcpkg_cmake_configure(
         -DDUILIB_SKIA_LIB_SUBPATH=${_skia_variant}
         -DDUILIB_MD=${_duilib_md}
         -DDUILIB_DLL=${_duilib_dll}
+        # 上游 install() 规则：主目标 + 第三方静态库 + Skia/SDL3/WebView2 +
+        # 裁剪后的头文件 + resources + CMake 接入文件（share/nim_duilib）。
+        -DDUILIB_INSTALL=ON
         # duilib 自身是静态库工程，DLL 模式由 DUILIB_DLL 单独控制，
         # 这里显式关闭 BUILD_SHARED_LIBS 以免 triplet 影响其它目标。
         -DBUILD_SHARED_LIBS=OFF
@@ -182,77 +175,21 @@ vcpkg_cmake_configure(
 vcpkg_cmake_build()
 
 # ---------------------------------------------------------------------------
-# 安装：复用仓库自身的 SDK 打包脚本，保证与 GitHub Release 资产同构
-# （pack.py 负责头文件清单、库清单、CMake/VS 接入文件与元数据）
+# 安装：走上游的 cmake --install（install(EXPORT) 已提供 nim_duilib::duilib）
+#
+# 不再需要 Python 打包脚本与 zip 中转：include/lib/bin/share 一次装齐，
+# CMake 接入文件落在 share/nim_duilib，因此也不再需要跳过 lib/cmake 位置检查。
 # ---------------------------------------------------------------------------
-vcpkg_find_acquire_program(PYTHON3)
+vcpkg_cmake_install()
 
-set(_sdk_out "${CURRENT_BUILDTREES_DIR}/sdk-${TARGET_TRIPLET}")
-file(REMOVE_RECURSE "${_sdk_out}")
-
-# --lib-dir 是“duilib 库目录”，即直接包含 duilib.lib / libduilib.a 的
-# lib/<arch>/<Config>，不是仓库根的 lib/（后者只是各架构/配置的父目录）。
-set(_duilib_lib_dir "${SOURCE_PATH}/lib/${_duilib_arch}/${_duilib_config}")
-
-# MSVC 运行库必须与 triplet 的 CRT 链接方式一致，否则下游会出现 LNK2038：
-# x64-windows（/MD）需要 .md 的 Skia 变体，x64-windows-static（/MT）用默认变体。
-if(VCPKG_CRT_LINKAGE STREQUAL "dynamic")
-    set(_duilib_msvc_runtime "md")
-else()
-    set(_duilib_msvc_runtime "mt")
-endif()
-
-vcpkg_execute_required_process(
-    COMMAND "${PYTHON3}" "${SOURCE_PATH}/build/pack.py"
-            --config "${_duilib_config}"
-            --arch "${_duilib_arch}"
-            --lib-dir "${_duilib_lib_dir}"
-            --skia-lib-dir "${_skia_root}/out/${_skia_variant}"
-            --msvc-runtime "${_duilib_msvc_runtime}"
-            --out-dir "${_sdk_out}"
-    WORKING_DIRECTORY "${SOURCE_PATH}"
-    LOGNAME "pack-${TARGET_TRIPLET}"
-)
-
-file(GLOB _sdk_zips "${_sdk_out}/*.zip")
-list(LENGTH _sdk_zips _sdk_zip_count)
-if(NOT _sdk_zip_count EQUAL 1)
-    message(FATAL_ERROR "SDK 打包脚本没有产出唯一的 zip：${_sdk_out}")
-endif()
-list(GET _sdk_zips 0 _sdk_zip)
-
-set(_sdk_unpack "${CURRENT_BUILDTREES_DIR}/sdk-unpack-${TARGET_TRIPLET}")
-file(REMOVE_RECURSE "${_sdk_unpack}")
-file(ARCHIVE_EXTRACT INPUT "${_sdk_zip}" DESTINATION "${_sdk_unpack}")
-file(GLOB _sdk_roots LIST_DIRECTORIES true "${_sdk_unpack}/*")
-list(GET _sdk_roots 0 _sdk_root)
-
-set(_install_prefix "${CURRENT_PACKAGES_DIR}")
-if(_duilib_config STREQUAL "Debug")
-    set(_install_prefix "${CURRENT_PACKAGES_DIR}/debug")
-endif()
-
-# include/lib/bin 是 SDK 的完整消费面：lib/cmake/nim_duilib 里的
-# nim_duilibConfig.cmake 以“包根目录”为基准推导 include/lib/bin，
-# 因此这里必须保持相对布局不变。
-foreach(_subdir IN ITEMS include lib bin)
-    if(EXISTS "${_sdk_root}/${_subdir}")
-        file(INSTALL "${_sdk_root}/${_subdir}/" DESTINATION "${_install_prefix}/${_subdir}")
-    endif()
-endforeach()
+# 包名是下划线 nim_duilib，port 名是连字符 nim-duilib，必须显式指定 PACKAGE_NAME
+# 与 CONFIG_PATH；fixup 负责合并 debug/release 副本并改写其中的绝对路径。
+vcpkg_cmake_config_fixup(PACKAGE_NAME nim_duilib CONFIG_PATH share/nim_duilib)
 
 # 静态库包也需要 bin/（运行期资源与 WebView2Loader.dll），且本 port 按
 # VCPKG_BUILD_TYPE 单配置安装；两者都是有意设计，显式声明策略。
 set(VCPKG_POLICY_DLLS_IN_STATIC_LIBRARY enabled)
 set(VCPKG_POLICY_MISMATCHED_NUMBER_OF_BINARIES enabled)
-
-# CMake 包配置保留在 lib/cmake/nim_duilib：
-# nim_duilibConfig.cmake 以 ${CMAKE_CURRENT_LIST_DIR}/../../.. 推导包根，
-# 且 CMake 只会按 <prefix>/lib/cmake/<包名> 查找（包名是下划线 nim_duilib，
-# 而 port 名是连字符 nim-duilib），移动到 share/${PORT} 会导致找不到包。
-# 上游补标准 install()/export 之前，用策略跳过这两项位置检查。
-set(VCPKG_POLICY_SKIP_MISPLACED_CMAKE_FILES_CHECK enabled)
-set(VCPKG_POLICY_SKIP_LIB_CMAKE_MERGE_CHECK enabled)
 
 # 下游使用说明
 file(INSTALL "${CMAKE_CURRENT_LIST_DIR}/usage"

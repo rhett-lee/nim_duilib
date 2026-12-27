@@ -8,6 +8,7 @@
   "supports": "windows | linux | osx",
   "dependencies": [
     "vcpkg-cmake",
+    "vcpkg-cmake-config",
     {
       "name": "sdl3",
       "platform": "!windows"
