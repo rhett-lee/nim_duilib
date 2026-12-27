@@ -60,7 +60,7 @@ recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
 | 5 | 平台依赖声明不完整 | `x64-linux`/`x64-osx` 缺 freetype/fontconfig/X11，且非 Windows 平台 SDL3 被强制开启（`cmake/duilib_root_options.cmake`），SDL3 库也不在 `lib/` 下 | vcpkg 侧补 `freetype`、`fontconfig`、`sdl3` 依赖并由 CMake 消费；Conan 侧补对应 `requires` |
 | 6 | Conan 侧未提供 `test_package` | `conan create` 不做消费端验证 | vcpkg 侧已提供 `test_package/`；Conan 侧按同样思路补 |
 | 7 | ~~上游 `install()` 规则缺失~~ | 已解决 | 上游已补 `install()`/`install(EXPORT)`（见 `docs/misc/Install-Export-Assessment.md` S1–S4）；portfile 改用 `vcpkg_cmake_install()` + `vcpkg_cmake_config_fixup(PACKAGE_NAME nim_duilib)`，不再经 `pack.py` 中转 |
-| 8 | ~~运行库与 triplet 的匹配~~ | 已解决 | 按 `VCPKG_CRT_LINKAGE` 传 `DUILIB_MD`、按 `VCPKG_LIBRARY_LINKAGE` 传 `DUILIB_DLL`；Skia 变体须与 CRT 一致（`/MT` → `*.release`，`/MD` → `*.release.md`） |
+| 8 | ~~运行库与 triplet 的匹配~~ | 已解决 | 按 `VCPKG_CRT_LINKAGE` 传 `DUILIB_MD`；库类型由 triplet 的 `BUILD_SHARED_LIBS` 驱动（上游 `DUILIB_DLL` 默认跟随它），portfile 不再人工翻译；Skia 变体须与 CRT 一致（`/MT` → `*.release`，`/MD` → `*.release.md`） |
 | 9 | ~~vcpkg post-build 检查 6 项告警~~ | 已解决 | 安装 `usage`、声明 `VCPKG_POLICY_DLLS_IN_STATIC_LIBRARY` / `MISMATCHED_NUMBER_OF_BINARIES`；CMake 配置改落 `share/nim_duilib`，`vcpkg_cmake_config_fixup` 可正常处理，不再需要跳过 `lib/cmake` 位置检查 |
 
 其中 1、7、8、9 已完成；6 的 vcpkg 侧已完成、Conan 侧待补；2、3 会改动构建系统，建议按“先自维护 overlay → 再尝试上游 PR”的节奏推进。

@@ -110,7 +110,7 @@ skia_use_expat=true + skia_use_system_expat=false
 
 | # | 问题 | 说明 |
 | :--- | :--- | :--- |
-| 4 | 上游不原生支持 `BUILD_SHARED_LIBS=ON` | DLL 必须走 `-DDUILIB_DLL`，否则 275 个未解析符号 |
+| 4 | ~~上游不原生支持 `BUILD_SHARED_LIBS=ON`~~ **已消解**（S5） | 原本 DLL 必须走 `-DDUILIB_DLL`，否则 275 个未解析符号；现 `DUILIB_DLL` 默认跟随 `BUILD_SHARED_LIBS`，portfile 不再传 `-DDUILIB_DLL` |
 | 6 | 输出路径固定 `<源码>/lib/<arch>/<Config>` | 每轮配置前需 `REMOVE_RECURSE lib/`，否则 `/MT` 与 `/MD` 产物混用 |
 | 7 | 包是单配置的 | Debug 与 Release 需两个安装根 |
 

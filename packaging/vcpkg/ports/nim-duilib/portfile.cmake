@@ -123,23 +123,17 @@ if(NOT VCPKG_TARGET_IS_WINDOWS)
     set(_duilib_sdl ON)
 endif()
 
-# 上游的 DLL 模式由 MSVC 属性表的 duilib_dll.flag 驱动，CMake 侧不产出
-# 可用的共享库；triplet 要求动态库时直接给出可操作的提示。
-# 上游用 DUILIB_DLL 切换 DLL 模式（隐式 /MD），用 DUILIB_MD 单独控制运行库，
-# 两者都必须与 triplet 的库类型 / VCPKG_CRT_LINKAGE 对齐。
-if(VCPKG_LIBRARY_LINKAGE STREQUAL "dynamic")
-    if(NOT VCPKG_TARGET_IS_WINDOWS)
-        message(FATAL_ERROR "nim-duilib 的动态库模式仅支持 Windows MSVC。")
-    endif()
-    set(_duilib_dll ON)
+# 动态库/静态库由 triplet 的 BUILD_SHARED_LIBS 决定：上游 DUILIB_DLL 的默认值
+# 跟随它，这里不再人工翻译；只有 Windows MSVC 支持 DLL 模式。
+if(VCPKG_LIBRARY_LINKAGE STREQUAL "dynamic" AND NOT VCPKG_TARGET_IS_WINDOWS)
+    message(FATAL_ERROR "nim-duilib 的动态库模式仅支持 Windows MSVC。")
+endif()
+
+# 运行库仍由 DUILIB_MD 单独控制，必须与 triplet 的 CRT 一致，否则下游 LNK2038。
+if(VCPKG_CRT_LINKAGE STREQUAL "dynamic")
     set(_duilib_md ON)
 else()
-    set(_duilib_dll OFF)
-    if(VCPKG_CRT_LINKAGE STREQUAL "dynamic")
-        set(_duilib_md ON)
-    else()
-        set(_duilib_md OFF)
-    endif()
+    set(_duilib_md OFF)
 endif()
 
 # duilib 的库输出目录固定为 <源码>/lib/<arch>/<Config>，而 vcpkg 的所有
@@ -159,13 +153,9 @@ vcpkg_cmake_configure(
         -DDUILIB_SKIA_ROOT=${_skia_root}
         -DDUILIB_SKIA_LIB_SUBPATH=${_skia_variant}
         -DDUILIB_MD=${_duilib_md}
-        -DDUILIB_DLL=${_duilib_dll}
         # 上游 install() 规则：主目标 + 第三方静态库 + Skia/SDL3/WebView2 +
         # 裁剪后的头文件 + resources + CMake 接入文件（share/nim_duilib）。
         -DDUILIB_INSTALL=ON
-        # duilib 自身是静态库工程，DLL 模式由 DUILIB_DLL 单独控制，
-        # 这里显式关闭 BUILD_SHARED_LIBS 以免 triplet 影响其它目标。
-        -DBUILD_SHARED_LIBS=OFF
     OPTIONS_RELEASE -DCMAKE_BUILD_TYPE=Release
     OPTIONS_DEBUG -DCMAKE_BUILD_TYPE=Debug
     # duilib 的 CMake 只在内部读取该变量，未声明为 cache 选项，
