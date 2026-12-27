@@ -1482,8 +1482,11 @@ class VcpkgVersionsTests(unittest.TestCase):
         manifest = self._manifest()
         versions = json.loads(self.VERSIONS_FILE.read_text(encoding="utf-8"))["versions"]
         self.assertTrue(versions, "versions 文件为空")
-        entry = versions[-1]
-        self.assertEqual(entry.get("version-string"), manifest.get("version-string"))
+        revision = int(manifest.get("port-version", 0))
+        entry = next((item for item in versions
+                      if item.get("version-string") == manifest.get("version-string")
+                      and int(item.get("port-version", 0)) == revision), None)
+        self.assertIsNotNone(entry, "versions 文件缺少当前版本与 port-version 的条目")
         self.assertRegex(entry.get("git-tree", ""), r"^[0-9a-f]{40}$")
 
     def test_baseline_matches_manifest(self):

@@ -121,10 +121,18 @@ def _dump(path: Path, data: dict) -> None:
         fp.write(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
 
 
-def _find_entry(entries, field: str, version: str):
+def _find_entry(entries, field: str, version: str, revision: int):
+    """按（版本, port-version）定位条目。
+
+    vcpkg 的版本文件允许同一版本存在多个 port-version（内容修订但版本号不变），
+    因此不能只按版本字符串匹配，否则递增 port-version 后仍会命中旧条目。
+    """
     for entry in entries:
-        if str(entry.get(field, '')).strip() == version:
-            return entry
+        if str(entry.get(field, '')).strip() != version:
+            continue
+        if int(entry.get('port-version', 0)) != revision:
+            continue
+        return entry
     return None
 
 
@@ -136,7 +144,7 @@ def cmd_update(force: bool) -> int:
 
     data = _load(VERSIONS_FILE, {'versions': []})
     entries = data.setdefault('versions', [])
-    entry = _find_entry(entries, field, version)
+    entry = _find_entry(entries, field, version, revision)
     if entry is None:
         new_entry = {field: version, 'git-tree': tree}
         if revision:
@@ -144,10 +152,10 @@ def cmd_update(force: bool) -> int:
         entries.append(new_entry)
     elif entry.get('git-tree') != tree:
         if not force:
-            _fail('版本 {} 的端口内容已变化（git-tree {} -> {}）。\n'
+            _fail('版本 {}（port-version {}）的端口内容已变化（git-tree {} -> {}）。\n'
                   '  vcpkg 要求内容变更时递增 vcpkg.json 的 port-version，'
                   '而不是覆盖已有版本；确认要覆盖请加 --force。'
-                  .format(version, entry.get('git-tree'), tree))
+                  .format(version, revision, entry.get('git-tree'), tree))
         entry['git-tree'] = tree
     _dump(VERSIONS_FILE, data)
 
@@ -174,9 +182,10 @@ def cmd_check() -> int:
         problems.append(f'缺少 {VERSIONS_FILE.relative_to(ROOT).as_posix()}')
     else:
         entries = _load(VERSIONS_FILE, {}).get('versions', [])
-        entry = _find_entry(entries, field, version)
+        entry = _find_entry(entries, field, version, revision)
         if entry is None:
-            problems.append(f'版本文件中没有 {version} 的条目')
+            problems.append('版本文件中没有 {}（port-version {}）的条目'
+                            .format(version, revision))
         elif entry.get('git-tree') != tree:
             problems.append('git-tree 与端口内容不一致：文件 {}，实际 {}'
                             .format(entry.get('git-tree'), tree))

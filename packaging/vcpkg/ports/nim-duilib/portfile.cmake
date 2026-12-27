@@ -172,6 +172,23 @@ vcpkg_cmake_build()
 # ---------------------------------------------------------------------------
 vcpkg_cmake_install()
 
+# 单配置 Debug 包（triplet 里 VCPKG_BUILD_TYPE=debug）需要一次布局补齐：
+# 1. vcpkg_cmake_install 把全部产物装到 <packages>/debug 下；
+# 2. vcpkg_cmake_config_fixup 以 share/<name> 为权威副本，并删除
+#    debug/share/<name> 里的 *Config.cmake / *ConfigVersion.cmake / *Targets.cmake；
+# 3. 导入目标的 INTERFACE_INCLUDE_DIRECTORIES 是 ${_IMPORT_PREFIX}/include，
+#    在 debug-only 布局下并不存在。
+# 因此把 include / bin / share 复制一份到包根（lib 仍留在 debug/lib，由 fixup 把
+# *_DEBUG 的导入位置改写到 debug/lib）。不做这一步时下游 find_package 直接失败（实测）。
+if(VCPKG_BUILD_TYPE STREQUAL "debug")
+    foreach(_duilib_dir IN ITEMS include bin share)
+        if(EXISTS "${CURRENT_PACKAGES_DIR}/debug/${_duilib_dir}")
+            file(COPY "${CURRENT_PACKAGES_DIR}/debug/${_duilib_dir}"
+                 DESTINATION "${CURRENT_PACKAGES_DIR}")
+        endif()
+    endforeach()
+endif()
+
 # 包名是下划线 nim_duilib，port 名是连字符 nim-duilib，必须显式指定 PACKAGE_NAME
 # 与 CONFIG_PATH；fixup 负责合并 debug/release 副本并改写其中的绝对路径。
 vcpkg_cmake_config_fixup(PACKAGE_NAME nim_duilib CONFIG_PATH share/nim_duilib)

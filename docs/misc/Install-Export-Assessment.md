@@ -470,7 +470,35 @@ vcpkg 主仓库一一对应，`git-tree` 为内容哈希、与位置无关，可
 `nim-duilib:x64-windows-static@1.0.2026.1225 -- git+<镜像>@e6984290…`；
 `--update` 幂等、同版本内容变化时默认拒绝覆盖（提示递增 `port-version`）。
 `build/testing/test_build.py::VcpkgVersionsTests` 守护文件格式、baseline 与
-`git-tree` 一致性。
+`git-tree` 一致性。Debug 布局修复改动了 portfile 内容，按 vcpkg 规则把
+`port-version` 递增到 `1`（versions 文件新增一条同版本条目，旧条目保留）。
+
+**Debug 回归（补充验证，Release 之外的另一半）**：Debug 的 Skia 变体、产物命名与
+`RUNTIME_DLLS` 与 Release 完全不同，单独验证：
+
+- 静态 Debug（`-DCMAKE_BUILD_TYPE=Debug` + `DUILIB_INSTALL=ON`）：`lib/` 为 5 个自有库 +
+  10 个 `llvm.x64.debug` 的 Skia 库 + 2 个 WebView2 loader；PackageInfo 为
+  `CONFIG=Debug`、`MSVC_RUNTIME=MT`、`IS_DLL=0`；`dumpbin /directives` 显示
+  `duilib.lib`、`skia.lib`、`duilib-zlib.lib` 都是 `LIBCMTD`（未误取 `.debug.mdd`）；
+  `sdk_test` 在 Debug 下编译、链接、运行通过。
+- DLL Debug（`BUILD_SHARED_LIBS=ON`）：产出 `bin/duilib_d.dll`，PackageInfo 为
+  `IS_DLL=1`、`RUNTIME_DLLS="duilib_d.dll;WebView2Loader.dll"`——`_d` 命名由
+  `$<TARGET_FILE_NAME:duilib>` 自动带出（R-8 成立）；Skia 取 `.debug.mdd`
+  （`msvcrtd`）与 `MSVCRTD` 一致；消费端 `dll=1`、`SDK_TEST_RESULT=ok`，运行期复制
+  同时带上 `duilib_d.dll` 与 `WebView2Loader.dll`。
+- 注意：`VCPKG_BUILD_TYPE` 是 triplet 变量，用环境变量设置**不生效**（实测仍构建
+  Release）；要用 overlay triplet 写 `set(VCPKG_BUILD_TYPE debug)`。
+- vcpkg 单配置 Debug 包（`VCPKG_BUILD_TYPE=debug`）初测失败，暴露两个真实缺陷，已修：
+  1. `vcpkg_cmake_config_fixup` 以 `share/nim_duilib` 为权威副本，并会删除
+     `debug/share/nim_duilib` 下的 `*Config.cmake` / `*ConfigVersion.cmake` /
+     `*Targets.cmake`；debug-only 包的产物全在 `debug/` 下，结果包内一份 Config 都不剩
+     （`find_package` 直接失败）。portfile 在 fixup 之前把 `include` / `bin` / `share`
+     复制到包根，`lib` 仍留在 `debug/lib` 由 fixup 改写导入路径。
+  2. 导入目标的 `INTERFACE_INCLUDE_DIRECTORIES` 是 `${_IMPORT_PREFIX}/include`，配置脚本
+     又把 `nim_duilib_LIB_DIR` 固定为 `<root>/lib`；debug-only 布局下后者不存在。配置脚本
+     已增加“`<root>/lib` 不存在且 `<root>/debug/lib` 存在则切换”的回退。
+  修复后 Debug `test_package` 配置、链接、运行通过（`version`/`resources` 正常）；
+  Release 侧用同一份配置脚本复跑 `test_package` 仍通过，确认回退逻辑不影响常规布局。
 
 关于 S3 的收益要写清楚，避免被当成“可有可无”而跳过后又返工补：发布 SDK（`pack.py`
 产物，无 `nim_duilibTargets.cmake`）的 `nim_duilib::duilib` 仍是
