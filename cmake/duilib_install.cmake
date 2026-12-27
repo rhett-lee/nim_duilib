@@ -278,84 +278,83 @@ if(DUILIB_OS_WINDOWS)
 endif()
 
 # ---------------------------------------------------------------------------
-# 对外头文件：裁剪规则与 pack.py collect_headers 对齐
+# 对外头文件：裁剪规则与 pack.py collect_headers 同源
 #
-# 排除表一比一对应 pack.py 的 INTERNAL_HEADER_FILES / IMAGE_DECODER_HEADER_FILES；
-# RenderSkia/ 与 third_party/ 整目录不转发（WebView2 已在上面单独安装）。
-# 同步校验见 build/testing 下的头文件清单测试，修改任何一侧都要同步另一侧。
+# 清单来自 cmake/sdk_headers.json（唯一数据源），build/pack.py 读同一份文件，
+# 因此发布 SDK 与安装树不会各自漂移。RenderSkia/ 与 third_party/ 整目录不转发
+# （WebView2 已在上面单独安装）。
 # ---------------------------------------------------------------------------
-set(_duilib_internal_headers
-    Control/RichEditDragSource_Windows.h
-    Control/RichEditDropTarget_SDL.h
-    Control/RichEditDropTarget_Windows.h
-    Control/RichEditHost_Windows.h
-    Core/ControlDropTargetImpl_SDL.h
-    Core/ControlDropTargetImpl_Windows.h
-    Core/ControlDropTargetUtils.h
-    Core/MessageLoop_SDL.h
-    Core/MessageLoop_Windows.h
-    Core/SDL_Linux.h
-    Core/SDL_MacOS.h
-    Core/WindowDropTarget_SDL.h
-    Core/WindowDropTarget_Windows.h
-    Core/ZipStreamIO.h
-    Utils/ApiWrapper_Windows.h
-    Utils/BitmapHelper_SDL.h
-    Utils/BitmapHelper_Windows.h
-    Utils/DiskUtils_Windows.h
-    Utils/DllManager_Windows.h
-    Utils/InlineHook_Windows.h
-    Utils/Macros_Windows.h
-    Utils/ProcessSingleton_Linux.h
-    Utils/ProcessSingleton_MacOS.h
-    Utils/ProcessSingleton_Windows.h
-)
+set(_duilib_sdk_headers_json "${CMAKE_SOURCE_DIR}/cmake/sdk_headers.json")
+if(NOT EXISTS "${_duilib_sdk_headers_json}")
+    duilib_tf(_duilib_install_what "cmake.install_sdk_headers_missing"
+              "path=${_duilib_sdk_headers_json}")
+    message(FATAL_ERROR "${_duilib_install_what}")
+endif()
+file(READ "${_duilib_sdk_headers_json}" _duilib_sdk_headers_raw)
 
-set(_duilib_image_decoder_headers
-    Image/APngDecoder.h
-    Image/FrameSequence_gif.h
-    Image/Image_Animation.h
-    Image/Image_Bitmap.h
-    Image/Image_GIF.h
-    Image/Image_ICO.h
-    Image/Image_JPEG.h
-    Image/Image_LOTTIE.h
-    Image/Image_PAG.h
-    Image/Image_PNG.h
-    Image/Image_Svg.h
-    Image/Image_WEBP.h
-    Image/ImageDecoderUtil.h
-    Image/ImageDecoder_Common.h
-    Image/ImageDecoder_GIF.h
-    Image/ImageDecoder_ICO.h
-    Image/ImageDecoder_Icon.h
-    Image/ImageDecoder_JPEG.h
-    Image/ImageDecoder_LOTTIE.h
-    Image/ImageDecoder_PAG.h
-    Image/ImageDecoder_PNG.h
-    Image/ImageDecoder_SVG.h
-    Image/ImageDecoder_WEBP.h
-)
+# 读取 JSON 字符串数组：[in] 原始文本、键名；[out] 列表（作用域提升）
+function(_duilib_sdk_headers_list out_var raw_json key)
+    string(JSON _count ERROR_VARIABLE _json_error LENGTH "${raw_json}" "${key}")
+    if(_json_error OR _count EQUAL 0)
+        set(${out_var} "" PARENT_SCOPE)
+        return()
+    endif()
+    math(EXPR _last "${_count} - 1")
+    set(_items "")
+    foreach(_index RANGE ${_last})
+        string(JSON _item GET "${raw_json}" "${key}" ${_index})
+        list(APPEND _items "${_item}")
+    endforeach()
+    set(${out_var} "${_items}" PARENT_SCOPE)
+endfunction()
+
+_duilib_sdk_headers_list(_duilib_internal_headers
+    "${_duilib_sdk_headers_raw}" internalHeaderFiles)
+_duilib_sdk_headers_list(_duilib_image_decoder_headers
+    "${_duilib_sdk_headers_raw}" imageDecoderHeaderFiles)
+_duilib_sdk_headers_list(_duilib_json_exclude_dirs
+    "${_duilib_sdk_headers_raw}" excludeDirs)
+_duilib_sdk_headers_list(_duilib_json_win_no_sdl
+    "${_duilib_sdk_headers_raw}" windowsNoSdlHeaderFiles)
+_duilib_sdk_headers_list(_duilib_json_non_windows_files
+    "${_duilib_sdk_headers_raw}" nonWindowsHeaderFiles)
+_duilib_sdk_headers_list(_duilib_json_non_windows_dirs
+    "${_duilib_sdk_headers_raw}" nonWindowsHeaderDirs)
+_duilib_sdk_headers_list(_duilib_json_no_cef_files
+    "${_duilib_sdk_headers_raw}" noCefHeaderFiles)
+_duilib_sdk_headers_list(_duilib_json_no_cef_dirs
+    "${_duilib_sdk_headers_raw}" noCefHeaderDirs)
+_duilib_sdk_headers_list(_duilib_json_header_exts
+    "${_duilib_sdk_headers_raw}" headerExtensions)
 
 set(_duilib_excluded_headers
     ${_duilib_internal_headers}
     ${_duilib_image_decoder_headers}
+    ${_duilib_json_no_cef_files}
 )
-set(_duilib_excluded_dirs "RenderSkia/" "third_party/" "CEFControl/")
-list(APPEND _duilib_excluded_headers "duilib_cef.h")
+set(_duilib_excluded_dirs "")
+foreach(_duilib_dir IN LISTS _duilib_json_exclude_dirs _duilib_json_no_cef_dirs)
+    list(APPEND _duilib_excluded_dirs "${_duilib_dir}/")
+endforeach()
 
 if(DUILIB_OS_WINDOWS)
     if(NOT DUILIB_ENABLE_SDL)
         # ControlDragable.h 在 DUILIB_BUILD_FOR_SDL 下才包含它
-        list(APPEND _duilib_excluded_headers "Core/DragWindowFilter_SDL.h")
+        list(APPEND _duilib_excluded_headers ${_duilib_json_win_no_sdl})
     endif()
 else()
-    list(APPEND _duilib_excluded_dirs "WebView2/")
-    list(APPEND _duilib_excluded_headers "duilib_webview2.h")
+    foreach(_duilib_dir IN LISTS _duilib_json_non_windows_dirs)
+        list(APPEND _duilib_excluded_dirs "${_duilib_dir}/")
+    endforeach()
+    list(APPEND _duilib_excluded_headers ${_duilib_json_non_windows_files})
 endif()
 
+set(_duilib_header_globs "")
+foreach(_duilib_ext IN LISTS _duilib_json_header_exts)
+    list(APPEND _duilib_header_globs "${_duilib_src_dir}/*.${_duilib_ext}")
+endforeach()
 file(GLOB_RECURSE _duilib_header_files RELATIVE "${_duilib_src_dir}"
-     "${_duilib_src_dir}/*.h" "${_duilib_src_dir}/*.hpp" "${_duilib_src_dir}/*.inl")
+     ${_duilib_header_globs})
 set(_duilib_install_header_count 0)
 foreach(_duilib_header IN LISTS _duilib_header_files)
     list(FIND _duilib_excluded_headers "${_duilib_header}" _duilib_header_excluded)

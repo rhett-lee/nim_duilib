@@ -2935,6 +2935,10 @@
     "cmake.install_header_count": {
       "en": "[OK] exported headers: {count}",
       "zh_CN": "[OK] 对外头文件数量：{count}"
+    },
+    "cmake.install_sdk_headers_missing": {
+      "en": "The header manifest for the install tree was not found: {path}",
+      "zh_CN": "找不到安装树使用的头文件清单：{path}"
     }
   }
 }

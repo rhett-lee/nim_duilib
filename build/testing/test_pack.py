@@ -10,6 +10,7 @@
 import contextlib
 import hashlib
 import io
+import json
 import os
 import re
 import shutil
@@ -1517,59 +1518,95 @@ class SdlVariantCallSiteTests(unittest.TestCase):
         self.assertEqual(problems, [], '\n'.join(problems))
 
 
-class InstallRulesHeaderConsistencyTests(unittest.TestCase):
-    """cmake/duilib_install.cmake 的头文件裁剪表必须与 pack.py 一致。
+class SdkHeaderManifestTests(unittest.TestCase):
+    """cmake/sdk_headers.json 是头文件清单的唯一数据源。
 
-    两处规则分别服务“安装树”（cmake --install）与“发布 SDK”（pack.py），
-    任何一侧新增内部头文件而另一侧漏改，都会让下游拿到不该转发的头文件
-    （或缺少必需头文件）。这里做静态比对，不需要先构建。
+    安装树（cmake/duilib_install.cmake）与发布 SDK（pack.py）都从这里读取，
+    CMake 侧不允许再写死列表——否则两处会各自漂移，下游拿到不该转发的头文件
+    或缺少必需头文件。这里同时校验：清单与 pack.py 常量一致、CMake 只按清单
+    取键、collect_headers 的实际行为符合清单。
     """
+
+    MANIFEST = os.path.join(os.path.dirname(BUILD_DIR), 'cmake', 'sdk_headers.json')
+    MODULE = os.path.join(os.path.dirname(BUILD_DIR), 'cmake', 'duilib_install.cmake')
 
     @classmethod
     def setUpClass(cls):
-        module = os.path.join(os.path.dirname(BUILD_DIR), 'cmake',
-                              'duilib_install.cmake')
-        with io.open(module, 'r', encoding='utf-8') as f:
+        with io.open(cls.MANIFEST, 'r', encoding='utf-8') as f:
+            cls.manifest = json.load(f)
+        with io.open(cls.MODULE, 'r', encoding='utf-8') as f:
             cls.text = f.read()
 
-    def _set_block(self, name):
-        match = re.search(r'set\(%s\b(.*?)\)' % re.escape(name), self.text, re.S)
-        if match is None:
-            return None
-        # 同一块里条目可以一行一个，也可以一行多个（带引号）
-        return re.findall(r'[^\s"]+', match.group(1))
+    def test_manifest_matches_pack_constants(self):
+        self.assertEqual(sorted(self.manifest['internalHeaderFiles']),
+                         sorted(pack.INTERNAL_HEADER_FILES))
+        self.assertEqual(sorted(self.manifest['imageDecoderHeaderFiles']),
+                         sorted(pack.IMAGE_DECODER_HEADER_FILES))
+        self.assertEqual(sorted(self.manifest['windowsNoSdlHeaderFiles']),
+                         sorted(pack.SDL_HEADER_FILES))
+        self.assertEqual(sorted(d + '/' for d in self.manifest['nonWindowsHeaderDirs']),
+                         sorted(pack.WEBVIEW2_HEADER_DIRS))
+        self.assertEqual(sorted(self.manifest['nonWindowsHeaderFiles']),
+                         sorted(pack.WEBVIEW2_HEADER_FILES))
+        self.assertEqual(sorted(d + '/' for d in self.manifest['noCefHeaderDirs']),
+                         sorted(pack.CEF_HEADER_DIRS))
+        self.assertEqual(sorted(self.manifest['noCefHeaderFiles']),
+                         sorted(pack.CEF_HEADER_FILES))
+        self.assertEqual(sorted(d + '/' for d in self.manifest['excludeDirs']),
+                         sorted(pack.SDK_EXCLUDE_DIRS))
 
-    def test_internal_header_exclusions_match(self):
-        parsed = self._set_block('_duilib_internal_headers')
-        self.assertIsNotNone(parsed, 'cmake/duilib_install.cmake 缺少内部头文件排除表')
-        self.assertEqual(sorted(parsed), sorted(pack.INTERNAL_HEADER_FILES))
+    def test_cmake_reads_manifest_only(self):
+        self.assertIn('sdk_headers.json', self.text)
+        # 不允许再在 CMake 侧写死清单
+        self.assertIsNone(re.search(r'set\(_duilib_internal_headers\b', self.text),
+                          'CMake 侧不应再写死内部头文件清单')
+        self.assertIsNone(re.search(r'set\(_duilib_image_decoder_headers\b', self.text),
+                          'CMake 侧不应再写死图片解码头文件清单')
+        for header in list(pack.INTERNAL_HEADER_FILES)[:4]:
+            self.assertNotIn(header, self.text)
 
-    def test_image_decoder_header_exclusions_match(self):
-        parsed = self._set_block('_duilib_image_decoder_headers')
-        self.assertIsNotNone(parsed, 'cmake/duilib_install.cmake 缺少图片解码头文件排除表')
-        self.assertEqual(sorted(parsed), sorted(pack.IMAGE_DECODER_HEADER_FILES))
+    def test_cmake_uses_existing_manifest_keys(self):
+        keys = re.findall(r'_duilib_sdk_headers_list\(\s*\S+\s+"[^"]*"\s+(\w+)\s*\)',
+                          self.text, re.S)
+        self.assertTrue(keys, 'CMake 侧没有调用 _duilib_sdk_headers_list')
+        for key in keys:
+            self.assertIn(key, self.manifest,
+                          'cmake/duilib_install.cmake 读取了清单中不存在的键：%s' % key)
 
-    def test_directory_exclusions_match(self):
-        parsed = self._set_block('_duilib_excluded_dirs')
-        self.assertIsNotNone(parsed)
-        # RenderSkia 与 third_party 整目录不转发（WebView2 单独安装）
-        self.assertIn('RenderSkia/', parsed)
-        self.assertIn('third_party/', parsed)
-        for directory in pack.CEF_HEADER_DIRS:
-            self.assertIn(directory, parsed)
-        # WebView2 只在非 Windows 排除（Windows 上单独安装这份头文件）
-        for directory in pack.WEBVIEW2_HEADER_DIRS:
-            self.assertIn('list(APPEND _duilib_excluded_dirs "%s")' % directory,
-                          self.text)
+    def test_collect_headers_follows_manifest(self):
+        class _Collector:
+            def __init__(self):
+                self.items = []
+                self.warnings = []
 
-    def test_cef_and_sdl_headers_excluded(self):
-        for header in pack.CEF_HEADER_FILES:
-            self.assertIn('list(APPEND _duilib_excluded_headers "%s")' % header,
-                          self.text)
-        # Windows 关闭 SDL 时才排除；安装侧按 DUILIB_ENABLE_SDL 判断
-        for header in pack.SDL_HEADER_FILES:
-            self.assertIn('list(APPEND _duilib_excluded_headers "%s")' % header,
-                          self.text)
+            def add(self, rel_path, abs_path):
+                self.items.append((rel_path, abs_path))
+                return True
+
+            def warn(self, message, critical=False):
+                self.warnings.append(message)
+
+        collector = _Collector()
+        pack.collect_headers(collector, with_cef=False, with_sdl=False,
+                             is_windows=True)
+        items = [rel for rel, _abs in collector.items]
+        self.assertIn('include/duilib/duilib.h', items)
+        # 整目录不转发
+        self.assertFalse([p for p in items if '/RenderSkia/' in p or '/third_party/'
+                          in p and 'Microsoft.Web.WebView2' not in p])
+        # 内部实现与图片解码头文件不转发
+        for header in ('include/duilib/Core/ZipStreamIO.h',
+                       'include/duilib/Image/Image_PNG.h'):
+            self.assertNotIn(header, items)
+        # Windows 未启用 SDL 时排除 SDL 拖动过滤器，启用后转发
+        sdl_header = 'include/duilib/' + pack.SDL_HEADER_FILES[0]
+        self.assertNotIn(sdl_header, items)
+        with_sdl = _Collector()
+        pack.collect_headers(with_sdl, with_cef=False, with_sdl=True,
+                             is_windows=True)
+        self.assertIn(sdl_header, [rel for rel, _abs in with_sdl.items])
+        # CEF 头文件在未启用时不转发
+        self.assertNotIn('include/duilib/duilib_cef.h', items)
 
 
 if __name__ == '__main__':

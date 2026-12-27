@@ -1,0 +1,90 @@
+{
+  "_comment": [
+    "对外头文件清单的唯一数据源：build/pack.py（发布 SDK）与",
+    "cmake/duilib_install.cmake（cmake --install 安装树）都从这里读取，",
+    "避免两份清单各自漂移。所有路径相对 duilib/，用 / 分隔。",
+    "internalHeaderFiles / imageDecoderHeaderFiles：只被库内 .cpp/.mm 包含，不转发；",
+    "excludeDirs：整目录不转发（RenderSkia 是渲染后端实现，third_party 单独处理）；",
+    "windowsNoSdlHeaderFiles：Windows 且未启用 SDL 时排除；",
+    "nonWindowsHeaderFiles / nonWindowsHeaderDirs：非 Windows 平台排除（WebView2 仅 Windows）；",
+    "noCefHeaderFiles / noCefHeaderDirs：未启用 CEF 时排除；",
+    "webview2IncludeDir：Windows 额外转发的 third_party 子树。"
+  ],
+  "headerExtensions": ["h", "hpp", "inl"],
+  "internalHeaderFiles": [
+    "Control/RichEditDragSource_Windows.h",
+    "Control/RichEditDropTarget_SDL.h",
+    "Control/RichEditDropTarget_Windows.h",
+    "Control/RichEditHost_Windows.h",
+    "Core/ControlDropTargetImpl_SDL.h",
+    "Core/ControlDropTargetImpl_Windows.h",
+    "Core/ControlDropTargetUtils.h",
+    "Core/MessageLoop_SDL.h",
+    "Core/MessageLoop_Windows.h",
+    "Core/SDL_Linux.h",
+    "Core/SDL_MacOS.h",
+    "Core/WindowDropTarget_SDL.h",
+    "Core/WindowDropTarget_Windows.h",
+    "Core/ZipStreamIO.h",
+    "Utils/ApiWrapper_Windows.h",
+    "Utils/BitmapHelper_SDL.h",
+    "Utils/BitmapHelper_Windows.h",
+    "Utils/DiskUtils_Windows.h",
+    "Utils/DllManager_Windows.h",
+    "Utils/InlineHook_Windows.h",
+    "Utils/Macros_Windows.h",
+    "Utils/ProcessSingleton_Linux.h",
+    "Utils/ProcessSingleton_MacOS.h",
+    "Utils/ProcessSingleton_Windows.h"
+  ],
+  "imageDecoderHeaderFiles": [
+    "Image/APngDecoder.h",
+    "Image/FrameSequence_gif.h",
+    "Image/Image_Animation.h",
+    "Image/Image_Bitmap.h",
+    "Image/Image_GIF.h",
+    "Image/Image_ICO.h",
+    "Image/Image_JPEG.h",
+    "Image/Image_LOTTIE.h",
+    "Image/Image_PAG.h",
+    "Image/Image_PNG.h",
+    "Image/Image_Svg.h",
+    "Image/Image_WEBP.h",
+    "Image/ImageDecoderUtil.h",
+    "Image/ImageDecoder_Common.h",
+    "Image/ImageDecoder_GIF.h",
+    "Image/ImageDecoder_ICO.h",
+    "Image/ImageDecoder_Icon.h",
+    "Image/ImageDecoder_JPEG.h",
+    "Image/ImageDecoder_LOTTIE.h",
+    "Image/ImageDecoder_PAG.h",
+    "Image/ImageDecoder_PNG.h",
+    "Image/ImageDecoder_SVG.h",
+    "Image/ImageDecoder_WEBP.h"
+  ],
+  "excludeDirs": [
+    "RenderSkia",
+    "third_party"
+  ],
+  "windowsNoSdlHeaderFiles": [
+    "Core/DragWindowFilter_SDL.h"
+  ],
+  "nonWindowsHeaderFiles": [
+    "duilib_webview2.h"
+  ],
+  "nonWindowsHeaderDirs": [
+    "WebView2"
+  ],
+  "noCefHeaderFiles": [
+    "duilib_cef.h"
+  ],
+  "noCefHeaderDirs": [
+    "CEFControl"
+  ],
+  "webview2IncludeDir": [
+    "Microsoft.Web.WebView2",
+    "build",
+    "native",
+    "include"
+  ]
+}

@@ -194,45 +194,27 @@ def set_deps_root(root):
 # --------------------------------------------------------------------------
 
 # 内部实现头文件（相对 duilib/），不对外转发。
+# 对外头文件清单的唯一数据源：cmake/sdk_headers.json。
+# cmake/duilib_install.cmake（cmake --install 安装树）读同一份文件，避免两份
+# 清单各自漂移。文件名/目录名的语义见该文件内的 _comment。
+SDK_HEADERS_JSON = os.path.join(REPO_ROOT, 'cmake', 'sdk_headers.json')
+
+
+def _load_sdk_headers():
+    with open(SDK_HEADERS_JSON, encoding='utf-8') as fp:
+        return json.load(fp)
+
+
+_SDK_HEADERS = _load_sdk_headers()
+SDK_HEADER_EXTENSIONS = tuple('.' + ext for ext in _SDK_HEADERS['headerExtensions'])
+
 # 判定依据：只被库内 .cpp / .mm 包含，任何对外头文件都不引用。
-# - Core/ZipStreamIO.h 直接 include zlib 的 minizip 头文件，只被 ZipManager.cpp 使用；
-# - DropTarget / SDL_MacOS 系列是 Windows / SDL 平台的具体实现，只被 .cpp / .mm 使用；
-# - MessageLoop_* / NativeWindow 之外的平台适配（SDL_Linux、ProcessSingleton_*、
-#   BitmapHelper_*、ApiWrapper_Windows、Macros_Windows、DiskUtils/DllManager/
-#   InlineHook_Windows、RichEdit*_Windows/_SDL）同样只被 .cpp 包含。
-INTERNAL_HEADER_FILES = (
-    'Control/RichEditDragSource_Windows.h',
-    'Control/RichEditDropTarget_SDL.h',
-    'Control/RichEditDropTarget_Windows.h',
-    'Control/RichEditHost_Windows.h',
-    'Core/ControlDropTargetImpl_SDL.h',
-    'Core/ControlDropTargetImpl_Windows.h',
-    'Core/ControlDropTargetUtils.h',
-    'Core/MessageLoop_SDL.h',
-    'Core/MessageLoop_Windows.h',
-    'Core/SDL_Linux.h',
-    'Core/SDL_MacOS.h',
-    'Core/WindowDropTarget_SDL.h',
-    'Core/WindowDropTarget_Windows.h',
-    'Core/ZipStreamIO.h',
-    'Utils/ApiWrapper_Windows.h',
-    'Utils/BitmapHelper_SDL.h',
-    'Utils/BitmapHelper_Windows.h',
-    'Utils/DiskUtils_Windows.h',
-    'Utils/DllManager_Windows.h',
-    'Utils/InlineHook_Windows.h',
-    'Utils/Macros_Windows.h',
-    'Utils/ProcessSingleton_Linux.h',
-    'Utils/ProcessSingleton_MacOS.h',
-    'Utils/ProcessSingleton_Windows.h',
-)
+INTERNAL_HEADER_FILES = tuple(_SDK_HEADERS['internalHeaderFiles'])
 
 # SDL 拖动过滤器：Core/ControlDragable.h（duilib.h 的包含链）在
 # DUILIB_BUILD_FOR_SDL 下包含它。非 Windows 平台该宏始终定义（duilib_config.h），
 # 因此必须转发；Windows 仅 --with-sdl 时转发。
-SDL_HEADER_FILES = (
-    'Core/DragWindowFilter_SDL.h',
-)
+SDL_HEADER_FILES = tuple(_SDK_HEADERS['windowsNoSdlHeaderFiles'])
 
 # 随 SDK 打包的顶层文档：docs/ 下的一级文件，子目录（misc/、specs/）一律不打包。
 # 以下文件属于库自身的维护文档，不适合发给下游：
@@ -252,43 +234,23 @@ DOC_EXCLUDE_FILES = frozenset((
 
 # 图片解码实现相关的头文件（相对 duilib/）：只在库内部使用，不对外转发。
 # duilib.h 只引用 Image/Image.h、ImageDecoder.h、ImageDecoderFactory.h 等基础
-# 接口，包含链不涉及下列头文件（ImageDecoderFactory.h -> ImageUtil.h 属工具类，
+# 接口，包含链不涉及这些头文件（ImageDecoderFactory.h -> ImageUtil.h 属工具类，
 # 不在此列表）。
-IMAGE_DECODER_HEADER_FILES = (
-    'Image/APngDecoder.h',
-    'Image/FrameSequence_gif.h',
-    'Image/Image_Animation.h',
-    'Image/Image_Bitmap.h',
-    'Image/Image_GIF.h',
-    'Image/Image_ICO.h',
-    'Image/Image_JPEG.h',
-    'Image/Image_LOTTIE.h',
-    'Image/Image_PAG.h',
-    'Image/Image_PNG.h',
-    'Image/Image_Svg.h',
-    'Image/Image_WEBP.h',
-    'Image/ImageDecoderUtil.h',
-    'Image/ImageDecoder_Common.h',
-    'Image/ImageDecoder_GIF.h',
-    'Image/ImageDecoder_ICO.h',
-    'Image/ImageDecoder_Icon.h',
-    'Image/ImageDecoder_JPEG.h',
-    'Image/ImageDecoder_LOTTIE.h',
-    'Image/ImageDecoder_PAG.h',
-    'Image/ImageDecoder_PNG.h',
-    'Image/ImageDecoder_SVG.h',
-    'Image/ImageDecoder_WEBP.h',
-)
+IMAGE_DECODER_HEADER_FILES = tuple(_SDK_HEADERS['imageDecoderHeaderFiles'])
+
+# 整目录不转发：RenderSkia 是渲染后端实现细节（duilib.h 不引用它）；
+# third_party 的头文件由 WebView2 单独处理。
+SDK_EXCLUDE_DIRS = tuple(d + '/' for d in _SDK_HEADERS['excludeDirs'])
 
 # WebView2 仅在 Windows 下支持，其他平台不转发该子树。
-WEBVIEW2_INCLUDE_DIR = ('Microsoft.Web.WebView2', 'build', 'native', 'include')
+WEBVIEW2_INCLUDE_DIR = tuple(_SDK_HEADERS['webview2IncludeDir'])
 
 # 平台/模块相关的对外头文件（相对 duilib/ 的路径）：
 # WebView2 仅 Windows 转发；CEF 头文件仅 --with-cef 时转发。
-WEBVIEW2_HEADER_DIRS = ('WebView2/',)
-WEBVIEW2_HEADER_FILES = ('duilib_webview2.h',)
-CEF_HEADER_DIRS = ('CEFControl/',)
-CEF_HEADER_FILES = ('duilib_cef.h',)
+WEBVIEW2_HEADER_DIRS = tuple(d + '/' for d in _SDK_HEADERS['nonWindowsHeaderDirs'])
+WEBVIEW2_HEADER_FILES = tuple(_SDK_HEADERS['nonWindowsHeaderFiles'])
+CEF_HEADER_DIRS = tuple(d + '/' for d in _SDK_HEADERS['noCefHeaderDirs'])
+CEF_HEADER_FILES = tuple(_SDK_HEADERS['noCefHeaderFiles'])
 
 # 静态库白名单（D-1/D-2 统一命名后的唯一一套）。
 LIB_BASENAMES = (
@@ -668,7 +630,7 @@ def collect_headers(collector, with_cef, with_sdl, is_windows, is_macos=False):
     INTERNAL_HEADER_FILES）不转发；SDL_HEADER_FILES 仅在 Windows 未启用
     --with-sdl 时排除。
     """
-    excluded_dirs = []
+    excluded_dirs = list(SDK_EXCLUDE_DIRS)
     excluded_files = list(INTERNAL_HEADER_FILES) + list(IMAGE_DECODER_HEADER_FILES)
     if is_windows and not with_sdl:
         excluded_files.extend(SDL_HEADER_FILES)
@@ -681,12 +643,7 @@ def collect_headers(collector, with_cef, with_sdl, is_windows, is_macos=False):
 
     count = 0
     for abs_path, rel in iter_files(DUIBIB_SRC_DIR):
-        if not rel.endswith(('.h', '.hpp', '.inl')):
-            continue
-        if rel.startswith('third_party/'):
-            continue
-        # RenderSkia 是渲染后端实现细节，duilib.h 不引用它，不对外暴露。
-        if rel.startswith('RenderSkia/'):
+        if not rel.endswith(SDK_HEADER_EXTENSIONS):
             continue
         if rel in excluded_files or any(rel.startswith(d) for d in excluded_dirs):
             continue

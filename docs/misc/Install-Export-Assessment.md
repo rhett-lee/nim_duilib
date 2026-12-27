@@ -314,6 +314,19 @@ vcpkg 侧的可行性已核实：`vcpkg_cmake_configure` 会按 triplet 链接�
 阶段划分上，S1 先接受“CMake 侧一份列表、`pack.py` 保持原样 + 清单 diff 测试”，
 S6 再收敛为 JSON。
 
+**S6 已完成**：`cmake/sdk_headers.json` 现在是唯一数据源，键名按语义分组
+（`internalHeaderFiles` / `imageDecoderHeaderFiles` / `excludeDirs` /
+`windowsNoSdlHeaderFiles` / `nonWindowsHeaderFiles` / `nonWindowsHeaderDirs` /
+`noCefHeaderFiles` / `noCefHeaderDirs` / `headerExtensions` /
+`webview2IncludeDir`）。`pack.py` 的常量改为从它加载（对外名字不变，
+`collect_headers` 的裁剪改由 `SDK_EXCLUDE_DIRS` + `SDK_HEADER_EXTENSIONS`
+驱动），`cmake/duilib_install.cmake` 删除两份硬编码列表，改用
+`_duilib_sdk_headers_list()` 读同一文件。实测：Release 静态安装树的 265 个头文件
+与 `pack.collect_headers` 结果**逐项相同**（与 S1 的基线一致，迁移零差异）；
+`test_pack.py::SdkHeaderManifestTests`（4 项）守护“清单 == pack 常量”、
+“CMake 不再写死列表”、“CMake 读取的键都存在于清单”、“collect_headers 行为
+符合清单”。
+
 ---
 
 ## 4. 对 vcpkg portfile 的简化效果
@@ -366,7 +379,7 @@ vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE")
 | S3 | `install(TARGETS duilib EXPORT nim_duilibTargets)` + `target_include_directories(... $<INSTALL_INTERFACE:include>)`；加 `add_library(nim_duilib::duilib ALIAS duilib)`（**已完成**） | 导出文件不含源码树路径；`build/sdk_test` 在安装树上编译、链接、运行通过 |
 | S4 | portfile 切换为 `vcpkg_cmake_install()` + `config_fixup`（**已完成**） | `x64-windows-static`（/MT）与 `x64-windows-static-md`（/MD）重装后 `test_package` 通过；`lib/cmake` 目录确实消失 |
 | S5 | `DUILIB_DLL` 跟随 `BUILD_SHARED_LIBS`；portfile 去掉人工翻译（**已完成**） | `x64-windows`（动态）安装后下游可运行；`RUNTIME_DLLS` 与实际一致 |
-| S6（可选） | 头文件清单收敛到 `cmake/sdk_headers.json`；`pack.py` 改数据来源 | 迁移前后 SDK 头文件集合完全一致（测试断言） |
+| S6（可选） | 头文件清单收敛到 `cmake/sdk_headers.json`；`pack.py` 改数据来源（**已完成**） | 迁移前后 SDK 头文件集合完全一致（测试断言） |
 
 S1–S2 默认关闭、纯增量，可独立验收；S3 起才改变外部可见行为。
 Unix（D-4）不排在这些步骤里。
@@ -457,7 +470,7 @@ vcpkg 主仓库一一对应，`git-tree` 为内容哈希、与位置无关，可
 | :--- | :--- | :--- | :--- |
 | R-1 | Unix 导出图不干净 | Linux/FreeBSD 静态 `duilib` 的 PRIVATE 依赖会变成 `$<LINK_ONLY:...>`；`find_library` 得到绝对路径会被写进导出文件，不可搬运 | 先只做 Windows 导出（D-4）；Unix 后续改成名字或 `find_dependency`，或只 install 不 export |
 | R-2 | install 模块误用根作用域变量 / 选错 Skia 变体 | `DUILIB_SKIA_LIBS`/`DUILIB_SDL_LIBS` 在关闭示例时未定义（1.4 第 5 条），静默得到空清单；Skia 变体再实现一次就会与 `/MT`、`/MD` 脱节 | 只用 `duilib_skia_variant_candidates()` / `duilib_sdl_lib_names()` / `duilib_sdl_lib_dir()`；显式 `DUILIB_SKIA_LIB_SUBPATH` 优先；缺库时报错而非告警；安装期做一次 CRT 一致性校验 |
-| R-3 | 头文件双清单漂移 | CMake 与 `pack.py` 各一份裁剪规则 | S1 加清单 diff 测试；S6 收敛到 JSON |
+| R-3 | 头文件双清单漂移 | CMake 与 `pack.py` 各一份裁剪规则 | S1 加清单 diff 测试；S6 已收敛到 `cmake/sdk_headers.json` 单一数据源 |
 | R-4 | 配置脚本落位回归 | 固定层数推导必然在其中一种落位算错，且 `config_fixup` 会改写固定模式 | 2.4 的双候选探测；两份落位各跑一次 `sdk_test` |
 | R-5 | 多配置生成器 | Skia/SDL 路径是生成器表达式，`install(FILES)` 无稳定路径 | D-1 直接报错，指向 `pack.py` |
 | R-6 | 资源内容与 SDK 不一致 | `pack.py` 在非示例包里裁剪 `themes/default`（`:378-383`），install 装全量 | 文档写明差异；如需要，S1 加 `DUILIB_INSTALL_RESOURCES_MINIMAL` 复用同一裁剪规则 |
