@@ -243,7 +243,6 @@ function(_duilib_skia_gn_args out_var variant)
         "skia_use_libjpeg_turbo_decode=false"
         "skia_enable_fontmgr_win_gdi=false"
         "skia_use_icu=false"
-        "skia_use_expat=false"
         "skia_use_xps=false"
         "skia_enable_pdf=false"
         "skia_use_wuffs=false"
