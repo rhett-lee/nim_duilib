@@ -363,7 +363,7 @@ vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE")
 | :--- | :--- | :--- |
 | S1 | 新增 `cmake/duilib_install.cmake` + `option(DUILIB_INSTALL OFF)`：主目标、4 个第三方库、Skia、SDL3、WebView2、头文件、资源、配置四件套；D-1/D-2 报错 | 默认配置不产生任何 install 规则；`-DDUILIB_INSTALL=ON` 后 `cmake --install --prefix <tmp>` 成功；`include/` 与 `lib/*.lib` 与 `pack.py` 产出做逐项 diff（仅允许 D-3/D-5 差异） |
 | S2 | 配置脚本改造：双候选包根、`OPTIONAL` 引入 targets、属性 `APPEND`；版本文件语义对齐（**已完成**） | SDK 包（`lib/cmake`）与安装树（`share`）两处 `find_package` 都能拿到正确的 `nim_duilib_ROOT`、`INCLUDE_DIR`、版本号 |
-| S3 | `install(TARGETS duilib EXPORT nim_duilibTargets)` + `target_include_directories(... $<INSTALL_INTERFACE:include>)`；加 `add_library(nim_duilib::duilib ALIAS duilib)` | 导出文件不含源码树路径；`build/sdk_test` 在安装树上编译、链接、运行通过 |
+| S3 | `install(TARGETS duilib EXPORT nim_duilibTargets)` + `target_include_directories(... $<INSTALL_INTERFACE:include>)`；加 `add_library(nim_duilib::duilib ALIAS duilib)`（**已完成**） | 导出文件不含源码树路径；`build/sdk_test` 在安装树上编译、链接、运行通过 |
 | S4 | portfile 切换为 `vcpkg_cmake_install()` + `config_fixup` | `x64-windows-static`（/MT）与 `x64-windows-static-md`（/MD）重装后 `test_package` 通过；`lib/cmake` 目录确实消失 |
 | S5 | `DUILIB_DLL` 跟随 `BUILD_SHARED_LIBS`；portfile 去掉人工翻译 | `x64-windows`（动态）安装后下游可运行；`RUNTIME_DLLS` 与实际一致 |
 | S6（可选） | 头文件清单收敛到 `cmake/sdk_headers.json`；`pack.py` 改数据来源 | 迁移前后 SDK 头文件集合完全一致（测试断言） |
@@ -389,11 +389,25 @@ loader，`bin/` 为 `resources/` + `WebView2Loader.dll`；`build/sdk_test` 在�
 已同步支持两种落位。回归：`test_pack` 112 项、`test_build` 120 项、
 `sdl_dll_link_check` 3 项全过。
 
-关于 S3 的收益要写清楚，避免被当成“可有可无”而跳过后又返工补：当前 SDK 的
-`nim_duilib::duilib` 是 `INTERFACE IMPORTED`，没有 `IMPORTED_LOCATION`，因此
+**S3 已完成**：`duilib` 的 include 目录拆成公开/私有两部分——对外只有
+`$<BUILD_INTERFACE:<仓库根>>` 与 `$<INSTALL_INTERFACE:include>`，Skia/SDL/CEF 的
+源码树路径仍是 PRIVATE；新增 `add_library(nim_duilib::duilib ALIAS duilib)`；
+`install(TARGETS duilib EXPORT nim_duilibTargets)` 与
+`install(EXPORT ... NAMESPACE nim_duilib:: DESTINATION share/nim_duilib)` 只在
+Windows 建立（Unix 见 D-4，配置脚本会自动退化为 `INTERFACE IMPORTED`）。
+实测：导出的 `nim_duilibTargets.cmake` 不含任何源码树路径，
+`INTERFACE_INCLUDE_DIRECTORIES` 为 `${_IMPORT_PREFIX}/include`，
+`TYPE=STATIC_LIBRARY` 且 `$<TARGET_FILE:nim_duilib::duilib>` 解析到
+`<prefix>/lib/duilib.lib`；`build/sdk_test` 在安装树上配置、编译、链接、**运行**
+全部通过（`SDK_TEST_RESULT=ok`）；全量构建 682 个目标（含示例与单测）通过，
+`ctest` 41/41、`test_pack` 112、`test_build` 120、`sdl_dll_link_check` 3 全过。
+
+关于 S3 的收益要写清楚，避免被当成“可有可无”而跳过后又返工补：发布 SDK（`pack.py`
+产物，无 `nim_duilibTargets.cmake`）的 `nim_duilib::duilib` 仍是
+`INTERFACE IMPORTED`，没有 `IMPORTED_LOCATION`，因此
 `$<TARGET_FILE:nim_duilib::duilib>`、`get_target_property(... TYPE)` 这类用法不可用，
 下游只能拿到“名字”，拿不到“库文件”。`install(EXPORT)` 生成的静态/共享导入目标能提供
-这些信息，且不改变链接结果（依赖表仍由配置模板追加）。
+这些信息（安装树已具备，见实施进展），且不改变链接结果（依赖表仍由配置模板追加）。
 
 ---
 

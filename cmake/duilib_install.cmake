@@ -97,10 +97,30 @@ if(NOT TARGET duilib)
     duilib_error_values("${_duilib_install_what}" "${_duilib_install_hint}")
 endif()
 
-install(TARGETS duilib
+# 导出集只在 Windows 建立：Unix 的静态 duilib 还链着未导出的 duilib-zlib 等目标
+# （D-4：Unix 暂不进导出集）。配置脚本在缺少 nim_duilibTargets.cmake 时会退化为
+# INTERFACE IMPORTED 目标，因此非 Windows 的安装树照样可用。
+set(_duilib_install_export_args "")
+if(DUILIB_OS_WINDOWS)
+    set(_duilib_install_export_args EXPORT nim_duilibTargets)
+endif()
+
+install(TARGETS duilib ${_duilib_install_export_args}
         RUNTIME DESTINATION "${_duilib_install_bindir}"
         ARCHIVE DESTINATION "${_duilib_install_libdir}"
         LIBRARY DESTINATION "${_duilib_install_libdir}")
+
+if(DUILIB_OS_WINDOWS)
+    # 导出目标自带 IMPORTED_LOCATION 与 $<INSTALL_INTERFACE:include>，下游可用
+    # $<TARGET_FILE:nim_duilib::duilib>；链接表（Skia/SDL3/系统库）仍由配置脚本追加。
+    # 第三方静态库不进导出集（静态 duilib 不链接它们）。
+    install(EXPORT nim_duilibTargets
+            FILE nim_duilibTargets.cmake
+            NAMESPACE nim_duilib::
+            DESTINATION "${_duilib_install_cmakedir}")
+else()
+    duilib_msg("cmake.install_export_windows_only")
+endif()
 
 # 第三方静态库只安装文件、不进导出集：静态 duilib 不链接它们，链接表由
 # nim_duilibConfig.cmake 追加（DUILIB_BUILD_THIRD_PARTY=OFF 时目标不存在）。

@@ -2928,6 +2928,10 @@
       "en": "[OK] install rules enabled",
       "zh_CN": "[OK] 已启用安装规则"
     },
+    "cmake.install_export_windows_only": {
+      "en": "[INFO] install(EXPORT) is currently generated on Windows only; the package config falls back to an INTERFACE IMPORTED target",
+      "zh_CN": "[INFO] 目前只在 Windows 生成 install(EXPORT)；包配置会退化为 INTERFACE IMPORTED 目标"
+    },
     "cmake.install_header_count": {
       "en": "[OK] exported headers: {count}",
       "zh_CN": "[OK] 对外头文件数量：{count}"

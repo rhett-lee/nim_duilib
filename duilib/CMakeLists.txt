@@ -318,6 +318,10 @@ else()
     add_library(${PROJECT_NAME} ${LIBRARY_SOURCES})
 endif()
 
+# 命名空间别名：安装后 install(EXPORT) 导出的目标名同样是 nim_duilib::duilib，
+# 源码树内与消费端写法保持一致（示例工程也可直接链接该别名）。
+add_library(nim_duilib::duilib ALIAS ${PROJECT_NAME})
+
 # Linux / FreeBSD 的 Wayland 客户端库（可选依赖）：
 # 用于实现窗口自绘阴影区域的点击穿透；未安装时该功能自动降级为不处理
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
@@ -330,7 +334,18 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
 endif()
 
 # 把include目录应用到库目标上（CM-17：不再使用目录级的全局 include_directories）
-target_include_directories(${PROJECT_NAME} PRIVATE ${DUILIB_TARGET_INCLUDE_DIRS})
+# 对外（PUBLIC）只暴露仓库根：公共头一律以 "duilib/..." 形式引用，且不泄漏
+# Skia/SDL/CEF 的源码树路径；安装后对外只剩 <prefix>/include（见 S3）。
+# 源码根在 PRIVATE 列表里重复出现一次会变成重复的 -I，这里先剔掉。
+set(_duilib_private_include_dirs ${DUILIB_TARGET_INCLUDE_DIRS})
+list(REMOVE_ITEM _duilib_private_include_dirs "${DUILIB_SRC_ROOT_DIR}")
+target_include_directories(${PROJECT_NAME}
+    PUBLIC
+        "$<BUILD_INTERFACE:${DUILIB_SRC_ROOT_DIR}>"
+        "$<INSTALL_INTERFACE:include>"
+    PRIVATE
+        ${_duilib_private_include_dirs})
+unset(_duilib_private_include_dirs)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     if(DUILIB_ENABLE_SDL)
