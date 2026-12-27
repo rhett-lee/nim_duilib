@@ -1,0 +1,206 @@
+# vcpkg 支持工作计划
+
+> 文档日期：2026-12-27
+> 对象：`packaging/vcpkg/` 下的 `nim-duilib` port
+> 关联文档：[包管理器 recipe 说明与差距](Package-Manager-Recipes.md)、[GitHub 项目曝光与改进方案](GitHub-Project-Discovery-Plan.md)、[发布打包待办事项](Packaging-Follow-Up-Items.md)
+
+本文件用于持续跟进"让 `nim-duilib` 能通过 vcpkg 安装"这件事：记录已经做完的部分、当前实测结论、尚未开始的工作与验收标准。
+
+## 一、目标与范围
+
+目标分三层，逐层递进：
+
+1. **自用可用**：通过 overlay port 在本机 `vcpkg install nim-duilib` 成功，下游 `find_package(nim_duilib CONFIG REQUIRED)` 能编译、链接并运行。
+2. **可分享**：把 port 目录交给他人，配合预置依赖也能装成功（不依赖本机绝对路径的私有配置）。
+3. **进入 vcpkg 主仓库**：满足 `microsoft/vcpkg` 的准入要求（依赖由 port 提供、自带 `test_package`、`versions` 基线、CI 通过）。
+
+范围：Windows 优先（MSVC x64），Linux/macOS 次之；Conan 侧只做同步说明，不在本计划主线。
+
+## 二、当前环境与基线
+
+| 项 | 值 |
+| :--- | :--- |
+| vcpkg | `E:\develop\vcpkg`（2026-11-30 版，`bootstrap-vcpkg.bat` 完成） |
+| 编译器 | MSVC 14.44.35207（VS2022 Community） |
+| 构建工具 | CMake 4.5.1、Ninja 1.13.2（vcpkg 自带的 `downloads/tools`） |
+| Skia 预置 | `E:\develop\skia`，变体 `llvm.x64.release` / `llvm.x64.release.md` / `llvm.x64.debug` |
+| port 版本 | `1.0.2026.1225`（对应 tag `v1.0.2026.1225`） |
+| 验证脚本 | `E:\develop\vcpkg\verify.ps1`（**仓库外**，仅本机使用；命令见第六节） |
+
+vcpkg 侧的准备（网络受限时的做法）：
+
+- `VCPKG_FORCE_SYSTEM_BINARIES=1` 可跳过 cmake/ninja 下载，但 2026 版仍强制要求 `powershell-core`，需自备 pwsh 7；
+- 其余工具（cmake 4.5.1、ninja 1.13.2、7zr、python 3.15.2）可先下载并按 **SHA512 的十六进制值**命名放入 `assetcache\`，再用
+  `X_VCPKG_ASSET_SOURCES=x-azurl,file:///E:/develop/vcpkg/assetcache,,read` 命中本地缓存。
+
+## 三、进度总览
+
+阶段划分与完成度（估算）：
+
+| 阶段 | 内容 | 状态 | 完成度 |
+| :--- | :--- | :--- | :--- |
+| 阶段 0 | port 草稿（`vcpkg.json` / `portfile.cmake` / `usage`）与说明文档 | `[x]` 完成 | 100% |
+| 阶段 1 | Windows x64 真实环境验证（4 种组合） | `[x]` 完成 | 100% |
+| 阶段 2 | 功能补齐（静态库 + `/MD`、`sdl3` 特性） | `[~]` 进行中 | 50%（`/MD` 已完成，`sdl3` 未开始） |
+| 阶段 3 | 主仓库准入（Skia 依赖 port、`test_package`、`versions`） | `[ ]` 未开始 | 0% |
+| 阶段 4 | 跨平台与架构（Linux/macOS triplet、x86/arm64） | `[ ]` 未开始 | 0% |
+| 阶段 5 | 工程化（CI 守护、文档同步、Conan 同步） | `[~]` 部分完成 | 30% |
+
+总体完成度约 **45%**（自用可用已达成，四种 triplet 组合在 Release 下全部可用；可分享与主仓库准入尚未达成）。
+
+## 四、已完成
+
+### 4.1 port 与文档（阶段 0）
+
+- [x] `packaging/vcpkg/ports/nim-duilib/vcpkg.json`：版本 `1.0.2026.1225`、`supports: windows | linux | osx`、`sdl3` 特性，非 Windows 平台强制依赖 `sdl3`。
+- [x] `packaging/vcpkg/ports/nim-duilib/portfile.cmake`：
+  - `vcpkg_from_github` 固定 tag 并**填入真实 SHA512**；
+  - `DUILIB_DEPS_MODE=off`（不触发依赖下载）、`DUILIB_PREFLIGHT=OFF`、关闭测试与示例、`DUILIB_ENABLE_CEF=OFF`；
+  - Skia 通过 `DUILIB_SKIA_ROOT` + `DUILIB_SKIA_LIB_SUBPATH` 指向预置变体；
+  - 按 `VCPKG_LIBRARY_LINKAGE` 传 `DUILIB_DLL`（动态库 triplet 为 ON，隐式 `/MD`），按 `VCPKG_CRT_LINKAGE` 传 `DUILIB_MD`；
+  - 显式 `BUILD_SHARED_LIBS=OFF`，避免 triplet 影响其它目标；
+  - 配置前清空 `<源码>/lib`，避免多个 triplet 共用源码副本导致 `/MT` 与 `/MD` 产物互混；
+  - `MAYBE_UNUSED_VARIABLES DUILIB_SKIA_LIB_SUBPATH` 消除"未使用变量"警告；
+  - 安装阶段复用仓库自身的 `build/pack.py` 产出 SDK 包，再按 `include` / `lib` / `bin` 装入前缀，保证与 GitHub Release 资产同构。
+- [x] `packaging/vcpkg/ports/nim-duilib/usage`：给出下游 `find_package` 用法。
+- [x] `docs/misc/Package-Manager-Recipes.md`：方案取舍、差距表、本地验证与实测结论。
+- [x] `docs/misc/GitHub-Project-Discovery-Plan.md`：包管理器进度同步。
+- [x] `.gitignore`：忽略本机验证旁路 `packaging/vcpkg/ports/nim-duilib/skia-path.txt`。
+- 提交：`efbf3033`（真实环境验证与修正）、`fe625662`（支持动态库 triplet）。
+
+### 4.2 Windows x64 真实环境验证（阶段 1）
+
+| 组合 | triplet | Skia 变体 | 结果 |
+| :--- | :--- | :--- | :--- |
+| Release `/MT` | `x64-windows-static` | `llvm.x64.release` | `[x]` 安装 539 文件；消费端编译 + 链接 + 运行（exit 0） |
+| Debug `/MTd` | `x64-windows-static` + `VCPKG_BUILD_TYPE=debug` + 独立 `--x-install-root` | `llvm.x64.debug` | `[x]` 安装 539 文件；Debug 消费端运行（exit 0） |
+| 动态库 `/MD` | `x64-windows` | `llvm.x64.release.md` | `[x]` 安装 539 文件（`bin/duilib.dll` + 导入库）；消费端自动带上 `duilib.dll`、`WebView2Loader.dll`、`resources/`，运行 exit 0 |
+| 静态库 `/MD` | `x64-windows-static-md` | `llvm.x64.release.md` | `[x]` 安装 539 文件；包内 `skia.lib` 为 `/MD`，消费端编译 + 运行（exit 0） |
+| 负向：缺 Skia 预置 | — | — | `[x]` 按预期 `FATAL_ERROR`（“需要预置 Skia 源码树”） |
+
+消费端统一验证内容：`find_package(nim_duilib CONFIG REQUIRED)`、链接 `nim_duilib::duilib`、调用 `nim_duilib_copy_runtime(... RESOURCES)`、运行后打印 `duilib version: 1.0.2026.1225`。
+
+### 4.3 真实环境暴露并已修复的问题
+
+1. vcpkg 构建 port 时**过滤环境变量**，`NIM_DUILIB_SKIA_ROOT` 在 portfile 中读不到 → 增加端口目录内 `skia-path.txt` 旁路（第一行源码树、第二行变体名）。
+2. 所有 triplet 共用同一份源码副本，而 duilib 库输出固定为 `<源码>/lib/<arch>/<Config>` → 配置前 `file(REMOVE_RECURSE "${SOURCE_PATH}/lib")`。
+3. `x64-windows` 会传 `BUILD_SHARED_LIBS=ON`，直接构建会有 275 个未解析符号 → 改为走 `DUILIB_DLL`，并保留 `BUILD_SHARED_LIBS=OFF`。
+4. `DUILIB_MD` 未映射会导致库与包元数据 CRT 不一致 → 按 `VCPKG_CRT_LINKAGE` 传值。
+5. `DUILIB_SKIA_LIB_SUBPATH` 未声明为 cache 变量 → `MAYBE_UNUSED_VARIABLES`。
+6. `SHA512 0` 占位无法通过校验 → 填入 tag 的真实值。
+7. 静态库 + `/MD` 曾报 `libcpmt.lib ... MT_StaticRelease`：逐库检查发现包内
+   `skia.lib` 记录 `libcpmt`，而 `out/llvm.x64.release.md/skia.lib` 为 `/MD`，
+   根因是验证时 `skia-path.txt` 仍指向 `/MT` 变体。改配后通过，**不是上游缺陷**；
+   后续必须保证变体与 triplet 的 CRT 一致。
+
+## 五、待办清单
+
+标记：`[ ]` 未开始、`[~]` 进行中、`[x]` 已完成、`[-]` 不处理。负责人标记沿用项目惯例：`[AI]` 可直接做、`[你]` 需账号或环境操作、`[协作]` 先出初稿再确认。
+
+### A. 主仓库准入（P0）
+
+- [ ] **A-1 Skia 成为真正的依赖 port**（`[AI]` 起草 + `[你]` 验证）
+  现状：依赖用户预置 Skia 源码树与构建产物，主仓库不接受。
+  方案：新增 overlay port `nim-duilib-skia`，负责下载并构建 Skia（GN + Ninja），保留 `tools/window` 源码与 `out/<变体>`，`nim-duilib` 通过依赖获取；版本取自 `cmake/third_party_versions.json` 的 `skia.default`。
+  验收：全新环境（无任何预置）下 `vcpkg install nim-duilib` 成功；`nim-duilib-skia` 单独安装可复现。
+- [ ] **A-2 移除本地旁路**（`[AI]`）
+  删除 `skia-path.txt` 分支与环境变量读取，改为从依赖包定位 Skia；同步删除 `.gitignore` 对应条目。
+  验收：`skia-path.txt` 不存在时构建仍通过（走依赖路径）。
+- [ ] **A-3 增加 `test_package/`**（`[AI]`）
+  内容：`CMakeLists.txt` + 最小 `main.cpp`，`find_package` 后链接并加载 `resources/themes/default/global.xml`。
+  验收：`vcpkg install nim-duilib --overlay-ports=...` 时自动执行并通过。
+- [ ] **A-4 `versions` 基线与 git-tree**（`[协作]`）
+  用 vcpkg 工具生成基线条目，确保提交 PR 时 `versions/n-/nim-duilib.json` 与 `baseline.json` 一致。
+  验收：本地 `vcpkg x-add-version` 类流程可复现，无手工拼写。
+- [ ] **A-5 依赖与 `supports` 补齐**（`[AI]`）
+  Linux/macOS 侧的 `freetype`、`fontconfig`、X11/OpenGL 等依赖声明；`vcpkg.json` 的 `supports` 与实际能力对齐。
+  验收：`vcpkg install --dry-run` 在目标 triplet 上依赖闭包正确。
+- [ ] **A-6 许可证与元数据**（`[AI]`）
+  确认 `LICENSE` 随包安装（`share/nim-duilib/copyright` 已存在），`license` 字段与仓库一致。
+  验收：`installed/<triplet>/share/nim-duilib/copyright` 存在且内容完整。
+
+### B. 功能完整性（P1）
+
+- [x] **B-1 静态库 + `/MD`（`x64-windows-static-md`）**（`[AI]`，2026-12-27 完成）
+  结论：原本的 `LNK2038` 源于验证时 `skia-path.txt` 指向 `/MT` 变体，并非上游缺陷；
+  改配 `llvm.x64.release.md` 后安装 539 文件、包内 `skia.lib` 为 `/MD`、消费端运行 exit 0。
+  验收：已完成，且 `/MT` 路径不受影响。
+- [ ] **B-2 `sdl3` 特性可用**（`[AI]` 起草 + `[你]` 验证）
+  现状：上游按 `<deps>/SDL3/<变体>/` 取库，vcpkg 的 `sdl3` 提供的是 `include/` + `lib/SDL3-static.lib`。
+  方案：给 CMake 增加"直接使用已安装前缀"的入口（如识别 `SDL3_DIR` / `find_package(SDL3 CONFIG)`），portfile 传入 vcpkg 安装前缀。
+  验收：`vcpkg install "nim-duilib[sdl3]"` 成功，消费端运行 SDL 示例不报错。
+- [ ] **B-3 CEF 特性**（`[-]` 暂不处理，保留说明）
+  原因：CEF 运行时体积大、需要额外下载与版本矩阵，且与 vcpkg 缓存策略冲突；如需支持，单列 feature 且默认关闭，并在文档写明体积与网络要求。
+- [ ] **B-4 Debug 双配置体验**（`[AI]`）
+  现状：vcpkg 对同 triplet 同 ABI 只装一次，验证 Debug 需先 `remove` 或用独立 `--x-install-root`；需在文档给出标准做法并验证 `debug/` 布局。
+  验收：文档步骤可照做复现 Debug 安装与消费端运行。
+
+### C. 跨平台与工程化（P2）
+
+- [ ] **C-1 x86 / arm64 triplet**（`[AI]`）
+  验收：`x86-windows-static`、`arm64-windows-static` 安装 + 消费端运行（arm64 无真机，仅编译与出包）。
+- [ ] **C-2 Linux / macOS triplet**（`[协作]`）
+  依赖：系统库 + `sdl3`（非 Windows 强制开启），以及 B-2 的改造。
+  验收：`x64-linux` 安装与消费端运行；`x64-osx` 至少配置与出包。
+- [ ] **C-3 CI 守护**（`[AI]` 写配置 + `[你]` 确认启用）
+  轻量层：portfile/vcpkg.json 语法检查、`vcpkg install --dry-run`、文档一致性测试（复用现有 `build/testing/test_docs.py`）。
+  验收：PR 上能看到检查结果，不显著增加维护成本。
+- [x] **C-4 文档一致性校准**（`[AI]`，2026-12-27 完成）
+  `Package-Manager-Recipes.md` 第四节已按实测重写：说明 vcpkg 过滤环境变量、
+  `skia-path.txt` 用法、triplet 与 Skia 变体的对应表、Debug 独立安装根命令；
+  限制与踩坑同步更新，`test_docs.py` 与 `verify_docs.py` 通过。
+- [ ] **C-5 Conan 侧同步**（`[AI]`）
+  `conanfile.py` 补 `test_package/`、与 vcpkg 相同的 CRT/变体映射，并实跑 `conan create`。
+  验收：`conan create packaging/conan --build=missing` 通过并执行消费端测试。
+
+## 六、验证方法（可复现）
+
+前置：准备 Skia 并写入端口目录的 `skia-path.txt`（第一行源码树、第二行变体名，文件已被 `.gitignore` 忽略）。
+
+```powershell
+# 安装（/MT 静态库）
+E:\develop\vcpkg\vcpkg.exe install nim-duilib `
+  --overlay-ports=<仓库>\packaging\vcpkg\ports `
+  --triplet x64-windows-static
+
+# 安装（DLL 模式，须在 skia-path.txt 写 .md 变体）
+E:\develop\vcpkg\vcpkg.exe install nim-duilib `
+  --overlay-ports=<仓库>\packaging\vcpkg\ports `
+  --triplet x64-windows
+```
+
+消费端最小工程：
+
+```cmake
+find_package(nim_duilib CONFIG REQUIRED)
+add_executable(smoke main.cpp)
+target_link_libraries(smoke PRIVATE nim_duilib::duilib)
+nim_duilib_copy_runtime(smoke RESOURCES)
+```
+
+```powershell
+cmake -S consumer -B consumer\build -G "Visual Studio 17 2022" -A x64 `
+  -DCMAKE_PREFIX_PATH=E:\develop\vcpkg\installed\x64-windows-static
+cmake --build consumer\build --config Release
+consumer\build\Release\smoke.exe   # 期望打印 duilib version: 1.0.2026.1225
+```
+
+检查点：`installed\<triplet>\include\duilib\duilib.h`、`lib\duilib.lib`、`lib\cmake\nim_duilib\nim_duilibConfig.cmake`、`bin\resources\themes\default\global.xml`。
+
+## 七、已知限制与决策记录
+
+| 项 | 结论 | 原因 |
+| :--- | :--- | :--- |
+| `sdl3` 特性 | 暂不可用（B-2 跟进） | 上游从 `<deps>/SDL3` 取库，未走 `find_package(SDL3)` |
+| CEF | 明确不做 | 体积、网络与版本矩阵成本过高 |
+| FreeBSD | 不在 `supports` 内 | vcpkg 官方不支持该 target |
+| 上游 `install()` 规则 | 保持现状（用 `pack.py` 绕行） | 给 5 个库补 `install()`/导出目标改动大，需单独评估 |
+
+## 八、里程碑与跟进节奏
+
+1. **M1 自用可用**：已完成（阶段 1）。
+2. **M2 可分享**：完成 A-2、B-4、C-4 后，他人按文档提供预置依赖即可安装。
+3. **M3 主仓库准入**：完成 A-1、A-3、A-4、A-5、A-6 后提 PR。
+4. **M4 跨平台**：完成 B-1、B-2、C-1、C-2 后覆盖 Linux/macOS 与其它架构。
+
+每完成一项，更新本文件第三节的完成度与对应条目的标记，并在 `Package-Manager-Recipes.md` 同步实测结论。

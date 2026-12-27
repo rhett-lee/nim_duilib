@@ -62,23 +62,43 @@ recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
 
 ## 四、vcpkg 本地验证
 
-前置：先准备 Skia（已有环境可跳过）
+vcpkg 构建 port 时会**过滤环境变量**，因此 `NIM_DUILIB_SKIA_ROOT` 这类变量在 portfile
+里读不到。本地验证改用端口目录内的 `skia-path.txt`（第一行 Skia 源码树、第二行
+`out/` 下的变体名，文件已被 `.gitignore` 忽略；提交主仓库前必须删除该旁路）：
 
-```powershell
-python build/build.py deps
+```text
+packaging\vcpkg\ports\nim-duilib\skia-path.txt
+E:\develop\skia
+llvm.x64.release
 ```
 
-设置预置依赖位置（示例为本机已有产物）：
+**第二行必须与 triplet 的 CRT 一致**，否则包内会混入另一种运行库的 Skia：
 
-```powershell
-$env:NIM_DUILIB_SKIA_ROOT = "E:\develop\skia"
-$env:NIM_DUILIB_SKIA_VARIANT = "llvm.x64.release"
-```
+| triplet | 运行库 | Skia 变体（Release / Debug） |
+| :--- | :--- | :--- |
+| `x64-windows-static` | `/MT` | `llvm.x64.release` / `llvm.x64.debug` |
+| `x64-windows-static-md` | `/MD` | `llvm.x64.release.md` / `llvm.x64.debug.mdd` |
+| `x64-windows`（DLL） | `/MD` | `llvm.x64.release.md` / `llvm.x64.debug.mdd` |
 
 用 overlay 安装：
 
 ```powershell
-vcpkg install nim-duilib --overlay-ports=packaging/vcpkg/ports --triplet x64-windows
+# 静态库 /MT
+E:\develop\vcpkg\vcpkg.exe install nim-duilib `
+  --overlay-ports=<仓库>\packaging\vcpkg\ports --triplet x64-windows-static
+
+# 动态库（DLL + /MD）
+E:\develop\vcpkg\vcpkg.exe install nim-duilib `
+  --overlay-ports=<仓库>\packaging\vcpkg\ports --triplet x64-windows
+```
+
+Debug 需独立的安装根（vcpkg 对同 triplet 同 ABI 只装一次）：
+
+```powershell
+$env:VCPKG_BUILD_TYPE = 'debug'
+E:\develop\vcpkg\vcpkg.exe install nim-duilib `
+  --overlay-ports=<仓库>\packaging\vcpkg\ports --triplet x64-windows-static `
+  --x-install-root=E:\develop\vcpkg\installed-debug
 ```
 
 下游接入：
@@ -87,8 +107,6 @@ vcpkg install nim-duilib --overlay-ports=packaging/vcpkg/ports --triplet x64-win
 find_package(nim_duilib CONFIG REQUIRED)
 target_link_libraries(my_app PRIVATE nim_duilib::duilib)
 ```
-
-Debug 版本需单独指定 `--triplet x64-windows` 并设置 `VCPKG_BUILD_TYPE=debug`（见第三节第 3 条）。
 
 ## 五、Conan 本地验证
 
@@ -219,7 +237,7 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
 | :--- | :--- | :--- | :--- |
 | Release /MT | `x64-windows-static` | `llvm.x64.release` | 通过：安装 539 文件，消费端编译 + 链接 + 运行通过 |
 | Debug /MTd | `x64-windows-static` + `VCPKG_BUILD_TYPE=debug` + 独立 `--x-install-root` | `llvm.x64.debug` | 通过：安装 539 文件，消费端 Debug 编译 + 运行通过（exit 0） |
-| Release /MD | `x64-windows-static-md` | `llvm.x64.release.md` | 安装通过；消费端链接失败（见限制 5） |
+| Release /MD | `x64-windows-static-md` | `llvm.x64.release.md` | 通过：安装 539 文件，消费端编译 + 链接 + 运行通过（exit 0） |
 | 动态库 | `x64-windows` | `llvm.x64.release.md` | 通过：安装 539 文件（`bin/duilib.dll` + 导入库），消费端运行 exit 0 |
 | 无 Skia 预置 | — | — | 按预期报 “需要预置 Skia 源码树” 的 FATAL_ERROR |
 
@@ -237,17 +255,18 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
    以免影响其它目标。
 4. `DUILIB_SKIA_LIB_SUBPATH` 未声明为 cache 变量，需 `MAYBE_UNUSED_VARIABLES`，
    否则 vcpkg 报“未使用变量”警告。
-5. `x64-windows-static-md` 的消费端仍报 `libcpmt.lib ... MT_StaticRelease` 不匹配：
-   上游第三方静态库子项目未跟随 `DUILIB_MD`，需上游 CMake 改造，暂按已知限制记录。
+5. 静态库 + `/MD` 曾出现 `libcpmt.lib ... MT_StaticRelease` 不匹配：根因是
+   `skia-path.txt` 仍指向 `/MT` 的 `llvm.x64.release`，改配 `.md` 变体后即通过；
+   这**不是**上游缺陷，务必保证变体与 triplet 的 CRT 一致（见第四节表格）。
 6. `skia-path.txt` 是唯一可变入口：切换 triplet 时必须同步第二行的 Skia 变体
    （`/MT` 用 `llvm.x64.release`，`/MD` 与 DLL 用 `llvm.x64.release.md`，
-   Debug 用 `llvm.x64.debug` / `llvm.x64.debug.mdd`），否则配置阶段会因 CRT 不匹配报错。
+   Debug 用 `llvm.x64.debug` / `llvm.x64.debug.mdd`），否则会出现 CRT 不匹配错误。
 
 **当前限制**：
 
-- `x64-windows-static`（`/MT`）、`x64-windows`（DLL + `/MD`）均可用；
-- `x64-windows-static-md`（静态库 + `/MD`）的消费端链接仍失败，需上游第三方库跟随
-  `DUILIB_MD`；
+- `x64-windows`（DLL + `/MD`）、`x64-windows-static`（`/MT`）、
+  `x64-windows-static-md`（静态库 + `/MD`）在 Release 下均可用，Debug 已验证
+  `x64-windows-static`；
 - `sdl3` 特性不可用：上游从 `<deps>/SDL3` 变体目录取库，不走 `find_package(SDL3)`，
   vcpkg 的 `sdl3` port 无法直接消费，需上游 CMake 改造；
 - CEF 固定 `DUILIB_ENABLE_CEF=OFF`；
