@@ -139,10 +139,9 @@ endif()
 # 第三方库
 # ---------------------------------------------------------------------------
 if(DUILIB_BUILD_THIRD_PARTY)
-    # 第三方库始终按静态库构建：BUILD_SHARED_LIBS 由外部（vcpkg triplet 等）传入时
-    # 只应影响 duilib 自身，否则 duilib.dll 会连带依赖 zlib/libpng/webp 的 DLL。
-    set(_duilib_saved_build_shared_libs "${BUILD_SHARED_LIBS}")
-    set(BUILD_SHARED_LIBS OFF)
+    # 四个第三方目标都是显式 STATIC（zlib 的共享库由 ZLIB_BUILD_SHARED 控制，
+    # libpng 由 PNG_SHARED 控制，均默认 OFF），因此 triplet 传入的
+    # BUILD_SHARED_LIBS 只影响 duilib 自身，这里无需干预。
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/duilib/third_party/zlib/CMakeLists.txt")
         add_subdirectory(duilib/third_party/zlib)
     endif()
@@ -159,8 +158,6 @@ if(DUILIB_BUILD_THIRD_PARTY)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/duilib/third_party/libwebp/CMakeLists.txt")
         add_subdirectory(duilib/third_party/libwebp)
     endif()
-    set(BUILD_SHARED_LIBS "${_duilib_saved_build_shared_libs}")
-    unset(_duilib_saved_build_shared_libs)
 endif()
 
 # CEF wrapper：仓库只跟踪头文件/导入库，wrapper 需要随工程编译

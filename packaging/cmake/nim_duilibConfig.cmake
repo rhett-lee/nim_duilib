@@ -34,10 +34,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/nim_duilibPackageInfo.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/nim_duilibHelpers.cmake")
 
 # 包根目录：候选 + 存在性探测，不能按固定层数推导
-#   <root>/lib/cmake/nim_duilib/ -> ../..
-#   <root>/share/nim_duilib/     -> ../..
-#   <root>/lib/cmake/nim_duilib/ -> ../../..（旧版 SDK 曾按三级落位）
-# vcpkg_cmake_config_fixup 会把固定层数改写为两级，探测法对两种落位与搬迁都成立。
+#   <root>/share/nim_duilib/     -> ../..   （安装树 / vcpkg）
+#   <root>/lib/cmake/nim_duilib/ -> ../../..（发布 SDK）
+# vcpkg_cmake_config_fixup 会把固定层数改写为 ../../，探测法对两种落位与搬迁都成立。
 set(nim_duilib_ROOT "")
 foreach(_nim_root_candidate IN ITEMS
         "${CMAKE_CURRENT_LIST_DIR}/../.."
