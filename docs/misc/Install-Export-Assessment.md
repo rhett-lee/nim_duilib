@@ -371,6 +371,14 @@ vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE")
 S1–S2 默认关闭、纯增量，可独立验收；S3 起才改变外部可见行为。
 Unix（D-4）不排在这些步骤里。
 
+**实施进展**：S1 已完成（`cmake/duilib_install.cmake` + `DUILIB_INSTALL`，默认 OFF）。
+Windows x64 / MSVC / Release 实测：`cmake --install` 产出的头文件集合与 `pack.py`
+完全一致（265 个，含 WebView2），`lib/` 为 5 个自有库 + 10 个 Skia 库 + 2 个 WebView2
+loader，`bin/` 为 `resources/` + `WebView2Loader.dll`；`build/sdk_test` 在该安装树上
+`find_package`、编译、链接、运行期复制全部通过；D-1（多配置）与 D-2（CEF 未关闭）
+两条报错路径已实测。头文件清单的一致性由
+`build/testing/test_pack.py::InstallRulesHeaderConsistencyTests` 静态守护。
+
 关于 S3 的收益要写清楚，避免被当成“可有可无”而跳过后又返工补：当前 SDK 的
 `nim_duilib::duilib` 是 `INTERFACE IMPORTED`，没有 `IMPORTED_LOCATION`，因此
 `$<TARGET_FILE:nim_duilib::duilib>`、`get_target_property(... TYPE)` 这类用法不可用，

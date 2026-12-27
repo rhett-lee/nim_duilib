@@ -258,3 +258,11 @@ if(TARGET libcef_dll_wrapper)
         endif()
     endforeach()
 endif()
+
+# ---------------------------------------------------------------------------
+# 安装规则（可选，默认关闭）：cmake --install 产出可搬运前缀
+#
+# 必须在所有目标创建之后 include；范围与限制见 docs/misc/Install-Export-Assessment.md
+# 与 cmake/duilib_install.cmake 顶部注释。
+# ---------------------------------------------------------------------------
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/duilib_install.cmake")

@@ -286,6 +286,9 @@ duilib_msg("options.arch_resolved" " ${_duilib_arch}")
 # ---------------------------------------------------------------------------
 option(DUILIB_BUILD_THIRD_PARTY "Build zlib/libpng/cximage/libwebp" ON)
 option(DUILIB_BUILD_EXAMPLES "Build example applications" ON)
+# 生成可搬运安装前缀的安装规则（cmake --install）；默认关闭，既有构建流程与
+# pack.py 的发布流程都不受影响（规则见 cmake/duilib_install.cmake）。
+option(DUILIB_INSTALL "Generate install() rules for a relocatable prefix" OFF)
 # macOS App Bundle 示例列表（仅 Darwin 生效）：分号/逗号分隔的 CMake 目标名，
 # all 或 * 表示全部示例。示例自己的 CMakeLists.txt 中设置的
 # DUILIB_EXAMPLE_MACOS_BUNDLE 优先于本列表。

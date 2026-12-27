@@ -11,6 +11,7 @@ import contextlib
 import hashlib
 import io
 import os
+import re
 import shutil
 import struct
 import sys
@@ -1514,6 +1515,61 @@ class SdlVariantCallSiteTests(unittest.TestCase):
                             % (name, node.lineno, keyword.arg,
                                ', '.join(signature.parameters)))
         self.assertEqual(problems, [], '\n'.join(problems))
+
+
+class InstallRulesHeaderConsistencyTests(unittest.TestCase):
+    """cmake/duilib_install.cmake 的头文件裁剪表必须与 pack.py 一致。
+
+    两处规则分别服务“安装树”（cmake --install）与“发布 SDK”（pack.py），
+    任何一侧新增内部头文件而另一侧漏改，都会让下游拿到不该转发的头文件
+    （或缺少必需头文件）。这里做静态比对，不需要先构建。
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        module = os.path.join(os.path.dirname(BUILD_DIR), 'cmake',
+                              'duilib_install.cmake')
+        with io.open(module, 'r', encoding='utf-8') as f:
+            cls.text = f.read()
+
+    def _set_block(self, name):
+        match = re.search(r'set\(%s\b(.*?)\)' % re.escape(name), self.text, re.S)
+        if match is None:
+            return None
+        # 同一块里条目可以一行一个，也可以一行多个（带引号）
+        return re.findall(r'[^\s"]+', match.group(1))
+
+    def test_internal_header_exclusions_match(self):
+        parsed = self._set_block('_duilib_internal_headers')
+        self.assertIsNotNone(parsed, 'cmake/duilib_install.cmake 缺少内部头文件排除表')
+        self.assertEqual(sorted(parsed), sorted(pack.INTERNAL_HEADER_FILES))
+
+    def test_image_decoder_header_exclusions_match(self):
+        parsed = self._set_block('_duilib_image_decoder_headers')
+        self.assertIsNotNone(parsed, 'cmake/duilib_install.cmake 缺少图片解码头文件排除表')
+        self.assertEqual(sorted(parsed), sorted(pack.IMAGE_DECODER_HEADER_FILES))
+
+    def test_directory_exclusions_match(self):
+        parsed = self._set_block('_duilib_excluded_dirs')
+        self.assertIsNotNone(parsed)
+        # RenderSkia 与 third_party 整目录不转发（WebView2 单独安装）
+        self.assertIn('RenderSkia/', parsed)
+        self.assertIn('third_party/', parsed)
+        for directory in pack.CEF_HEADER_DIRS:
+            self.assertIn(directory, parsed)
+        # WebView2 只在非 Windows 排除（Windows 上单独安装这份头文件）
+        for directory in pack.WEBVIEW2_HEADER_DIRS:
+            self.assertIn('list(APPEND _duilib_excluded_dirs "%s")' % directory,
+                          self.text)
+
+    def test_cef_and_sdl_headers_excluded(self):
+        for header in pack.CEF_HEADER_FILES:
+            self.assertIn('list(APPEND _duilib_excluded_headers "%s")' % header,
+                          self.text)
+        # Windows 关闭 SDL 时才排除；安装侧按 DUILIB_ENABLE_SDL 判断
+        for header in pack.SDL_HEADER_FILES:
+            self.assertIn('list(APPEND _duilib_excluded_headers "%s")' % header,
+                          self.text)
 
 
 if __name__ == '__main__':

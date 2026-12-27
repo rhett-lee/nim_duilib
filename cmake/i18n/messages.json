@@ -2875,6 +2875,62 @@
     "bundle.macos_res_entry_skipped": {
       "en": "duilib_configure_macos_bundle: skipping macOS bundle resource (not found): {entry}",
       "zh_CN": "duilib_configure_macos_bundle: 跳过不存在的 macOS Bundle 资源条目：{entry}"
+    },
+    "cmake.install_multi_config": {
+      "en": "[ERROR] DUILIB_INSTALL=ON requires a single-configuration generator (Ninja or Makefiles)",
+      "zh_CN": "[ERROR] DUILIB_INSTALL=ON 只支持单配置生成器（Ninja 或 Makefiles）"
+    },
+    "cmake.install_multi_config_hint": {
+      "en": "reconfigure with -G Ninja, or use build/pack.py to produce the release SDK",
+      "zh_CN": "请用 -G Ninja 重新配置，或改用 build/pack.py 生成发布 SDK"
+    },
+    "cmake.install_cef_unsupported": {
+      "en": "[ERROR] DUILIB_INSTALL=ON does not install CEF yet (CEF is enabled by default on Windows)",
+      "zh_CN": "[ERROR] DUILIB_INSTALL=ON 尚未实现 CEF 的安装规则（Windows 上 CEF 默认开启）"
+    },
+    "cmake.install_cef_unsupported_hint": {
+      "en": "add -DDUILIB_ENABLE_CEF=OFF, or keep using build/pack.py for CEF-enabled packages",
+      "zh_CN": "请加 -DDUILIB_ENABLE_CEF=OFF，或继续用 build/pack.py 生成含 CEF 的包"
+    },
+    "cmake.install_version_invalid": {
+      "en": "[ERROR] cannot read DUILIB_VER_MAJOR/MINOR/PATCH/BUILD from {path}",
+      "zh_CN": "[ERROR] 无法从 {path} 读取 DUILIB_VER_MAJOR/MINOR/PATCH/BUILD"
+    },
+    "cmake.install_version_invalid_hint": {
+      "en": "restore duilib/duilib_version.h (it is the single source of the version)",
+      "zh_CN": "请恢复 duilib/duilib_version.h（它是版本号的唯一来源）"
+    },
+    "cmake.install_target_missing": {
+      "en": "[ERROR] install rules expect a CMake target named {name}",
+      "zh_CN": "[ERROR] 安装规则需要名为 {name} 的 CMake 目标"
+    },
+    "cmake.install_target_missing_hint": {
+      "en": "configure the root CMakeLists.txt so that cmake/duilib_install.cmake runs after the duilib target is created",
+      "zh_CN": "请配置根 CMakeLists.txt，确保 cmake/duilib_install.cmake 在 duilib 目标创建之后 include"
+    },
+    "cmake.install_skia_missing": {
+      "en": "[ERROR] static Skia libraries not found under {path}",
+      "zh_CN": "[ERROR] 在 {path} 下找不到 Skia 静态库"
+    },
+    "cmake.install_skia_missing_hint": {
+      "en": "run build/build.py deps first, or pass -DDUILIB_SKIA_ROOT / -DDUILIB_SKIA_LIB_SUBPATH",
+      "zh_CN": "请先运行 build/build.py deps，或传入 -DDUILIB_SKIA_ROOT / -DDUILIB_SKIA_LIB_SUBPATH"
+    },
+    "cmake.install_sdl_lib_missing": {
+      "en": "[WARN] SDL3 library not found under {path}; the package will not contain SDL3",
+      "zh_CN": "[WARN] 在 {path} 下找不到 SDL3 库；安装包将不包含 SDL3"
+    },
+    "cmake.install_webview2_missing": {
+      "en": "[WARN] WebView2 file not found: {path}",
+      "zh_CN": "[WARN] 找不到 WebView2 文件：{path}"
+    },
+    "cmake.install_enabled": {
+      "en": "[OK] install rules enabled",
+      "zh_CN": "[OK] 已启用安装规则"
+    },
+    "cmake.install_header_count": {
+      "en": "[OK] exported headers: {count}",
+      "zh_CN": "[OK] 对外头文件数量：{count}"
     }
   }
 }
