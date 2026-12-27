@@ -116,9 +116,10 @@ vcpkg 侧的准备（网络受限时的做法）：
   删除 `skia-path.txt` 分支与环境变量读取，改为从依赖包定位 Skia；同步删除 `.gitignore` 对应条目。
   验收：`skia-path.txt` 不存在时构建仍通过（走依赖路径）。
 - [x] **A-3 增加 `test_package/`**（`[AI]`，2026-12-27 实测确认：`x64-windows-static`（/MT）
-  下 `find_package(nim_duilib CONFIG REQUIRED)`、编译、链接、运行全部通过，资源复制正确，
-  但必须在 exe 所在目录执行（资源按相对路径查找）；`x64-windows-static-md`（/MD）链接失败，
-  原因是预置的 `skia.lib` 为 MT（`llvm.x64.release` 变体），属变体与 triplet 不匹配的已知限制）
+  与 `x64-windows-static-md`（/MD）两个 triplet 下 `find_package(nim_duilib CONFIG REQUIRED)`、
+  编译、链接、运行全部通过，资源复制正确（输出 `resources ok`）；但必须在 exe 所在目录执行，
+  资源按相对路径查找。static-md 早期链接失败是因为 portfile 固定取 MT 变体，已由「Skia 变体随
+  triplet 自动选择」修复，`dumpbin` 确认包内 `duilib.lib` 与 `skia.lib` 均为 MD）
   现状：已添加 `test_package/CMakeLists.txt` 与 `main.cpp`：`find_package` + 链接
   `nim_duilib::duilib` + 校验 `resources/themes/default/global.xml` 被
   `nim_duilib_copy_runtime(... RESOURCES)` 复制 + 打印版本与 `GlobalManager` 地址。

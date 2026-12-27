@@ -96,7 +96,7 @@ skia_use_expat=true + skia_use_system_expat=false
 | # | 原问题 | 消解原因 |
 | :--- | :--- | :--- |
 | 2 | Skia 靠 `skia-path.txt` 绝对路径旁路 | 改为 port 内下载，不再需要用户预置路径 |
-| 5 | CRT 由 `DUILIB_MD` 单控，变体与 triplet 必须匹配 | Skia 由 port 按 triplet 编译，CRT 天然一致 |
+| 5 | ~~CRT 由 `DUILIB_MD` 单控，变体与 triplet 必须匹配~~ **已解决**（`f8bd394a`） | portfile 按 `VCPKG_BUILD_TYPE` 与 `VCPKG_CRT_LINKAGE` 自动选择 Skia 变体（`<prefix>.release` / `.release.md` / `.debug` / `.debug.mdd`）；`dumpbin` 确认 `x64-windows-static` 与 `x64-windows-static-md` 两个包内 `duilib.lib`、`skia.lib` 的 CRT 均一致 |
 | 12 | vcpkg 官方 skia 为 m148、本仓库 m142，路线已关闭 | 私有编译用本仓库自己的 m142 线，与官方 port 无关 |
 
 ### 4.2 仍然阻断（进主仓库前必须解决）
