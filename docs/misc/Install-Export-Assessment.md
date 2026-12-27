@@ -429,6 +429,19 @@ PackageInfo 为 `IS_DLL=1`、`MSVC_RUNTIME=MD`、
 `bin/duilib.dll` + 导入库，`test_package` 运行通过（vcpkg applocal 自动复制 DLL）；
 静态配置仍为 `DUILIB_DLL=OFF`。
 
+**P1（versions 基线）已完成**：新增 `build/vcpkg_versions.py`（`--check` /
+`--update` / `--force`），由它计算端口目录的 `git-tree` 并生成
+`packaging/vcpkg/versions/n-/nim-duilib.json` 与 `baseline.json`（目录布局与
+vcpkg 主仓库一一对应，`git-tree` 为内容哈希、与位置无关，可在提交前算好）。
+实测：`git rev-parse HEAD:ports/nim-duilib` 与脚本结果一致
+（`e6984290…`，`skia-path.txt` 因 `.gitignore` 不计入）；把
+`ports/nim-duilib` 与 `versions/` 镜像到一个 git 仓库根后，
+`vcpkg install --dry-run` 正确解析出
+`nim-duilib:x64-windows-static@1.0.2026.1225 -- git+<镜像>@e6984290…`；
+`--update` 幂等、同版本内容变化时默认拒绝覆盖（提示递增 `port-version`）。
+`build/testing/test_build.py::VcpkgVersionsTests` 守护文件格式、baseline 与
+`git-tree` 一致性。
+
 关于 S3 的收益要写清楚，避免被当成“可有可无”而跳过后又返工补：发布 SDK（`pack.py`
 产物，无 `nim_duilibTargets.cmake`）的 `nim_duilib::duilib` 仍是
 `INTERFACE IMPORTED`，没有 `IMPORTED_LOCATION`，因此

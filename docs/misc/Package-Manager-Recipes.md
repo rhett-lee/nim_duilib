@@ -126,7 +126,45 @@ find_package(nim_duilib CONFIG REQUIRED)
 target_link_libraries(my_app PRIVATE nim_duilib::duilib)
 ```
 
-## 五、Conan 本地验证
+## 五、registry 基线（versions/）
+
+提交 vcpkg 主仓库时，除了 `ports/nim-duilib/` 还需要两个版本文件；本仓库按同名
+路径维护，`git-tree` 必须与端口目录内容一致（vcpkg 用它从 git 对象库取端口文件）：
+
+```text
+packaging/vcpkg/ports/nim-duilib/            -> ports/nim-duilib/
+packaging/vcpkg/versions/n-/nim-duilib.json  -> versions/n-/nim-duilib.json
+packaging/vcpkg/versions/baseline.json       -> versions/baseline.json
+```
+
+维护方式（`git-tree` 是内容哈希，与目录位置无关，可在提交前算好）：
+
+```powershell
+python build\vcpkg_versions.py --check    # 校验 versions 与端口目录是否一致
+python build\vcpkg_versions.py --update   # 生成/更新两个文件
+```
+
+规则：**同一版本的内容有变化时，必须递增 `vcpkg.json` 的 `port-version`**，
+而不是覆盖已有 `git-tree`；`--update` 默认会拒绝覆盖并提示，`--force` 仅用于
+尚未发布的版本。
+
+`--overlay-ports` 消费时不读 versions，所以本地安装不需要这两个文件；要验证
+registry 模式，需把 `ports/nim-duilib` 与 `versions/` 镜像到一个 git 仓库根，
+再用 manifest 声明（vcpkg 的 git registry 要求 `ports/` 与 `versions/` 位于仓库根）：
+
+```json
+{
+  "default-registry": { "kind": "git", "repository": "<vcpkg 仓库>", "baseline": "<commit>" },
+  "registries": [
+    { "kind": "git", "repository": "<镜像仓库>", "baseline": "<commit>", "packages": [ "nim-duilib" ] }
+  ]
+}
+```
+
+`vcpkg install --dry-run` 能列出 `nim-duilib:x64-windows-static@<版本> -- git+<镜像仓库>@<git-tree>`
+即表示两个文件正确。
+
+## 六、Conan 本地验证
 
 ```powershell
 $env:NIM_DUILIB_SKIA_ROOT = "E:\develop\skia"

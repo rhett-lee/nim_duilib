@@ -1464,5 +1464,53 @@ class DoctorSdlPrefixTests(unittest.TestCase):
             self.assertFalse(entry._doctor_sdl_prefix_ok(prefix, "msvc", False))
 
 
+class VcpkgVersionsTests(unittest.TestCase):
+    """build/vcpkg_versions.py 与 packaging/vcpkg/versions 的一致性。
+
+    git-tree 必须等于端口目录内容的树哈希，否则 registry 模式取不到端口文件；
+    这里既校验文件格式，也直接调用脚本的 --check（内部用 git 计算树哈希）。
+    """
+
+    VERSIONS_FILE = REPO_ROOT / "packaging" / "vcpkg" / "versions" / "n-" / "nim-duilib.json"
+    BASELINE_FILE = REPO_ROOT / "packaging" / "vcpkg" / "versions" / "baseline.json"
+    MANIFEST_FILE = REPO_ROOT / "packaging" / "vcpkg" / "ports" / "nim-duilib" / "vcpkg.json"
+
+    def _manifest(self):
+        return json.loads(self.MANIFEST_FILE.read_text(encoding="utf-8"))
+
+    def test_versions_file_matches_manifest(self):
+        manifest = self._manifest()
+        versions = json.loads(self.VERSIONS_FILE.read_text(encoding="utf-8"))["versions"]
+        self.assertTrue(versions, "versions 文件为空")
+        entry = versions[-1]
+        self.assertEqual(entry.get("version-string"), manifest.get("version-string"))
+        self.assertRegex(entry.get("git-tree", ""), r"^[0-9a-f]{40}$")
+
+    def test_baseline_matches_manifest(self):
+        manifest = self._manifest()
+        baseline = json.loads(self.BASELINE_FILE.read_text(encoding="utf-8"))
+        entry = baseline["default"]["nim-duilib"]
+        self.assertEqual(entry["baseline"], manifest["version-string"])
+        self.assertEqual(int(entry["port-version"]),
+                         int(manifest.get("port-version", 0)))
+
+    @unittest.skipUnless(shutil.which("git"), "需要 git 才能计算端口树哈希")
+    def test_check_reports_consistent(self):
+        script = REPO_ROOT / "build" / "vcpkg_versions.py"
+        proc = subprocess.run([sys.executable, str(script), "--check"],
+                              cwd=str(REPO_ROOT), capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    @unittest.skipUnless(shutil.which("git"), "需要 git 才能计算端口树哈希")
+    def test_update_is_idempotent(self):
+        script = REPO_ROOT / "build" / "vcpkg_versions.py"
+        before = (self.VERSIONS_FILE.read_bytes(), self.BASELINE_FILE.read_bytes())
+        proc = subprocess.run([sys.executable, str(script), "--update"],
+                              cwd=str(REPO_ROOT), capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        after = (self.VERSIONS_FILE.read_bytes(), self.BASELINE_FILE.read_bytes())
+        self.assertEqual(before, after, "重复运行 --update 不应改动文件")
+
+
 if __name__ == "__main__":
     unittest.main()

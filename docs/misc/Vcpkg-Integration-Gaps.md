@@ -104,7 +104,7 @@ skia_use_expat=true + skia_use_system_expat=false
 | # | 问题 | 事实依据 |
 | :--- | :--- | :--- |
 | 1 | ~~上游无 `install()` / `export()`~~ **已消解**（`Install-Export-Assessment.md` S1–S4） | 原本 grep 不到 `install(` / `export(`，portfile 只能手工 `file(INSTALL)` 并用 4 个 POLICY 跳过检查。现由 `cmake/duilib_install.cmake` 提供标准安装与导出目标（`nim_duilib::duilib`），portfile 改为 `vcpkg_cmake_install()` + `config_fixup`，两个 POLICY 已移除 |
-| 3 | 无 `versions` 基线 | `versions/n-/nim-duilib.json` 与 `baseline.json` 不存在 |
+| 3 | ~~无 `versions` 基线~~ **已消解** | 已补 `packaging/vcpkg/versions/n-/nim-duilib.json` 与 `baseline.json`，由 `build/vcpkg_versions.py` 维护（`--check` / `--update`）；`git-tree` 已实测可被 vcpkg 从 git registry 解析 |
 
 ### 4.3 需 portfile 适配（可工作，但依赖现有绕行手段）
 
@@ -139,7 +139,7 @@ portfile 要承担 Skia 的编译。要真正成立，最小必要修改是：
 | :--- | :--- | :--- |
 | P0 | portfile 落地 L-1 ~ L-3（下载前移 / port 内编译 / 链接传播） | 机制冲突、私有依赖闭环 |
 | P0 | 上游补标准 `install()` + 导出目标 `nim_duilib::duilib` | #1、#10，并去掉 4 个 POLICY 绕过 |
-| P1 | 生成 `versions` 基线 | #3 |
+| P1 | 生成 `versions` 基线（已完成） | #3 |
 
 保留为 feature 级限制：`sdl3` 用 vcpkg 官方 port（#8）、CEF（#9）、单配置（#7）。
 
