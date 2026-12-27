@@ -42,23 +42,26 @@ recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
 据此，初稿采用的方案是：
 
 > **依赖预置 + 源码编译 + 复用 SDK 打包脚本安装。**
-> 调用方先按 `build.py deps` 准备好 Skia，再通过两个环境变量告诉 recipe 去哪里找：
-> `NIM_DUILIB_SKIA_ROOT`（源码树根）、`NIM_DUILIB_SKIA_VARIANT`（`out/` 下的变体名）。
+> 调用方先按 `build.py deps` 准备好 Skia，再告诉 recipe 去哪里找。
+> 注意：vcpkg 构建 port 时会过滤环境变量，实际生效的是端口目录内的
+> `skia-path.txt`（第一行源码树根、第二行 `out/` 下的变体名，见第四节）；
+> 环境变量方式仅在其它构建入口下有效。
 
 ## 三、已知差距（提交社区前必须补齐）
 
 | # | 差距 | 影响 | 建议做法 |
 | :-: | :--- | :--- | :--- |
-| 1 | `portfile.cmake` 的 `SHA512` 仍是占位值 `0` | 无法通过 vcpkg 校验 | 首次拉取后替换为 vcpkg 打印的真实校验值 |
-| 2 | 依赖靠环境变量预置，不符合 vcpkg “依赖即 port”的模型 | vcpkg 主仓库不会接受 | 新增 `nim-duilib-skia` port：拉取 Skia 源码（版本取自 `cmake/third_party_versions.json`）、解压 `build/skia_patch/*.src.zip`、用 gn + ninja 构建对应变体 |
+| 1 | ~~`SHA512` 占位值~~ | 已解决 | 已填入 tag `v1.0.2026.1225` 的真实校验值 |
+| 2 | 依赖靠预置路径（`skia-path.txt`），不符合 vcpkg “依赖即 port”的模型 | vcpkg 主仓库不会接受 | 新增 `nim-duilib-skia` port：拉取 Skia 源码（版本取自 `cmake/third_party_versions.json`）、解压 `build/skia_patch/*.src.zip`、用 gn + ninja 构建对应变体 |
 | 3 | 只安装单一配置 | `x64-windows` 默认要 Release + Debug | portfile 已按 `VCPKG_BUILD_TYPE` 强制单配置（未指定时只构建 Release），Debug 需 `VCPKG_BUILD_TYPE=debug` 另装一次 |
 | 4 | CEF 未纳入 | 有 WebView 需求的用户拿不到 CEF 版本 | CEF 需要整包二进制发行版（约 300 MB）+ 编译 wrapper，建议先只在 SDK 发布包里提供，recipe 保持 `DUILIB_ENABLE_CEF=OFF` |
 | 5 | 平台依赖声明不完整 | `x64-linux`/`x64-osx` 缺 freetype/fontconfig/X11，且非 Windows 平台 SDL3 被强制开启（`cmake/duilib_root_options.cmake`），SDL3 库也不在 `lib/` 下 | vcpkg 侧补 `freetype`、`fontconfig`、`sdl3` 依赖并由 CMake 消费；Conan 侧补对应 `requires` |
-| 6 | Conan 侧未提供 `test_package` | `conan create` 不做消费端验证 | 增加 `test_package/`（`find_package(nim_duilib)` + 加载 `global.xml` 的最小程序） |
+| 6 | Conan 侧未提供 `test_package` | `conan create` 不做消费端验证 | vcpkg 侧已提供 `test_package/`；Conan 侧按同样思路补 |
 | 7 | 上游 `install()` 规则缺失 | 两个 recipe 都得靠 `pack.py` 绕行 | 长期建议给 5 个库与头文件补 `install()`/导出目标，recipe 即可回归标准写法（改动较大，需单独评估） |
-| 8 | 运行库与 triplet 的匹配 | `x64-windows` 是 `/MD`，而默认 Skia 变体是 `/MT` | portfile 已按 `VCPKG_CRT_LINKAGE` 传 `--msvc-runtime`；首次验证建议先用 `x64-windows-static`（与默认变体一致） |
+| 8 | ~~运行库与 triplet 的匹配~~ | 已解决 | 按 `VCPKG_CRT_LINKAGE` 传 `DUILIB_MD`、按 `VCPKG_LIBRARY_LINKAGE` 传 `DUILIB_DLL`；Skia 变体须与 CRT 一致（`/MT` → `*.release`，`/MD` → `*.release.md`） |
+| 9 | ~~vcpkg post-build 检查 6 项告警~~ | 已解决 | 安装 `usage`、声明 `VCPKG_POLICY_DLLS_IN_STATIC_LIBRARY` / `MISMATCHED_NUMBER_OF_BINARIES`，CMake 配置保留 `lib/cmake/nim_duilib` 并跳过位置检查（`vcpkg_cmake_config_fixup` 会破坏包根推导，不可用） |
 
-其中 1、6 属于机械补齐；2、3、7 会改动构建系统，建议按“先自维护 overlay → 再尝试上游 PR”的节奏推进。
+其中 1、8、9 已完成；6 的 vcpkg 侧已完成、Conan 侧待补；2、3、7 会改动构建系统，建议按“先自维护 overlay → 再尝试上游 PR”的节奏推进。
 
 ## 四、vcpkg 本地验证
 

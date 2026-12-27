@@ -42,11 +42,11 @@ vcpkg 侧的准备（网络受限时的做法）：
 | 阶段 0 | port 草稿（`vcpkg.json` / `portfile.cmake` / `usage`）与说明文档 | `[x]` 完成 | 100% |
 | 阶段 1 | Windows x64 真实环境验证（4 种组合） | `[x]` 完成 | 100% |
 | 阶段 2 | 功能补齐（静态库 + `/MD`、`sdl3` 特性） | `[~]` 进行中 | 50%（`/MD` 已完成，`sdl3` 未开始） |
-| 阶段 3 | 主仓库准入（Skia 依赖 port、`test_package`、`versions`） | `[ ]` 未开始 | 0% |
+| 阶段 3 | 主仓库准入（Skia 依赖 port、`test_package`、`versions`） | `[~]` 进行中 | 40%（许可证、post-build 检查完成；`test_package` 待确认执行方式） |
 | 阶段 4 | 跨平台与架构（Linux/macOS triplet、x86/arm64） | `[ ]` 未开始 | 0% |
 | 阶段 5 | 工程化（CI 守护、文档同步、Conan 同步） | `[~]` 部分完成 | 30% |
 
-总体完成度约 **45%**（自用可用已达成，四种 triplet 组合在 Release 下全部可用；可分享与主仓库准入尚未达成）。
+总体完成度约 **55%**（自用可用已达成，四种 triplet 组合在 Release 下全部可用，许可证与 post-build 检查已达标；Skia 依赖 port 与 `versions` 仍是主仓库准入的阻塞项）。
 
 ## 四、已完成
 
@@ -92,6 +92,10 @@ vcpkg 侧的准备（网络受限时的做法）：
    `skia.lib` 记录 `libcpmt`，而 `out/llvm.x64.release.md/skia.lib` 为 `/MD`，
    根因是验证时 `skia-path.txt` 仍指向 `/MT` 变体。改配后通过，**不是上游缺陷**；
    后续必须保证变体与 triplet 的 CRT 一致。
+8. `vcpkg_cmake_config_fixup` 不适用于本 port：它把 CMake 文件摊平到
+   `share/nim-duilib/*.cmake`，而 CMake 只按包名 `nim_duilib` 搜索，且 config
+   依赖 `../../..` 推导包根，移动后消费端 `find_package` 失败。改为保留
+   `lib/cmake/nim_duilib` 并用两条策略跳过位置检查。
 
 ## 五、待办清单
 
@@ -106,18 +110,39 @@ vcpkg 侧的准备（网络受限时的做法）：
 - [ ] **A-2 移除本地旁路**（`[AI]`）
   删除 `skia-path.txt` 分支与环境变量读取，改为从依赖包定位 Skia；同步删除 `.gitignore` 对应条目。
   验收：`skia-path.txt` 不存在时构建仍通过（走依赖路径）。
-- [ ] **A-3 增加 `test_package/`**（`[AI]`）
-  内容：`CMakeLists.txt` + 最小 `main.cpp`，`find_package` 后链接并加载 `resources/themes/default/global.xml`。
-  验收：`vcpkg install nim-duilib --overlay-ports=...` 时自动执行并通过。
+- [~] **A-3 增加 `test_package/`**（`[AI]`，2026-12-27 起草完成，执行方式待确认）
+  现状：已添加 `test_package/CMakeLists.txt` 与 `main.cpp`：`find_package` + 链接
+  `nim_duilib::duilib` + 校验 `resources/themes/default/global.xml` 被
+  `nim_duilib_copy_runtime(... RESOURCES)` 复制 + 打印版本与 `GlobalManager` 地址。
+  实测：`--no-binarycaching` 全量重装仍未出现自测环节（无 `test_package` 构建目录），
+  说明 overlay 安装路径不会自动执行 port 自测；需改用内置 ports 目录
+  （`--x-builtin-ports-root`）或手工以 `CMAKE_PREFIX_PATH` 指向安装前缀跑一遍。
+  验收：`test_package` 工程编译并运行返回 0。
 - [ ] **A-4 `versions` 基线与 git-tree**（`[协作]`）
   用 vcpkg 工具生成基线条目，确保提交 PR 时 `versions/n-/nim-duilib.json` 与 `baseline.json` 一致。
   验收：本地 `vcpkg x-add-version` 类流程可复现，无手工拼写。
 - [ ] **A-5 依赖与 `supports` 补齐**（`[AI]`）
   Linux/macOS 侧的 `freetype`、`fontconfig`、X11/OpenGL 等依赖声明；`vcpkg.json` 的 `supports` 与实际能力对齐。
   验收：`vcpkg install --dry-run` 在目标 triplet 上依赖闭包正确。
-- [ ] **A-6 许可证与元数据**（`[AI]`）
-  确认 `LICENSE` 随包安装（`share/nim-duilib/copyright` 已存在），`license` 字段与仓库一致。
-  验收：`installed/<triplet>/share/nim-duilib/copyright` 存在且内容完整。
+- [x] **A-6 许可证与元数据**（`[AI]`，2026-12-27 完成）
+  portfile 尾部已有 `vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE")`，
+  实测安装后 `installed/<triplet>/share/nim-duilib/copyright` 存在；
+  `vcpkg.json` 的 `license` 为 `MIT`，`homepage` / `documentation` 均已填写。
+  验收：已完成。
+
+- [x] **A-7 修复 post-build 检查（6 项）**（`[AI]`，2026-12-27 完成）
+  做法：
+  - `file(INSTALL .../usage DESTINATION ${CURRENT_PACKAGES_DIR}/share/${PORT})` 安装使用说明；
+  - `VCPKG_POLICY_DLLS_IN_STATIC_LIBRARY`（静态包也需要 `bin/resources` 与
+    `WebView2Loader.dll`）、`VCPKG_POLICY_MISMATCHED_NUMBER_OF_BINARIES`（单配置安装）；
+  - CMake 包配置**保留** `lib/cmake/nim_duilib`，用
+    `VCPKG_POLICY_SKIP_MISPLACED_CMAKE_FILES_CHECK` 与
+    `VCPKG_POLICY_SKIP_LIB_CMAKE_MERGE_CHECK` 跳过位置检查。
+  关键结论：`vcpkg_cmake_config_fixup` 在此不可用——它会把文件摊平到
+  `share/nim-duilib/*.cmake`，而 CMake 只按包名（`nim_duilib`，下划线）搜索，
+  且 config 依赖 `${CMAKE_CURRENT_LIST_DIR}/../../..` 推导包根，移动后消费端
+  直接 `find_package` 失败。彻底合规需上游补标准 `install()`/导出目标（见差距表第 7 项）。
+  验收：`--no-binarycaching` 全量重装后告警清零，消费端 `find_package` + 编译 + 运行 exit 0。
 
 ### B. 功能完整性（P1）
 

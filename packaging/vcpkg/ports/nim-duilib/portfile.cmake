@@ -211,4 +211,21 @@ foreach(_subdir IN ITEMS include lib bin)
     endif()
 endforeach()
 
+# 静态库包也需要 bin/（运行期资源与 WebView2Loader.dll），且本 port 按
+# VCPKG_BUILD_TYPE 单配置安装；两者都是有意设计，显式声明策略。
+set(VCPKG_POLICY_DLLS_IN_STATIC_LIBRARY enabled)
+set(VCPKG_POLICY_MISMATCHED_NUMBER_OF_BINARIES enabled)
+
+# CMake 包配置保留在 lib/cmake/nim_duilib：
+# nim_duilibConfig.cmake 以 ${CMAKE_CURRENT_LIST_DIR}/../../.. 推导包根，
+# 且 CMake 只会按 <prefix>/lib/cmake/<包名> 查找（包名是下划线 nim_duilib，
+# 而 port 名是连字符 nim-duilib），移动到 share/${PORT} 会导致找不到包。
+# 上游补标准 install()/export 之前，用策略跳过这两项位置检查。
+set(VCPKG_POLICY_SKIP_MISPLACED_CMAKE_FILES_CHECK enabled)
+set(VCPKG_POLICY_SKIP_LIB_CMAKE_MERGE_CHECK enabled)
+
+# 下游使用说明
+file(INSTALL "${CMAKE_CURRENT_LIST_DIR}/usage"
+     DESTINATION "${CURRENT_PACKAGES_DIR}/share/${PORT}")
+
 vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE")
