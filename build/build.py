@@ -1526,11 +1526,13 @@ def cmd_doctor(args, messages) -> int:
         _warn_line(f"third_party_versions.json: {error}")
 
     # 依赖源码仓库可达性：不可达时 deps 会长时间卡在 clone，这里先给结论。
-    # 只告警不阻断（代理环境下 HEAD 可能失败，但实际 clone 能成功）。
+    # 只告警不阻断（代理环境下 HEAD 可能失败，但实际 clone 能成功）；--offline 时跳过。
     if manifest:
         skia_repo = str(manifest.get("skia", {}).get("repo", ""))
         if skia_repo:
-            if _probe_url(skia_repo):
+            if getattr(args, "offline", False):
+                _ok_line(f"network check skipped (--offline): {skia_repo}")
+            elif _probe_url(skia_repo):
                 _ok_line(f"network skia repo reachable ({skia_repo})")
             else:
                 _warn_line(f"network skia repo unreachable: {skia_repo} "
