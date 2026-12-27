@@ -105,18 +105,21 @@ endif()
 
 # 上游的 DLL 模式由 MSVC 属性表的 duilib_dll.flag 驱动，CMake 侧不产出
 # 可用的共享库；triplet 要求动态库时直接给出可操作的提示。
+# 上游用 DUILIB_DLL 切换 DLL 模式（隐式 /MD），用 DUILIB_MD 单独控制运行库，
+# 两者都必须与 triplet 的库类型 / VCPKG_CRT_LINKAGE 对齐。
 if(VCPKG_LIBRARY_LINKAGE STREQUAL "dynamic")
-    message(FATAL_ERROR
-        "nim-duilib 目前只支持静态库 triplet：请改用 x64-windows-static（/MT）"
-        "或 x64-windows-static-md（/MD），不要使用 x64-windows。")
-endif()
-
-# 上游用 DUILIB_MD 决定 MSVC 运行库（/MD 或 /MT），必须与 triplet 的
-# VCPKG_CRT_LINKAGE 一致，否则下游会出现 LNK4098 / LNK1169。
-if(VCPKG_CRT_LINKAGE STREQUAL "dynamic")
+    if(NOT VCPKG_TARGET_IS_WINDOWS)
+        message(FATAL_ERROR "nim-duilib 的动态库模式仅支持 Windows MSVC。")
+    endif()
+    set(_duilib_dll ON)
     set(_duilib_md ON)
 else()
-    set(_duilib_md OFF)
+    set(_duilib_dll OFF)
+    if(VCPKG_CRT_LINKAGE STREQUAL "dynamic")
+        set(_duilib_md ON)
+    else()
+        set(_duilib_md OFF)
+    endif()
 endif()
 
 # duilib 的库输出目录固定为 <源码>/lib/<arch>/<Config>，而 vcpkg 的所有
@@ -124,7 +127,8 @@ endif()
 # 造成 LNK4098 / LNK1169。
 file(REMOVE_RECURSE "${SOURCE_PATH}/lib")
 
-vcpkg_cmake_configure(    SOURCE_PATH "${SOURCE_PATH}"
+vcpkg_cmake_configure(
+    SOURCE_PATH "${SOURCE_PATH}"
     OPTIONS
         -DDUILIB_DEPS_MODE=off
         -DDUILIB_PREFLIGHT=OFF
@@ -135,7 +139,9 @@ vcpkg_cmake_configure(    SOURCE_PATH "${SOURCE_PATH}"
         -DDUILIB_SKIA_ROOT=${_skia_root}
         -DDUILIB_SKIA_LIB_SUBPATH=${_skia_variant}
         -DDUILIB_MD=${_duilib_md}
-        # 库仓上游的 CMake 是静态库工程，显式关闭共享库以免 triplet 影响
+        -DDUILIB_DLL=${_duilib_dll}
+        # duilib 自身是静态库工程，DLL 模式由 DUILIB_DLL 单独控制，
+        # 这里显式关闭 BUILD_SHARED_LIBS 以免 triplet 影响其它目标。
         -DBUILD_SHARED_LIBS=OFF
     OPTIONS_RELEASE -DCMAKE_BUILD_TYPE=Release
     OPTIONS_DEBUG -DCMAKE_BUILD_TYPE=Debug

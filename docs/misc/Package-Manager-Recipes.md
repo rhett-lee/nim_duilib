@@ -220,7 +220,7 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
 | Release /MT | `x64-windows-static` | `llvm.x64.release` | 通过：安装 539 文件，消费端编译 + 链接 + 运行通过 |
 | Debug /MTd | `x64-windows-static` + `VCPKG_BUILD_TYPE=debug` + 独立 `--x-install-root` | `llvm.x64.debug` | 通过：安装 539 文件，消费端 Debug 编译 + 运行通过（exit 0） |
 | Release /MD | `x64-windows-static-md` | `llvm.x64.release.md` | 安装通过；消费端链接失败（见限制 5） |
-| 动态库 | `x64-windows` | — | 不支持，portfile 直接 `FATAL_ERROR` 并提示改用静态 triplet |
+| 动态库 | `x64-windows` | `llvm.x64.release.md` | 通过：安装 539 文件（`bin/duilib.dll` + 导入库），消费端运行 exit 0 |
 | 无 Skia 预置 | — | — | 按预期报 “需要预置 Skia 源码树” 的 FATAL_ERROR |
 
 **踩坑与已修正项**：
@@ -231,17 +231,23 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
 2. 所有 triplet 共用同一份源码副本，而上游库输出固定为 `<源码>/lib/<arch>/<Config>`，
    portfile 因此在配置前 `file(REMOVE_RECURSE "${SOURCE_PATH}/lib")`；否则 `/MT`
    与 `/MD` 的产物互混，下游出现 LNK4098 / LNK1169。
-3. 三角色表述：`x64-windows` 会向 CMake 传 `BUILD_SHARED_LIBS=ON`，而上游 DLL 由
-   MSVC 属性表的 `duilib_dll.flag` 驱动，CMake 侧不产出可用的共享库（275 个未解析符号）；
-   portfile 已显式 `-DBUILD_SHARED_LIBS=OFF` 并对动态库 triplet 给出可操作报错。
+3. `x64-windows` 会向 CMake 传 `BUILD_SHARED_LIBS=ON`，若直接构建会因导出符号不全产生
+   275 个未解析符号；DLL 必须走上游的 `DUILIB_DLL` 开关（隐式 `/MD`）。portfile 因此按
+   `VCPKG_LIBRARY_LINKAGE` 传 `-DDUILIB_DLL`，并保留 `-DBUILD_SHARED_LIBS=OFF`
+   以免影响其它目标。
 4. `DUILIB_SKIA_LIB_SUBPATH` 未声明为 cache 变量，需 `MAYBE_UNUSED_VARIABLES`，
    否则 vcpkg 报“未使用变量”警告。
 5. `x64-windows-static-md` 的消费端仍报 `libcpmt.lib ... MT_StaticRelease` 不匹配：
    上游第三方静态库子项目未跟随 `DUILIB_MD`，需上游 CMake 改造，暂按已知限制记录。
+6. `skia-path.txt` 是唯一可变入口：切换 triplet 时必须同步第二行的 Skia 变体
+   （`/MT` 用 `llvm.x64.release`，`/MD` 与 DLL 用 `llvm.x64.release.md`，
+   Debug 用 `llvm.x64.debug` / `llvm.x64.debug.mdd`），否则配置阶段会因 CRT 不匹配报错。
 
 **当前限制**：
 
-- 只支持静态库 triplet：`x64-windows-static`（`/MT`）与 `x64-windows-static-md`（`/MD`）；
+- `x64-windows-static`（`/MT`）、`x64-windows`（DLL + `/MD`）均可用；
+- `x64-windows-static-md`（静态库 + `/MD`）的消费端链接仍失败，需上游第三方库跟随
+  `DUILIB_MD`；
 - `sdl3` 特性不可用：上游从 `<deps>/SDL3` 变体目录取库，不走 `find_package(SDL3)`，
   vcpkg 的 `sdl3` port 无法直接消费，需上游 CMake 改造；
 - CEF 固定 `DUILIB_ENABLE_CEF=OFF`；
