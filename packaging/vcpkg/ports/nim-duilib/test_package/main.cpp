@@ -5,6 +5,33 @@
 #include <cstdio>
 #include <filesystem>
 
+#ifdef _WIN32
+    #include <windows.h>
+#endif
+
+namespace {
+
+// 资源随可执行文件一起安装，按 exe 所在目录查找，避免受当前工作目录影响。
+std::filesystem::path ExecutableDir()
+{
+#ifdef _WIN32
+    wchar_t buffer[MAX_PATH] = {};
+    const DWORD length = ::GetModuleFileNameW(nullptr, buffer, MAX_PATH);
+    if ((length > 0) && (length < MAX_PATH)) {
+        return std::filesystem::path(buffer).parent_path();
+    }
+#else
+    std::error_code error;
+    const std::filesystem::path exe = std::filesystem::read_symlink("/proc/self/exe", error);
+    if (!error) {
+        return exe.parent_path();
+    }
+#endif
+    return std::filesystem::current_path();
+}
+
+} // namespace
+
 // vcpkg 的 port 自测：确认包可被 find_package 找到、头文件与库可链接、
 // 版本宏正确，且随包资源能被 nim_duilib_copy_runtime(... RESOURCES) 复制。
 int main()
@@ -15,7 +42,7 @@ int main()
     ui::GlobalManager& manager = ui::GlobalManager::Instance();
     std::printf("GlobalManager address: %p\n", static_cast<const void*>(&manager));
 
-    const std::filesystem::path theme = "resources/themes/default/global.xml";
+    const std::filesystem::path theme = ExecutableDir() / "resources" / "themes" / "default" / "global.xml";
     if (!std::filesystem::exists(theme)) {
         std::printf("resources missing: %s\n", theme.string().c_str());
         return 1;
