@@ -275,13 +275,159 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
 - CEF 固定 `DUILIB_ENABLE_CEF=OFF`；
 - 非 Windows triplet、`conan create` 未实测。
 
-### 6.4 当前验证不到的部分
-
 ### 6.4 尚未覆盖的部分
 
 - CEF：portfile 固定关闭，接入方式见第三节差距表；
 - 非 Windows triplet（Linux/macOS/FreeBSD）未实测；
 - `conan create` 未实跑，验证方式与 6.2 一致（`_lib_dir()` + `package()` 复制布局）。
+
+### 6.5 Skia 版本兼容性探测：vcpkg m148 vs 本仓库 m142（2026-12-27 实测）
+
+**Skip to conclusion**：m148 headers compile the whole `duilib/RenderSkia` clean (0 errors,
+27/27 files); the blocking issue is not the API but the network — the vcpkg skia port cannot
+be built here because its four `googlesource` externals are unreachable. Link-level probing
+therefore remains unverified in this environment.
+
+**为什么做这个探测**
+
+vcpkg 官方 `skia` port 是 **148**（`ports/skia/vcpkg.json`，
+`REF = e7c90ecca9444fe09598f1630ab7cee2c0ee027a`），本仓库跟踪的是 **m142** 线
+（`cmake/third_party_versions.json` 的 `skia.default = e46ba84356043800523c401eaec9ecfd5cb67539`）。
+两者相差 6 个里程碑。若 m148 的接口与 duilib 现有用法不兼容，则“vcpkg 直接装 skia、
+duilib 复用官方包”这条路根本走不通，必须先得到这个结论再做其它设计。
+
+**探测方法（离线、MSVC 直编，不依赖网络与 vcpkg）**
+
+已解压 m148 源码树 `E:\develop\temp\skia148\skia-e7c90ecc...`（`include/` 453 个文件、
+`src/` 2488 个、`tools/` 695 个，完整）。用与被探测两端一致的编译选项直接调 `cl.exe`：
+
+```powershell
+$env:INCLUDE = "$vc\include;$sdk\Include\$v\ucrt;$sdk\Include\$v\um;$sdk\Include\$v\shared"
+$env:LIB     = "$vc\lib\x64;$sdk\Lib\$v\ucrt\x64;$sdk\Lib\$v\um\x64"
+& cl.exe /c /nologo /std:c++20 /EHsc /UTF-8 /DSK_GANESH /DSK_GL /DSK_RELEASE /w `
+         "/I<m148 源码树>" "/I<仓库根>" "/I<仓库根>\duilib" `
+         "/Fo<输出目录>" "<待探测的 .cpp>"
+```
+
+`/DSK_GANESH /DSK_GL /DSK_RELEASE` 与 `duilib/CMakeLists.txt` 第 48 行的
+`add_definitions` 完全一致；include 根同时给仓库根与 `duilib/`，因为 duilib 源码里
+既有 `duilib/Render/IRender.h` 这种带前缀的写法，也有相对 `duilib/` 的写法。
+
+**结果一：duilib 全部渲染源文件在 m148 头下编译**
+
+对 `duilib/RenderSkia/*.cpp` 全量 27 个文件逐个编译：
+
+```text
+TOTAL_ERRORS=0        （27/27 文件 exit=0）
+```
+
+其中包含三个高风险目标：
+
+| 文件 | 规模 | 风险点 |
+| :--- | :--- | :--- |
+| `Render_Skia.cpp` | 117 KB | 密集调用 Skia 公开 API（Canvas / Paint / Font / TextBlob / Image） |
+| `Render_Skia_Windows.cpp` | — | 直接 include `tools/window/DisplayParams.h` |
+| `SkGLWindowContext_Windows.cpp` | 23 KB | 直接 include `tools/window/GLWindowContext.h`，并使用 `GrDirectContextPriv` 等私有 API |
+
+**结果二：m148 自带的 tools 源码用 MSVC 可编译**
+
+```text
+tools/window/WindowContext.cpp            exit=0 errors=0
+tools/window/GLWindowContext.cpp          exit=0 errors=0
+tools/ganesh/gl/win/SkWGL_win.cpp         exit=0 errors=0
+```
+
+Skia 上游用 clang-cl 构建 tools，这里验证了 MSVC 14.44 + `/std:c++20` 也能过，
+是“把 tools 源码 vendored 进 duilib”这条路的必要前提。
+
+**结果三：头文件逐字节比对**
+
+duilib 实际引用的 Skia 公开头共 42 个：
+
+| 维度 | 数量 |
+| :--- | :--- |
+| m142 与 m148 逐字节相同 | 10 |
+| 内容有改动但编译通过 | 32 |
+| 在 m148 中被删除 | **0** |
+
+32 个“有改动”的头全部仍能从 m148 编译通过，说明改动属于增补/内部实现调整，
+没有破坏 duilib 用到的任何签名。
+
+`tools/window` 的 4 个头：
+
+| 头文件 | 差异 |
+| :--- | :--- |
+| `WindowContext.h` | 逐字节相同 |
+| `GLWindowContext.h` | 逐字节相同 |
+| `RasterWindowContext.h` | 逐字节相同 |
+| `DisplayParams.h` | 仅一行：`src/core/SkMathPriv.h` → `src/base/SkMathPriv.h` |
+
+**结果四：duilib 自身对 Skia 私有头的依赖只有一处**
+
+`duilib` 源码中引用的 Skia 私有头仅
+`SkRasterWindowContext_SDL.h:12` 的 `#include "src/core/SkAutoMalloc.h"`。
+m148 已把它从 `src/core/` 移到 `src/base/`。该头只在 SDL 渲染路径生效
+（Windows 下 `DUILIB_BUILD_FOR_SDL` 未定义，不参与编译），所以上述 27 文件零错误
+并不覆盖它；将来做跨平台时需要同步改这一行。
+
+**结果五：vcpkg skia 的安装布局（读 portfile 得到，非实测）**
+
+```cmake
+file(COPY "${SOURCE_PATH}/include" "${SOURCE_PATH}/modules" "${SOURCE_PATH}/src"
+     DESTINATION "${CURRENT_PACKAGES_DIR}/include/skia"
+     FILES_MATCHING PATTERN "*.h")
+```
+
+即安装后 `<prefix>/include/skia/{include,modules,src}/**.h` 都在，
+**唯独不含 `tools/`**。这一点很关键：私有头由 vcpkg 提供，不需要 duilib 复制；
+需要 vendored 的只有 `tools/window` 的 6 个文件（Windows 再加
+`tools/ganesh/gl/win/SkWGL.h` + `SkWGL_win.cpp`），与 543 行的评估结论吻合。
+
+**安装探测：依赖链通了，skia 本体卡在网络**
+
+`vcpkg install skia:x64-windows-static-md` 的推进情况：
+
+| 环节 | 结果 |
+| :--- | :--- |
+| 依赖 tarball（abseil / bzip2 / zlib / libpng / freetype / harfbuzz / libwebp / icu / libjpeg-turbo / egl-registry / opengl-registry 等） | 18 个下载件预置进 `assetcache\<sha512-hex>`，全部命中；前 7 个包构建成功 |
+| `vcpkg-tool-gn`（从 `chrome-infra-packages.appspot.com` 拉 gn） | 用 overlay port 指向本机 `E:\develop\skia\bin\gn.exe`，安装成功 |
+| `skia` 本体 `get_externals` | **失败**：`android.googlesource.com/platform/external/piex.git` fetch 报 error code 128 |
+
+skia port 的 `get_externals` 需要 4 个非 GitHub 仓库（`piex`、`jinja2`、`markupsafe`、
+`partition_alloc`），全部位于 `googlesource`。本机连通性实测：
+`chrome-infra-packages.appspot.com` / `storage.googleapis.com` /
+`android.googlesource.com` 均返回 HTTP 000（不可达），本机
+`skia\third_party\externals` 也是空的，无本地副本可顶替。
+
+因此 **链接级与运行级探测在当前网络下无法完成**：m148 的 `skia.lib` 构建不出来。
+`installed\x64-windows-static-md\lib\skia.lib` 里那份 21.7 MB 是早前遗留的旧产物，
+不代表本次安装结果。
+
+```powershell
+# 复现命令（网络可达时直接可用）
+$env:VCPKG_FORCE_SYSTEM_BINARIES = '1'
+E:\develop\vcpkg\vcpkg.exe install skia:x64-windows-static-md `
+  --x-asset-sources="clear;x-azurl,file://E:/develop/vcpkg/assetcache,,readwrite" `
+  --overlay-ports=E:/develop/temp/overlay `
+  --clean-after-build
+```
+
+**结论**
+
+1. **接口层面兼容**：m148 头能把 duilib 的全部 Skia 渲染代码编译通过，零错误、
+   零头文件缺失，判据（“少于 10 处且都是 API 重命名”）被 0 处命中超额满足。
+2. **链接层面未验证**：受 `googlesource` 不可达限制，无法产出 m148 的 `skia.lib`；
+   需在能访问 googlesource 的环境补做“链接 + 运行 4 条渲染路径”的验证。
+3. **方案 C 的边界进一步收窄**：私有头由 vcpkg 的 `include/skia/src/**.h` 提供，
+   duilib 只需 vendored `tools/window` 6 个文件 + `SkWGL` 2 个文件，
+   外加 `DisplayParams.h` 与 SDL 路径各一行 include 路径的适配。
+4. **路线决策（2026-12-27）：不采用 vcpkg 官方 skia port**。原因此前已实测：其一接口虽兼容，
+   但本机无法完成构建（4 个 `googlesource` externals 不可达），而 `skia.lib` 出不来就无法
+   做链接与运行验证；其二是版本线对不上——官方 port 固定在 m148，本仓库跟踪 m142，
+   长期绑定上游 port 的版本节奏会持续引入这类差异。因此 `nim-duilib` port 继续走
+   `skia-path.txt` 旁路复用本地 Skia 产物，自备 Skia 是既定设计而非临时权宜。
+   m148 相关的探测结论仅作技术档案保留，除非启用该路线，否则不再跟进。
+
 
 ## 七、版本维护约定
 

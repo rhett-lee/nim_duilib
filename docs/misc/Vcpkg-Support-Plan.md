@@ -103,10 +103,15 @@ vcpkg 侧的准备（网络受限时的做法）：
 
 ### A. 主仓库准入（P0）
 
-- [ ] **A-1 Skia 成为真正的依赖 port**（`[AI]` 起草 + `[你]` 验证）
+- [ ] **A-1 Skia 成为真正的依赖 port**（`[AI]` 起草 + `[你]` 验证，2026-12-27 暂缓）
   现状：依赖用户预置 Skia 源码树与构建产物，主仓库不接受。
   方案：新增 overlay port `nim-duilib-skia`，负责下载并构建 Skia（GN + Ninja），保留 `tools/window` 源码与 `out/<变体>`，`nim-duilib` 通过依赖获取；版本取自 `cmake/third_party_versions.json` 的 `skia.default`。
   验收：全新环境（无任何预置）下 `vcpkg install nim-duilib` 成功；`nim-duilib-skia` 单独安装可复现。
+  **决策记录（2026-12-27）**：直接消费 vcpkg 官方 `skia` port 的路线已排除——官方
+  port 固定 m148，与本仓库 m142 线不一致，且本机无法构建（skia 的 4 个
+  `googlesource` externals 不可达，详见 `Package-Manager-Recipes.md` 6.5）。
+  本项保留的前提也随之收紧：自建 `nim-duilib-skia` 同样要拉这些 externals，
+  实际只有能访问 `googlesource` 时才谈得上落地，故暂缓。
 - [ ] **A-2 移除本地旁路**（`[AI]`）
   删除 `skia-path.txt` 分支与环境变量读取，改为从依赖包定位 Skia；同步删除 `.gitignore` 对应条目。
   验收：`skia-path.txt` 不存在时构建仍通过（走依赖路径）。
