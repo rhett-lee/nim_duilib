@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import platform
@@ -1221,6 +1222,26 @@ def skia_patch_sha1(patch: Path) -> str:
     return ""
 
 
+def skia_patch_sha256(patch: Path) -> str:
+    """计算补丁归档的 SHA-256（小写十六进制）；读取失败时返回空串。"""
+    digest = hashlib.sha256()
+    try:
+        with open(patch, "rb") as stream:
+            for chunk in iter(lambda: stream.read(1 << 20), b""):
+                digest.update(chunk)
+    except OSError:
+        return ""
+    return digest.hexdigest()
+
+
+def skia_patch_sha256_matches(patch: Path, ref: dict) -> bool:
+    """清单声明了 patchZipSha256 时必须匹配；未声明时跳过（兼容旧清单）。"""
+    expected = str(ref.get("patchZipSha256", "")).strip().lower()
+    if not expected:
+        return True
+    return skia_patch_sha256(patch) == expected
+
+
 def skia_patch_matches(patch: Path, ref: dict) -> bool:
     """补丁归档与清单 ref 是否配套：SHA1.txt 记录的提交应与清单提交一致。
 
@@ -1263,7 +1284,11 @@ def _ensure_skia_patch(args, messages, runner: Runner) -> None:
             return
         message = messages.t("deps.skia_patch_missing") + f": {patch}"
         raise BuildError(message, messages.hint("deps.skia_patch_missing_hint"))
-    if not skia_patch_matches(patch, _skia_patch_ref(manifest, args)):
+    ref = _skia_patch_ref(manifest, args)
+    if not skia_patch_sha256_matches(patch, ref):
+        raise BuildError(messages.t("deps.skia_patch_sha256_mismatch") + f": {patch.name}",
+                         messages.hint("deps.skia_patch_sha256_mismatch_hint"))
+    if not skia_patch_matches(patch, ref):
         raise BuildError(messages.t("deps.skia_patch_sha1_mismatch") + f": {patch.name}",
                          messages.hint("deps.skia_patch_sha1_mismatch_hint"))
 
@@ -1450,6 +1475,18 @@ def _doctor_sdl_prefix_ok(prefix, toolchain, dll_mode) -> bool:
     return not chosen[1] or (prefix / "bin" / "SDL3.dll").is_file()
 
 
+def _probe_url(url: str, timeout: float = 5.0) -> bool:
+    """对 URL 做一次轻量 HEAD 探测（不下载正文、不重试）；不可达返回 False。"""
+    import urllib.request
+
+    request = urllib.request.Request(url, method="HEAD")
+    try:
+        with urllib.request.urlopen(request, timeout=timeout):
+            return True
+    except Exception:  # 网络异常种类多（DNS/超时/证书），探测失败统一按不可达处理
+        return False
+
+
 def cmd_doctor(args, messages) -> int:
     arch = resolve_arch(args.arch)
     host = platform_name()
@@ -1488,8 +1525,29 @@ def cmd_doctor(args, messages) -> int:
     except (OSError, ValueError) as error:
         _warn_line(f"third_party_versions.json: {error}")
 
+    # 依赖源码仓库可达性：不可达时 deps 会长时间卡在 clone，这里先给结论。
+    # 只告警不阻断（代理环境下 HEAD 可能失败，但实际 clone 能成功）。
+    if manifest:
+        skia_repo = str(manifest.get("skia", {}).get("repo", ""))
+        if skia_repo:
+            if _probe_url(skia_repo):
+                _ok_line(f"network skia repo reachable ({skia_repo})")
+            else:
+                _warn_line(f"network skia repo unreachable: {skia_repo} "
+                           "(check the network/proxy settings)")
+
     deps_root = _deps_root(args)
     _ok_line(f"deps root {deps_root}")
+    # Skia 源码 + 各变体产物是 GB 级，空间不足会在编译中途失败，提前提示。
+    probe_dir = deps_root if deps_root.is_dir() else deps_root.parent
+    try:
+        free_gb = shutil.disk_usage(probe_dir).free / (1024 ** 3)
+        if free_gb < 10:
+            _warn_line(f"disk free {free_gb:.1f} GB at {probe_dir} (less than 10 GB)")
+        else:
+            _ok_line(f"disk free {free_gb:.1f} GB at {probe_dir}")
+    except OSError as error:
+        _warn_line(f"disk free unknown at {probe_dir}: {error}")
     offline = getattr(args, "offline", False)
     missing_hint = "offline: cannot fetch it" if offline else "build.py deps will fetch it"
 
@@ -1507,7 +1565,11 @@ def cmd_doctor(args, messages) -> int:
     if patch is not None:
         if patch.is_file():
             ref = _skia_patch_ref(manifest, args)
-            if skia_patch_matches(patch, ref):
+            if not skia_patch_sha256_matches(patch, ref):
+                _warn_line(f"skia patch SHA-256 mismatch: {patch.name} "
+                           f"(expected {ref.get('patchZipSha256', '') or 'none'}, "
+                           f"got {skia_patch_sha256(patch) or 'none'})")
+            elif skia_patch_matches(patch, ref):
                 _ok_line(f"skia patch {patch}")
             else:
                 _warn_line(f"skia patch SHA-1 mismatch: {patch.name} "

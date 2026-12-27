@@ -1322,6 +1322,19 @@ class SkiaPatchTests(unittest.TestCase):
         mismatch = dict(ref, value="0" * 40)
         self.assertFalse(entry.skia_patch_matches(patch, mismatch))
 
+    def test_shipped_patch_sha256_matches_manifest(self):
+        manifest = entry.load_manifest(entry.VERSIONS_FILE)
+        args = entry.parse_args(["deps"])
+        patch = entry._skia_patch_archive(manifest, args)
+        ref = entry._skia_patch_ref(manifest, args)
+        self.assertTrue(ref.get("patchZipSha256"), "manifest should declare patchZipSha256")
+        self.assertEqual(entry.skia_patch_sha256(patch), ref["patchZipSha256"].lower())
+        self.assertTrue(entry.skia_patch_sha256_matches(patch, ref))
+        # 归档被替换或截断时必须判为不匹配
+        self.assertFalse(entry.skia_patch_sha256_matches(patch, dict(ref, patchZipSha256="0" * 64)))
+        # 旧清单未声明 sha256 时跳过校验
+        self.assertTrue(entry.skia_patch_sha256_matches(patch, {"value": ref.get("value", "")}))
+
     def test_missing_patch_raises_without_artifacts(self):
         with tempfile.TemporaryDirectory() as root:
             args = entry.parse_args(["deps", "--deps-root", root])

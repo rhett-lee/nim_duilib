@@ -12,7 +12,8 @@
       "e46ba84356043800523c401eaec9ecfd5cb67539": {
         "type": "commit",
         "value": "e46ba84356043800523c401eaec9ecfd5cb67539",
-        "patchZip": "skia.2026-10-30.src.zip"
+        "patchZip": "skia.2026-10-30.src.zip",
+        "patchZipSha256": "a0f08689f5340931a5642140b008a4dfd7f0d4ae3a8539e3383efc551f7945db"
       },
       "chrome/m142": {
         "type": "branch",

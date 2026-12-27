@@ -352,6 +352,28 @@ function(_duilib_clone ref_type ref_value repo dest)
     endif()
 endfunction()
 
+# 清单里该 ref 声明的补丁归档 sha256（未配置时返回空串）。
+function(_duilib_skia_patch_sha256_expected out_var)
+    set(_sha256 "")
+    # 优先用调用方传入的 ref 键；脚本被单独执行（cmake -P）时回退到清单默认值
+    set(_ref_key "${DUILIB_SKIA_REF}")
+    if(_ref_key STREQUAL "" AND NOT "${DUILIB_VERSIONS_JSON}" STREQUAL "")
+        string(JSON _ref_key ERROR_VARIABLE _json_err GET "${DUILIB_VERSIONS_JSON}" skia default)
+        if(_json_err)
+            set(_ref_key "")
+        endif()
+    endif()
+    if(NOT _ref_key STREQUAL "" AND NOT "${DUILIB_VERSIONS_JSON}" STREQUAL "")
+        string(JSON _sha256 ERROR_VARIABLE _json_err
+               GET "${DUILIB_VERSIONS_JSON}" skia refs "${_ref_key}" patchZipSha256)
+        if(_json_err)
+            set(_sha256 "")
+        endif()
+    endif()
+    string(TOLOWER "${_sha256}" _sha256)
+    set(${out_var} "${_sha256}" PARENT_SCOPE)
+endfunction()
+
 # 补丁归档内的 SHA1.txt 记录归档对应的 Skia 提交，用于发现 zip 与清单不配套。
 function(_duilib_skia_patch_sha1 patch out_sha1)
     set(_sha1 "")
@@ -385,6 +407,20 @@ endfunction()
 # 归档与清单提交不一致时说明补丁包与版本配置不配套（tag/branch ref 不校验）。
 # 错误文案与 build.py 共用同一组消息键，两个入口的输出保持一致。
 function(_duilib_skia_patch_verify patch)
+    # 归档自身哈希（与 ref 类型无关）：清单配置了 patchZipSha256 就必须匹配，
+    # 避免归档被截断或替换后拖到 gn gen 甚至链接期才暴露。
+    _duilib_skia_patch_sha256_expected(_expected_sha256)
+    if(NOT _expected_sha256 STREQUAL "")
+        file(SHA256 "${patch}" _actual_sha256)
+        string(TOLOWER "${_actual_sha256}" _actual_sha256)
+        if(NOT _actual_sha256 STREQUAL _expected_sha256)
+            duilib_t("deps.skia_patch_sha256_mismatch" _duilib_sha256_what)
+            duilib_t("deps.skia_patch_sha256_mismatch_hint" _duilib_sha256_hint)
+            message(FATAL_ERROR
+                "${_duilib_sha256_what}: ${patch}\n  ${_expected_sha256} != ${_actual_sha256}\n  Hint: ${_duilib_sha256_hint}")
+        endif()
+    endif()
+
     if(NOT "${DUILIB_SKIA_REF_TYPE}" STREQUAL "commit")
         return()
     endif()

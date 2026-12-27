@@ -356,6 +356,14 @@
       "en": "the archive ships with the repository; restore build/skia_patch with 'git checkout -- build/skia_patch'",
       "zh_CN": "补丁包随仓库提交，可用 'git checkout -- build/skia_patch' 恢复 build/skia_patch 目录"
     },
+    "deps.skia_patch_sha256_mismatch": {
+      "en": "[ERROR] Skia patch archive SHA-256 does not match the manifest",
+      "zh_CN": "[ERROR] Skia 补丁包归档的 SHA256 与版本清单不一致"
+    },
+    "deps.skia_patch_sha256_mismatch_hint": {
+      "en": "Recompute it with 'Get-FileHash build/skia_patch/<zip> -Algorithm SHA256' (or sha256sum) and update patchZipSha256 in third_party_versions.json",
+      "zh_CN": "请用 Get-FileHash build/skia_patch/<zip> -Algorithm SHA256（或 sha256sum）重新计算，并更新 third_party_versions.json 的 patchZipSha256"
+    },
     "deps.skia_patch_sha1_mismatch": {
       "en": "[ERROR] Skia patch SHA-1 does not match the manifest",
       "zh_CN": "[ERROR] Skia 补丁包的 SHA1 与版本清单不一致"
