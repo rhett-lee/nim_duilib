@@ -1,0 +1,443 @@
+# 上游补标准 install() / export() 的评估
+
+> 状态：评估记录（2026-12-27；同日完成第二轮深度复核并修订）
+> 目的：给出改造范围、影响面、风险与分步顺序，供决定是否排期
+> 前置阅读：`Vcpkg-Integration-Gaps.md`（问题 #1、#3、#10）、`Vcpkg-Support-Plan.md`、
+> `Package-Manager-Recipes.md`、`CM-5-Build-Artifacts-Inventory.md`
+
+**Executive summary** — The repository has zero active `install()` rules (`zlib`'s are
+disabled by `ZLIB_INSTALL=OFF`, `libpng`'s by `SKIP_INSTALL_ALL`), so the SDK layout is
+produced exclusively by `build/pack.py`, and the vcpkg portfile re-installs that zip with
+`file(INSTALL)` plus four bypass policies. Two facts make the change cheaper than it looks:
+a static `duilib` target links **nothing** on Windows, and private dependencies of a
+*shared* `duilib` are not propagated by CMake — so `install(TARGETS duilib EXPORT ...)`
+has no unexported-dependency problem in either mode. The real work is the *material list*
+(curated headers, SDL3 headers, four third-party archives, prebuilt Skia/SDL3 libs, WebView2
+loader, CMake config) which today exists only in Python, plus a config-file rewrite that must work
+both as a plain SDK file (`lib/cmake/nim_duilib`) and under `vcpkg_cmake_config_fixup`
+(`share/nim_duilib`). Recommendation: add a gated `DUILIB_INSTALL` module that reproduces
+the layout from CMake, keep `pack.py` as the release entry point, then let the portfile
+switch to `cmake --install`. Scope it to single-config generators, Windows first, CEF off.
+
+---
+
+## 1. 现状盘点
+
+### 1.1 构建期产物布局
+
+| 内容 | 位置 | 维护点 |
+| :--- | :--- | :--- |
+| duilib 静态/导入库 | `<repo>/lib/<arch>/<Config>/duilib.lib` | `cmake/duilib_lib_output.cmake:15-55` |
+| 第三方静态库 | 同上（`duilib-zlib` / `duilib-png` / `duilib-cximage` / `duilib-webp`） | 各自 `CMakeLists.txt` 的 `OUTPUT_NAME` |
+| DLL 模式产物 | `bin/duilib[_d].dll`（x86 为 `duilib32[_d].dll`）+ `lib/.../duilib.lib` | `duilib/CMakeLists.txt:372-422` |
+| SDL3.dll（DLL 模式） | `bin/SDL3.dll` | `cmake/duilib_common.cmake:503-533` |
+| 示例 exe | `bin/<示例>.exe` | `cmake/duilib_bin.cmake:58` |
+
+输出目录全部是**源码树内**的固定路径，与 `CMAKE_INSTALL_PREFIX` 无关。
+
+### 1.2 SDK 包布局（`build/pack.py`）
+
+```text
+<包根>/
+  include/duilib/...       裁剪后的对外头文件（RenderSkia/、内部实现头不转发）
+                          第三方头只有 WebView2（Windows）
+  include/SDL3/            启用 SDL 时随包（`pack.py:1321`）
+  lib/                     5 个库 + Skia 全部静态库 + SDL3 + WebView2 loader
+                           （+ CEF 导入库、turbojpeg-static.lib）
+  lib/cmake/nim_duilib/    Config / ConfigVersion / PackageInfo / Helpers
+  bin/                     运行期 DLL、resources/
+  msvc/                    VS props/targets/manifest（仅 Windows+MSVC）
+  docs/  LICENSES/  MANIFEST.txt  SHA256SUMS  VERSION
+```
+
+裁剪与材料规则全部在 `pack.py`：头文件清单 `:656-716`，库收集 `:848-905`，
+Skia 整目录 `:939-956`，WebView2 loader `:1334-1365`，JPEG `:1445-1486`，
+包元数据 `:1928-2044`，接入文件生成 `:2079-2174`。
+
+### 1.3 三个消费面
+
+| 消费面 | 接入文件 | 依赖安装树 |
+| :--- | :--- | :--- |
+| 仓库内示例 | `cmake/duilib_bin*.cmake`（源码树路径 + 目标名链接） | 否 |
+| SDK / vcpkg 下游 | `packaging/cmake/nim_duilibConfig.cmake`（包根推导见 `:29-36`） | 是 |
+| Windows VS | `msvc/nim_duilib.props` / `.targets` | 是 |
+
+### 1.4 决定改造难度的五个事实
+
+1. **零 install/export**：根 `CMakeLists.txt`、`duilib/CMakeLists.txt`、`cmake/*.cmake`
+   无生效的 `install(` / `export(`；`zlib` 的 install 被 `ZLIB_INSTALL=OFF` 关闭
+   （`duilib/third_party/zlib/CMakeLists.txt:20`），`libpng` 由根工程
+   `SKIP_INSTALL_ALL` 屏蔽（`duilib/third_party/libpng/CMakeLists.txt:1149-1188`
+   只在未设置该变量时才 install）。
+2. **Windows 静态 `duilib` 不链接任何依赖**：静态分支只设置 include 与宏，链接只出现在
+   `if(DUILIB_DLL)` 分支（`:372-422`）与 Unix 分支（FreeBSD 字体库 `:308-312`、
+   Linux/FreeBSD Wayland `:321-330`）。因此 `install(TARGETS duilib EXPORT ...)`
+   在 Windows 上**不存在“依赖目标不在导出集”**的问题。
+3. **共享库的 PRIVATE 依赖不会被导出**：DLL 模式下 `duilib` 用 PRIVATE 链接 4 个第三方
+   静态库、Skia、SDL3 与系统库（`:394-421`），CMake 只对 **STATIC** 目标把 PRIVATE
+   依赖写成 `$<LINK_ONLY:...>` 放进导出文件，SHARED 目标不会。因此 DLL 模式同样
+   不需要把第三方目标放进导出集。
+4. **依赖关系全在配置脚本里**：静态消费需要 4 个第三方库 + Skia 十件套 + SDL3（可选）
+   + WebView2 loader + 系统库，由 `nim_duilibConfig.cmake:271-441` 手工拼装
+   （Skia 链接顺序、`/NODEFAULTLIB`、`/DELAYLOAD` 等细节都在这里）。
+5. **install 模块不能复用 `duilib_common.cmake` 的变量**：该文件只在 `DUILIB_DLL`
+   或构建示例时被 include（`duilib/CMakeLists.txt:126-130`、`cmake/duilib_bin.cmake:14-16`）。
+   vcpkg 关闭示例后，`DUILIB_SKIA_LIBS` / `DUILIB_SDL_LIBS` / `DUILIB_SKIA_LIB_PATH`
+   **在根作用域并不存在**。install 模块必须自己解析，且只能复用纯函数规则文件。
+
+### 1.5 材料来源与可用性（实现时的直接依据）
+
+| 材料 | 来源 | 根作用域可见 | 备注 |
+| :--- | :--- | :--- | :--- |
+| duilib / 4 个第三方库 | 目标自身 | 是 | `install(TARGETS ...)` |
+| Skia 目录 | `${DUILIB_SKIA_ROOT}/out/<variant>` | 目录变量是；`<variant>` 需自行计算 | 规则函数 `duilib_skia_variant_candidates()`（`cmake/duilib_skia_variants.cmake:29`） |
+| Skia 库文件集 | 该目录下全部 `.lib` / `.a` | — | 与 `pack.py:939-956` 一致（不是白名单） |
+| SDL3 库 | `${DUILIB_SDL_PREFIX}` | 是（根选项已解析） | 库名 `duilib_sdl_lib_names()`、库目录 `duilib_sdl_lib_dir()`（`cmake/duilib_sdl_variants.cmake:62-82`） |
+| SDL3.dll | `DUILIB_SDL_RUNTIME_DLL` | 是 | 仅 DLL 模式非空 |
+| SDL3 头文件 | `<SDL3 前缀>/include/SDL3` | 是 | 与 SDK 一致（`pack.py:1321`），见下 |
+| WebView2 | `duilib/third_party/Microsoft.Web.WebView2/build/native/{include,<arch>}` | 是（源码内） | 头 + `WebView2LoaderStatic.lib` + `WebView2Loader.dll` |
+| 资源 | `<repo>/bin/resources` | 是 | `nim_duilib_copy_runtime(RESOURCES)` 依赖 |
+
+关于 SDL3 头文件：全仓库 `duilib/` 下的 `*.h` 中没有任何 `#include <SDL3/...>`
+（只有 `.cpp` 引用），内部 `Core/SDL_*.h` 也不随 SDK 转发（`pack.py:203-228`）。
+也就是说 **duilib 的公共头不依赖 SDL3 头**；但 SDK 一直随包含 `include/SDL3`
+（`build/pack.py:1321`），示例程序也直接调用 SDL API，因此 install 侧**仍应安装**
+（`DUILIB_ENABLE_SDL=ON` 时），否则安装树与 SDK 出现无谓差异、下游直接写 SDL 代码会失败。
+这一条只影响“是否与 SDK 对齐”，不影响 duilib 自身能否被消费。
+
+### 1.6 当前 vcpkg 侧代价
+
+portfile 用 `build/pack.py` 产出 zip 再解包安装（`:184-242`），靠 4 个 POLICY 通过
+检查（`:244-255`）。其中两个 POLICY 存在的唯一原因是 CMake 配置落在
+`lib/cmake/nim_duilib`。
+
+---
+
+## 2. 目标设计
+
+### 2.1 目标
+
+- `cmake --install` 产出与 `pack.py` 同构、可搬运的前缀（`include/` `lib/` `bin/`）。
+- 导出导入目标 `nim_duilib::duilib`，配置脚本在导入后追加平台链接表。
+- 安装树可被 `find_package(nim_duilib CONFIG REQUIRED)` 消费，
+  `nim_duilib_copy_runtime` 可用。
+- vcpkg portfile 退化为 `configure → build → install → config_fixup`。
+- 不改变现有构建产物位置、命名，示例与 `pack.py` 零影响。
+
+### 2.2 范围限制（必须写进文档与报错文案）
+
+| # | 限制 | 原因 |
+| :--- | :--- | :--- |
+| D-1 | **仅单配置生成器**（Ninja / Makefiles）；多配置生成器直接 `FATAL_ERROR` | Skia 变体目录与 SDL3 前缀在多配置下是生成器表达式，`install(FILES)` 无稳定路径；vcpkg 全程单配置 |
+| D-2 | **CEF 必须关闭**（`DUILIB_ENABLE_CEF=OFF`），否则 `FATAL_ERROR` | Windows 默认 CEF=ON，但 CEF 头/导入库/运行时目录的安装规则不在本期；漏装会让配置脚本声明 `HAS_CEF=1` 而下游编译失败 |
+| D-3 | JPEG 不随安装树（`DUILIB_JPEG_TURBO=0`） | CMake 构建本就不链接 libjpeg-turbo（`pack.py:1453-1454` 注释），只有 MSBuild/SDK 路径带 `turbojpeg-static.lib` |
+| D-4 | Unix 只 install、暂不进导出集（或延后到独立任务） | Linux/FreeBSD 的静态 `duilib` 有 PRIVATE 依赖（字体库、Wayland），见 R-1 |
+| D-5 | 安装树不含 `docs/` `LICENSES/` `msvc/` `MANIFEST.txt` `SHA256SUMS` `VERSION` | 这些由发布流程承担，`pack.py` 仍是 Release SDK 唯一入口 |
+
+D-2 的报错必须中英双语，并按既有约定走 `cmake/i18n/messages.json` 的消息键
+（`cmake/duilib_i18n.cmake`），不要直接写死中文。
+
+### 2.3 install 清单（修订版）
+
+| 类别 | 内容 | 目标目录 | 条件 |
+| :--- | :--- | :--- | :--- |
+| 主目标 | `duilib`（静态或 DLL） | `ARCHIVE lib` / `RUNTIME bin` | 始终 |
+| 第三方静态库 | `duilib-zlib` `duilib-png` `duilib-cximage` `duilib-webp` | `lib` | `if(TARGET ...)`，受 `DUILIB_BUILD_THIRD_PARTY` 影响 |
+| Skia | `${Skia 目录}/*.lib`（MSVC）或 `*.a`（MinGW），整目录 | `lib` | 目录存在；报告缺失与 `pack.py` 一致 |
+| SDL3 | `SDL3-static.lib`（静态）/ `SDL3.lib`（DLL 模式） | `lib` | `DUILIB_ENABLE_SDL` |
+| SDL3 头 | `<SDL3 前缀>/include/SDL3` 整目录 | `include/SDL3` | `DUILIB_ENABLE_SDL`，与 SDK 对齐 |
+| SDL3.dll | `DUILIB_SDL_RUNTIME_DLL` | `bin` | `DUILIB_ENABLE_SDL AND DUILIB_DLL` |
+| WebView2 | `include/` 下头 + `WebView2LoaderStatic.lib` / `WebView2Loader.dll.lib` + `WebView2Loader.dll` | `include/duilib/third_party/...`、`lib`、`bin` | Windows |
+| 头文件 | 裁剪后的 `duilib/**/*.h` | `include/duilib` | 与 `pack.py` 同一份清单（见 3.1） |
+| 资源 | `<repo>/bin/resources` 整目录 | `bin/resources` | 始终（见 R-6） |
+| CMake 接入 | `nim_duilibConfig.cmake` / `Helpers.cmake` / `PackageInfo.cmake` / `ConfigVersion.cmake` | `share/nim_duilib`（+ 可选 `lib/cmake/nim_duilib` 兼容副本） | 始终 |
+| 导出目标 | `nim_duilibTargets.cmake` | 同配置目录 | `DUILIB_INSTALL_EXPORT`（Windows 默认 ON，Unix 默认 OFF，见 D-4） |
+
+不以 `GNUInstallDirs` 推导目录：固定 `include` / `lib` / `bin`，与 SDK 包和 vcpkg
+约定一致，避免 `lib64`、多架构前缀带来的路径差异。
+
+**Skia 变体选择必须同源**（这是最容易被忽略的返工点）：`/MT` 与 `/MD` 对应不同
+`out/<variant>` 目录（`llvm.x64.release` vs `llvm.x64.release.md`），选错会在下游报
+LNK2038。安装模块的取值顺序固定为：
+
+1. 显式 `-DDUILIB_SKIA_LIB_SUBPATH=<variant>`（vcpkg portfile 已这样传）；
+2. 否则用 `duilib_skia_variant_candidates()`（`cmake/duilib_skia_variants.cmake:29`）
+   推导，变体名规则不在 install 侧另写一份。
+
+同时建议把 `_duilib_check_deps_crt()`（`cmake/duilib_common.cmake:214-234`）的 CRT
+一致性校验移植到安装期（或用 `dumpbin` 抽查一条），保证装出的 `duilib.lib` 与
+`skia.lib` 运行库一致——这一项是 `f8bd394a` 解决过的问题，不应在 install 侧回退。
+
+### 2.4 配置与版本文件
+
+**结论：保持单份纯 CMake 脚本，不引入 `configure_package_config_file`。**
+理由（复核时发现，直接影响实现方式）：
+
+- `pack.py` 用 `_render_template()` **原样**输出这两份文件，并拒绝任何残留的
+  `@...@` 占位符（`build/pack.py:1877-1895`）；一旦引入 `@PACKAGE_INIT@`，
+  SDK 打包会直接抛 `pkg.template_placeholder`。
+- `vcpkg_cmake_config_fixup` 会把配置里
+  `get_filename_component(PACKAGE_PREFIX_DIR "${CMAKE_CURRENT_LIST_DIR}/../..." ...)`
+  统一改写成 `../../`（`E:\develop\vcpkg\ports\vcpkg-cmake-config\vcpkg_cmake_config_fixup.cmake:136-152`）。
+  SDK 落位是三层（`lib/cmake/nim_duilib`，需要 `../../..`），install 落位是两层
+  （`share/nim_duilib`，需要 `../..`）。**任何固定层数的推导都会在其中一边算错。**
+
+因此包根推导统一改成“双候选 + 存在性探测”，且不使用会被改写的变量名模式：
+
+```cmake
+set(_nim_root "")
+foreach(_nim_cand IN ITEMS "${CMAKE_CURRENT_LIST_DIR}/../.." "${CMAKE_CURRENT_LIST_DIR}/../../..")
+    if(EXISTS "${_nim_cand}/include/duilib/duilib.h")
+        get_filename_component(_nim_root "${_nim_cand}" ABSOLUTE)
+        break()
+    endif()
+endforeach()
+```
+
+其余要点：
+
+- 同一份配置要兼容两种形态：先 `include(.../nim_duilibTargets.cmake OPTIONAL)`，
+  若仍无 `nim_duilib::duilib` 才创建 `INTERFACE IMPORTED` 目标（今天的 SDK 形态），
+  最后统一追加 `INTERFACE_INCLUDE_DIRECTORIES` / `INTERFACE_COMPILE_DEFINITIONS`
+  / `INTERFACE_LINK_LIBRARIES` / `INTERFACE_LINK_OPTIONS`。现有开头的
+  `if(TARGET nim_duilib::duilib) return()` 必须挪到 OPTIONAL include 之后，
+  否则导入目标会被提前短路。
+- 追加属性一律用 `set_property(TARGET ... APPEND PROPERTY ...)`，不整体覆盖用户设置。
+- 版本文件沿用 `pack.py:_build_config_version()` 的语义（同主版本、且不高于包版本），
+  不用 `write_basic_package_version_file(SameMajorVersion)`：后者允许“包版本更低但
+  主版本相同”的组合，与现状不一致。
+- 版本号来源仍是 `duilib/duilib_version.h`（`DUILIB_VER_MAJOR/MINOR/PATCH/BUILD`），
+  CMake 侧用 `file(STRINGS ... REGEX)` 解析，规则与 `pack.py:433` 对齐。
+
+### 2.5 依赖传播
+
+保持“两段式”，不做静态库合并：
+
+```text
+导出文件：  nim_duilib::duilib（Windows 静态时 INTERFACE_LINK_LIBRARIES 为空）
+配置脚本：  zlib/png/cximage/webp → Skia 十件套 → SDL3 → WebView2 → 系统库
+```
+
+不复用 `_build_sdk_props`/`INTERFACE_LINK_LIBRARIES` 的自动推导，也不建议
+`lib.exe /OUT` 合并：合并会把 Skia 的库内顺序约束转移到归档顺序，并抹掉
+`dumpbin` 可核查的 CRT 证据。
+
+导出目标自身只需显式补一项：
+
+```cmake
+target_include_directories(duilib PUBLIC $<INSTALL_INTERFACE:include>)
+```
+
+`/utf-8`、`cxx_std_20`、`DUILIB_SDL`/`DUILIB_CEF`/`DUILIB_WEBVIEW2`/`DUILIB_JPEG_TURBO`
+**不加到目标上**，仍由配置模板追加：加了会改变仓库内示例的编译命令行
+（示例目前自行设置 `DUILIB_SDL`/`DUILIB_WEBVIEW2`，见 `cmake/duilib_bin_windows.cmake:140,151`）。
+其中 `DUILIB_CEF=0` 必须显式写入——`duilib_config.h:50-57` 在未定义该宏时**默认开启 CEF**，
+漏写会让下游包含不存在的 CEF 头。
+
+S3 里的 `add_library(nim_duilib::duilib ALIAS duilib)` **只解决目标名**，不改变 include
+与宏的传播（`duilib` 的 include 仍是 PRIVATE）。仓库内消费继续走
+`cmake/duilib_bin*.cmake`，不要指望通过该别名 `target_link_libraries` 就能编译。
+
+### 2.6 PackageInfo 字段与取值来源
+
+字段名必须与 `pack.py:_build_package_info_cmake()`（`:2079-2104`）逐字一致，
+因为 `build/sdk_test/CMakeLists.txt:118-141` 会对它们做一致性断言。
+
+| 字段 | 安装期来源 |
+| :--- | :--- |
+| `VERSION` | `duilib_version.h` |
+| `SYSTEM` | win / linux / macos / freebsd |
+| `ARCH` | `DUILIB_TARGET_ARCH_RESOLVED` |
+| `CONFIG` | `CMAKE_BUILD_TYPE`（D-1 保证单配置） |
+| `TOOLCHAIN` | msvc / mingw / gcc / llvm |
+| `MINGW_VARIANT` | `gcc` / `llvm`（MinGW 时） |
+| `IS_DLL` | `DUILIB_DLL` |
+| `HAS_SDL` / `SDL_KIND` | `DUILIB_ENABLE_SDL` 与实际装入的库文件名 |
+| `HAS_WEBVIEW2` | Windows 且 loader 库已存在 |
+| `HAS_JPEG` | 固定 0（D-3） |
+| `HAS_CEF` / `CEF_SRC` / `CEF_WRAPPER` | 固定空 / 0（D-2） |
+| `MSVC_RUNTIME` | `DUILIB_MD` → `MD` / `MT` |
+| `RUNTIME_DLLS` | 已装入 `bin/` 的 DLL 名（`WebView2Loader.dll`、DLL 模式的 `SDL3.dll` 与 `duilib[_d].dll`） |
+
+建议把“已装入 bin 的 DLL 集合”由 install 代码显式维护成列表（而不是 `file(GLOB)` 安装后
+再回扫），保证 `RUNTIME_DLLS` 与实际内容天然一致。
+
+### 2.7 `nim_duilib_copy_runtime` 的归属（问题 #10）
+
+函数本身不改（`packaging/cmake/nim_duilibHelpers.cmake:26-56`），随配置一起安装；
+需要保证 `NIM_DUILIB_ROOT` 与 `NIM_DUILIB_RUNTIME_DLLS` 两个全局属性在安装树里也有值
+（前者由 2.4 的双候选推导给出，后者来自 PackageInfo）。macOS 的
+`NIM_DUILIB_SDL_DYLIBS` 本期不动。
+
+### 2.8 `BUILD_SHARED_LIBS` 支持（问题 #4）
+
+现状：`add_library(${PROJECT_NAME} ${LIBRARY_SOURCES})`（`duilib/CMakeLists.txt:318`）
+本身读 `BUILD_SHARED_LIBS`，但 DLL 所需的三件事只在 `DUILIB_DLL` 分支：
+导出宏（`:391-392`）、依赖链接（`:394-421`）、产物命名与 SDL3.dll 复制
+（`:372-388`、`:344-349`）。缺这些就是 275 个未解析符号的直接原因。
+
+最小改法：在 `cmake/duilib_root_options.cmake:294-306` 让 `DUILIB_DLL` 默认跟随
+`BUILD_SHARED_LIBS`（显式 `-DDUILIB_DLL=OFF` 可覆盖），保留“仅 Windows MSVC”限制。
+
+vcpkg 侧的可行性已核实：`vcpkg_cmake_configure` 会按 triplet 链接方式自动传
+`-DBUILD_SHARED_LIBS=ON/OFF`（`E:\develop\vcpkg\scripts\cmake\vcpkg_configure_cmake.cmake:177-185`），
+所以 portfile 可以删掉 `-DBUILD_SHARED_LIBS=OFF` 与 `-DDUILIB_DLL` 的人工翻译。
+`duilib-zlib/-png/-cximage/-webp` 都是显式 `STATIC`，不受该变量影响。
+
+---
+
+## 3. 与现有流程的关系
+
+| 流程 | 改造后定位 |
+| :--- | :--- |
+| `build/pack.py` → `dist/*.zip` | **保持为 Release SDK 唯一入口**：MANIFEST/SHA256SUMS、文档链接重写、示例与 macOS Bundle、CEF、msvc props、`--verify` 都在这里，不搬进 install |
+| `cmake --install` | 新增能力，服务包管理器与“直接装到前缀”的用户，输出是子集 |
+| 仓库内示例 | 不受影响 |
+
+用户入口不必新增脚本：CMake 在存在 install 规则时会自动生成 `install` 目标，
+`cmake --build <build-dir> --target install` 即可（等价 `cmake --install <build-dir>`）。
+若需要与 `build.py build/deps/pack/doctor` 一致的参数拼装体验，可在 `build/build.py`
+补一个 `install` 子命令（`build.py:650-690` 处注册），属可选体验项，不属本期范围。
+
+### 3.1 头文件清单的单一来源
+
+这是唯一必须防漂移的部件。推荐做法（改动小于“搬 60 行到 CMake”）：
+
+1. 新增 `cmake/sdk_headers.json`：`exclude_files`（现有 `INTERNAL_HEADER_FILES` +
+   `IMAGE_DECODER_HEADER_FILES`）、`exclude_dirs`（`RenderSkia/`）、按平台/开关的
+   `WEBVIEW2_*` / `CEF_*` / `SDL_*` 分组。
+2. CMake 用 `string(JSON)` 读取（与 `duilib_root_options.cmake` 读版本清单同一手法），
+   Python 用 `json` 读取；`pack.py` 的收集逻辑不变，只换数据来源。
+3. 加一条测试：`build/testing/test_pack.py` 现有用例覆盖打包；再补一条断言
+   “JSON 展开后的头文件集合 == 旧常量集合”，保证迁移零差异。
+
+阶段划分上，S1 先接受“CMake 侧一份列表、`pack.py` 保持原样 + 清单 diff 测试”，
+S6 再收敛为 JSON。
+
+---
+
+## 4. 对 vcpkg portfile 的简化效果
+
+```cmake
+vcpkg_cmake_configure(SOURCE_PATH "${SOURCE_PATH}"
+    OPTIONS -DDUILIB_DEPS_MODE=off -DDUILIB_PREFLIGHT=OFF
+            -DDUILIB_BUILD_TESTS=OFF -DDUILIB_BUILD_EXAMPLES=OFF
+            -DDUILIB_ENABLE_CEF=OFF -DDUILIB_INSTALL=ON
+            -DDUILIB_SKIA_ROOT=... -DDUILIB_SKIA_LIB_SUBPATH=...)
+vcpkg_cmake_build()
+vcpkg_cmake_install()
+vcpkg_cmake_config_fixup(PACKAGE_NAME nim_duilib CONFIG_PATH lib/cmake/nim_duilib)
+vcpkg_copy_pdbs()
+vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE")
+```
+
+| 现有内容 | 改造后 |
+| :--- | :--- |
+| `vcpkg_find_acquire_program(PYTHON3)` + 调 `pack.py` | 删除 |
+| zip 产出/唯一性校验/解包 | 删除 |
+| `foreach(include lib bin) file(INSTALL ...)` | 删除 |
+| `file(REMOVE_RECURSE "${SOURCE_PATH}/lib")` | 保留（防御 `/MT` 与 `/MD` 混用，零成本） |
+| `SKIP_MISPLACED_CMAKE_FILES_CHECK` | 预期可删（配置移到 `share/nim_duilib`） |
+| `SKIP_LIB_CMAKE_MERGE_CHECK` | 预期可删（`config_fixup` 会把 `lib/cmake` 整个删掉，见其实现 `:46-77`） |
+| `DLLS_IN_STATIC_LIBRARY` | **保留**：静态包 `bin/` 有 `WebView2Loader.dll` 与 `resources/` |
+| `MISMATCHED_NUMBER_OF_BINARIES` | **保留**：单配置安装，release/debug 的 `bin/` 不对称 |
+| `-DBUILD_SHARED_LIBS=OFF` + `-DDUILIB_DLL` 翻译 | 删除（见 2.8） |
+| `usage` + `vcpkg_install_copyright` | 保留 |
+
+**纠正一处现有注释的误解**：portfile `:249-253` 写“CMake 只会按 `<prefix>/lib/cmake/<包名>`
+查找”，这个说法不完整。CMake 的 config 模式搜索路径还包含
+`<prefix>/(lib|lib*|share)/<name>*/`，`share/nim_duilib` 正是匹配 `share/<name>*` 的落位。
+真正需要保留的是“目录名必须是 `nim_duilib`（下划线）而不是 `nim-duilib`（连字符）”，
+所以 `config_fixup` 必须显式给 `PACKAGE_NAME nim_duilib`（默认值是 `${PORT}`，
+即 `nim-duilib`，会落错目录）。
+
+剩余不确定项：vcpkg 的 misplaced 检查是否接受 `share/<PACKAGE_NAME>` ≠ `share/<PORT>`。
+`vcpkg_cmake_config_fixup` 本身允许两者不同（`:9-18`），大量 port 也这么做；
+但保险起见 S4 实测一次，失败就保留该 POLICY 并注明原因。
+
+---
+
+## 5. 实施顺序
+
+| 步骤 | 内容 | 完成判据（DoD） |
+| :--- | :--- | :--- |
+| S1 | 新增 `cmake/duilib_install.cmake` + `option(DUILIB_INSTALL OFF)`：主目标、4 个第三方库、Skia、SDL3、WebView2、头文件、资源、配置四件套；D-1/D-2 报错 | 默认配置不产生任何 install 规则；`-DDUILIB_INSTALL=ON` 后 `cmake --install --prefix <tmp>` 成功；`include/` 与 `lib/*.lib` 与 `pack.py` 产出做逐项 diff（仅允许 D-3/D-5 差异） |
+| S2 | 配置脚本改造：双候选包根、`OPTIONAL` 引入 targets、属性 `APPEND`；版本文件语义对齐 | SDK 包（`lib/cmake`）与安装树（`share`）两处 `find_package` 都能拿到正确的 `nim_duilib_ROOT`、`INCLUDE_DIR`、版本号 |
+| S3 | `install(TARGETS duilib EXPORT nim_duilibTargets)` + `target_include_directories(... $<INSTALL_INTERFACE:include>)`；加 `add_library(nim_duilib::duilib ALIAS duilib)` | 导出文件不含源码树路径；`build/sdk_test` 在安装树上编译、链接、运行通过 |
+| S4 | portfile 切换为 `vcpkg_cmake_install()` + `config_fixup` | `x64-windows-static`（/MT）与 `x64-windows-static-md`（/MD）重装后 `test_package` 通过；`lib/cmake` 目录确实消失 |
+| S5 | `DUILIB_DLL` 跟随 `BUILD_SHARED_LIBS`；portfile 去掉人工翻译 | `x64-windows`（动态）安装后下游可运行；`RUNTIME_DLLS` 与实际一致 |
+| S6（可选） | 头文件清单收敛到 `cmake/sdk_headers.json`；`pack.py` 改数据来源 | 迁移前后 SDK 头文件集合完全一致（测试断言） |
+
+S1–S2 默认关闭、纯增量，可独立验收；S3 起才改变外部可见行为。
+Unix（D-4）不排在这些步骤里。
+
+关于 S3 的收益要写清楚，避免被当成“可有可无”而跳过后又返工补：当前 SDK 的
+`nim_duilib::duilib` 是 `INTERFACE IMPORTED`，没有 `IMPORTED_LOCATION`，因此
+`$<TARGET_FILE:nim_duilib::duilib>`、`get_target_property(... TYPE)` 这类用法不可用，
+下游只能拿到“名字”，拿不到“库文件”。`install(EXPORT)` 生成的静态/共享导入目标能提供
+这些信息，且不改变链接结果（依赖表仍由配置模板追加）。
+
+---
+
+## 6. 风险与缓解
+
+| # | 风险 | 说明 | 缓解 |
+| :--- | :--- | :--- | :--- |
+| R-1 | Unix 导出图不干净 | Linux/FreeBSD 静态 `duilib` 的 PRIVATE 依赖会变成 `$<LINK_ONLY:...>`；`find_library` 得到绝对路径会被写进导出文件，不可搬运 | 先只做 Windows 导出（D-4）；Unix 后续改成名字或 `find_dependency`，或只 install 不 export |
+| R-2 | install 模块误用根作用域变量 / 选错 Skia 变体 | `DUILIB_SKIA_LIBS`/`DUILIB_SDL_LIBS` 在关闭示例时未定义（1.4 第 5 条），静默得到空清单；Skia 变体再实现一次就会与 `/MT`、`/MD` 脱节 | 只用 `duilib_skia_variant_candidates()` / `duilib_sdl_lib_names()` / `duilib_sdl_lib_dir()`；显式 `DUILIB_SKIA_LIB_SUBPATH` 优先；缺库时报错而非告警；安装期做一次 CRT 一致性校验 |
+| R-3 | 头文件双清单漂移 | CMake 与 `pack.py` 各一份裁剪规则 | S1 加清单 diff 测试；S6 收敛到 JSON |
+| R-4 | 配置脚本落位回归 | 固定层数推导必然在其中一种落位算错，且 `config_fixup` 会改写固定模式 | 2.4 的双候选探测；两份落位各跑一次 `sdk_test` |
+| R-5 | 多配置生成器 | Skia/SDL 路径是生成器表达式，`install(FILES)` 无稳定路径 | D-1 直接报错，指向 `pack.py` |
+| R-6 | 资源内容与 SDK 不一致 | `pack.py` 在非示例包里裁剪 `themes/default`（`:378-383`），install 装全量 | 文档写明差异；如需要，S1 加 `DUILIB_INSTALL_RESOURCES_MINIMAL` 复用同一裁剪规则 |
+| R-7 | CEF 漏装但声明支持 | 配置脚本按 PackageInfo 写 `DUILIB_CEF`，宏默认开启 | D-2 强制 `CEF=OFF` + 安装期断言；`sdk_test` 用 `SDK_EXPECT_HAS_CEF=0` 兜底 |
+| R-8 | DLL 命名与导入库位置 | 产物名带 `_d`（`RUNTIME_OUTPUT_NAME` 生成器表达式），`ARCHIVE_OUTPUT_NAME` 固定 `duilib` | S5 用目录清单 + `dumpbin /headers` 核对；`RUNTIME_DLLS` 显式列表而非回扫 |
+| R-9 | 追加属性覆盖用户设置 | 配置脚本历史上用 `set_target_properties(... PROPERTIES)` 整体写入 | 统一改 `APPEND`；`INTERFACE_LINK_OPTIONS` 与 `INTERFACE_COMPILE_OPTIONS` 同样处理 |
+| R-10 | 安装树被误当 Release SDK | 缺 `docs/`、`LICENSES/`、`msvc/`、`MANIFEST.txt` | 在 `docs/Getting-Started-CMake.*` 与 portfile `usage` 里写明边界（D-5） |
+
+---
+
+## 7. 已证实 / 未验证
+
+已证实（本轮复核新增，实施时不必重复验证）：
+
+- 全仓库无生效 `install()`/`export()`，`zlib`、`libpng` 的 install 已被开关屏蔽。
+- Windows 静态 `duilib` 无链接依赖；SHARED 的 PRIVATE 依赖不进导出文件。
+- 公共头文件不引用 SDL3，也不引用 Skia；WebView2 头通过仓库相对路径引用。
+- `duilib_config.h` 在未定义 `DUILIB_CEF` 时默认开启 CEF。
+- `pack.py` 原样输出配置脚本并拒绝 `@...@` 占位符。
+- `vcpkg_cmake_config_fixup` 会把 `PACKAGE_PREFIX_DIR` 的层数改写成 `../../`，并删除 `lib/cmake`。
+- vcpkg 按 triplet 自动传 `BUILD_SHARED_LIBS`。
+
+未验证（需实测）：
+
+- vcpkg 的 misplaced 检查是否接受 `share/nim_duilib`（PACKAGE_NAME ≠ PORT）。
+- Skia 整目录安装后，`INTERFACE_LINK_LIBRARIES` 顺序在 Windows 上是否仍与 SDK 包等价
+  （配置模板相同，预期一致）。
+- 安装树与 SDK 包的 `lib/` 是否逐字节一致（Skia/SDL3 复制路径不同）。
+
+---
+
+## 8. 验收用例矩阵
+
+复用 `build/sdk_test`（已校验元数据、按特性编译头文件用例、复制运行期与资源）：
+
+| 用例 | 输入 | 期望 |
+| :--- | :--- | :--- |
+| U-1 安装树定位 | `CMAKE_PREFIX_PATH=<install prefix>`，`find_package(nim_duilib CONFIG REQUIRED)` | 若当前 `sdk_test` 只探测 `lib/cmake`，需增加 `share/nim_duilib/nim_duilibConfig.cmake` 候选（`build/sdk_test/CMakeLists.txt:79-88`） |
+| U-2 静态 /MT | `x64-windows-static` 安装树 | 编译、链接、运行通过；`SDK_EXPECT_MSVC_RUNTIME=MT` |
+| U-3 静态 /MD | `x64-windows-static-md` 安装树 | 同上；`MT`→`MD` |
+| U-4 动态 | `x64-windows` 安装树 | 运行期目录含 `duilib.dll`、`SDL3.dll`；`SDK_EXPECT_IS_DLL=1` |
+| U-5 宏一致性 | 消费者 TU 里 `#if defined(DUILIB_BUILD_FOR_CEF)` | 安装树为关闭状态（未定义或 0） |
+| U-6 资源 | `nim_duilib_copy_runtime(... RESOURCES)` 后运行 | `resources/` 与 exe 同级，界面可加载 |
+
+---
+
+## 9. 结论
+
+- **范围可控**：两种模式下导出集都只有 `duilib` 本身，成本集中在“把 Python 的
+  材料清单搬到 CMake”和“配置脚本双落位兼容”。
+- **必须先定两件事**，否则一定返工：单配置限制（D-1）与配置脚本“纯文件 + 双候选探测”
+  的实现方式（2.4）。
+- **建议排期**：S1–S2 可立即排（默认 OFF，零影响）；S3–S4 为第二阶段；S5、S6 视需要。
+- **不建议**：`lib.exe /OUT` 合并静态库、用 `install()` 承接发布职责、
+  在 CEF 未实现安装规则前打开 CEF、把多配置生成器纳入首期范围。
