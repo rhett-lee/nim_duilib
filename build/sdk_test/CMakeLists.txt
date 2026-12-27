@@ -29,7 +29,8 @@ set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
 #     cmake -S ./sdk_test -B ./build -DNIM_DUILIB_SDK_DIR=./
 # 典型用法 2（sdk_test 与解包目录并列，cwd 是它们的上一级）：
 #     cmake -S ./sdk_test -B ./build -DNIM_DUILIB_SDK_DIR=./nim_duilib-1.0.2026.1023-win-x64
-# 两种写法都要能找到 lib/cmake/nim_duilib/nim_duilibConfig.cmake。
+# 两种写法都要能找到包配置：lib/cmake/nim_duilib/（发布 SDK）或
+# share/nim_duilib/（cmake --install 的安装树 / vcpkg）下的 nim_duilibConfig.cmake。
 # ---------------------------------------------------------------------------
 get_filename_component(_sdk_src_dir "${CMAKE_CURRENT_SOURCE_DIR}" ABSOLUTE)
 get_filename_component(_sdk_bin_dir "${CMAKE_CURRENT_BINARY_DIR}" ABSOLUTE)
@@ -76,11 +77,12 @@ foreach(_sdk_candidate IN LISTS _sdk_candidates)
         continue()
     endif()
     list(APPEND _sdk_tried "${_sdk_dir}")
-    if(EXISTS "${_sdk_dir}/lib/cmake/nim_duilib/nim_duilibConfig.cmake")
+    if(EXISTS "${_sdk_dir}/lib/cmake/nim_duilib/nim_duilibConfig.cmake"
+       OR EXISTS "${_sdk_dir}/share/nim_duilib/nim_duilibConfig.cmake")
         set(NIM_DUILIB_SDK_PREFIX "${_sdk_dir}")
         break()
     endif()
-    # 也允许直接指定包配置目录：<SDK>/lib/cmake/nim_duilib
+    # 也允许直接指定包配置目录：<SDK>/lib/cmake/nim_duilib 或 <SDK>/share/nim_duilib
     if(EXISTS "${_sdk_dir}/nim_duilibConfig.cmake")
         set(NIM_DUILIB_SDK_CONFIG_DIR "${_sdk_dir}")
         break()
@@ -92,7 +94,8 @@ if(NIM_DUILIB_SDK_PREFIX STREQUAL "" AND NIM_DUILIB_SDK_CONFIG_DIR STREQUAL "")
     if(NOT DEFINED nim_duilib_DIR AND NOT DEFINED nim_duilib_ROOT)
         string(REPLACE ";" "\n  " _sdk_tried_text "${_sdk_tried}")
         message(FATAL_ERROR
-            "未找到 nim_duilib 的 CMake 包配置（lib/cmake/nim_duilib/nim_duilibConfig.cmake）。\n"
+            "未找到 nim_duilib 的 CMake 包配置"
+            "（lib/cmake/nim_duilib/ 或 share/nim_duilib/ 下的 nim_duilibConfig.cmake）。\n"
             "NIM_DUILIB_SDK_DIR = '${NIM_DUILIB_SDK_DIR}'\n"
             "已尝试的目录：\n  ${_sdk_tried_text}\n"
             "请把 NIM_DUILIB_SDK_DIR 指向解包后的 SDK 根目录（同时含 include/ 与 lib/ 的那层），例如：\n"

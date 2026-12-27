@@ -362,7 +362,7 @@ vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE")
 | 步骤 | 内容 | 完成判据（DoD） |
 | :--- | :--- | :--- |
 | S1 | 新增 `cmake/duilib_install.cmake` + `option(DUILIB_INSTALL OFF)`：主目标、4 个第三方库、Skia、SDL3、WebView2、头文件、资源、配置四件套；D-1/D-2 报错 | 默认配置不产生任何 install 规则；`-DDUILIB_INSTALL=ON` 后 `cmake --install --prefix <tmp>` 成功；`include/` 与 `lib/*.lib` 与 `pack.py` 产出做逐项 diff（仅允许 D-3/D-5 差异） |
-| S2 | 配置脚本改造：双候选包根、`OPTIONAL` 引入 targets、属性 `APPEND`；版本文件语义对齐 | SDK 包（`lib/cmake`）与安装树（`share`）两处 `find_package` 都能拿到正确的 `nim_duilib_ROOT`、`INCLUDE_DIR`、版本号 |
+| S2 | 配置脚本改造：双候选包根、`OPTIONAL` 引入 targets、属性 `APPEND`；版本文件语义对齐（**已完成**） | SDK 包（`lib/cmake`）与安装树（`share`）两处 `find_package` 都能拿到正确的 `nim_duilib_ROOT`、`INCLUDE_DIR`、版本号 |
 | S3 | `install(TARGETS duilib EXPORT nim_duilibTargets)` + `target_include_directories(... $<INSTALL_INTERFACE:include>)`；加 `add_library(nim_duilib::duilib ALIAS duilib)` | 导出文件不含源码树路径；`build/sdk_test` 在安装树上编译、链接、运行通过 |
 | S4 | portfile 切换为 `vcpkg_cmake_install()` + `config_fixup` | `x64-windows-static`（/MT）与 `x64-windows-static-md`（/MD）重装后 `test_package` 通过；`lib/cmake` 目录确实消失 |
 | S5 | `DUILIB_DLL` 跟随 `BUILD_SHARED_LIBS`；portfile 去掉人工翻译 | `x64-windows`（动态）安装后下游可运行；`RUNTIME_DLLS` 与实际一致 |
@@ -378,6 +378,16 @@ loader，`bin/` 为 `resources/` + `WebView2Loader.dll`；`build/sdk_test` 在�
 `find_package`、编译、链接、运行期复制全部通过；D-1（多配置）与 D-2（CEF 未关闭）
 两条报错路径已实测。头文件清单的一致性由
 `build/testing/test_pack.py::InstallRulesHeaderConsistencyTests` 静态守护。
+
+**S2 已完成**：`nim_duilibConfig.cmake` 的包根改为“候选 + 存在性探测”
+（`<root>/lib/cmake/nim_duilib` 与 `<root>/share/nim_duilib` 同时兼容，也不受
+`vcpkg_cmake_config_fixup` 改写固定层数的影响）；安装树的 CMake 文件改落
+`share/nim_duilib`，`lib/cmake` 不再生成；`nim_duilibTargets.cmake` 以 `OPTIONAL`
+引入，缺失时退化为 `INTERFACE IMPORTED`，其余属性一律 `APPEND`。
+实测三种形态全部通过：`share` 落位、`lib/cmake` 落位（模拟发布 SDK）、以及人工
+合成的 targets 文件（模拟 S3 产物，链接仍成功）；`build/sdk_test` 的 SDK 根探测
+已同步支持两种落位。回归：`test_pack` 112 项、`test_build` 120 项、
+`sdl_dll_link_check` 3 项全过。
 
 关于 S3 的收益要写清楚，避免被当成“可有可无”而跳过后又返工补：当前 SDK 的
 `nim_duilib::duilib` 是 `INTERFACE IMPORTED`，没有 `IMPORTED_LOCATION`，因此

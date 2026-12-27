@@ -47,7 +47,10 @@ endif()
 set(_duilib_install_incdir "include")
 set(_duilib_install_libdir "lib")
 set(_duilib_install_bindir "bin")
-set(_duilib_install_cmakedir "${_duilib_install_libdir}/cmake/nim_duilib")
+# CMake 接入文件落在 share/nim_duilib：这是 CMake 与 vcpkg_cmake_config_fixup 的
+# 标准落位（该 fixup 会把 lib/cmake 迁到这里）。发布 SDK 仍用
+# lib/cmake/nim_duilib，配置脚本按“候选 + 存在性探测”同时兼容两者。
+set(_duilib_install_cmakedir "share/nim_duilib")
 
 set(_duilib_src_dir "${CMAKE_SOURCE_DIR}/duilib")
 set(_duilib_pkg_dir "${CMAKE_BINARY_DIR}/duilib_install")

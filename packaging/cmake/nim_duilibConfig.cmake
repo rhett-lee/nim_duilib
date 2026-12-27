@@ -4,6 +4,13 @@
 #   find_package(nim_duilib CONFIG REQUIRED)
 #   target_link_libraries(my_app PRIVATE nim_duilib::duilib)
 #
+# 支持两种落位（同一份文件，包根自动探测）：
+#   <root>/lib/cmake/nim_duilib/   pack.py 产出的发布 SDK
+#   <root>/share/nim_duilib/       cmake --install 的安装树 / vcpkg 安装目录
+#
+# 安装树若带有 nim_duilibTargets.cmake（install(EXPORT) 产物），本文件会引入它
+# 并只追加链接需求；发布 SDK 没有该文件，退化为 INTERFACE IMPORTED 目标。
+#
 # 可选开关（在 find_package 之前设置）：
 #   NIM_DUILIB_SET_MSVC_RUNTIME=OFF        不按 SDK 元数据设置 MSVC 运行库
 #   NIM_DUILIB_ALLOW_ARCH_MISMATCH=ON      架构不匹配时只警告
@@ -26,8 +33,22 @@ endif()
 include("${CMAKE_CURRENT_LIST_DIR}/nim_duilibPackageInfo.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/nim_duilibHelpers.cmake")
 
-# 包根目录：<root>/lib/cmake/nim_duilib/ -> <root>
-get_filename_component(nim_duilib_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+# 包根目录：候选 + 存在性探测，不能按固定层数推导
+#   <root>/lib/cmake/nim_duilib/ -> ../..
+#   <root>/share/nim_duilib/     -> ../..
+#   <root>/lib/cmake/nim_duilib/ -> ../../..（旧版 SDK 曾按三级落位）
+# vcpkg_cmake_config_fixup 会把固定层数改写为两级，探测法对两种落位与搬迁都成立。
+set(nim_duilib_ROOT "")
+foreach(_nim_root_candidate IN ITEMS
+        "${CMAKE_CURRENT_LIST_DIR}/../.."
+        "${CMAKE_CURRENT_LIST_DIR}/../../..")
+    if(EXISTS "${_nim_root_candidate}/include/duilib/duilib.h")
+        get_filename_component(nim_duilib_ROOT "${_nim_root_candidate}" ABSOLUTE)
+        break()
+    endif()
+endforeach()
+unset(_nim_root_candidate)
+
 set(nim_duilib_INCLUDE_DIR "${nim_duilib_ROOT}/include")
 set(nim_duilib_LIB_DIR "${nim_duilib_ROOT}/lib")
 set(nim_duilib_BIN_DIR "${nim_duilib_ROOT}/bin")
@@ -38,7 +59,9 @@ set(NIM_DUILIB_MANIFEST "${nim_duilib_ROOT}/MANIFEST.txt")
 if(NOT EXISTS "${nim_duilib_INCLUDE_DIR}/duilib/duilib.h")
     message(FATAL_ERROR
         "nim_duilib SDK 不完整：找不到 ${nim_duilib_INCLUDE_DIR}/duilib/duilib.h。\n"
-        "请确认 CMAKE_PREFIX_PATH / nim_duilib_DIR 指向发布包根目录。")
+        "已按 <root>/lib/cmake/nim_duilib 与 <root>/share/nim_duilib 两种落位探测"
+        "包根，均未命中。\n"
+        "请确认 CMAKE_PREFIX_PATH / nim_duilib_DIR 指向发布包或安装树的根目录。")
 endif()
 
 # --------------------------------------------------------------------------
@@ -442,16 +465,42 @@ endif()
 
 # --------------------------------------------------------------------------
 # imported target
+#
+# 导出目标优先：安装树 / vcpkg 由 install(EXPORT) 生成 nim_duilibTargets.cmake，
+# 自带 IMPORTED_LOCATION 与 include 目录。发布 SDK 没有该文件，退化为
+# INTERFACE IMPORTED 目标，只承载编译与链接需求。
 # --------------------------------------------------------------------------
 
-add_library(nim_duilib::duilib INTERFACE IMPORTED GLOBAL)
-set_target_properties(nim_duilib::duilib PROPERTIES
-    INTERFACE_INCLUDE_DIRECTORIES "${_nim_includes}"
-    INTERFACE_COMPILE_DEFINITIONS "${_nim_defines}"
-    INTERFACE_COMPILE_OPTIONS "${_nim_compile_options}"
-    INTERFACE_COMPILE_FEATURES "cxx_std_20"
-    INTERFACE_LINK_LIBRARIES "${_nim_link}"
-    INTERFACE_LINK_OPTIONS "${_nim_link_options}")
+if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/nim_duilibTargets.cmake")
+    include("${CMAKE_CURRENT_LIST_DIR}/nim_duilibTargets.cmake")
+endif()
+
+if(NOT TARGET nim_duilib::duilib)
+    add_library(nim_duilib::duilib INTERFACE IMPORTED GLOBAL)
+    set_property(TARGET nim_duilib::duilib PROPERTY
+                 INTERFACE_INCLUDE_DIRECTORIES "${_nim_includes}")
+endif()
+
+# 其余属性一律追加：导出目标可能已带 C++ 标准与 include 目录，用户也可能在
+# find_package 之前往同名目标追加过需求，整体覆盖会丢掉它们。
+if(_nim_defines)
+    set_property(TARGET nim_duilib::duilib APPEND PROPERTY
+                 INTERFACE_COMPILE_DEFINITIONS "${_nim_defines}")
+endif()
+if(_nim_compile_options)
+    set_property(TARGET nim_duilib::duilib APPEND PROPERTY
+                 INTERFACE_COMPILE_OPTIONS "${_nim_compile_options}")
+endif()
+if(_nim_link)
+    set_property(TARGET nim_duilib::duilib APPEND PROPERTY
+                 INTERFACE_LINK_LIBRARIES "${_nim_link}")
+endif()
+if(_nim_link_options)
+    set_property(TARGET nim_duilib::duilib APPEND PROPERTY
+                 INTERFACE_LINK_OPTIONS "${_nim_link_options}")
+endif()
+set_property(TARGET nim_duilib::duilib APPEND PROPERTY
+             INTERFACE_COMPILE_FEATURES "cxx_std_20")
 
 # 供 nim_duilibHelpers.cmake 使用
 set_property(GLOBAL PROPERTY NIM_DUILIB_ROOT "${nim_duilib_ROOT}")
