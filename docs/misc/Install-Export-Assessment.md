@@ -26,7 +26,7 @@
 | 13 | 上游 PR 到 microsoft/vcpkg | **阻塞** | portfile 的 `REF` 是 `v${VERSION}`，已发布 tag 不含 `cmake/duilib_install.cmake` | 先发含 install/export 的新 tag，再更新 `REF`/`SHA512`/versions 并提 PR |
 | 14 | CI 端到端（vcpkg 三 triplet + `test_package`） | **不做** | 2026-12-28 决定；四个 triplet 已本地实测 | — |
 | 15 | D-4 Unix 导出 | 未开始 | 依赖 R-1（`$<LINK_ONLY>` 与绝对路径） | 需 Linux 环境 |
-| 16 | D-1 多配置生成器 install | 未做（有意限制） | 第 2.2 节；当前导致 Conan 无法走 `cmake.install()` | 需要时单独排期 |
+| 16 | D-1 多配置生成器 install | 未做（有意限制） | 第 2.2 节；Conan 侧已用单配置生成器 Ninja 绕开（见 `Package-Manager-Recipes.md` 第六节） | 需要时单独排期 |
 
 核对结论：四份文档（本文、`Vcpkg-Integration-Gaps.md`、`Vcpkg-Support-Plan.md`、
 `Package-Manager-Recipes.md`）对上述 16 项的状态描述一致；已删除的本地旁路
@@ -631,6 +631,6 @@ vcpkg 主仓库一一对应，`git-tree` 为内容哈希、与位置无关，可
 | 2 | 更新 portfile `REF`/`SHA512` 与 `versions/` 并提 vcpkg PR | **后续** | 依赖第 1 项 |
 | 3 | Unix 安装树与 SDK 包 `lib/` 一致性复核 | 待验证 | 需 Linux 环境（SDL3 只在 Unix 参与安装） |
 | 4 | D-4 Unix 导出（`install(EXPORT)` 扩展到 Unix） | 未开始 | 需先解决 R-1（`$<LINK_ONLY>` 与绝对路径），需 Linux 环境 |
-| 5 | D-1 多配置生成器支持 `install()` | **不做（有意限制）** | 也是 Conan 侧继续手工打包的原因 |
+| 5 | D-1 多配置生成器支持 `install()` | **不做（有意限制）** | Conan 侧已改用单配置生成器 Ninja 走上 `cmake.install()` |
 | 6 | CI 端到端（vcpkg 三 triplet + `test_package`） | **不做** | 2026-12-28 决定；四个 triplet 已本地实测 |
 | 7 | 二进制缓存命中时的包体积与还原耗时 | 待测（低优先） | 不影响可用性 |

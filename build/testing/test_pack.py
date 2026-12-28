@@ -1615,7 +1615,8 @@ class ConanRecipeConsistencyTests(unittest.TestCase):
     recipe 不能直接 import（依赖 conan 运行时），因此按源码文本比对：
     * 静态库清单必须与 pack.py 的唯一一套命名（LIB_BASENAMES、SKIA_*）一致，
       libskia 排在其余 Skia 库之后（GNU ld 单遍扫描）；
-    * 头文件清单必须走 cmake/sdk_headers.json，不能另写一份；
+    * 头文件与库必须由上游安装规则（DUILIB_INSTALL + cmake.install）产出，
+      recipe 不能自己再收集一份；
     * 传给消费端的 DUILIB_* 宏键名必须与 nim_duilibConfig.cmake 一致，
       否则同一份 SDK 在 Conan 与 CMake 两个入口的类布局会不同。
     """
@@ -1649,8 +1650,12 @@ class ConanRecipeConsistencyTests(unittest.TestCase):
         libs = [name for name in self._declared_libs() if name in pack.SKIA_LINK_ORDER]
         self.assertEqual(libs[-1], 'skia')
 
-    def test_headers_come_from_sdk_manifest(self):
-        self.assertIn('sdk_headers.json', self.text)
+    def test_package_reuses_upstream_install(self):
+        """产物必须来自安装规则，recipe 不再自己挑选/收集文件。"""
+        self.assertIn('DUILIB_INSTALL', self.text)
+        self.assertIn('cmake.install()', self.text)
+        # 手工遍历 duilib/ 挑头文件的方式已删除，避免与安装规则两套裁剪规则
+        self.assertNotIn('os.walk(', self.text)
 
     def test_defines_match_cmake_config(self):
         conan_keys = set(re.findall(r'"(DUILIB_[A-Z0-9_]+)=', self.text))

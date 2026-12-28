@@ -6,14 +6,21 @@
 #   NIM_DUILIB_SKIA_ROOT     Skia 源码树根目录
 #   NIM_DUILIB_SKIA_VARIANT  Skia 变体目录名（<skia>/out 下的子目录名）
 #
-# 打包方式与 vcpkg port 有一处差异：这里手工收集产物，而不是走上游
-# DUILIB_INSTALL + cmake.install()。原因是上游 install 规则目前明确不支持
-# 多配置生成器（cmake/duilib_install.cmake 的 D-1），而 Conan 在 Windows 上
-# 默认用 Visual Studio 多配置生成器。头文件挑选改为读取 cmake/sdk_headers.json
-# （与 pack.py、install 规则同一数据源），避免两套清单漂移。
+# 打包方式与 vcpkg port 相同：DUILIB_INSTALL=ON + cmake --install。产物布局
+# （include/、lib/、bin/、share/nim_duilib）由 cmake/duilib_install.cmake 单点
+# 维护，头文件裁剪与 Skia/SDL3/WebView2 落位不再在 recipe 里复制一份。
+# Packaging goes through the upstream install rules, so the vcpkg port, the
+# install tree and this Conan package share exactly one set of placement rules.
+#
+# 上游 install 规则明确拒绝多配置生成器（cmake/duilib_install.cmake 的 D-1：
+# Skia/SDL3 路径是生成器表达式，install 阶段取不到稳定路径），而 Conan 在
+# Windows 上默认用 Visual Studio 多配置生成器。因此这里固定单配置生成器 Ninja
+# （与仓库 CMakePresets.json 的默认生成器一致），要求 ninja 在 PATH 中：
+# pip install ninja，或把 Visual Studio 自带的 ninja.exe 目录加入 PATH。
+# The upstream install rules reject multi-config generators, hence Ninja here.
 
-import json
 import os
+import shutil
 
 from conan import ConanFile
 from conan.errors import ConanInvalidConfiguration
@@ -89,13 +96,19 @@ class NIMDuilibConan(ConanFile):
                 os.path.join(self._skia_root, "out", self._skia_variant)):
             raise ConanInvalidConfiguration(
                 "请先设置 NIM_DUILIB_SKIA_VARIANT 为 <skia>/out/ 下已构建的变体目录名")
+        if not shutil.which("ninja"):
+            raise ConanInvalidConfiguration(
+                "需要 Ninja：pip install ninja，或把 Visual Studio 自带的 "
+                "ninja.exe 所在目录加入 PATH（上游 install 规则不支持多配置生成器）")
 
     def layout(self):
-        cmake_layout(self)
+        # 单配置生成器：cmake_layout 据此不再按多配置划分构建目录
+        cmake_layout(self, generator="Ninja")
 
     def generate(self):
-        tc = CMakeToolchain(self)
+        tc = CMakeToolchain(self, generator="Ninja")
         tc.cache_variables["DUILIB_DEPS_MODE"] = "off"
+        tc.cache_variables["DUILIB_INSTALL"] = "ON"
         tc.cache_variables["DUILIB_PREFLIGHT"] = "OFF"
         tc.cache_variables["DUILIB_BUILD_TESTS"] = "OFF"
         tc.cache_variables["DUILIB_BUILD_EXAMPLES"] = "OFF"
@@ -110,93 +123,16 @@ class NIMDuilibConan(ConanFile):
         cmake.configure()
         cmake.build()
 
-    def _lib_dir(self):
-        # 库产物固定落在 <源码根>/lib/<arch>/<Config>（见 cmake/duilib_lib_output.cmake）
-        arch = {"x86_64": "x64", "x86": "x86", "armv8": "arm64"}.get(
-            str(self.settings.arch), str(self.settings.arch))
-        return os.path.join(self.source_folder, "lib", arch, str(self.settings.build_type))
-
-    def _sdk_headers(self):
-        """按 cmake/sdk_headers.json 挑选对外头文件。
-
-        该清单是唯一数据源（build/pack.py 与 cmake/duilib_install.cmake 都读它），
-        这里按同一套规则过滤，保证 Conan 包与 SDK/安装树的头文件集合一致。
-        """
-        manifest_path = os.path.join(self.source_folder, "cmake", "sdk_headers.json")
-        with open(manifest_path, "r", encoding="utf-8") as handle:
-            manifest = json.load(handle)
-
-        is_windows = str(self.settings.os) == "Windows"
-        skip_files = set(manifest.get("internalHeaderFiles", []))
-        skip_files |= set(manifest.get("imageDecoderHeaderFiles", []))
-        skip_dirs = list(manifest.get("excludeDirs", []))
-        if is_windows and not self._with_sdl:
-            skip_files |= set(manifest.get("windowsNoSdlHeaderFiles", []))
-        if not is_windows:
-            skip_files |= set(manifest.get("nonWindowsHeaderFiles", []))
-            skip_dirs += manifest.get("nonWindowsHeaderDirs", [])
-        # CEF 恒关（DUILIB_ENABLE_CEF=OFF）
-        skip_files |= set(manifest.get("noCefHeaderFiles", []))
-        skip_dirs += manifest.get("noCefHeaderDirs", [])
-        skip_dirs = {d.strip("/") for d in skip_dirs}
-
-        extensions = tuple("." + ext for ext in manifest.get("headerExtensions", ["h"]))
-        source_root = os.path.join(self.source_folder, "duilib")
-        for current, dirs, files in os.walk(source_root):
-            rel_dir = os.path.relpath(current, source_root).replace("\\", "/")
-            if rel_dir == ".":
-                rel_dir = ""
-            if rel_dir and any(rel_dir == d or rel_dir.startswith(d + "/") for d in skip_dirs):
-                dirs[:] = []
-                continue
-            for name in sorted(files):
-                if not name.endswith(extensions):
-                    continue
-                rel_file = f"{rel_dir}/{name}" if rel_dir else name
-                if rel_file in skip_files:
-                    continue
-                yield rel_file
-
     def package(self):
+        # 头文件、库、WebView2、bin/resources、CMake 接入文件全部由上游安装
+        # 规则落位（DUILIB_INSTALL=ON），布局与 vcpkg 包、安装树一致。
+        cmake = CMake(self)
+        cmake.install()
+
+        # 许可证不在安装规则范围内，仍由 recipe 补上
         copy(self, "LICENSE", self.source_folder, os.path.join(self.package_folder, "licenses"))
         copy(self, "THIRD-PARTY-NOTICES*", self.source_folder,
              os.path.join(self.package_folder, "licenses"))
-
-        # 对外头文件：清单驱动，避免与 SDK/安装树的裁剪规则漂移
-        include_dir = os.path.join(self.package_folder, "include")
-        for rel_file in self._sdk_headers():
-            copy(self, rel_file, os.path.join(self.source_folder, "duilib"),
-                 os.path.join(include_dir, "duilib"))
-
-        # WebView2（仅 Windows）：头 + loader 库 + 运行期 DLL，
-        # 与 cmake/duilib_install.cmake 的落位一致
-        if str(self.settings.os) == "Windows":
-            wv2_root = os.path.join(self.source_folder, "duilib", "third_party",
-                                    "Microsoft.Web.WebView2", "build", "native")
-            copy(self, "include/*", wv2_root,
-                 os.path.join(include_dir, "duilib", "third_party",
-                              "Microsoft.Web.WebView2", "build", "native"))
-            copy(self, "**/*WebView2Loader*.lib", wv2_root,
-                 os.path.join(self.package_folder, "lib"), keep_path=False)
-            copy(self, "**/*WebView2Loader*.dll", wv2_root,
-                 os.path.join(self.package_folder, "bin"), keep_path=False)
-
-        lib_dir = self._lib_dir()
-        copy(self, "*.a", lib_dir, os.path.join(self.package_folder, "lib"), keep_path=False)
-        copy(self, "*.lib", lib_dir, os.path.join(self.package_folder, "lib"), keep_path=False)
-        copy(self, "*.dylib", lib_dir, os.path.join(self.package_folder, "lib"), keep_path=False)
-        copy(self, "*.so*", lib_dir, os.path.join(self.package_folder, "lib"), keep_path=False)
-        copy(self, "*.dll", lib_dir, os.path.join(self.package_folder, "bin"), keep_path=False)
-
-        # Skia 静态库不在 duilib 的库输出目录里（它们来自预编译变体目录），
-        # 与 build/pack.py 的 --skia-lib-dir 取法一致。
-        skia_lib_dir = os.path.join(self._skia_root, "out", self._skia_variant)
-        copy(self, "*.lib", skia_lib_dir, os.path.join(self.package_folder, "lib"), keep_path=False)
-        copy(self, "*.a", skia_lib_dir, os.path.join(self.package_folder, "lib"), keep_path=False)
-
-        # 运行期资源：GlobalManager::Startup 依赖 resources/themes/default/global.xml
-        copy(self, "*", os.path.join(self.source_folder, "bin", "resources"),
-             os.path.join(self.package_folder, "bin", "resources"), keep_path=True)
 
     def package_info(self):
         self.cpp_info.set_property("cmake_file_name", "nim_duilib")

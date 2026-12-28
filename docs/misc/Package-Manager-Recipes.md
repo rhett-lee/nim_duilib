@@ -36,10 +36,12 @@ recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
    `cmake/duilib_deps_run.cmake` 里的 gn 参数（关闭 png/jpeg/webp/zlib/icu 等）
    与 `build/skia_patch/skia.2026-10-30.src.zip` 的覆盖文件是配套的，换一套
    Skia 产物会出现 ABI 或链接行为差异。
-3. **仓库没有 `install()` 规则，且 SDK 是单配置的**
+3. **SDK 是单配置的（上游已补 `install()` 规则）**
    库产物固定落在 `lib/<arch>/<Config>`，一个 SDK 包只对应一种配置与一种工具链；
    这与 vcpkg “一个 triplet 同时提供 Release/Debug 两套”的默认模型冲突，
-   也与 Conan 的多配置模型冲突。
+   也与 Conan 的多配置模型冲突。上游 `install()` 规则因此明确拒绝多配置生成器
+   （D-1），两个 recipe 都必须用单配置生成器：vcpkg 走 `VCPKG_BUILD_TYPE`，
+   Conan 走 Ninja。
 
 据此，portfile 采用的方案是：
 
@@ -162,23 +164,29 @@ conan create packaging/conan --build=missing `
   -s build_type=Release -s compiler.runtime=static -s compiler.cppstd=20
 ```
 
+recipe 使用单配置生成器 Ninja，需要 `ninja` 在 `PATH` 中（`pip install ninja`，或把
+Visual Studio 自带的 `.../Common7/IDE/CommonExtensions/Microsoft/CMake/Ninja` 加入
+`PATH`）；缺少时 `validate()` 会直接给出提示，而不是在 configure 阶段报 `CMAKE_MAKE_PROGRAM`。
+
 `conan create` 会连带跑 `packaging/conan/test_package/`：`find_package(nim_duilib)`、
 链接 `nim_duilib::duilib`、读取版本宏、检查 `resources/themes/default/global.xml`。
 
 recipe 与 vcpkg port 的对齐点（2026-12-28）：
 
-- 头文件清单改为读取 `cmake/sdk_headers.json`（与 `build/pack.py`、
-  `cmake/duilib_install.cmake` 同一数据源），不再用 glob + 排除项，内部头文件
-  （`MessageLoop_Windows.h` 等）不会再被转发出去。
+- 打包走同一套安装规则：`DUILIB_INSTALL=ON` + `cmake.install()`，产物布局
+  （`include/`、`lib/`、`bin/`、`share/nim_duilib`）与安装树、vcpkg 包同源，
+  recipe 不再自己收集头文件/库（原 `_sdk_headers()`、`_lib_dir()` 已删除）。
+- 绕开 D-1 的方式：上游 install 规则拒绝多配置生成器，因此 `layout()` 与
+  `CMakeToolchain` 都固定 `Ninja`（与仓库 `CMakePresets.json` 默认生成器一致），
+  `cmake --install` 也就不再需要 `--config`。
+- 头文件裁剪、Skia/SDL3/WebView2 落位只由 `cmake/duilib_install.cmake` 维护一份，
+  与 `build/pack.py`、vcpkg port 共读 `cmake/sdk_headers.json`。
 - Windows 上补上 WebView2：`DUILIB_WEBVIEW2=1`、转发
   `include/duilib/third_party/Microsoft.Web.WebView2/...`、链接 `WebView2LoaderStatic`、
   复制 loader DLL 到 `bin/`，并补 `WinInet`。此前 `DUILIB_WEBVIEW2=0` 与实际编译
   宏不一致，属于真实缺陷。
 - 链接需求与 `packaging/cmake/nim_duilibConfig.cmake` 对齐（SDL 时的
   `Version/Winmm/Setupapi/Hid/Mincore/Dinput8`，MSVC 的 `/utf-8`）。
-- 仍与 vcpkg 有一处差异：这里手工收集产物，不走 `DUILIB_INSTALL` + `cmake.install()`，
-  原因是上游 install 规则明确不支持多配置生成器（D-1），而 Conan 在 Windows 上默认
-  用 Visual Studio 多配置生成器。
 
 下游接入（`conanfile.txt`）：
 
@@ -515,6 +523,6 @@ E:\develop\vcpkg\vcpkg.exe install skia:x64-windows-static-md `
 | 3 | 非 Windows triplet（Linux/macOS/FreeBSD）实测 | 待跟进 | port 已按 `windows & x64` 声明；补齐需非 Windows 的 gn/ninja |
 | 4 | `x86` / `arm64` Windows triplet | 待跟进 | 需为各架构准备 Skia 变体并实测 |
 | 5 | CEF 纳入 | **不做（有意限制）** | 需整包二进制发行版（约 300 MB），只建议随 SDK 发布包提供 |
-| 6 | Conan 侧改走 `DUILIB_INSTALL` + `cmake.install()` | 待跟进 | 被 D-1（多配置生成器不支持 install）阻塞；当前为手工收集产物 |
+| 6 | Conan 侧改走 `DUILIB_INSTALL` + `cmake.install()` | **已完成**（2026-12-28） | 用单配置生成器 Ninja 绕开 D-1（与 `CMakePresets.json` 默认生成器一致），`package()` 只保留许可证复制；本地 `conan create` + `test_package` 已验证 |
 | 7 | 二进制缓存命中时的包体积与还原耗时 | 待测（低优先） | 包内含 Skia 静态库，体积偏大 |
-| 8 | vcpkg / Conan 的 recipe 差异复核（新增 feature 时） | **已加守护**（2026-12-28） | `test_pack.py::ConanRecipeConsistencyTests` 比对 recipe 的静态库清单、`skia` 链接顺序、`sdk_headers.json` 引用与 `DUILIB_*` 宏键名；新增依赖时测试会直接失败 |
+| 8 | vcpkg / Conan 的 recipe 差异复核（新增 feature 时） | **已加守护**（2026-12-28） | `test_pack.py::ConanRecipeConsistencyTests` 比对 recipe 的静态库清单、`skia` 链接顺序、是否走 `DUILIB_INSTALL` + `cmake.install()`、`DUILIB_*` 宏键名；新增依赖时测试会直接失败 |

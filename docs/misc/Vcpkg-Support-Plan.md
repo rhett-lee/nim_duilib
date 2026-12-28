@@ -222,9 +222,11 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
   `skia-path.txt` 用法、triplet 与 Skia 变体的对应表、Debug 独立安装根命令；
   限制与踩坑同步更新，`test_docs.py` 与 `verify_docs.py` 通过。
 - [x] **C-5 Conan 侧同步**（`[AI]`，2026-12-28 完成）
-  `packaging/conan` 的 recipe 已与 vcpkg port 对齐（`cmake/sdk_headers.json` 驱动头文件、
-  WebView2 宏与 loader、Skia 静态库、链接需求），新增 Conan 2 形式的 `test_package/`，
-  `conan create` 实跑通过（打包 17 个 lib，消费端运行 exit 0）。
+  `packaging/conan` 的 recipe 已与 vcpkg port 对齐（头文件裁剪、WebView2 宏与 loader、
+  Skia 静态库、链接需求）；打包改为与 vcpkg 共用安装规则（`DUILIB_INSTALL` +
+  `cmake.install()`，单配置生成器 Ninja 绕开 D-1），不再手工收集产物。
+  新增 Conan 2 形式的 `test_package/`，`conan create` 实跑通过（打包 17 个 lib，
+  消费端运行 exit 0）。
   验收：**已达成**。
 
 ## 六、验证方法（可复现）
