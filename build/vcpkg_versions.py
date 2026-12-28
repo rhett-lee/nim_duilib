@@ -116,9 +116,17 @@ def _load(path: Path, default: dict) -> dict:
 
 def _dump(path: Path, data: dict) -> None:
     # vcpkg 主仓库统一 2 空格缩进、LF 换行
+    text = json.dumps(data, indent=2, ensure_ascii=False) + '\n'
+    payload = text.encode('utf-8')
+    if path.is_file():
+        # 内容等价就不重写：Windows 上 core.autocrlf=true 时检出的是 CRLF，
+        # 无条件覆盖会把换行改成 LF，使“再跑一次 --update 就改动文件”
+        # （CI 的 windows-latest 会因此判失败）。
+        if path.read_bytes().replace(b'\r\n', b'\n') == payload:
+            return
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, 'w', encoding='utf-8', newline='\n') as fp:
-        fp.write(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
+        fp.write(text)
 
 
 def _find_entry(entries, field: str, version: str, revision: int):

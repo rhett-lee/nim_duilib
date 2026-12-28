@@ -1544,6 +1544,30 @@ class VcpkgVersionsTests(unittest.TestCase):
         after = (self.VERSIONS_FILE.read_bytes(), self.BASELINE_FILE.read_bytes())
         self.assertEqual(before, after, "重复运行 --update 不应改动文件")
 
+    def test_dump_keeps_existing_newline_style(self):
+        """内容等价时不重写文件（Windows 上 core.autocrlf=true 会检出为 CRLF）。
+
+        CI 的 windows-latest 就是这种状态：工作区是 CRLF，脚本要写 LF。若无条件
+        覆盖，重复执行 --update 就改动文件，test_update_is_idempotent 会失败。
+        """
+        spec = importlib.util.spec_from_file_location(
+            "duilib_vcpkg_versions", REPO_ROOT / "build" / "vcpkg_versions.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        data = {"versions": [{"version-string": "1.0.0", "git-tree": "0" * 40}]}
+        text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "nim-duilib.json"
+            path.write_bytes(text.replace("\n", "\r\n").encode("utf-8"))
+            module._dump(path, data)
+            self.assertEqual(path.read_bytes(),
+                             text.replace("\n", "\r\n").encode("utf-8"))
+            # 内容真的有变化时才写，并且统一写成 LF
+            module._dump(path, {"versions": []})
+            self.assertEqual(path.read_bytes(),
+                             (json.dumps({"versions": []}, indent=2) + "\n").encode("utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()
