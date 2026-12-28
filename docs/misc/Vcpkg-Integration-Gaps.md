@@ -125,7 +125,7 @@ skia_use_expat=true + skia_use_system_expat=false
 
 | # | 问题 |
 | :--- | :--- |
-| 8 | `sdl3` 特性不可用：上游从 `<deps>/SDL3/<variant>` 取库，不走 `find_package(SDL3)`（私有编译后可作为内部实现绕开，但“用 vcpkg 的 sdl3 port”仍不可行）。当前 port 已按 `supports: windows & x64` 收窄，Windows 默认 SDL=OFF，该限制不影响可用性 |
+| 8 | `sdl3` 特性不可用：上游从 `<deps>/SDL3/<variant>` 取库，不走 `find_package(SDL3)`（私有编译后可作为内部实现绕开，但“用 vcpkg 的 sdl3 port”仍不可行）。当前 port 已按 `supports: windows` 限定平台（x64/x86/arm64 已实测），Windows 默认 SDL=OFF，该限制不影响可用性 |
 | 9 | CEF 固定关闭 |
 | 10 | `nim_duilib_copy_runtime(... RESOURCES)` 不在任何导出目标内，下游可用性取决于手工 config |
 
@@ -149,7 +149,8 @@ portfile 要承担 Skia 的编译。要真正成立，最小必要修改是：
 | P1 | ~~生成 `versions` 基线~~ **已完成** | #3 |
 
 保留为 feature 级限制：`sdl3` 用 vcpkg 官方 port（#8）、CEF（#9）、单配置（#7）、
-平台收窄到 `windows & x64`（补丁归档里的 gn/ninja 是 Windows 可执行文件）。
+平台限于 Windows（补丁归档里的 gn/ninja 是 Windows 宿主可执行文件；x64/x86/arm64
+三个架构已实测，Unix 仍不支持）。
 
 提交主仓库前还剩两项前置（都不是 portfile 逻辑问题）：
 
@@ -165,7 +166,7 @@ portfile 要承担 Skia 的编译。要真正成立，最小必要修改是：
 
 ## 6. 已实测 / 未验证
 
-已实测（2026-12-28，portfile 自编译 Skia，四种组合各跑一次安装 + 消费端）：
+已实测（2026-12-28，portfile 自编译 Skia，各组合都跑了安装 + 消费端）：
 
 | triplet | 运行库/库类型 | 结果 |
 | :--- | :--- | :--- |
@@ -173,6 +174,8 @@ portfile 要承担 Skia 的编译。要真正成立，最小必要修改是：
 | `x64-windows-static-md` | `/MD` + 静态库 | 同上（Skia 变体 `llvm.x64.release.md`） |
 | `x64-windows` | `/MD` + DLL | 包内 `bin/duilib.dll` + `WebView2Loader.dll`，`test_package` 自动复制并运行通过 |
 | `x64-windows-static-dbg`（`VCPKG_BUILD_TYPE=debug`） | `/MTd` + 静态库 | 单配置 Debug 布局正确（`include/share/bin` 在包根、库在 `debug/lib`），`test_package` 运行通过 |
+| `x86-windows-static-rel`（`VCPKG_BUILD_TYPE=release`） | `/MT` + 静态库 | 安装 17 个库 + 265 个头文件；消费端 `-A Win32` 编译运行通过（exit 0） |
+| `arm64-windows-static-rel`（同上） | `/MT` + 静态库 | 安装 17 个库；`dumpbin` 确认 `duilib.lib` 为 `AA64`；消费端 `-A ARM64` 编译链接出 `AA64` exe（无真机，未运行） |
 
 其他实测结论：
 
@@ -204,5 +207,5 @@ portfile 要承担 Skia 的编译。要真正成立，最小必要修改是：
 | 2 | 向 microsoft/vcpkg 提 PR（fork 分支 + `versions/`） | **后续** | 依赖第 1 项，需 GitHub 账号 |
 | 3 | 真实 tag 的端到端构建/消费验证 | **后续** | 依赖第 1 项；本轮用 HEAD 快照验证 |
 | 4 | 二进制缓存命中时的包体积与还原耗时 | 待测（低优先） | 包内含 10 个 Skia 静态库，体积偏大 |
-| 5 | CI 端到端（三 triplet + `test_package`） | **不做** | 2026-12-28 决定；四种 triplet 已本地实测 |
-| 6 | 平台扩展（Unix / x86 / arm64） | 待跟进 | 补丁归档只带 Windows gn/ninja，需另行准备 |
+| 5 | CI 端到端（三 triplet + `test_package`） | **不做** | 2026-12-28 决定；六种 triplet 已本地实测 |
+| 6 | 平台扩展（Unix） | 待跟进 | x86 / arm64 已于 2026-12-28 实测完成（见第 6 节）；只剩 Unix，需非 Windows 的 gn/ninja |

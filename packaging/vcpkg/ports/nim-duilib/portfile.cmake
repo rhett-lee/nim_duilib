@@ -9,7 +9,8 @@
 #   - vendors 的 expat 源码（skia_use_system_expat=false 时自编译）
 #   - bin/gn.exe、bin/ninja.exe（避免依赖 CIPD 下载）
 #
-# 因此本 port 目前只支持 Windows x64：gn.exe / ninja.exe 是 Windows 可执行文件。
+# 因此本 port 的平台范围是 Windows（x64 已实测安装 + 消费端运行；x86 同；arm64
+# 只做出包与消费端编译，无真机运行）：gn.exe / ninja.exe 是 Windows 宿主可执行文件。
 
 cmake_minimum_required(VERSION 3.24)
 

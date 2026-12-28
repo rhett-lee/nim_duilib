@@ -46,14 +46,14 @@ vcpkg 侧的准备（网络受限时的做法）：
 | :--- | :--- | :--- | :--- |
 | 阶段 0 | port 草稿（`vcpkg.json` / `portfile.cmake` / `usage`）与说明文档 | `[x]` 完成 | 100% |
 | 阶段 1 | Windows x64 真实环境验证（4 种组合） | `[x]` 完成 | 100% |
-| 阶段 2 | 功能补齐（静态库 + `/MD`、`sdl3` 特性） | `[x]` 完成（`sdl3` 有意不做） | 100%（`/MD` 已通过；平台收窄为 `windows & x64`，`sdl3` 特性已移除） |
+| 阶段 2 | 功能补齐（静态库 + `/MD`、`sdl3` 特性） | `[x]` 完成（`sdl3` 有意不做） | 100%（`/MD` 已通过；`supports` 为 `windows`，`sdl3` 特性已移除） |
 | 阶段 3 | 主仓库准入（Skia 依赖 port、`test_package`、`versions`） | `[~]` 仅剩发版前置 | 90%（Skia 已在 port 内自编译、`test_package` 与 `versions` 就绪；缺一个含 `install()` 的新 tag） |
-| 阶段 4 | 跨平台与架构（Linux/macOS triplet、x86/arm64） | `[ ]` 未开始 | 0%（需要 Linux 环境与非 Windows 的 gn/ninja） |
+| 阶段 4 | 跨平台与架构（x86/arm64、Linux/macOS triplet） | `[~]` 架构完成、Unix 未开始 | 50%（x86 安装 + 消费端运行、arm64 安装 + 消费端编译链接已实测；Unix 需要 Linux 环境与非 Windows 的 gn/ninja） |
 | 阶段 5 | 工程化（CI 守护、文档同步、Conan 同步） | `[x]` 完成（CI 不做） | 100%（Conan 已对齐走安装规则；本机一键校验 `build.py test` 已具备；CI 端到端按决定不做） |
 
-总体完成度约 **85%**：自用可用与可分享两层目标都已达成（port 内自编译 Skia，
-不依赖任何本机绝对路径），四种 triplet 组合（`/MT`、`/MD`、DLL、Debug-only）实测通过；
-进入主仓库只剩“先发一个含 `install()` 的新 tag”这一步。
+总体完成度约 **88%**：自用可用与可分享两层目标都已达成（port 内自编译 Skia，
+不依赖任何本机绝对路径），六种 triplet 组合（x64 `/MT`、`/MD`、DLL、Debug-only，
+x86 `/MT`、arm64 `/MT`）实测通过；进入主仓库只剩“先发一个含 `install()` 的新 tag”这一步。
 
 ### 三补：逐项状态核对（2026-12-28）
 
@@ -71,7 +71,7 @@ vcpkg 侧的准备（网络受限时的做法）：
 
 剩余事项：`[你]` 发一个含 `install()` 的新 tag → `[AI]` 更新 `REF`/`SHA512`/versions 并提 PR；
 Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不做（C-3 已关闭，本机
-`build.py test` 一键校验替代，不再跟进）。
+`build.py test` 一键校验替代，不再跟进）；C-1（x86/arm64）已于 2026-12-28 完成。
 
 ## 四、已完成
 
@@ -84,7 +84,8 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
 > [包管理器接入](Package-Manager-Recipes.md) 第三、四节。
 
 - [x] `packaging/vcpkg/ports/nim-duilib/vcpkg.json`：版本 `1.0.2026.1225`、
-  `supports: windows & x64`（原为 `windows | linux | osx` + `sdl3` 特性，已收窄）。
+  `supports: windows`（原为 `windows | linux | osx` + `sdl3` 特性；2026-12-28 实测
+  x64/x86/arm64 后由 `windows & x64` 放开为 `windows`）。
 - [x] `packaging/vcpkg/ports/nim-duilib/portfile.cmake`：
   - `vcpkg_from_github` 固定 tag 并**填入真实 SHA512**；
   - 新增 Skia 私有依赖闭环：`vcpkg_from_github(google/skia)` + 补丁归档 + port 内
@@ -163,13 +164,14 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
   验收：`test_package` 工程编译并运行返回 0。
 - [x] **A-4 `versions` 基线与 git-tree**（`[AI]`，2026-12-28 完成）
   已由 `build/vcpkg_versions.py`（`--check` / `--update`）生成并守护
-  `versions/n-/nim-duilib.json` 与 `baseline.json`；当前 `port-version: 2`，
-  git-tree `6b1afbf…`，`test_build.py::VcpkgVersionsTests` 覆盖。
+  `versions/n-/nim-duilib.json` 与 `baseline.json`；当前 `port-version: 3`，
+  git-tree `12db36d…`（C-1 放开 `supports` 后重算），`test_build.py::VcpkgVersionsTests` 覆盖。
   验收：本地流程可复现、无手工拼写——**已达成**。
 - [x] **A-5 依赖与 `supports` 补齐**（`[AI]`，2026-12-28 完成，方案调整）
-  改为收窄：`vcpkg.json` 声明 `"supports": "windows & x64"`，移除不可用的 `sdl3`
-  特性与依赖。Linux/macOS 需要非 Windows 的 gn/ninja，另行排期（C-2）。
-  验收：`vcpkg install --dry-run` 在 `x64-windows` 系列 triplet 上闭包正确——**已达成**。
+  收窄到 Windows 后再放开架构：`vcpkg.json` 现声明 `"supports": "windows"`（x64/x86/arm64
+  均已实测），移除不可用的 `sdl3` 特性与依赖。Linux/macOS 需要非 Windows 的 gn/ninja，
+  另行排期（C-2）。
+  验收：`vcpkg install --dry-run` 在 Windows 各 triplet 上闭包正确——**已达成**。
 - [x] **A-6 许可证与元数据**（`[AI]`，2026-12-27 完成）
   portfile 尾部已有 `vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE")`，
   实测安装后 `installed/<triplet>/share/nim-duilib/copyright` 存在；
@@ -210,8 +212,14 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
 
 ### C. 跨平台与工程化（P2）
 
-- [ ] **C-1 x86 / arm64 triplet**（`[AI]`）
-  验收：`x86-windows-static`、`arm64-windows-static` 安装 + 消费端运行（arm64 无真机，仅编译与出包）。
+- [x] **C-1 x86 / arm64 triplet**（`[AI]`，2026-12-28 完成）
+  验收：`x86-windows-static-rel` 安装 17 个库 + 消费端运行（`duilib version`/`resources ok`，
+  exit 0，指针为 32 位）；`arm64-windows-static-rel` 安装 17 个库（`dumpbin` 确认
+  `duilib.lib` 为 `AA64`）+ 消费端编译链接出 `AA64` 可执行文件（无真机，未运行）。
+  `vcpkg.json` 的 `supports` 由 `windows & x64` 放开为 `windows`，`port-version` 升至 3。
+  做法：overlay triplet 固定 `set(VCPKG_BUILD_TYPE release)`，Skia 由归档内 gn/ninja
+  按 `target_cpu=x86|arm64` 编译；消费端用 `-A Win32` / `-A ARM64` 加
+  `CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded` 对齐 `/MT`。
 - [ ] **C-2 Linux / macOS triplet**（`[协作]`）
   依赖：系统库 + `sdl3`（非 Windows 强制开启），以及 B-2 的改造。
   验收：`x64-linux` 安装与消费端运行；`x64-osx` 至少配置与出包。
@@ -235,7 +243,7 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
 
 ## 六、验证方法（可复现）
 
-前置：准备 Skia 并写入端口目录的 `skia-path.txt`（第一行源码树、第二行变体名，文件已被 `.gitignore` 忽略）。
+前置：无。portfile 自行下载并编译 Skia，不再需要预置路径或 `skia-path.txt`（该旁路已删除）。
 
 ```powershell
 # 安装（/MT 静态库）
@@ -243,7 +251,7 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
   --overlay-ports=<仓库>\packaging\vcpkg\ports `
   --triplet x64-windows-static
 
-# 安装（DLL 模式，须在 skia-path.txt 写 .md 变体）
+# 安装（DLL 模式，/MD）
 E:\develop\vcpkg\vcpkg.exe install nim-duilib `
   --overlay-ports=<仓库>\packaging\vcpkg\ports `
   --triplet x64-windows
@@ -283,7 +291,7 @@ consumer\build\Release\smoke.exe   # 期望打印 duilib version: 1.0.2026.1225
 3. **M3 主仓库准入**：A-1/A-3/A-4/A-5/A-6 均已完成，功能侧就绪；**暂不发版**——
    发版还取决于其它未完成工作（`Build-Deps-Hardening-Plan.md` 的 S2）与测试缺口，
    关闭后再发含 `install()` 的新 tag 并提 PR。
-4. **M4 跨平台**：未开始（B-2、C-1、C-2）。
+4. **M4 跨平台**：部分完成（C-1 x86/arm64 已完成；剩 B-2 `sdl3` 与 C-2 Unix）。
 
 每完成一项，更新本文件第三节的完成度与对应条目的标记，并在 `Package-Manager-Recipes.md` 同步实测结论。
 
@@ -300,7 +308,6 @@ consumer\build\Release\smoke.exe   # 期望打印 duilib version: 1.0.2026.1225
 | :--- | :--- | :--- | :--- |
 | 1 | 发一个新 tag（内容含 S1–S6 的 `install()` / `export()`） | **后续（发版节奏未定）** | 由仓库维护者发版；发版前需先关闭未完成工作与测试缺口，发完同步 `SHA512`、`version-string` 与 `versions/` |
 | 2 | 把 `ports/nim-duilib` 与 `versions/` 提到 microsoft/vcpkg（fork 分支 + PR） | **后续** | 依赖第 1 项；需要 GitHub 账号权限 |
-| 3 | B-2 `sdl3` 特性可用 | 待跟进（低优先） | 平台已收窄为 `windows & x64`，Windows 默认 SDL=OFF；仅在需要 vcpkg 官方 sdl3 时才做 |
-| 4 | C-1 `x86` / `arm64` triplet | 待跟进 | 需为各架构准备 Skia 变体并实测 |
-| 5 | C-2 Linux / macOS triplet | 待跟进 | 需 Linux 环境 + 非 Windows 的 gn/ninja（补丁归档只带 Windows 版） |
-| 6 | 二进制缓存命中时的包体积与还原耗时 | 待测（不影响可用性） | 包内含 Skia 静态库，体积较大 |
+| 3 | B-2 `sdl3` 特性可用 | 待跟进（低优先） | `supports` 已是 `windows`，Windows 默认 SDL=OFF；仅在需要 vcpkg 官方 sdl3 时才做 |
+| 4 | C-2 Linux / macOS triplet | 待跟进 | 需 Linux 环境 + 非 Windows 的 gn/ninja（补丁归档只带 Windows 版） |
+| 5 | 二进制缓存命中时的包体积与还原耗时 | 待测（不影响可用性） | 包内含 Skia 静态库，体积较大 |
