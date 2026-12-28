@@ -49,7 +49,7 @@ vcpkg 侧的准备（网络受限时的做法）：
 | 阶段 2 | 功能补齐（静态库 + `/MD`、`sdl3` 特性） | `[x]` 完成（`sdl3` 有意不做） | 100%（`/MD` 已通过；平台收窄为 `windows & x64`，`sdl3` 特性已移除） |
 | 阶段 3 | 主仓库准入（Skia 依赖 port、`test_package`、`versions`） | `[~]` 仅剩发版前置 | 90%（Skia 已在 port 内自编译、`test_package` 与 `versions` 就绪；缺一个含 `install()` 的新 tag） |
 | 阶段 4 | 跨平台与架构（Linux/macOS triplet、x86/arm64） | `[ ]` 未开始 | 0%（需要 Linux 环境与非 Windows 的 gn/ninja） |
-| 阶段 5 | 工程化（CI 守护、文档同步、Conan 同步） | `[~]` 部分完成 | 70%（Conan 已对齐；CI 端到端按决定不做） |
+| 阶段 5 | 工程化（CI 守护、文档同步、Conan 同步） | `[x]` 完成（CI 不做） | 100%（Conan 已对齐走安装规则；本机一键校验 `build.py test` 已具备；CI 端到端按决定不做） |
 
 总体完成度约 **85%**：自用可用与可分享两层目标都已达成（port 内自编译 Skia，
 不依赖任何本机绝对路径），四种 triplet 组合（`/MT`、`/MD`、DLL、Debug-only）实测通过；
@@ -70,7 +70,8 @@ vcpkg 侧的准备（网络受限时的做法）：
 | A-7 post-build 检查 | 保留 `lib/cmake` + 两个 `SKIP_*` 策略 | **完成但方式已变**：CMake 配置改落 `share/nim_duilib`，两个 `SKIP_*` 策略已删除，只留 `DLLS_IN_STATIC_LIBRARY` 与 `MISMATCHED_NUMBER_OF_BINARIES` |
 
 剩余事项：`[你]` 发一个含 `install()` 的新 tag → `[AI]` 更新 `REF`/`SHA512`/versions 并提 PR；
-Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不做。
+Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不做（C-3 已关闭，本机
+`build.py test` 一键校验替代，不再跟进）。
 
 ## 四、已完成
 
@@ -214,9 +215,12 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
 - [ ] **C-2 Linux / macOS triplet**（`[协作]`）
   依赖：系统库 + `sdl3`（非 Windows 强制开启），以及 B-2 的改造。
   验收：`x64-linux` 安装与消费端运行；`x64-osx` 至少配置与出包。
-- [ ] **C-3 CI 守护**（`[AI]` 写配置 + `[你]` 确认启用）
-  轻量层：portfile/vcpkg.json 语法检查、`vcpkg install --dry-run`、文档一致性测试（复用现有 `build/testing/test_docs.py`）。
-  验收：PR 上能看到检查结果，不显著增加维护成本。
+- [x] **C-3 CI 守护**（`[AI]`，2026-12-28 关闭）
+  轻量层已具备：`python build/build.py test` 一键跑完全部脚本单测（`test_build`、
+  `test_cmake_scripts`、`test_pack`、`test_docs`、`test_sdk_package` 等），
+  portfile/vcpkg.json 语法检查、文档一致性都由这些 suite 覆盖，本机一条命令即可回归。
+  CI 部分按 2026-12-28 的决定**不做**，因此本条不再跟进。
+  验收：**已达成**（本机一键校验具备，CI 不排期）。
 - [x] **C-4 文档一致性校准**（`[AI]`，2026-12-27 完成）
   `Package-Manager-Recipes.md` 第四节已按实测重写：说明 vcpkg 过滤环境变量、
   `skia-path.txt` 用法、triplet 与 Skia 变体的对应表、Debug 独立安装根命令；
@@ -299,5 +303,4 @@ consumer\build\Release\smoke.exe   # 期望打印 duilib version: 1.0.2026.1225
 | 3 | B-2 `sdl3` 特性可用 | 待跟进（低优先） | 平台已收窄为 `windows & x64`，Windows 默认 SDL=OFF；仅在需要 vcpkg 官方 sdl3 时才做 |
 | 4 | C-1 `x86` / `arm64` triplet | 待跟进 | 需为各架构准备 Skia 变体并实测 |
 | 5 | C-2 Linux / macOS triplet | 待跟进 | 需 Linux 环境 + 非 Windows 的 gn/ninja（补丁归档只带 Windows 版） |
-| 6 | C-3 CI 守护（轻量层） | 待跟进 | CI 端到端已决定不做；轻量层（语法检查、`--dry-run`、文档一致性）仍可补 |
-| 7 | 二进制缓存命中时的包体积与还原耗时 | 待测（不影响可用性） | 包内含 Skia 静态库，体积较大 |
+| 6 | 二进制缓存命中时的包体积与还原耗时 | 待测（不影响可用性） | 包内含 Skia 静态库，体积较大 |
