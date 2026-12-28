@@ -1,6 +1,6 @@
 # 构建系统依赖获取加固方案 / Build Dependency Fetch Hardening Plan
 
-> 状态：方案稿（待评审后实施）
+> 状态：S1 已完成（2026-12-27）；S2 **未开始**；S3 明确不做（2026-12-28 核对）
 > 范围：`build/build.py` + `cmake/duilib_deps*.cmake` + `cmake/third_party_versions.json`
 > 不在范围：预编译 Skia 分发、CEF 获取改造、包管理器（vcpkg）路线
 
@@ -244,6 +244,15 @@ Get-FileHash build\skia_patch\skia.2026-10-30.src.zip -Algorithm SHA256
 
 ### S2 韧性：归档优先 + 镜像 + 缓存（中风险）
 
+> 状态：**未开始**（2026-12-28 核对：仓库中不存在 `_duilib_fetch_archive`、
+> `_duilib_write_source_marker`、`--deps-mirror` / `DUILIB_DEPS_MIRROR`，
+> `third_party_versions.json` 里 Skia/SDL3 也没有 `archive` 字段；Skia 目前仍只有
+> `git clone` 一条通道。CEF 的 `archives` 字段属于既有机制，与本项无关。）
+>
+> 现状补充：vcpkg port 侧已用「下载 Skia 源码 + 随仓库分发的补丁归档 + sha256 校验」
+> 走通（见 `Vcpkg-Integration-Gaps.md`），说明思路可行；本项要补的是
+> `build.py` / CMake 这条自举通道的同等韧性。
+
 改动文件：
 
 - `cmake/third_party_versions.json`：`archive.urls[]` 填真实 URL 与各自 sha256，
@@ -261,9 +270,10 @@ Get-FileHash build\skia_patch\skia.2026-10-30.src.zip -Algorithm SHA256
 ### S3 后续（本次不做 / Out of scope）
 
 - 预编译 Skia 产物分发（GitHub Release + `build.py deps` 优先下载）
-- CI 端到端编译 job
+- CI 端到端编译 job（2026-12-28 决定：vcpkg 三 triplet 的 CI 端到端也一并明确不做）
 - CEF 获取改造（已用 `duilib_download.cmake`，无需动）
-- 包管理器路线（vcpkg 官方 skia port 已决策关闭）
+- 包管理器路线（vcpkg 官方 skia port 已决策关闭；实际落地方式是 port 内自编译 Skia，
+  详见 `Vcpkg-Integration-Gaps.md`）
 
 ---
 
@@ -336,3 +346,20 @@ python build/build.py build --config Release
 - 不引入新的 Python 第三方依赖
 - 不改变"补丁归档随仓库提交"的现状
 - 不处理 CEF 的获取与校验（已具备）
+
+---
+
+## 9. 待处理事项汇总 / Pending items（2026-12-28 核对）
+
+> 只列尚未完成项；S1 的完成情况与偏差见 4.S1 的状态说明。
+
+| # | 事项 | 状态 | 说明 / 前置 |
+| :--- | :--- | :--- | :--- |
+| 1 | S2 归档优先的获取通道（`_duilib_fetch_archive`、`_duilib_source_is_git`、`.duilib-source` 标记） | **未开始** | 需先给 Skia/SDL3 找到稳定的 `archive.urls[]`（GitHub codeload 字节漂移风险见第 6 节） |
+| 2 | S2 全局镜像 `--deps-mirror` / `DUILIB_DEPS_MIRROR` | **未开始** | 与第 1 项同批做，否则镜像无处可用 |
+| 3 | S2 下载缓存与 `sha256Policy: strict` | **未开始** | 依赖第 1 项；strict 需要每个 URL 都有 sha256 |
+| 4 | S2 的 archive 通道单测（本地 `file://` 归档） | **未开始** | 随第 1 项一起补 `build/testing/` 用例 |
+| 5 | S1 遗留：CMake 侧负向校验（篡改 sha256）未单独实测 | 待补测 | 脚本顺序是先对齐源码仓库再校验补丁，直接 `cmake -P` 会改动真实仓库；需要在临时副本里跑 |
+| 6 | S1 遗留：`archive` 字段未加入清单 | 随第 1 项 | 原计划与 S1 同批，实际挪到 S2 |
+| 7 | 断网场景的 `doctor` 耗时未量化（判据：1 分钟内出结论） | 待补测 | 需真实断网或不可达地址；S2 落地后一并复测 |
+| 8 | 预编译 Skia 分发、CI 端到端编译 job | **不做** | S3 明确不做；CI 端到端另见包管理器文档的决定 |

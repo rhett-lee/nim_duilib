@@ -136,18 +136,18 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
 
 ### A. 主仓库准入（P0）
 
-- [ ] **A-1 Skia 成为真正的依赖 port**（`[AI]` 起草 + `[你]` 验证，2026-12-27 暂缓）
-  现状：依赖用户预置 Skia 源码树与构建产物，主仓库不接受。
-  方案：新增 overlay port `nim-duilib-skia`，负责下载并构建 Skia（GN + Ninja），保留 `tools/window` 源码与 `out/<变体>`，`nim-duilib` 通过依赖获取；版本取自 `cmake/third_party_versions.json` 的 `skia.default`。
-  验收：全新环境（无任何预置）下 `vcpkg install nim-duilib` 成功；`nim-duilib-skia` 单独安装可复现。
+- [x] **A-1 Skia 成为真正的依赖 port**（`[AI]` 起草 + `[你]` 验证，2026-12-28 完成，方案调整）
+  现状：**已改为 port 内自编译**——不新增独立 port，`nim-duilib` 的 portfile 用
+  `vcpkg_from_github(google/skia)` 取源码、解压随仓库分发的补丁归档、用归档自带的
+  gn/ninja 编译，产物并入本包；四种 triplet 实测通过。
+  验收：全新环境（无任何预置）下 `vcpkg install nim-duilib` 成功——**已达成**（port 内自编译）。
   **决策记录（2026-12-27）**：直接消费 vcpkg 官方 `skia` port 的路线已排除——官方
   port 固定 m148，与本仓库 m142 线不一致，且本机无法构建（skia 的 4 个
   `googlesource` externals 不可达，详见 `Package-Manager-Recipes.md` 6.5）。
-  本项保留的前提也随之收紧：自建 `nim-duilib-skia` 同样要拉这些 externals，
-  实际只有能访问 `googlesource` 时才谈得上落地，故暂缓。
-- [ ] **A-2 移除本地旁路**（`[AI]`）
-  删除 `skia-path.txt` 分支与环境变量读取，改为从依赖包定位 Skia；同步删除 `.gitignore` 对应条目。
-  验收：`skia-path.txt` 不存在时构建仍通过（走依赖路径）。
+- [x] **A-2 移除本地旁路**（`[AI]`，2026-12-28 完成）
+  已删除 `skia-path.txt` 分支、`NIM_DUILIB_SOURCE_DIR` 分支与 `.gitignore` 条目；
+  Skia 改由 port 自己下载并编译。
+  验收：`skia-path.txt` 不存在时构建仍通过——**已达成**。
 - [x] **A-3 增加 `test_package/`**（`[AI]`，2026-12-27 实测确认：`x64-windows-static`（/MT）
   与 `x64-windows-static-md`（/MD）两个 triplet 下 `find_package(nim_duilib CONFIG REQUIRED)`、
   编译、链接、运行全部通过，资源复制正确（输出 `resources ok`），且 test_package 已按 exe 所在
@@ -160,12 +160,15 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
   说明 overlay 安装路径不会自动执行 port 自测；需改用内置 ports 目录
   （`--x-builtin-ports-root`）或手工以 `CMAKE_PREFIX_PATH` 指向安装前缀跑一遍。
   验收：`test_package` 工程编译并运行返回 0。
-- [ ] **A-4 `versions` 基线与 git-tree**（`[协作]`）
-  用 vcpkg 工具生成基线条目，确保提交 PR 时 `versions/n-/nim-duilib.json` 与 `baseline.json` 一致。
-  验收：本地 `vcpkg x-add-version` 类流程可复现，无手工拼写。
-- [ ] **A-5 依赖与 `supports` 补齐**（`[AI]`）
-  Linux/macOS 侧的 `freetype`、`fontconfig`、X11/OpenGL 等依赖声明；`vcpkg.json` 的 `supports` 与实际能力对齐。
-  验收：`vcpkg install --dry-run` 在目标 triplet 上依赖闭包正确。
+- [x] **A-4 `versions` 基线与 git-tree**（`[AI]`，2026-12-28 完成）
+  已由 `build/vcpkg_versions.py`（`--check` / `--update`）生成并守护
+  `versions/n-/nim-duilib.json` 与 `baseline.json`；当前 `port-version: 2`，
+  git-tree `6b1afbf…`，`test_build.py::VcpkgVersionsTests` 覆盖。
+  验收：本地流程可复现、无手工拼写——**已达成**。
+- [x] **A-5 依赖与 `supports` 补齐**（`[AI]`，2026-12-28 完成，方案调整）
+  改为收窄：`vcpkg.json` 声明 `"supports": "windows & x64"`，移除不可用的 `sdl3`
+  特性与依赖。Linux/macOS 需要非 Windows 的 gn/ninja，另行排期（C-2）。
+  验收：`vcpkg install --dry-run` 在 `x64-windows` 系列 triplet 上闭包正确——**已达成**。
 - [x] **A-6 许可证与元数据**（`[AI]`，2026-12-27 完成）
   portfile 尾部已有 `vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE")`，
   实测安装后 `installed/<triplet>/share/nim-duilib/copyright` 存在；
@@ -198,9 +201,11 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
   验收：`vcpkg install "nim-duilib[sdl3]"` 成功，消费端运行 SDL 示例不报错。
 - [ ] **B-3 CEF 特性**（`[-]` 暂不处理，保留说明）
   原因：CEF 运行时体积大、需要额外下载与版本矩阵，且与 vcpkg 缓存策略冲突；如需支持，单列 feature 且默认关闭，并在文档写明体积与网络要求。
-- [ ] **B-4 Debug 双配置体验**（`[AI]`）
-  现状：vcpkg 对同 triplet 同 ABI 只装一次，验证 Debug 需先 `remove` 或用独立 `--x-install-root`；需在文档给出标准做法并验证 `debug/` 布局。
-  验收：文档步骤可照做复现 Debug 安装与消费端运行。
+- [x] **B-4 Debug 双配置体验**（`[AI]`，2026-12-28 完成）
+  文档已给出标准做法：`VCPKG_BUILD_TYPE` 是 triplet 变量，用 overlay triplet
+  `set(VCPKG_BUILD_TYPE debug)` + 独立 `--x-install-root`；`debug/` 布局下的两个
+  真实缺陷（fixup 删除 Config、`debug/lib` 回退）已修并实测。
+  验收：文档步骤可照做复现 Debug 安装与消费端运行——**已达成**。
 
 ### C. 跨平台与工程化（P2）
 
@@ -216,9 +221,11 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
   `Package-Manager-Recipes.md` 第四节已按实测重写：说明 vcpkg 过滤环境变量、
   `skia-path.txt` 用法、triplet 与 Skia 变体的对应表、Debug 独立安装根命令；
   限制与踩坑同步更新，`test_docs.py` 与 `verify_docs.py` 通过。
-- [ ] **C-5 Conan 侧同步**（`[AI]`）
-  `conanfile.py` 补 `test_package/`、与 vcpkg 相同的 CRT/变体映射，并实跑 `conan create`。
-  验收：`conan create packaging/conan --build=missing` 通过并执行消费端测试。
+- [x] **C-5 Conan 侧同步**（`[AI]`，2026-12-28 完成）
+  `packaging/conan` 的 recipe 已与 vcpkg port 对齐（`cmake/sdk_headers.json` 驱动头文件、
+  WebView2 宏与 loader、Skia 静态库、链接需求），新增 Conan 2 形式的 `test_package/`，
+  `conan create` 实跑通过（打包 17 个 lib，消费端运行 exit 0）。
+  验收：**已达成**。
 
 ## 六、验证方法（可复现）
 
@@ -266,8 +273,22 @@ consumer\build\Release\smoke.exe   # 期望打印 duilib version: 1.0.2026.1225
 ## 八、里程碑与跟进节奏
 
 1. **M1 自用可用**：已完成（阶段 1）。
-2. **M2 可分享**：完成 A-2、B-4、C-4 后，他人按文档提供预置依赖即可安装。
-3. **M3 主仓库准入**：完成 A-1、A-3、A-4、A-5、A-6 后提 PR。
-4. **M4 跨平台**：完成 B-1、B-2、C-1、C-2 后覆盖 Linux/macOS 与其它架构。
+2. **M2 可分享**：已完成（A-1 方案改为 port 内自编译、A-2 旁路已删、B-4 Debug 体验、C-4 文档校准）。
+3. **M3 主仓库准入**：A-1/A-3/A-4/A-5/A-6 均已完成，**只差发一个含 `install()` 的新 tag**，随后提 PR。
+4. **M4 跨平台**：未开始（B-2、C-1、C-2）。
 
 每完成一项，更新本文件第三节的完成度与对应条目的标记，并在 `Package-Manager-Recipes.md` 同步实测结论。
+
+## 九、待处理事项汇总（2026-12-28）
+
+> 只列**尚未完成**的项；已完成项见第五节的勾选状态。
+
+| # | 事项 | 状态 | 前置 / 说明 |
+| :--- | :--- | :--- | :--- |
+| 1 | 发一个新 tag（内容含 S1–S6 的 `install()` / `export()`） | **待办（阻塞 PR）** | 由仓库维护者发版；发完需同步更新 portfile 的 `SHA512`、`version-string` 与 `versions/` |
+| 2 | 把 `ports/nim-duilib` 与 `versions/` 提到 microsoft/vcpkg（fork 分支 + PR） | **待办（阻塞）** | 依赖第 1 项；需要 GitHub 账号权限 |
+| 3 | B-2 `sdl3` 特性可用 | 待跟进（低优先） | 平台已收窄为 `windows & x64`，Windows 默认 SDL=OFF；仅在需要 vcpkg 官方 sdl3 时才做 |
+| 4 | C-1 `x86` / `arm64` triplet | 待跟进 | 需为各架构准备 Skia 变体并实测 |
+| 5 | C-2 Linux / macOS triplet | 待跟进 | 需 Linux 环境 + 非 Windows 的 gn/ninja（补丁归档只带 Windows 版） |
+| 6 | C-3 CI 守护（轻量层） | 待跟进 | CI 端到端已决定不做；轻量层（语法检查、`--dry-run`、文档一致性）仍可补 |
+| 7 | 二进制缓存命中时的包体积与还原耗时 | 待测（不影响可用性） | 包内含 Skia 静态库，体积较大 |

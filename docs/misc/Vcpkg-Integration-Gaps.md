@@ -189,3 +189,16 @@ portfile 要承担 Skia 的编译。要真正成立，最小必要修改是：
 - 二进制缓存命中时，含 Skia 的包体积与还原耗时。
 - 上游发版后（含 `cmake/duilib_install.cmake`）用真实 tag 的端到端构建——本轮验证
   用的是 `git archive HEAD` 导出的快照，因为已发布 tag 早于 install/export 改造。
+
+## 7. 待处理事项汇总（2026-12-28）
+
+> 本文的分析与落地工作已全部结束，下表是仍需跟进的事项。
+
+| # | 事项 | 状态 | 前置 / 说明 |
+| :--- | :--- | :--- | :--- |
+| 1 | 发一个含 `install()` 的新 tag | **待办（唯一代码外前置）** | `v1.0.2026.1225` 缺 `cmake/duilib_install.cmake`；发版后更新 `REF`/`SHA512`/`versions` |
+| 2 | 向 microsoft/vcpkg 提 PR（fork 分支 + `versions/`） | **待办（阻塞）** | 依赖第 1 项，需 GitHub 账号 |
+| 3 | 真实 tag 的端到端构建/消费验证 | **待办** | 依赖第 1 项；本轮用 HEAD 快照验证 |
+| 4 | 二进制缓存命中时的包体积与还原耗时 | 待测（低优先） | 包内含 10 个 Skia 静态库，体积偏大 |
+| 5 | CI 端到端（三 triplet + `test_package`） | **不做** | 2026-12-28 决定；四种 triplet 已本地实测 |
+| 6 | 平台扩展（Unix / x86 / arm64） | 待跟进 | 补丁归档只带 Windows gn/ninja，需另行准备 |
