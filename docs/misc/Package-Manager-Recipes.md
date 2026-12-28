@@ -41,43 +41,46 @@ recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
    这与 vcpkg “一个 triplet 同时提供 Release/Debug 两套”的默认模型冲突，
    也与 Conan 的多配置模型冲突。
 
-据此，初稿采用的方案是：
+据此，portfile 采用的方案是：
 
-> **依赖预置 + 源码编译 + 复用 SDK 打包脚本安装。**
-> 调用方先按 `build.py deps` 准备好 Skia，再告诉 recipe 去哪里找。
-> 注意：vcpkg 构建 port 时会过滤环境变量，实际生效的是端口目录内的
-> `skia-path.txt`（第一行源码树根、第二行 `out/` 下的变体名，见第四节）；
-> 环境变量方式仅在其它构建入口下有效。
+> **Skia 私有依赖化：下载阶段取 Skia 源码，构建阶段在 port 内自编译。**
+> portfile 用 `vcpkg_from_github` 拉取 `google/skia`（提交号取自
+> `cmake/third_party_versions.json`），解压随 nim_duilib 源码分发的补丁归档
+> `build/skia_patch/*.src.zip`（含 gn/ninja 可执行文件与 vendored expat），
+> 再用归档自带的 `gn.exe` + `ninja.exe` 按同一套 gn 参数编译出变体目录，
+> 最后把 Skia 静态库一并装进本包。下游只看到 `nim_duilib::duilib`。
+>
+> 早期用“预置 Skia 路径”的旁路（环境变量 / `skia-path.txt`）已全部删除。
 
 ## 三、已知差距（提交社区前必须补齐）
 
 | # | 差距 | 影响 | 建议做法 |
 | :-: | :--- | :--- | :--- |
 | 1 | ~~`SHA512` 占位值~~ | 已解决 | 已填入 tag `v1.0.2026.1225` 的真实校验值 |
-| 2 | 依赖靠预置路径（`skia-path.txt`），不符合 vcpkg “依赖即 port”的模型 | vcpkg 主仓库不会接受 | 新增 `nim-duilib-skia` port：拉取 Skia 源码（版本取自 `cmake/third_party_versions.json`）、解压 `build/skia_patch/*.src.zip`、用 gn + ninja 构建对应变体 |
+| 2 | ~~依赖靠预置路径（`skia-path.txt`）~~ | 已解决 | portfile 在 port 内下载并编译 Skia（`vcpkg_from_github` + 补丁归档 + gn/ninja），不再需要任何外部预置路径；`skia-path.txt` 与环境变量旁路已删除 |
 | 3 | 只安装单一配置 | `x64-windows` 默认要 Release + Debug | portfile 已按 `VCPKG_BUILD_TYPE` 强制单配置（未指定时只构建 Release），Debug 需 `VCPKG_BUILD_TYPE=debug` 另装一次 |
 | 4 | CEF 未纳入 | 有 WebView 需求的用户拿不到 CEF 版本 | CEF 需要整包二进制发行版（约 300 MB）+ 编译 wrapper，建议先只在 SDK 发布包里提供，recipe 保持 `DUILIB_ENABLE_CEF=OFF` |
-| 5 | 平台依赖声明不完整 | `x64-linux`/`x64-osx` 缺 freetype/fontconfig/X11，且非 Windows 平台 SDL3 被强制开启（`cmake/duilib_root_options.cmake`），SDL3 库也不在 `lib/` 下 | vcpkg 侧补 `freetype`、`fontconfig`、`sdl3` 依赖并由 CMake 消费；Conan 侧补对应 `requires` |
+| 5 | 平台范围收窄到 Windows x64 | 补丁归档里的 `gn.exe` / `ninja.exe` 是 Windows 可执行文件，Linux/macOS 无法在 port 内复现同一套 Skia 编译 | `vcpkg.json` 声明 `"supports": "windows & x64"`；Unix 用户继续用 `build.py` / SDK 发布包。补齐 Unix 需要为各平台单独下载 gn/ninja 并调整 gn 参数 |
 | 6 | Conan 侧未提供 `test_package` | `conan create` 不做消费端验证 | vcpkg 侧已提供 `test_package/`；Conan 侧按同样思路补 |
 | 7 | ~~上游 `install()` 规则缺失~~ | 已解决 | 上游已补 `install()`/`install(EXPORT)`（见 `docs/misc/Install-Export-Assessment.md` S1–S4）；portfile 改用 `vcpkg_cmake_install()` + `vcpkg_cmake_config_fixup(PACKAGE_NAME nim_duilib)`，不再经 `pack.py` 中转 |
-| 8 | ~~运行库与 triplet 的匹配~~ | 已解决 | 按 `VCPKG_CRT_LINKAGE` 传 `DUILIB_MD`；库类型由 triplet 的 `BUILD_SHARED_LIBS` 驱动（上游 `DUILIB_DLL` 默认跟随它），portfile 不再人工翻译；Skia 变体须与 CRT 一致（`/MT` → `*.release`，`/MD` → `*.release.md`） |
+| 8 | ~~运行库与 triplet 的匹配~~ | 已解决 | 按 `VCPKG_CRT_LINKAGE` 传 `DUILIB_MD`；库类型由 triplet 的 `BUILD_SHARED_LIBS` 驱动（上游 `DUILIB_DLL` 默认跟随它），portfile 不再人工翻译；Skia 变体由 portfile 按 `VCPKG_CRT_LINKAGE` + 配置自行编译 |
 | 9 | ~~vcpkg post-build 检查 6 项告警~~ | 已解决 | 安装 `usage`、声明 `VCPKG_POLICY_DLLS_IN_STATIC_LIBRARY` / `MISMATCHED_NUMBER_OF_BINARIES`；CMake 配置改落 `share/nim_duilib`，`vcpkg_cmake_config_fixup` 可正常处理，不再需要跳过 `lib/cmake` 位置检查 |
+| 10 | **port 只能对上“含 install() 的发版”** | portfile 的 `REF` 是 `v${VERSION}`。已发布的 `v1.0.2026.1225` 早于 S1–S6，包内没有 `cmake/duilib_install.cmake`，`DUILIB_INSTALL` 不起作用，`vcpkg_cmake_install()` 会因 `install` 目标不存在而失败 | 提交 PR 前先发一个新 tag（内容需包含 S1–S6 的 install/export），随后更新 `vcpkg.json` 的 `version-string`、portfile 的 `SHA512` 与 `versions/` |
 
-其中 1、7、8、9 已完成；6 的 vcpkg 侧已完成、Conan 侧待补；2、3 会改动构建系统，建议按“先自维护 overlay → 再尝试上游 PR”的节奏推进。
+其中 1、2、7、8、9 已完成；5 是有意收窄；10 是提交 PR 前的发版前置；6 的 vcpkg 侧已完成、Conan 侧待补。
 
 ## 四、vcpkg 本地验证
 
-vcpkg 构建 port 时会**过滤环境变量**，因此 `NIM_DUILIB_SKIA_ROOT` 这类变量在 portfile
-里读不到。本地验证改用端口目录内的 `skia-path.txt`（第一行 Skia 源码树、第二行
-`out/` 下的变体名，文件已被 `.gitignore` 忽略；提交主仓库前必须删除该旁路）：
+portfile 自身完成 Skia 的下载与编译，本地验证不需要任何预置路径，也不需要
+`skia-path.txt`（该旁路已删除）：
 
-```text
-packaging\vcpkg\ports\nim-duilib\skia-path.txt
-E:\develop\skia
-llvm.x64.release
+```powershell
+E:\develop\vcpkg\vcpkg.exe install nim-duilib `
+  --overlay-ports=<仓库>\packaging\vcpkg\ports --triplet x64-windows-static
 ```
 
-**第二行必须与 triplet 的 CRT 一致**，否则包内会混入另一种运行库的 Skia：
+port 内生成两个 Skia 变体目录，命名沿用 `cmake/duilib_skia_variants.cmake` 的候选规则
+（`llvm` 前缀是上游对“MSVC ABI + Windows”变体的既有命名，与实际编译器无关）：
 
 | triplet | 运行库 | Skia 变体（Release / Debug） |
 | :--- | :--- | :--- |
@@ -85,39 +88,23 @@ llvm.x64.release
 | `x64-windows-static-md` | `/MD` | `llvm.x64.release.md` / `llvm.x64.debug.mdd` |
 | `x64-windows`（DLL） | `/MD` | `llvm.x64.release.md` / `llvm.x64.debug.mdd` |
 
-用 overlay 安装：
-
-```powershell
-# 静态库 /MT
-E:\develop\vcpkg\vcpkg.exe install nim-duilib `
-  --overlay-ports=<仓库>\packaging\vcpkg\ports --triplet x64-windows-static
-
-# 动态库（DLL + /MD）
-E:\develop\vcpkg\vcpkg.exe install nim-duilib `
-  --overlay-ports=<仓库>\packaging\vcpkg\ports --triplet x64-windows
-```
+动态库（DLL + /MD）把 triplet 换成 `x64-windows`。
 
 Debug 需独立的安装根（vcpkg 对同 triplet 同 ABI 只装一次）：
 
 ```powershell
-$env:VCPKG_BUILD_TYPE = 'debug'
+# VCPKG_BUILD_TYPE 是 triplet 变量，用环境变量设置无效；
+# 需要在 overlay triplet 里写 set(VCPKG_BUILD_TYPE debug)
 E:\develop\vcpkg\vcpkg.exe install nim-duilib `
-  --overlay-ports=<仓库>\packaging\vcpkg\ports --triplet x64-windows-static `
-  --x-install-root=E:\develop\vcpkg\installed-debug
+  --overlay-ports=<仓库>\packaging\vcpkg\ports --overlay-triplets=<triplet 目录> `
+  --triplet x64-windows-static-dbg --x-install-root=E:\develop\vcpkg\installed-debug
 ```
 
-本地改上游后立即验证，用 `NIM_DUILIB_SOURCE_DIR` 直连工作区：
-
-```powershell
-# vcpkg 会过滤环境变量，必须显式放行，否则回退到下载 tag 源码（可能是旧代码）
-$env:VCPKG_KEEP_ENV_VARS = 'NIM_DUILIB_SOURCE_DIR'
-$env:NIM_DUILIB_SOURCE_DIR = '<仓库>'
-E:\develop\vcpkg\vcpkg.exe install nim-duilib:x64-windows-static `
-  --overlay-ports=<仓库>\packaging\vcpkg\ports --no-binarycaching
-```
-
-注意 vcpkg 会把源码复制到 `buildtrees/nim-duilib/src/` 快照并复用；上游有改动却
-仍报“旧行为”时，先删除该 `src/` 目录再装。
+**验证未发版的改动**：portfile 从 `v${VERSION}` 对应的 GitHub tag 取源码，工作区的
+改动在被发版前不会进入构建。若要在发版前验证 portfile 逻辑，可把端口目录临时复制一份，
+把 `vcpkg_from_github(...)` 换成 `set(SOURCE_PATH "<工作区快照>")`（快照可用
+`git archive` 导出 HEAD），再以该副本作为 `--overlay-ports`；仓库内的 portfile
+保持干净，不保留任何本地旁路。
 
 下游接入：
 

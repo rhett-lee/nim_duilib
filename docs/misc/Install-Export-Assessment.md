@@ -442,8 +442,8 @@ Windows 建立（Unix 见 D-4，配置脚本会自动退化为 `INTERFACE IMPORT
 文件（含 `nim_duilibTargets.cmake`）+ 17 个库 + 265 个头文件 + `bin/resources`
 与 `WebView2Loader.dll`，`lib/cmake` 不再存在；两个 triplet 的 `test_package`
 均配置、链接、运行通过（版本号取自 PackageInfo，资源复制到位）。
-本地验证要点：`NIM_DUILIB_SOURCE_DIR` 需通过 `VCPKG_KEEP_ENV_VARS` 放行，
-且上游改动后要删除 `buildtrees/nim-duilib/src/` 快照才会重新取源码。
+本地验证要点（当时用端口目录内的 `skia-path.txt` 旁路指向本机 Skia；该旁路已在
+port 内自编译 Skia 后删除，见 `docs/misc/Vcpkg-Integration-Gaps.md` 第 3 节）。
 
 **S5 已完成**：`DUILIB_DLL` 的默认值改为跟随 `BUILD_SHARED_LIBS`（显式
 `-DDUILIB_DLL=ON/OFF` 仍可覆盖），因此外部构建系统只需设置标准变量。四个第三方

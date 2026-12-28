@@ -75,11 +75,15 @@ skia_use_expat=true + skia_use_system_expat=false
 
 ## 3. 落地清单（3 项）
 
+状态：**L-1 ~ L-3 已实施**（`packaging/vcpkg/ports/nim-duilib/portfile.cmake`），
+已在 `x64-windows-static` 上实测：port 内编译出 10 个 Skia 静态库、duilib 编译安装
+通过、下游 `test_package` 链接运行通过。
+
 | # | 事项 | 细节 |
 | :--- | :--- | :--- |
-| L-1 | 下载前移 | skia 源码、补丁归档、SDL3 源码三者在下载阶段用 `vcpkg_from_github` / `vcpkg_download_distfile` 取齐并校验；构建阶段禁止任何联网 |
-| L-2 | port 内编译 | Skia 用补丁归档自带的 `bin/gn.exe` + `bin/ninja.exe`（避开 `vcpkg-tool-gn` 的 CIPD 下载）；`gn args` 与 `duilib_deps_run.cmake` 保持一致，并把 triplet 的编译器与 CXX 标志通过 `extra_cflags_cc` 传入（与 vcpkg 官方 skia port 同一做法）；SDL3 直接 `vcpkg_cmake_configure/build` |
-| L-3 | 链接传播 | 下游链接 `nim_duilib::duilib` 时必须连带 `skia.lib`、`SDL3-static.lib` 与系统库（`dwrite`、`d3d12`、`opengl32`、`windowscodecs` 等）。两种做法：装进包内并写入 `nim_duilibConfig.cmake` 的 `INTERFACE_LINK_LIBRARIES`（推荐）；或用 `lib.exe /OUT` 合并成单一 `duilib.lib` |
+| L-1 | 下载前移 | skia 源码在下载阶段用 `vcpkg_from_github`（提交号取自 `cmake/third_party_versions.json`）取回并校验 SHA512；补丁归档 `build/skia_patch/*.src.zip` 随 nim_duilib 源码一并发运（由 SOURCE_PATH 的 SHA512 覆盖，再按清单 sha256 复核一次）；构建阶段不联网 |
+| L-2 | port 内编译 | 用归档自带的 `bin/gn.exe` + `bin/ninja.exe`（避开 CIPD 下载），gn 参数与 `duilib_deps_run.cmake` 一致；gn 的 `python3` 入口替换为 vcpkg 提供的 `PYTHON3`。**编译器用 MSVC（cl.exe）而非 clang**：`gn/BUILDCONFIG.gn` 的 `find_msvc.py` 会定位 VS，变体名沿用 `llvm.<arch>.<cfg>[.md|.mdd]` 以匹配上游候选规则 |
+| L-3 | 链接传播 | 上游 `install()` 已把 Skia 整目录静态库装进 `lib/`，配置脚本按 `PackageInfo` 追加链接需求；`test_package` 实测可直接链接运行，无需 `lib.exe /OUT` 合并 |
 
 两个边界：
 
@@ -95,7 +99,7 @@ skia_use_expat=true + skia_use_system_expat=false
 
 | # | 原问题 | 消解原因 |
 | :--- | :--- | :--- |
-| 2 | Skia 靠 `skia-path.txt` 绝对路径旁路 | 改为 port 内下载，不再需要用户预置路径 |
+| 2 | Skia 靠 `skia-path.txt` 绝对路径旁路 **已消解** | 改为 port 内下载并编译，`skia-path.txt` 与环境变量旁路已删除 |
 | 5 | ~~CRT 由 `DUILIB_MD` 单控，变体与 triplet 必须匹配~~ **已解决**（`f8bd394a`） | portfile 按 `VCPKG_BUILD_TYPE` 与 `VCPKG_CRT_LINKAGE` 自动选择 Skia 变体（`<prefix>.release` / `.release.md` / `.debug` / `.debug.mdd`）；`dumpbin` 确认 `x64-windows-static` 与 `x64-windows-static-md` 两个包内 `duilib.lib`、`skia.lib` 的 CRT 均一致 |
 | 12 | vcpkg 官方 skia 为 m148、本仓库 m142，路线已关闭 | 私有编译用本仓库自己的 m142 线，与官方 port 无关 |
 
@@ -137,16 +141,45 @@ portfile 要承担 Skia 的编译。要真正成立，最小必要修改是：
 
 | 优先级 | 改动 | 解决问题 |
 | :--- | :--- | :--- |
-| P0 | portfile 落地 L-1 ~ L-3（下载前移 / port 内编译 / 链接传播） | 机制冲突、私有依赖闭环 |
-| P0 | 上游补标准 `install()` + 导出目标 `nim_duilib::duilib` | #1、#10，并去掉 4 个 POLICY 绕过 |
-| P1 | 生成 `versions` 基线（已完成） | #3 |
+| P0 | ~~portfile 落地 L-1 ~ L-3~~ **已完成** | 机制冲突、私有依赖闭环 |
+| P0 | ~~上游补标准 `install()` + 导出目标 `nim_duilib::duilib`~~ **已完成**（S1–S6） | #1、#10，并去掉 4 个 POLICY 绕过 |
+| P1 | ~~生成 `versions` 基线~~ **已完成** | #3 |
 
-保留为 feature 级限制：`sdl3` 用 vcpkg 官方 port（#8）、CEF（#9）、单配置（#7）。
+保留为 feature 级限制：`sdl3` 用 vcpkg 官方 port（#8）、CEF（#9）、单配置（#7）、
+平台收窄到 `windows & x64`（补丁归档里的 gn/ninja 是 Windows 可执行文件）。
 
-## 6. 未验证项（实施前需实测）
+提交主仓库前还剩两项前置（都不是 portfile 逻辑问题）：
 
-- port 内用 `gn` + `ninja` 编译 Skia 在 vcpkg 环境下的可行性（本地 `build.py deps`
-  已验证同一套参数与补丁可用，但未在 portfile 环境跑过）
-- `lib.exe /OUT` 合并 `duilib.lib` + `skia.lib` + `SDL3-static.lib` 后，下游渲染
-  路径是否全部正常（需跑 4 条渲染路径回归）
-- 二进制缓存命中时，含 `skia.lib` 的包体积与还原耗时
+1. **发版**：portfile 的 `REF` 是 `v${VERSION}`，已发布的 `v1.0.2026.1225` 不含
+   S1–S6 的 `cmake/duilib_install.cmake`，port 内 `DUILIB_INSTALL` 不生效、
+   `install` 目标不存在。需要先发一个包含 install/export 的新 tag，再更新
+   `version-string` 与 `SHA512`。
+2. **推送与 PR**：需要把 `ports/nim-duilib` 与 `versions/` 合入 microsoft/vcpkg
+   的 fork 分支并开 PR。
+
+## 6. 已实测 / 未验证
+
+已实测（2026-12-28，portfile 自编译 Skia，四种组合各跑一次安装 + 消费端）：
+
+| triplet | 运行库/库类型 | 结果 |
+| :--- | :--- | :--- |
+| `x64-windows-static` | `/MT` + 静态库 | Skia 10 个静态库 + duilib 安装通过，`test_package` 运行通过 |
+| `x64-windows-static-md` | `/MD` + 静态库 | 同上（Skia 变体 `llvm.x64.release.md`） |
+| `x64-windows` | `/MD` + DLL | 包内 `bin/duilib.dll` + `WebView2Loader.dll`，`test_package` 自动复制并运行通过 |
+| `x64-windows-static-dbg`（`VCPKG_BUILD_TYPE=debug`） | `/MTd` + 静态库 | 单配置 Debug 布局正确（`include/share/bin` 在包根、库在 `debug/lib`），`test_package` 运行通过 |
+
+其他实测结论：
+
+- port 内用归档自带的 `gn.exe` + `ninja.exe`（MSVC 工具链）编译 Skia 可行：
+  1084 个编译步骤全部通过，产出与 `build.py deps` 同名的 10 个静态库。
+- gn 的 `script_executable = "python3"` 与 `gn/toolchain/BUILD.gn` 里的 `python3`
+  调用都要替换成 vcpkg 的 `PYTHON3`；后者位于 gn 字符串常量内，必须带转义引号，
+  否则 `gn gen` 报 `Invalid token`（实测）。
+- 变体命名必须落在 `cmake/duilib_skia_variants.cmake` 的候选集合内
+  （`llvm.<arch>.<cfg>[.md|.mdd]`），否则配置期的依赖检查直接报错（实测）。
+
+未验证：
+
+- 二进制缓存命中时，含 Skia 的包体积与还原耗时。
+- 上游发版后（含 `cmake/duilib_install.cmake`）用真实 tag 的端到端构建——本轮验证
+  用的是 `git archive HEAD` 导出的快照，因为已发布 tag 早于 install/export 改造。
