@@ -503,14 +503,18 @@ E:\develop\vcpkg\vcpkg.exe install skia:x64-windows-static-md `
 ## 九、待处理事项汇总（2026-12-28）
 
 > 本节只列尚未完成项；已完成项见第三节差距表的状态汇总。
+>
+> **发版节奏（2026-12-28）**：暂不发布新 tag——仍有未完成工作（`Build-Deps-Hardening-Plan.md`
+> 的 S2）与测试缺口（非 Windows triplet、Release 全量回归）。下表第 1、2 项从“阻塞”
+> 改为“后续”：发版后按第八节约定同步 `SHA512`、`version-string` 与 `versions/`，再提 PR。
 
 | # | 事项 | 状态 | 前置 / 说明 |
 | :--- | :--- | :--- | :--- |
-| 1 | 发一个含 `install()` 的新 tag | **待办（阻塞 PR）** | 发版后按第八节约定同步 `SHA512`、`version-string` 与 `versions/` |
-| 2 | 向 microsoft/vcpkg 提 PR | **待办（阻塞）** | 依赖第 1 项；需 fork 与推送权限 |
+| 1 | 发一个含 `install()` 的新 tag | **后续（发版节奏未定）** | 发版后按第八节约定同步 `SHA512`、`version-string` 与 `versions/` |
+| 2 | 向 microsoft/vcpkg 提 PR | **后续** | 依赖第 1 项；需 fork 与推送权限 |
 | 3 | 非 Windows triplet（Linux/macOS/FreeBSD）实测 | 待跟进 | port 已按 `windows & x64` 声明；补齐需非 Windows 的 gn/ninja |
 | 4 | `x86` / `arm64` Windows triplet | 待跟进 | 需为各架构准备 Skia 变体并实测 |
 | 5 | CEF 纳入 | **不做（有意限制）** | 需整包二进制发行版（约 300 MB），只建议随 SDK 发布包提供 |
 | 6 | Conan 侧改走 `DUILIB_INSTALL` + `cmake.install()` | 待跟进 | 被 D-1（多配置生成器不支持 install）阻塞；当前为手工收集产物 |
 | 7 | 二进制缓存命中时的包体积与还原耗时 | 待测（低优先） | 包内含 Skia 静态库，体积偏大 |
-| 8 | vcpkg / Conan 的 recipe 差异复核（新增 feature 时） | 长期 | 两者共用 `cmake/sdk_headers.json`，新增头文件或依赖时需同步 `package_info` |
+| 8 | vcpkg / Conan 的 recipe 差异复核（新增 feature 时） | **已加守护**（2026-12-28） | `test_pack.py::ConanRecipeConsistencyTests` 比对 recipe 的静态库清单、`skia` 链接顺序、`sdk_headers.json` 引用与 `DUILIB_*` 宏键名；新增依赖时测试会直接失败 |

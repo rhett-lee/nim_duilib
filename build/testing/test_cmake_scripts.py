@@ -24,6 +24,7 @@
 中的 "RESULT:" 行。
 """
 import importlib.util
+import json
 import os
 import shutil
 import subprocess
@@ -1437,6 +1438,91 @@ class ConfigureSmokeTests(unittest.TestCase):
             self.assertIn("DUILIB_DEPS_MODE:STRING=prepare", cache)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+
+class SkiaPatchSha256VerifyTests(unittest.TestCase):
+    """cmake/duilib_deps_run.cmake 的补丁归档校验（S1 遗留项）。
+
+    背景：S1 只验证了 build.py 侧的 sha256 负向分支；CMake 侧当时没有单独实测，
+    因为脚本执行顺序是先对齐源码仓库再校验补丁，直接 `cmake -P` 会改动真实仓库。
+    这里把清单和归档都复制到临时目录再动手，只调用 _duilib_skia_patch_verify，
+    因此可以在不碰工作区的前提下覆盖三个分支：哈希一致、哈希不一致、缺 SHA1.txt。
+    """
+
+    VERSIONS = REPO_ROOT / "cmake" / "third_party_versions.json"
+    PATCH_DIR = REPO_ROOT / "build" / "skia_patch"
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="duilib_patch_verify_")
+        self.deps_root = os.path.join(self.tmp, "deps")
+        with open(self.VERSIONS, "r", encoding="utf-8") as fp:
+            self.manifest = json.load(fp)
+        skia = self.manifest["skia"]
+        self.ref = skia["default"]
+        entry = skia["refs"][self.ref]
+        self.ref_value = entry["value"]
+        self.patch_zip = self.PATCH_DIR / entry["patchZip"]
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _verify(self, versions_file, patch_zip, ref_type="commit"):
+        return _run_harness(
+            "patch_verify",
+            DUILIB_TEST_DEPS_ROOT=self.deps_root,
+            DUILIB_TEST_VERSIONS_FILE=str(versions_file),
+            DUILIB_TEST_PATCH_ZIP=str(patch_zip),
+            DUILIB_TEST_SKIA_REF=self.ref,
+            DUILIB_TEST_SKIA_REF_TYPE=ref_type,
+            DUILIB_TEST_SKIA_REF_VALUE=self.ref_value)
+
+    def test_manifest_and_patch_match(self):
+        """清单声明的 sha256 与实际归档一致时校验通过。"""
+        _require_cmake(self)
+        if not self.patch_zip.is_file():
+            self.skipTest("build/skia_patch 下没有补丁归档：%s" % self.patch_zip)
+        rc, output = self._verify(self.VERSIONS, self.patch_zip)
+        self.assertEqual(rc, 0, output)
+        self.assertEqual(_result(output), "OK", output)
+
+    def test_tampered_sha256_fails_immediately(self):
+        """把清单里的 patchZipSha256 改坏后，校验必须在配置/准备阶段就失败。"""
+        _require_cmake(self)
+        if not self.patch_zip.is_file():
+            self.skipTest("build/skia_patch 下没有补丁归档：%s" % self.patch_zip)
+        tampered = json.loads(json.dumps(self.manifest))
+        tampered["skia"]["refs"][self.ref]["patchZipSha256"] = "0" * 64
+        versions_file = os.path.join(self.tmp, "third_party_versions.json")
+        with open(versions_file, "w", encoding="utf-8") as fp:
+            json.dump(tampered, fp)
+        rc, output = self._verify(versions_file, self.patch_zip)
+        self.assertNotEqual(rc, 0, output)
+        # 报错要能看出是谁和谁不一致，而不是一句笼统的失败
+        self.assertIn("sha256", output.lower(), output)
+        self.assertIn("0" * 64, output, output)
+        self.assertEqual(_result(output), "", output)
+
+    def test_patch_without_sha1_file_fails(self):
+        """归档缺 SHA1.txt 时不能静默通过（否则补丁与提交不配套也没人发现）。"""
+        _require_cmake(self)
+        source = os.path.join(self.tmp, "payload.txt")
+        with open(source, "w", encoding="utf-8") as fp:
+            fp.write("no sha1 here\n")
+        patch_zip = os.path.join(self.tmp, "skia-no-sha1.zip")
+        made = subprocess.run(
+            [CMAKE, "-E", "tar", "cf", patch_zip, "--format=zip", "payload.txt"],
+            cwd=self.tmp, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, encoding="utf-8", errors="replace")
+        self.assertEqual(made.returncode, 0, made.stdout)
+        # 清单里该 ref 没有配置 sha256 时才轮到 SHA1.txt 校验
+        relaxed = json.loads(json.dumps(self.manifest))
+        relaxed["skia"]["refs"][self.ref]["patchZipSha256"] = ""
+        versions_file = os.path.join(self.tmp, "third_party_versions.json")
+        with open(versions_file, "w", encoding="utf-8") as fp:
+            json.dump(relaxed, fp)
+        rc, output = self._verify(versions_file, patch_zip)
+        self.assertNotEqual(rc, 0, output)
+        self.assertIn("SHA1.txt", output, output)
 
 
 if __name__ == "__main__":

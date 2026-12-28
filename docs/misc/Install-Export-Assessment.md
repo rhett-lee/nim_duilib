@@ -619,11 +619,16 @@ vcpkg 主仓库一一对应，`git-tree` 为内容哈希、与位置无关，可
 
 > 代码侧（S1–S6、P1、Debug 回归、CRT 校验、port 内自编译 Skia、Conan 对齐）已全部完成；
 > 下表是仍需跟进的事项。
+>
+> **发版节奏（2026-12-28）**：暂不发布新 tag——仍有未完成工作（如
+> `Build-Deps-Hardening-Plan.md` 的 S2）与测试缺口（非 Windows triplet、Unix 安装树
+> 一致性、Release 全量回归等）。因此下表的第 1、2 项从“阻塞”改为“后续”，
+> 等这些工作关闭后再启动发版与 PR。
 
 | # | 事项 | 状态 | 前置 / 说明 |
 | :--- | :--- | :--- | :--- |
-| 1 | 发一个含 `install()` 的新 tag | **待办（阻塞 PR）** | 已发布 `v1.0.2026.1225` 早于 S1–S6，port 内 `install` 目标不存在 |
-| 2 | 更新 portfile `REF`/`SHA512` 与 `versions/` 并提 vcpkg PR | **待办（阻塞）** | 依赖第 1 项 |
+| 1 | 发一个含 `install()` 的新 tag | **后续（发版节奏未定）** | 已发布 `v1.0.2026.1225` 早于 S1–S6；需等未完成工作与测试缺口关闭 |
+| 2 | 更新 portfile `REF`/`SHA512` 与 `versions/` 并提 vcpkg PR | **后续** | 依赖第 1 项 |
 | 3 | Unix 安装树与 SDK 包 `lib/` 一致性复核 | 待验证 | 需 Linux 环境（SDL3 只在 Unix 参与安装） |
 | 4 | D-4 Unix 导出（`install(EXPORT)` 扩展到 Unix） | 未开始 | 需先解决 R-1（`$<LINK_ONLY>` 与绝对路径），需 Linux 环境 |
 | 5 | D-1 多配置生成器支持 `install()` | **不做（有意限制）** | 也是 Conan 侧继续手工打包的原因 |

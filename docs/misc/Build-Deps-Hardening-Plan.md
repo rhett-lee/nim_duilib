@@ -1,6 +1,7 @@
 # 构建系统依赖获取加固方案 / Build Dependency Fetch Hardening Plan
 
-> 状态：S1 已完成（2026-12-27）；S2 **未开始**；S3 明确不做（2026-12-28 核对）
+> 状态：S1 已完成（2026-12-27；2026-12-28 补齐两项遗留验证：CMake 侧负向校验、
+> doctor 断网耗时）；S2 **未开始**；S3 明确不做（2026-12-28 核对）
 > 范围：`build/build.py` + `cmake/duilib_deps*.cmake` + `cmake/third_party_versions.json`
 > 不在范围：预编译 Skia 分发、CEF 获取改造、包管理器（vcpkg）路线
 
@@ -225,10 +226,13 @@ Get-FileHash build\skia_patch\skia.2026-10-30.src.zip -Algorithm SHA256
 > 状态：**已完成**（2026-12-27，提交 `d4685da2`、`c1eca22a`、`b4d615cd`）。
 > 与原设计的偏差：消息键实际命名为 `deps.skia_patch_sha256_mismatch` / `_hint`；doctor
 > 的网络与磁盘结论复用现有 `_ok_line` / `_warn_line`，未新增 `doctor.net_*` / `doctor.disk_*`
-> 键；`archive` 字段未同批加入（S2 暂缓）；CMake 侧负向校验未单独实测——脚本执行顺序是
-> 先对齐源码仓库再校验补丁，直接 `cmake -P` 会改动真实仓库。
-> 验证：`test_build.py` 120 通过、`test_cmake_scripts.py` 71 通过、`doctor` 输出正常、
-> Debug 构建通过、Python 侧负向（篡改清单 sha256）按预期失败。
+> 键；`archive` 字段未同批加入（S2 暂缓）。
+> 验证（补测后重跑，2026-12-28）：`test_build.py` 126 通过、`test_cmake_scripts.py` 74
+> 通过、`doctor` 输出正常、Debug 构建通过、Python 侧负向（篡改清单 sha256）按预期失败。
+> 补测记录：CMake 侧负向校验已用临时副本补齐
+> （`test_cmake_scripts.py::SkiaPatchSha256VerifyTests`，3 个用例）；`doctor` 耗时已量化
+> ——真实网络 8.6s、`skia.repo` 不可达时 10.8s，`_probe_url` 单次探测 5s 上限、
+> 不重试（`test_build.py::DoctorNetworkProbeTests` 锁住该行为）。
 
 改动文件：
 
@@ -352,6 +356,10 @@ python build/build.py build --config Release
 ## 9. 待处理事项汇总 / Pending items（2026-12-28 核对）
 
 > 只列尚未完成项；S1 的完成情况与偏差见 4.S1 的状态说明。
+>
+> **发版节奏（2026-12-28）**：当前不发布新 tag。本文的 S2 是发版前需要完成的工作之一
+> （与包管理器文档里的“发版前置”同一条链），S2 未落地前 `build.py deps` 仍只有
+> `git clone` 一条通道，网络不稳时无法给出快速失败结论。
 
 | # | 事项 | 状态 | 说明 / 前置 |
 | :--- | :--- | :--- | :--- |
@@ -359,7 +367,7 @@ python build/build.py build --config Release
 | 2 | S2 全局镜像 `--deps-mirror` / `DUILIB_DEPS_MIRROR` | **未开始** | 与第 1 项同批做，否则镜像无处可用 |
 | 3 | S2 下载缓存与 `sha256Policy: strict` | **未开始** | 依赖第 1 项；strict 需要每个 URL 都有 sha256 |
 | 4 | S2 的 archive 通道单测（本地 `file://` 归档） | **未开始** | 随第 1 项一起补 `build/testing/` 用例 |
-| 5 | S1 遗留：CMake 侧负向校验（篡改 sha256）未单独实测 | 待补测 | 脚本顺序是先对齐源码仓库再校验补丁，直接 `cmake -P` 会改动真实仓库；需要在临时副本里跑 |
+| 5 | ~~S1 遗留：CMake 侧负向校验（篡改 sha256）未单独实测~~ **已完成**（2026-12-28） | 完成 | 夹具新增 `patch_verify` 模式，只调用 `_duilib_skia_patch_verify`，清单与归档都用临时副本：哈希一致通过、篡改 sha256 立即失败、缺 `SHA1.txt` 失败，3 个用例见 `test_cmake_scripts.py::SkiaPatchSha256VerifyTests` |
 | 6 | S1 遗留：`archive` 字段未加入清单 | 随第 1 项 | 原计划与 S1 同批，实际挪到 S2 |
-| 7 | 断网场景的 `doctor` 耗时未量化（判据：1 分钟内出结论） | 待补测 | 需真实断网或不可达地址；S2 落地后一并复测 |
+| 7 | ~~断网场景的 `doctor` 耗时未量化~~ **已量化**（2026-12-28） | 完成 | 真实网络 8.6s；把 `skia.repo` 换成不可路由地址后 10.8s；`_probe_url` 单次探测、5s 上限、不重试，新增 `test_build.py::DoctorNetworkProbeTests` 锁住该行为 |
 | 8 | 预编译 Skia 分发、CI 端到端编译 job | **不做** | S3 明确不做；CI 端到端另见包管理器文档的决定 |

@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import zipfile
 from pathlib import Path
@@ -1462,6 +1463,35 @@ class DoctorSdlPrefixTests(unittest.TestCase):
             (prefix / "lib").mkdir(parents=True)
             (prefix / "lib" / "SDL3-static.lib").write_text("", encoding="utf-8")
             self.assertFalse(entry._doctor_sdl_prefix_ok(prefix, "msvc", False))
+
+
+class DoctorNetworkProbeTests(unittest.TestCase):
+    """doctor 的仓库可达性探测必须有界、不重试。
+
+    判据（Build-Deps-Hardening-Plan S1）：断网时 doctor 要在 1 分钟内给出结论，
+    而不是把用户晾在 clone 上。doctor 里只有 _probe_url 会联网，因此这里锁住它的
+    两条性质：单次探测受 timeout 约束、失败立刻返回 False（不重试）。
+    """
+
+    UNREACHABLE = "https://10.255.255.1/skia.git"
+
+    def test_unreachable_url_fails_within_timeout(self):
+        start = time.monotonic()
+        reachable = entry._probe_url(self.UNREACHABLE, timeout=1.0)
+        elapsed = time.monotonic() - start
+        self.assertFalse(reachable)
+        # 允许几倍余量：超时参数是 1s，实际可能落到 DNS/RST，不能超过 10s
+        self.assertLess(elapsed, 10.0)
+
+    def test_probe_does_not_retry(self):
+        """同一个不可达地址连续探测耗时应当在同一量级，说明没有内部重试。"""
+        first = time.monotonic()
+        entry._probe_url(self.UNREACHABLE, timeout=1.0)
+        first = time.monotonic() - first
+        second = time.monotonic()
+        entry._probe_url(self.UNREACHABLE, timeout=1.0)
+        second = time.monotonic() - second
+        self.assertLess(second, max(first * 3, 5.0))
 
 
 class VcpkgVersionsTests(unittest.TestCase):

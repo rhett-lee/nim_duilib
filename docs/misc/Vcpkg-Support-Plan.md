@@ -274,7 +274,9 @@ consumer\build\Release\smoke.exe   # 期望打印 duilib version: 1.0.2026.1225
 
 1. **M1 自用可用**：已完成（阶段 1）。
 2. **M2 可分享**：已完成（A-1 方案改为 port 内自编译、A-2 旁路已删、B-4 Debug 体验、C-4 文档校准）。
-3. **M3 主仓库准入**：A-1/A-3/A-4/A-5/A-6 均已完成，**只差发一个含 `install()` 的新 tag**，随后提 PR。
+3. **M3 主仓库准入**：A-1/A-3/A-4/A-5/A-6 均已完成，功能侧就绪；**暂不发版**——
+   发版还取决于其它未完成工作（`Build-Deps-Hardening-Plan.md` 的 S2）与测试缺口，
+   关闭后再发含 `install()` 的新 tag 并提 PR。
 4. **M4 跨平台**：未开始（B-2、C-1、C-2）。
 
 每完成一项，更新本文件第三节的完成度与对应条目的标记，并在 `Package-Manager-Recipes.md` 同步实测结论。
@@ -282,11 +284,16 @@ consumer\build\Release\smoke.exe   # 期望打印 duilib version: 1.0.2026.1225
 ## 九、待处理事项汇总（2026-12-28）
 
 > 只列**尚未完成**的项；已完成项见第五节的勾选状态。
+>
+> **发版节奏（2026-12-28）**：暂不发布新 tag。M3 的“只差发版”指功能侧已就绪，
+> 但发版还取决于其它未完成工作（`Build-Deps-Hardening-Plan.md` 的 S2）与测试缺口
+> （非 Windows triplet、Unix 安装树一致性、Release 全量回归）；下表第 1、2 项
+> 因此标为“后续”而非“阻塞”。
 
 | # | 事项 | 状态 | 前置 / 说明 |
 | :--- | :--- | :--- | :--- |
-| 1 | 发一个新 tag（内容含 S1–S6 的 `install()` / `export()`） | **待办（阻塞 PR）** | 由仓库维护者发版；发完需同步更新 portfile 的 `SHA512`、`version-string` 与 `versions/` |
-| 2 | 把 `ports/nim-duilib` 与 `versions/` 提到 microsoft/vcpkg（fork 分支 + PR） | **待办（阻塞）** | 依赖第 1 项；需要 GitHub 账号权限 |
+| 1 | 发一个新 tag（内容含 S1–S6 的 `install()` / `export()`） | **后续（发版节奏未定）** | 由仓库维护者发版；发版前需先关闭未完成工作与测试缺口，发完同步 `SHA512`、`version-string` 与 `versions/` |
+| 2 | 把 `ports/nim-duilib` 与 `versions/` 提到 microsoft/vcpkg（fork 分支 + PR） | **后续** | 依赖第 1 项；需要 GitHub 账号权限 |
 | 3 | B-2 `sdl3` 特性可用 | 待跟进（低优先） | 平台已收窄为 `windows & x64`，Windows 默认 SDL=OFF；仅在需要 vcpkg 官方 sdl3 时才做 |
 | 4 | C-1 `x86` / `arm64` triplet | 待跟进 | 需为各架构准备 Skia 变体并实测 |
 | 5 | C-2 Linux / macOS triplet | 待跟进 | 需 Linux 环境 + 非 Windows 的 gn/ninja（补丁归档只带 Windows 版） |

@@ -49,6 +49,11 @@
 #     duilib_deps_plan）：只打印 Skia/SDL3 的命令、不写文件，并确认依赖根目录
 #     没有被创建。
 #
+#   DUILIB_TEST_MODE=patch_verify
+#     验证 cmake/duilib_deps_run.cmake 的 _duilib_skia_patch_verify：清单声明的
+#     patchZipSha256 与归档不一致、或归档缺 SHA1.txt 时必须立刻失败。清单与归档
+#     由调用方传入临时副本，篡改不影响真实仓库。
+#
 # 注意：写 .duilib-ref 必须使用 file(WRITE)（无 BOM），否则 stamp 比较会失配。
 
 cmake_minimum_required(VERSION 3.24)
@@ -486,6 +491,42 @@ elseif("${DUILIB_TEST_MODE}" STREQUAL "deps_plan")
     else()
         message(STATUS "RESULT:OK")
     endif()
+
+elseif("${DUILIB_TEST_MODE}" STREQUAL "patch_verify")
+    # 补丁归档 sha256 的负向校验（S1 遗留项）：清单与归档都由调用方指定，
+    # 因此可以在临时副本上篡改，不会碰真实仓库的 build/skia_patch。
+    # 依赖模式用 off，主流程只走“无需准备”分支，然后直接调用校验函数。
+    set(DUILIB_DEPS_MODE "off")
+    set(DUILIB_DEPS_PLAN OFF)
+    set(DUILIB_DEPS_ROOT "${DUILIB_TEST_DEPS_ROOT}")
+    set(DUILIB_SKIA_ROOT "${DUILIB_TEST_DEPS_ROOT}/skia")
+    set(DUILIB_ARCH "x64")
+    set(DUILIB_CONFIG "Release")
+    set(DUILIB_MULTI_CONFIG "0")
+    set(DUILIB_DEPS_PLATFORM "windows")
+    set(DUILIB_MINGW "0")
+    set(DUILIB_MD "1")
+    set(DUILIB_DLL "0")
+    set(DUILIB_CRT_ID "msvc-md")
+    set(DUILIB_SKIA_REF "${DUILIB_TEST_SKIA_REF}")
+    set(DUILIB_SKIA_REF_TYPE "${DUILIB_TEST_SKIA_REF_TYPE}")
+    set(DUILIB_SKIA_REF_VALUE "${DUILIB_TEST_SKIA_REF_VALUE}")
+    set(DUILIB_SKIA_PATCH_ZIP "")
+    set(DUILIB_SKIA_REQUIRE_PATCH OFF)
+    set(DUILIB_SDL_REF "test-ref")
+    set(DUILIB_SDL_REF_VALUE "test-value")
+    set(DUILIB_SDL_REF_TYPE "commit")
+    set(DUILIB_ENABLE_SDL OFF)
+    set(DUILIB_ENABLE_CEF OFF)
+    set(DUILIB_VERSIONS_FILE "${DUILIB_TEST_VERSIONS_FILE}")
+    set(DUILIB_DEPS_JOBS 2)
+    set(DUILIB_DEPS_LOCK_TIMEOUT 5)
+
+    include("${DUILIB_TEST_REPO_ROOT}/cmake/duilib_deps_run.cmake")
+
+    # 校验失败时 FATAL_ERROR 直接终止脚本，Python 侧据返回码判定
+    _duilib_skia_patch_verify("${DUILIB_TEST_PATCH_ZIP}")
+    message(STATUS "RESULT:OK")
 
 else()
     message(FATAL_ERROR "unknown DUILIB_TEST_MODE: '${DUILIB_TEST_MODE}'")

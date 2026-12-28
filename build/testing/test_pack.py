@@ -1609,5 +1609,54 @@ class SdkHeaderManifestTests(unittest.TestCase):
         self.assertNotIn('include/duilib/duilib_cef.h', items)
 
 
+class ConanRecipeConsistencyTests(unittest.TestCase):
+    """packaging/conan 的 recipe 与 vcpkg / 发布包侧保持同一份事实。
+
+    recipe 不能直接 import（依赖 conan 运行时），因此按源码文本比对：
+    * 静态库清单必须与 pack.py 的唯一一套命名（LIB_BASENAMES、SKIA_*）一致，
+      libskia 排在其余 Skia 库之后（GNU ld 单遍扫描）；
+    * 头文件清单必须走 cmake/sdk_headers.json，不能另写一份；
+    * 传给消费端的 DUILIB_* 宏键名必须与 nim_duilibConfig.cmake 一致，
+      否则同一份 SDK 在 Conan 与 CMake 两个入口的类布局会不同。
+    """
+
+    CONANFILE = os.path.join(os.path.dirname(BUILD_DIR), 'packaging', 'conan', 'conanfile.py')
+    CONFIG = os.path.join(os.path.dirname(BUILD_DIR), 'packaging', 'cmake', 'nim_duilibConfig.cmake')
+
+    @classmethod
+    def setUpClass(cls):
+        with io.open(cls.CONANFILE, 'r', encoding='utf-8') as f:
+            cls.text = f.read()
+        with io.open(cls.CONFIG, 'r', encoding='utf-8') as f:
+            cls.config_text = f.read()
+
+    def _declared_libs(self):
+        match = re.search(r'self\.cpp_info\.libs\s*=\s*\[(.*?)\]', self.text, re.S)
+        self.assertIsNotNone(match, 'conanfile.py 里找不到 cpp_info.libs 赋值')
+        libs = re.findall(r'"([^"]+)"', match.group(1))
+        libs += re.findall(r'self\.cpp_info\.libs\.append\("([^"]+)"\)', self.text)
+        return libs
+
+    def test_libs_match_pack_constants(self):
+        libs = self._declared_libs()
+        expected = (set(pack.LIB_BASENAMES) | set(pack.SKIA_LINK_ORDER)
+                    | set(pack.SKIA_EXTRA_LIBS) | {'SDL3', 'WebView2LoaderStatic'})
+        self.assertEqual(sorted(libs), sorted(expected))
+        # 每个库只声明一次，重复会让下游重复链接
+        self.assertEqual(len(libs), len(set(libs)))
+
+    def test_skia_is_linked_last(self):
+        libs = [name for name in self._declared_libs() if name in pack.SKIA_LINK_ORDER]
+        self.assertEqual(libs[-1], 'skia')
+
+    def test_headers_come_from_sdk_manifest(self):
+        self.assertIn('sdk_headers.json', self.text)
+
+    def test_defines_match_cmake_config(self):
+        conan_keys = set(re.findall(r'"(DUILIB_[A-Z0-9_]+)=', self.text))
+        config_keys = set(re.findall(r'"(DUILIB_[A-Z0-9_]+)=', self.config_text))
+        self.assertEqual(conan_keys, config_keys)
+
+
 if __name__ == '__main__':
     unittest.main()
