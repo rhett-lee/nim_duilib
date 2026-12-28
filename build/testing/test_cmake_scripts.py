@@ -530,6 +530,16 @@ class SdlPrefixResolutionTests(_SdlRootMixin, unittest.TestCase):
                               os.path.join(self.sdl_root, "lib64"),
                               "SDL3-static.lib")
 
+    def test_non_windows_accepts_static_library(self):
+        """非 Windows 也要接受静态单前缀：vcpkg 的静态 triplet 只装 libSDL3.a。"""
+        _require_cmake(self)
+        self.make_prefix("", lib_name="libSDL3.a", runtime_dll=False)
+        rc, output = self._resolve(config="Release", platform="other", arch="x64")
+        self.assertEqual(rc, 0, output)
+        self._assert_resolved(output, self.sdl_root,
+                              os.path.join(self.sdl_root, "lib"),
+                              "SDL3-static.lib")
+
     def test_nothing_found(self):
         _require_cmake(self)
         rc, output = self._resolve(config="Release", dll="0")

@@ -101,12 +101,14 @@ function(duilib_sdl_prefix_ready prefix platform mingw out_var)
                 endif()
             endif()
         elseif("${platform}" STREQUAL "macos")
-            # macOS 的安装产物是 .dylib；只看 .so 会把已完成的构建误判为缺失
-            if(EXISTS "${_lib_dir}/libSDL3.dylib")
+            # macOS 的安装产物是 .dylib；静态构建（如 vcpkg 的静态 triplet）只有 .a
+            if(EXISTS "${_lib_dir}/libSDL3.dylib" OR EXISTS "${_lib_dir}/libSDL3.a")
                 set(_ok TRUE)
             endif()
         else()
-            if(EXISTS "${_lib_dir}/libSDL3.so")
+            # Unix：优先共享库；静态 triplet（vcpkg 的 x64-linux 等）只有 libSDL3.a，
+            # 同样是可用的单前缀，不能按“缺 .so”判为未准备。
+            if(EXISTS "${_lib_dir}/libSDL3.so" OR EXISTS "${_lib_dir}/libSDL3.a")
                 set(_ok TRUE)
             endif()
         endif()

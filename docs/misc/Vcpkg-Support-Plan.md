@@ -48,7 +48,7 @@ vcpkg 侧的准备（网络受限时的做法）：
 | 阶段 1 | Windows x64 真实环境验证（4 种组合） | `[x]` 完成 | 100% |
 | 阶段 2 | 功能补齐（静态库 + `/MD`、`sdl3` 特性） | `[x]` 完成 | 100%（`/MD` 已通过；`supports` 为 `windows`；`sdl3` 以可选特性落地，2026-12-28 实测） |
 | 阶段 3 | 主仓库准入（Skia 依赖 port、`test_package`、`versions`） | `[~]` 仅剩发版前置 | 90%（Skia 已在 port 内自编译、`test_package` 与 `versions` 就绪；缺一个含 `install()` 的新 tag） |
-| 阶段 4 | 跨平台与架构（x86/arm64、Linux/macOS triplet） | `[~]` 架构完成、Unix 未开始 | 50%（x86 安装 + 消费端运行、arm64 安装 + 消费端编译链接已实测；Unix 需要 Linux 环境与非 Windows 的 gn/ninja） |
+| 阶段 4 | 跨平台与架构（x86/arm64、Linux/macOS triplet） | `[~]` 架构完成、Linux 已实现待实测 | 75%（x86 安装 + 消费端运行、arm64 安装 + 消费端编译链接已实测；Linux 的 portfile/CMake 分支已落地，等待用户在 Linux 上按第六节命令实测；macOS 仍未排期） |
 | 阶段 5 | 工程化（CI 守护、文档同步、Conan 同步） | `[x]` 完成（CI 不做） | 100%（Conan 已对齐走安装规则；本机一键校验 `build.py test` 已具备；CI 端到端按决定不做） |
 
 总体完成度约 **88%**：自用可用与可分享两层目标都已达成（port 内自编译 Skia，
@@ -84,8 +84,9 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
 > [包管理器接入](Package-Manager-Recipes.md) 第三、四节。
 
 - [x] `packaging/vcpkg/ports/nim-duilib/vcpkg.json`：版本 `1.0.2026.1225`、
-  `supports: windows`（原为 `windows | linux | osx` + `sdl3` 特性；2026-12-28 实测
-  x64/x86/arm64 后由 `windows & x64` 放开为 `windows`）。
+  `supports: windows | linux`（原为 `windows | linux | osx` + `sdl3` 特性；2026-12-28
+  实测 x64/x86/arm64 后先收窄为 `windows & x64` → `windows`，随 C-2 的 Linux 支持
+  再放开为 `windows | linux`；非 Windows 用带条件的顶层 `sdl3` 依赖）。
 - [x] `packaging/vcpkg/ports/nim-duilib/portfile.cmake`：
   - `vcpkg_from_github` 固定 tag 并**填入真实 SHA512**；
   - 新增 Skia 私有依赖闭环：`vcpkg_from_github(google/skia)` + 补丁归档 + port 内
@@ -229,9 +230,23 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
   做法：overlay triplet 固定 `set(VCPKG_BUILD_TYPE release)`，Skia 由归档内 gn/ninja
   按 `target_cpu=x86|arm64` 编译；消费端用 `-A Win32` / `-A ARM64` 加
   `CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded` 对齐 `/MT`。
-- [ ] **C-2 Linux / macOS triplet**（`[协作]`）
-  依赖：系统库 + `sdl3`（非 Windows 强制开启），以及 B-2 的改造。
-  验收：`x64-linux` 安装与消费端运行；`x64-osx` 至少配置与出包。
+- [~] **C-2 Linux / macOS triplet**（`[AI]` 实现 + `[协作]` 实测，2026-12-28）
+  Linux 侧改造已完成（`port-version` 升至 5，`supports: windows | linux`）：
+  - portfile 按 `VCPKG_TARGET_IS_WINDOWS` 分支：Windows 继续用归档自带的
+    `bin/gn.exe`、`bin/ninja.exe`；Unix 用本机 `gn`（缺失时给出安装提示）+
+    `vcpkg_find_acquire_program(NINJA)`。
+  - Skia 变体名 `<llvm|gcc>.<arch>.release`（有 clang 用 clang，否则 gcc），
+    与 `cmake/duilib_skia_variants.cmake` 的非 Windows 候选规则一致；Unix 只有
+    release 变体，Debug 配置共用同一份库存。
+  - gn 参数去掉 MSVC 专有项，按 `cmake/duilib_deps_run.cmake` 的 Linux 分支加
+    `skia_enable_fontmgr_fontconfig=true skia_use_freetype=true` 与 freetype 头文件目录。
+  - `vcpkg.json` 增加 `{"name": "sdl3", "platform": "!windows"}`：非 Windows 上游强制
+    开启 SDL；`sdl3` 特性仍只服务 Windows 的可选开启。
+  - 上游 CMake 配套修正：安装规则在非 Windows 按 `*.a` 收集 Skia；非 Windows 的
+    SDL3 单前缀接受 `libSDL3.a`（vcpkg 静态 triplet）；消费端 `nim_duilibConfig.cmake`
+    在包内没有 SDL3 时回退到 `find_package(SDL3)` 的目标。
+  验收：`x64-linux` 安装 + 消费端编译运行——**待用户在 Linux 上按第六节命令实测**；
+  `x64-osx` 仍未排期。
 - [x] **C-3 CI 守护**（`[AI]`，2026-12-28 关闭）
   轻量层已具备：`python build/build.py test` 一键跑完全部脚本单测（`test_build`、
   `test_cmake_scripts`、`test_pack`、`test_docs`、`test_sdk_package` 等），
@@ -251,6 +266,8 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
   验收：**已达成**。
 
 ## 六、验证方法（可复现）
+
+### 6.1 Windows（`x64-windows-static` / `x64-windows`）
 
 前置：无。portfile 自行下载并编译 Skia，不再需要预置路径或 `skia-path.txt`（该旁路已删除）。
 
@@ -284,11 +301,116 @@ consumer\build\Release\smoke.exe   # 期望打印 duilib version: 1.0.2026.1225
 
 检查点：`installed\<triplet>\include\duilib\duilib.h`、`lib\duilib.lib`、`lib\cmake\nim_duilib\nim_duilibConfig.cmake`、`bin\resources\themes\default\global.xml`。
 
+### 6.2 Linux（`x64-linux`）手工验证
+
+port 里的 `REF` 指向已发布 tag（不含 `install()` 规则与 2026-12-28 的 Unix 改动），
+因此 Linux 验证必须用“当前 HEAD 的快照 + overlay port”；等新的 release tag 打出来后，
+才能直接用 `--overlay-ports` 安装远端源码。
+
+1）构建机依赖：
+
+```bash
+sudo apt update
+sudo apt install -y build-essential clang gn pkg-config unzip curl zip tar git \
+  libfreetype-dev libfontconfig1-dev \
+  libx11-dev libxext-dev libxrandr-dev libxi-dev libxcursor-dev \
+  libgl1-mesa-dev libegl1-mesa-dev libgles2-mesa-dev libvulkan-dev libdbus-1-dev
+```
+
+`gn` 在 Debian/Ubuntu 上也可能叫 `generate-ninja`，`which gn` 有输出即可；
+X11/GL/Vulkan 是消费端 `find_package(nim_duilib)` 追加的系统库。
+
+2）导出快照并改造 overlay port：
+
+```bash
+cd /path/to/nim_duilib          # 仓库根目录
+rm -rf ~/vcpkgtest && mkdir -p ~/vcpkgtest/src ~/vcpkgtest/ports
+git archive HEAD | tar -x -C ~/vcpkgtest/src
+cp -r packaging/vcpkg/ports/nim-duilib ~/vcpkgtest/ports/
+
+# 把“从 GitHub 拉源码”改成本地快照（只替换第一个 vcpkg_from_github 块）
+python3 - <<'PY'
+import pathlib, re
+p = pathlib.Path.home()/"vcpkgtest/ports/nim-duilib/portfile.cmake"
+t = p.read_text(encoding="utf-8")
+t = re.sub(r"vcpkg_from_github\(\s*OUT_SOURCE_PATH SOURCE_PATH.*?\n\)\n",
+           'set(SOURCE_PATH "%s/vcpkgtest/src")\n' % pathlib.Path.home(),
+           t, count=1, flags=re.S)
+p.write_text(t, encoding="utf-8")
+PY
+grep -n '^set(SOURCE_PATH' ~/vcpkgtest/ports/nim-duilib/portfile.cmake
+```
+
+3）建议先只跑 Release（首次验证可显著缩短时间）：
+
+```bash
+mkdir -p ~/vcpkgtest/triplets
+cat > ~/vcpkgtest/triplets/x64-linux-rel.cmake <<'EOF'
+set(VCPKG_TARGET_ARCHITECTURE x64)
+set(VCPKG_CRT_LINKAGE dynamic)
+set(VCPKG_LIBRARY_LINKAGE static)
+set(VCPKG_BUILD_TYPE release)
+EOF
+```
+
+4）安装（`sdl3` 由 `vcpkg.json` 的 `!windows` 依赖自动引入；vcpkg 会自动跑
+port 自带的 `test_package`）：
+
+```bash
+[ -d ~/vcpkg ] || git clone https://github.com/microsoft/vcpkg.git ~/vcpkg
+~/vcpkg/bootstrap-vcpkg.sh
+
+~/vcpkg/vcpkg install nim-duilib \
+  --overlay-ports=$HOME/vcpkgtest/ports \
+  --overlay-triplets=$HOME/vcpkgtest/triplets \
+  --triplet x64-linux-rel \
+  --x-install-root=$HOME/vcpkgtest/installed
+```
+
+期望顺序：Skia 的 `gn gen` + `ninja` 通过（变体目录 `out/llvm.x64.release`，
+无 clang 时为 `out/gcc.x64.release`）→ duilib 配置/编译 → 安装 → `test_package`
+编译运行并打印 `duilib version: 1.0.2026.1225`、`GlobalManager address: 0x...`、
+`resources ok: ...`。
+
+5）安装树检查点：
+
+```bash
+ls ~/vcpkgtest/installed/x64-linux/lib | grep -E 'duilib|skia'
+ls ~/vcpkgtest/installed/x64-linux/include/duilib/duilib.h
+ls ~/vcpkgtest/installed/x64-linux/share/nim_duilib   # Config/Helpers/PackageInfo/ConfigVersion/usage
+ls ~/vcpkgtest/installed/x64-linux/lib/libSDL3.a      # sdl3 port 提供（动态 triplet 为 .so）
+ls ~/vcpkgtest/installed/x64-linux/share/sdl3
+find ~/vcpkgtest/buildtrees -maxdepth 5 -name '*.release' | head   # Skia 变体目录
+```
+
+6）手工消费端（`test_package` 未执行或需单独验证时）：
+
+```bash
+mkdir -p ~/consumer && cd ~/consumer
+cp /path/to/nim_duilib/packaging/vcpkg/ports/nim-duilib/test_package/{CMakeLists.txt,main.cpp} .
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_TOOLCHAIN_FILE=$HOME/vcpkg/scripts/buildsystems/vcpkg.cmake
+cmake --build build
+./build/test_package      # 期望退出码 0
+```
+
+7）常见失败对照：
+
+| 现象 | 处理 |
+| :--- | :--- |
+| `未找到 gn` | 安装 `gn`（或 `generate-ninja`），确认 `which gn` 有输出 |
+| `gn gen` 报 freetype/fontconfig | `pkg-config --exists freetype2 fontconfig; echo $?` 应为 0，补 `libfreetype-dev`、`libfontconfig1-dev` |
+| `unknown target CPU 'x86-64-v3'` | clang < 12 或 gcc < 11：升级编译器，或装上 clang 走 `llvm.x64.release` |
+| 配置期报 SDL3 前缀缺失 | 确认 `installed/x64-linux/include/SDL3/SDL.h` 与 `lib/libSDL3.a`（或 `.so`）存在 |
+| 安装期报 Skia 库缺失 | `out/<variant>` 未产出 `.a`，看 `buildtrees/nim-duilib/` 下 `skia-gn-*` / `skia-build-*` 日志 |
+| 消费端链接 undefined reference | 多为 SDL3/X11 的传递依赖，收集完整链接命令行与错误 |
+
 ## 七、已知限制与决策记录
 
 | 项 | 结论 | 原因 |
 | :--- | :--- | :--- |
-| `sdl3` 特性 | 可用（可选，默认关闭） | 依赖 vcpkg 的 `sdl3` port；portfile 传单前缀 + `DUILIB_SDL_INSTALL=OFF` |
+| `sdl3` 特性 | Windows 上可用（可选，默认关闭）；非 Windows 强制依赖 | 依赖 vcpkg 的 `sdl3` port；portfile 传单前缀 + `DUILIB_SDL_INSTALL=OFF`；上游在非 Windows 强制开启 SDL，故 `vcpkg.json` 用 `platform: "!windows"` 的顶层依赖引入 |
+| Linux | 已实现，待实测 | 需要本机 `gn`（补丁归档只带 `bin/gn.exe`）+ freetype/fontconfig 开发包；只支持静态 triplet（动态库模式仍限 Windows MSVC） |
 | CEF | 明确不做 | 体积、网络与版本矩阵成本过高 |
 | FreeBSD | 不在 `supports` 内 | vcpkg 官方不支持该 target |
 | 上游 `install()` 规则 | 保持现状（用 `pack.py` 绕行） | 给 5 个库补 `install()`/导出目标改动大，需单独评估 |
@@ -300,7 +422,8 @@ consumer\build\Release\smoke.exe   # 期望打印 duilib version: 1.0.2026.1225
 3. **M3 主仓库准入**：A-1/A-3/A-4/A-5/A-6 均已完成，功能侧就绪；**暂不发版**——
    发版还取决于其它未完成工作（`Build-Deps-Hardening-Plan.md` 的 S2）与测试缺口，
    关闭后再发含 `install()` 的新 tag 并提 PR。
-4. **M4 跨平台**：部分完成（C-1 x86/arm64、B-2 `sdl3` 特性已完成；剩 C-2 Unix）。
+4. **M4 跨平台**：部分完成（C-1 x86/arm64、B-2 `sdl3` 特性、C-2 的 Linux 实现已完成；
+   Linux 实测与 macOS 待跟进）。
 
 每完成一项，更新本文件第三节的完成度与对应条目的标记，并在 `Package-Manager-Recipes.md` 同步实测结论。
 
@@ -317,5 +440,5 @@ consumer\build\Release\smoke.exe   # 期望打印 duilib version: 1.0.2026.1225
 | :--- | :--- | :--- | :--- |
 | 1 | 发一个新 tag（内容含 S1–S6 的 `install()` / `export()`） | **后续（发版节奏未定）** | 由仓库维护者发版；发版前需先关闭未完成工作与测试缺口，发完同步 `SHA512`、`version-string` 与 `versions/` |
 | 2 | 把 `ports/nim-duilib` 与 `versions/` 提到 microsoft/vcpkg（fork 分支 + PR） | **后续** | 依赖第 1 项；需要 GitHub 账号权限 |
-| 3 | C-2 Linux / macOS triplet | 待跟进 | 需 Linux 环境 + 非 Windows 的 gn/ninja（补丁归档只带 Windows 版） |
+| 3 | C-2 Linux 实测 / macOS triplet | Linux 待实测、macOS 待跟进 | Linux 侧代码已落地（port-version 5），按第六节命令实测；macOS 仍需单独排期（补丁归档只带 Windows 版 gn/ninja，macOS 同样需要本机 gn） |
 | 4 | 二进制缓存命中时的包体积与还原耗时 | **已完成**（2026-12-28） | 见 `Vcpkg-Integration-Gaps.md` 第 6.1 节：x86 528 MB / zip 115.7 MB / 还原 9.9 s（源构建 13 min）；arm64 568 MB / 120.2 MB / 9.1 s（14 min）。体积主因是 duilib 静态库的 `/Z7` 调试信息 |

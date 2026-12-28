@@ -11,6 +11,10 @@ nim-duilib 以 CMake 包配置的形式提供，安装后可这样接入：
 注意：
 - 本包按“单配置”安装，Release 与 Debug 需要分别安装到不同 triplet。
 - 需要 C++20；Windows 下建议同时准备 bin/resources 与 WebView2Loader.dll。
-- SDL3 是可选特性，默认关闭；需要时用 nim-duilib[sdl3] 安装。SDL3 的头文件与库由
-  vcpkg 的 sdl3 port 提供（不会重复装进本包），下游可直接 #include <SDL3/SDL.h>。
+- SDL3：Windows 上是可选特性（默认关闭），需要时用 nim-duilib[sdl3] 安装；非 Windows
+  上由本包的依赖自动引入（上游强制开启 SDL）。SDL3 的头文件与库由 vcpkg 的 sdl3 port
+  提供（不会重复装进本包），下游可直接 #include <SDL3/SDL.h>，也可
+  find_package(SDL3 CONFIG REQUIRED) 后链接 SDL3::SDL3。
+- Linux 只支持静态 triplet，且要求系统提供 gn（构建期）以及 freetype/fontconfig/X11
+  的开发包（下游 find_package(nim_duilib) 会 find_package 这些系统库）。
 - 通过 vcpkg 安装时不会带上 CEF 支持（CEF 需要额外的二进制发行包）。

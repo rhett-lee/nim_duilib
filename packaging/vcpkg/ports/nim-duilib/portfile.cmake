@@ -9,11 +9,16 @@
 #   - vendors 的 expat 源码（skia_use_system_expat=false 时自编译）
 #   - bin/gn.exe、bin/ninja.exe（避免依赖 CIPD 下载）
 #
-# 因此本 port 的平台范围是 Windows（x64 已实测安装 + 消费端运行；x86 同；arm64
-# 只做出包与消费端编译，无真机运行）：gn.exe / ninja.exe 是 Windows 宿主可执行文件。
+# 支持的平台：
+#   Windows（x64 已实测安装 + 消费端运行；x86 同；arm64 只做出包与消费端编译）：
+#     补丁归档自带的 bin/gn.exe、bin/ninja.exe 可直接用。
+#   Linux（x64 为默认 triplet）：补丁归档没有 Unix 宿主工具，gn 必须用本机安装的，
+#     ninja 由 vcpkg 提供；Skia 只生成 release 变体（<llvm|gcc>.<arch>.release）。
+#     SDL3 在非 Windows 上是上游的强制依赖（cmake/duilib_root_options.cmake 强制
+#     开启），因此非 Windows 统一依赖 vcpkg 的 sdl3 port。
 #
-# SDL3 是可选特性 `sdl3`（默认关闭）：开启后依赖 vcpkg 的 sdl3 port，并把
-# <installed>/<triplet> 作为上游要求的“单前缀”传入（DUILIB_SDL_ROOT）。
+# SDL3 在 Windows 是可选特性 `sdl3`（默认关闭）：开启后依赖 vcpkg 的 sdl3 port，
+# 并把 <installed>/<triplet> 作为上游要求的“单前缀”传入（DUILIB_SDL_ROOT）。
 
 cmake_minimum_required(VERSION 3.24)
 
@@ -71,21 +76,44 @@ vcpkg_replace_string("${_skia_source}/gn/toolchain/BUILD.gn"
 # ---------------------------------------------------------------------------
 # 变体目录名与运行库
 # ---------------------------------------------------------------------------
-# 目录名必须落在 cmake/duilib_skia_variants.cmake 的候选规则内
-# （llvm.<arch>.<debug|release>[.md|.mdd]），否则配置期的依赖检查会拒绝；
+# 目录名必须落在 cmake/duilib_skia_variants.cmake 的候选规则内，否则配置期的
+# 依赖检查会拒绝：
+#   Windows：llvm.<arch>.<debug|release>[.md|.mdd]
+#   Unix   ：<llvm|gcc>.<arch>.release（Skia 没有 Debug 变体，两配置共用）
 # 这里的 llvm 是上游对“MSVC ABI + Windows”变体的既有命名，与 port 内实际使用的
 # 编译器（cl.exe）无关，命名沿用上游规则是为了让上游 CMake 无需改动。
-set(_skia_variant_prefix "llvm.${VCPKG_TARGET_ARCHITECTURE}")
-if(VCPKG_CRT_LINKAGE STREQUAL "dynamic")
-    set(_skia_release_variant "${_skia_variant_prefix}.release.md")
-    set(_skia_debug_variant "${_skia_variant_prefix}.debug.mdd")
-    set(_skia_runtime_release "/MD")
-    set(_skia_runtime_debug "/MDd")
+if(VCPKG_TARGET_IS_WINDOWS)
+    set(_skia_variant_prefix "llvm.${VCPKG_TARGET_ARCHITECTURE}")
+    if(VCPKG_CRT_LINKAGE STREQUAL "dynamic")
+        set(_skia_release_variant "${_skia_variant_prefix}.release.md")
+        set(_skia_debug_variant "${_skia_variant_prefix}.debug.mdd")
+        set(_skia_runtime_release "/MD")
+        set(_skia_runtime_debug "/MDd")
+    else()
+        set(_skia_release_variant "${_skia_variant_prefix}.release")
+        set(_skia_debug_variant "${_skia_variant_prefix}.debug")
+        set(_skia_runtime_release "/MT")
+        set(_skia_runtime_debug "/MTd")
+    endif()
 else()
-    set(_skia_release_variant "${_skia_variant_prefix}.release")
-    set(_skia_debug_variant "${_skia_variant_prefix}.debug")
-    set(_skia_runtime_release "/MT")
-    set(_skia_runtime_debug "/MTd")
+    # 与 cmake/duilib_skia_toolchain.cmake 的选择顺序一致：有 clang/clang++ 就用
+    # （GCC 编译的 Skia 运行性能明显较差），否则回退 gcc/g++。变体名同时决定
+    # gn 传入的 cc/cxx，二者必须一致，否则产物目录与编译器的命名会对不上。
+    find_program(_skia_clang_hit clang PATHS ENV PATH NO_DEFAULT_PATH)
+    find_program(_skia_clangxx_hit clang++ PATHS ENV PATH NO_DEFAULT_PATH)
+    if(_skia_clang_hit AND _skia_clangxx_hit)
+        set(_skia_variant_name "llvm")
+        set(_skia_cc "clang")
+        set(_skia_cxx "clang++")
+    else()
+        set(_skia_variant_name "gcc")
+        set(_skia_cc "gcc")
+        set(_skia_cxx "g++")
+    endif()
+    set(_skia_release_variant
+        "${_skia_variant_name}.${VCPKG_TARGET_ARCHITECTURE}.release")
+    # Unix 的 is_debug 恒为 false，Debug/Release 共用同一份 Skia 静态库
+    set(_skia_debug_variant "${_skia_release_variant}")
 endif()
 
 # gn 参数与 cmake/duilib_deps_run.cmake 保持一致：只保留 SVG 渲染与内置 expat，
@@ -112,11 +140,50 @@ set(_skia_gn_args
     "skia_use_system_expat=false"
     "skia_use_partition_alloc=false")
 
+# 平台相关的 gn 参数，与 cmake/duilib_deps_run.cmake 保持一致：Windows 走 MSVC
+# 工具链（字体后端 DirectWrite），Unix 走 gcc_like 工具链并开启 fontconfig +
+# freetype（Skia 通过 pkg-config 找系统的 freetype/fontconfig）。
+if(NOT VCPKG_TARGET_IS_WINDOWS)
+    list(APPEND _skia_gn_args
+        "cc=\"${_skia_cc}\""
+        "cxx=\"${_skia_cxx}\""
+        "skia_enable_fontmgr_fontconfig=true"
+        "skia_use_freetype=true")
+endif()
+
+# ---------------------------------------------------------------------------
+# gn / ninja
+#
+# 补丁归档只带 Windows 宿主可执行文件（bin/gn.exe、bin/ninja.exe）：Unix 上
+# gn 需要构建机自行安装（vcpkg 没有稳定的 gn 获取渠道），ninja 由 vcpkg 提供。
+# ---------------------------------------------------------------------------
+if(VCPKG_TARGET_IS_WINDOWS)
+    set(_skia_gn "${_skia_source}/bin/gn.exe")
+    set(_skia_ninja "${_skia_source}/bin/ninja.exe")
+else()
+    vcpkg_find_acquire_program(NINJA)
+    set(_skia_ninja "${NINJA}")
+    find_program(_skia_gn_hit gn)
+    if(NOT _skia_gn_hit)
+        message(FATAL_ERROR
+            "未找到 gn：Unix 上编译 Skia 必须使用本机安装的 gn"
+            "（补丁归档只带 Windows 的 bin/gn.exe）。\n"
+            "  请先安装 gn（例如 Debian/Ubuntu: apt install generate-ninja 或 gn，"
+            "Arch: pacman -S gn，或从 https://gn.googlesource.com/gn 自建），"
+            "并确保它在 PATH 中。")
+    endif()
+    set(_skia_gn "${_skia_gn_hit}")
+endif()
+
 # ---------------------------------------------------------------------------
 # port 内编译 Skia（每个配置一个变体目录，构建阶段不联网）
 # ---------------------------------------------------------------------------
 foreach(_skia_config IN ITEMS debug release)
     if(DEFINED VCPKG_BUILD_TYPE AND NOT VCPKG_BUILD_TYPE STREQUAL _skia_config)
+        continue()
+    endif()
+    # Unix 只有 release 变体（is_debug 恒为 false），两个配置各编一次毫无意义
+    if(NOT VCPKG_TARGET_IS_WINDOWS AND _skia_config STREQUAL "debug")
         continue()
     endif()
     if(_skia_config STREQUAL "debug")
@@ -127,16 +194,25 @@ foreach(_skia_config IN ITEMS debug release)
         set(_skia_runtime "${_skia_runtime_release}")
     endif()
 
-    string(JOIN " " _skia_args ${_skia_gn_args}
-        "extra_cflags=[\"-DSK_DISABLE_LEGACY_PNG_WRITEBUFFER\",\"${_skia_runtime}\"]")
+    # extra_cflags 里的运行库开关（/MT、/MD 等）随配置变化，必须在循环内拼装；
+    # Unix 没有 CRT 切换，改为补上 freetype 的头文件搜索目录。
+    if(VCPKG_TARGET_IS_WINDOWS)
+        set(_skia_extra_cflags
+            "extra_cflags=[\"-DSK_DISABLE_LEGACY_PNG_WRITEBUFFER\",\"${_skia_runtime}\"]")
+    else()
+        set(_skia_extra_cflags
+            "extra_cflags=[\"-DSK_DISABLE_LEGACY_PNG_WRITEBUFFER\",\"-I/usr/local/include/freetype2\",\"-I/usr/local/include\"]")
+    endif()
+
+    string(JOIN " " _skia_args ${_skia_gn_args} "${_skia_extra_cflags}")
 
     vcpkg_execute_required_process(
-        COMMAND "${_skia_source}/bin/gn.exe" gen "out/${_skia_variant}" "--args=${_skia_args}"
+        COMMAND "${_skia_gn}" gen "out/${_skia_variant}" "--args=${_skia_args}"
         WORKING_DIRECTORY "${_skia_source}"
         LOGNAME "skia-gn-${_skia_config}-${TARGET_TRIPLET}"
     )
     vcpkg_execute_required_process(
-        COMMAND "${_skia_source}/bin/ninja.exe" -C "out/${_skia_variant}" -j "${VCPKG_CONCURRENCY}"
+        COMMAND "${_skia_ninja}" -C "out/${_skia_variant}" -j "${VCPKG_CONCURRENCY}"
         WORKING_DIRECTORY "${_skia_source}"
         LOGNAME "skia-build-${_skia_config}-${TARGET_TRIPLET}"
     )
@@ -164,23 +240,33 @@ endif()
 file(REMOVE_RECURSE "${SOURCE_PATH}/lib")
 
 # ---------------------------------------------------------------------------
-# SDL3 可选特性（默认关闭；Windows 上 duilib 默认不开 SDL）
+# SDL3（Windows 上是可选特性，非 Windows 上是强制依赖）
 #
 # 上游从“单前缀”取 SDL3：<prefix>/include/SDL3/SDL.h 加 <prefix>/lib 下的
-# SDL3-static.lib（DLL 模式为 SDL3.lib + <prefix>/bin/SDL3.dll）。vcpkg 的 sdl3
+# SDL3-static.lib / libSDL3.a（共享库为 SDL3.lib / libSDL3.so）。vcpkg 的 sdl3
 # port 在 <installed>/<triplet> 下正好是这个布局，直接把它作为 DUILIB_SDL_ROOT
 # 传入即可，不需要任何本地旁路。
+#
+# 非 Windows：cmake/duilib_root_options.cmake 强制 DUILIB_ENABLE_SDL=ON，SDL3 由
+# vcpkg.json 里带条件的顶层依赖引入，这里始终按“已开启”配置。
 # ---------------------------------------------------------------------------
 set(_duilib_sdl_options "")
-if("sdl3" IN_LIST FEATURES)
+if(VCPKG_TARGET_IS_WINDOWS)
+    if("sdl3" IN_LIST FEATURES)
+        list(APPEND _duilib_sdl_options
+            -DDUILIB_ENABLE_SDL=ON
+            -DDUILIB_SDL_ROOT=${CURRENT_INSTALLED_DIR}
+            # SDL3 的库与头由 sdl3 port 安装在同一前缀，duilib 不再复制一份（会冲突）
+            -DDUILIB_SDL_INSTALL=OFF
+        )
+    else()
+        list(APPEND _duilib_sdl_options -DDUILIB_ENABLE_SDL=OFF)
+    endif()
+else()
     list(APPEND _duilib_sdl_options
         -DDUILIB_ENABLE_SDL=ON
         -DDUILIB_SDL_ROOT=${CURRENT_INSTALLED_DIR}
-        # SDL3 的库与头由 sdl3 port 安装在同一前缀，duilib 不再复制一份（会冲突）
-        -DDUILIB_SDL_INSTALL=OFF
-    )
-else()
-    list(APPEND _duilib_sdl_options -DDUILIB_ENABLE_SDL=OFF)
+        -DDUILIB_SDL_INSTALL=OFF)
 endif()
 
 vcpkg_cmake_configure(

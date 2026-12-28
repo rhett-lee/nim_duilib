@@ -149,8 +149,9 @@ portfile 要承担 Skia 的编译。要真正成立，最小必要修改是：
 | P1 | ~~生成 `versions` 基线~~ **已完成** | #3 |
 
 保留为 feature 级限制：`sdl3` 走可选特性、依赖 vcpkg 官方 port（#8，已可用）、CEF（#9）、
-单配置（#7）、平台限于 Windows（补丁归档里的 gn/ninja 是 Windows 宿主可执行文件；
-x64/x86/arm64 三个架构已实测，Unix 仍不支持）。
+单配置（#7）、平台限于 Windows 与非 Windows 的静态 triplet（补丁归档里的 gn/ninja 是
+Windows 宿主可执行文件；Linux 改用本机 gn + vcpkg 的 ninja，x64/x86/arm64 三个 Windows
+架构已实测，Linux 侧已实现待实测，macOS 仍不支持）。
 
 提交主仓库前还剩两项前置（都不是 portfile 逻辑问题）：
 
@@ -191,6 +192,9 @@ x64/x86/arm64 三个架构已实测，Unix 仍不支持）。
 
 - 上游发版后（含 `cmake/duilib_install.cmake`）用真实 tag 的端到端构建——本轮验证
   用的是 `git archive HEAD` 导出的快照，因为已发布 tag 早于 install/export 改造。
+- `x64-linux` 的安装与消费端运行：portfile 的 Unix 分支（本机 `gn` +
+  `vcpkg_find_acquire_program(NINJA)`、`<llvm|gcc>.<arch>.release` 变体、fontconfig +
+  freetype 字体后端）已实现，命令见 `Vcpkg-Support-Plan.md` 第六节，等待 Linux 环境实测。
 
 ### 6.1 二进制缓存收益实测（2026-12-28）
 
@@ -229,4 +233,4 @@ x86 包的体积构成（安装后，未压缩）：`duilib` 系列 5 个库 + `
 | 3 | 真实 tag 的端到端构建/消费验证 | **后续** | 依赖第 1 项；本轮用 HEAD 快照验证 |
 | 4 | 二进制缓存命中时的包体积与还原耗时 | **已完成**（2026-12-28） | 见第 6.1 节：x86 528 MB / zip 115.7 MB / 还原 9.9 s（源构建 13 min）；arm64 568 MB / 120.2 MB / 9.1 s（14 min） |
 | 5 | CI 端到端（三 triplet + `test_package`） | **不做** | 2026-12-28 决定；六种 triplet 已本地实测 |
-| 6 | 平台扩展（Unix） | 待跟进 | x86 / arm64 已于 2026-12-28 实测完成（见第 6 节）；只剩 Unix，需非 Windows 的 gn/ninja |
+| 6 | 平台扩展（Unix） | Linux 待实测、macOS 待跟进 | x86 / arm64 已于 2026-12-28 实测完成（见第 6 节）；Linux 侧代码已落地（`supports: windows \| linux`、port-version 5），macOS 仍需本机 gn 与单独排期 |

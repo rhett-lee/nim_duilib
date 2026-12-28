@@ -333,9 +333,21 @@ else()
             endif()
         endif()
         if(NOT EXISTS "${_nim_sdl_lib}")
+            # 包内没有 SDL3：安装时用了 -DDUILIB_SDL_INSTALL=OFF（例如 vcpkg 的
+            # sdl3 port 已把 SDL3 装进自己的前缀，本包不再复制一份）。此时改用
+            # 上游 SDL3 的 CMake 目标——它自带 SDL3 自身的系统库传递依赖，
+            # 比直接链接一个裸静态库更可靠。
+            find_package(SDL3 CONFIG QUIET)
+            if(TARGET SDL3::SDL3-static)
+                set(_nim_sdl_lib "SDL3::SDL3-static")
+            elseif(TARGET SDL3::SDL3)
+                set(_nim_sdl_lib "SDL3::SDL3")
+            endif()
+        endif()
+        if(NOT EXISTS "${_nim_sdl_lib}" AND NOT TARGET "${_nim_sdl_lib}")
             message(FATAL_ERROR
                 "SDK 声明包含 SDL3（${NIM_DUILIB_PACKAGE_SDL_KIND}），但找不到对应的库："
-                "${nim_duilib_LIB_DIR}")
+                "${nim_duilib_LIB_DIR}；也未找到 SDL3 的 CMake 包（find_package(SDL3)）。")
         endif()
         list(APPEND _nim_link "${_nim_sdl_lib}")
 

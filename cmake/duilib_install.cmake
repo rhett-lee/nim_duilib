@@ -183,7 +183,8 @@ if(EXISTS "${_duilib_skia_dir}/.duilib-crt")
     endif()
 endif()
 
-if(DUILIB_MINGW)
+if(DUILIB_MINGW OR NOT DUILIB_OS_WINDOWS)
+    # MinGW 与 Unix（Linux/macOS）的 Skia 产物都是 .a；MSVC 才是 .lib
     set(_duilib_skia_lib_glob "${_duilib_skia_dir}/*.a")
 else()
     set(_duilib_skia_lib_glob "${_duilib_skia_dir}/*.lib")

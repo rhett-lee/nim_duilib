@@ -49,7 +49,8 @@ recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
 > portfile 用 `vcpkg_from_github` 拉取 `google/skia`（提交号取自
 > `cmake/third_party_versions.json`），解压随 nim_duilib 源码分发的补丁归档
 > `build/skia_patch/*.src.zip`（含 gn/ninja 可执行文件与 vendored expat），
-> 再用归档自带的 `gn.exe` + `ninja.exe` 按同一套 gn 参数编译出变体目录，
+> 再用归档自带的 `gn.exe` + `ninja.exe` 按同一套 gn 参数编译出变体目录
+> （Unix 改用本机 `gn` + vcpkg 的 `ninja`），
 > 最后把 Skia 静态库一并装进本包。下游只看到 `nim_duilib::duilib`。
 >
 > 早期用“预置 Skia 路径”的旁路（环境变量 / `skia-path.txt`）已全部删除。
@@ -62,15 +63,15 @@ recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
 | 2 | ~~依赖靠预置路径（`skia-path.txt`）~~ | 已解决 | portfile 在 port 内下载并编译 Skia（`vcpkg_from_github` + 补丁归档 + gn/ninja），不再需要任何外部预置路径；`skia-path.txt` 与环境变量旁路已删除 |
 | 3 | 只安装单一配置（按设计） | `x64-windows` 默认要 Release + Debug | portfile 已按 `VCPKG_BUILD_TYPE` 强制单配置（未指定时只构建 Release），Debug 需 `VCPKG_BUILD_TYPE=debug` 另装一次；单配置 Debug 布局的两个缺陷已修并实测 |
 | 4 | CEF 未纳入 | 有 WebView 需求的用户拿不到 CEF 版本 | CEF 需要整包二进制发行版（约 300 MB）+ 编译 wrapper，建议先只在 SDK 发布包里提供，recipe 保持 `DUILIB_ENABLE_CEF=OFF` |
-| 5 | 平台范围限于 Windows | 补丁归档里的 `gn.exe` / `ninja.exe` 是 Windows 可执行文件，Linux/macOS 无法在 port 内复现同一套 Skia 编译 | `vcpkg.json` 声明 `"supports": "windows"`；x64/x86/arm64 已实测（2026-12-28），Unix 用户继续用 `build.py` / SDK 发布包。补齐 Unix 需要为各平台单独下载 gn/ninja 并调整 gn 参数 |
+| 5 | ~~平台范围限于 Windows~~ 部分解决 | 补丁归档里的 `gn.exe` / `ninja.exe` 是 Windows 可执行文件，Linux/macOS 无法在 port 内直接复用 | `vcpkg.json` 已放开为 `"supports": "windows | linux"`：Unix 分支改用本机 `gn` + `vcpkg_find_acquire_program(NINJA)`，Skia 变体为 `<llvm|gcc>.<arch>.release`，字体后端换 fontconfig/freetype；需要构建机自备 `gn`、`pkg-config`、freetype/fontconfig 开发包。x64/x86/arm64 Windows 已实测（2026-12-28），Linux 已实现待实测，macOS 仍未支持 |
 | 6 | ~~Conan 侧未提供 `test_package`~~ | 已解决 | `packaging/conan/test_package/` 已补：`find_package` + 链接 + 版本宏 + 资源检查，随 `conan create` 自动执行 |
 | 7 | ~~上游 `install()` 规则缺失~~ | 已解决 | 上游已补 `install()`/`install(EXPORT)`（见 `docs/misc/Install-Export-Assessment.md` S1–S4）；portfile 改用 `vcpkg_cmake_install()` + `vcpkg_cmake_config_fixup(PACKAGE_NAME nim_duilib)`，不再经 `pack.py` 中转 |
 | 8 | ~~运行库与 triplet 的匹配~~ | 已解决 | 按 `VCPKG_CRT_LINKAGE` 传 `DUILIB_MD`；库类型由 triplet 的 `BUILD_SHARED_LIBS` 驱动（上游 `DUILIB_DLL` 默认跟随它），portfile 不再人工翻译；Skia 变体由 portfile 按 `VCPKG_CRT_LINKAGE` + 配置自行编译 |
 | 9 | ~~vcpkg post-build 检查 6 项告警~~ | 已解决 | 安装 `usage`、声明 `VCPKG_POLICY_DLLS_IN_STATIC_LIBRARY` / `MISMATCHED_NUMBER_OF_BINARIES`；CMake 配置改落 `share/nim_duilib`，`vcpkg_cmake_config_fixup` 可正常处理，不再需要跳过 `lib/cmake` 位置检查 |
 | 10 | **port 只能对上“含 install() 的发版”** | portfile 的 `REF` 是 `v${VERSION}`。已发布的 `v1.0.2026.1225` 早于 S1–S6，包内没有 `cmake/duilib_install.cmake`，`DUILIB_INSTALL` 不起作用，`vcpkg_cmake_install()` 会因 `install` 目标不存在而失败 | 提交 PR 前先发一个新 tag（内容需包含 S1–S6 的 install/export），随后更新 `vcpkg.json` 的 `version-string`、portfile 的 `SHA512` 与 `versions/` |
 
-状态汇总：1、2、6、7、8、9 已完成；3 按设计保留（单配置）；4（CEF）与 5（Unix 不支持）
-是有意限制；10 是提交 PR 前唯一的发版前置。
+状态汇总：1、2、6、7、8、9 已完成；3 按设计保留（单配置）；4（CEF）是有意限制；
+5 已放开到 Linux（实现完成、待实测，macOS 仍未支持）；10 是提交 PR 前唯一的发版前置。
 
 ## 四、vcpkg 本地验证
 
@@ -344,17 +345,19 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
 - `x64-windows`（DLL + `/MD`）、`x64-windows-static`（`/MT`）、
   `x64-windows-static-md`（静态库 + `/MD`）在 Release 下均可用，Debug 已验证
   `x64-windows-static`；
-- `sdl3` 是可选特性（默认关闭）：`nim-duilib[sdl3]` 会依赖 vcpkg 的 `sdl3` port，
-  portfile 把 `<installed>/<triplet>` 作为上游要求的单前缀传入，并关掉
-  `DUILIB_SDL_INSTALL` 避免与 `sdl3` port 重复安装同一批文件；
+- `sdl3` 在 Windows 是可选特性（默认关闭）：`nim-duilib[sdl3]` 会依赖 vcpkg 的
+  `sdl3` port，portfile 把 `<installed>/<triplet>` 作为上游要求的单前缀传入，并关掉
+  `DUILIB_SDL_INSTALL` 避免与 `sdl3` port 重复安装同一批文件；非 Windows 上上游强制
+  开启 SDL，`sdl3` 由 `vcpkg.json` 里带 `"platform": "!windows"` 的顶层依赖自动引入；
 - CEF 固定 `DUILIB_ENABLE_CEF=OFF`；
-- 非 Windows triplet、`conan create` 未实测。
+- Linux（`x64-linux`）只支持静态 triplet：Skia 变体 `<llvm|gcc>.<arch>.release`，
+  需要构建机自备 `gn`、`pkg-config`、freetype/fontconfig 开发包。
 
 ### 6.4 尚未覆盖的部分
 
 - CEF：portfile 固定关闭，接入方式见第三节差距表；
-- 非 Windows triplet（Linux/macOS/FreeBSD）未实测（port 已按 `windows` 声明限定；
-  Windows 的 x64/x86/arm64 均已实测）；
+- 非 Windows triplet：Linux 已实现（`supports: windows | linux`），等待 Linux 环境实测；
+  macOS / FreeBSD 仍未支持（Windows 的 x64/x86/arm64 均已实测）；
 - ~~`conan create` 未实跑~~ **已覆盖**（2026-12-28）：`packaging/conan` 的 recipe 已按
   `conan create` 全流程实跑，见第六节；`test_package` 也随 `conan create` 自动执行。
 
@@ -527,7 +530,7 @@ E:\develop\vcpkg\vcpkg.exe install skia:x64-windows-static-md `
 | :--- | :--- | :--- | :--- |
 | 1 | 发一个含 `install()` 的新 tag | **后续（发版节奏未定）** | 发版后按第八节约定同步 `SHA512`、`version-string` 与 `versions/` |
 | 2 | 向 microsoft/vcpkg 提 PR | **后续** | 依赖第 1 项；需 fork 与推送权限 |
-| 3 | 非 Windows triplet（Linux/macOS/FreeBSD）实测 | 待跟进 | port 已按 `windows` 声明（x64/x86/arm64 均已实测）；补齐 Unix 需非 Windows 的 gn/ninja |
+| 3 | 非 Windows triplet（Linux/macOS/FreeBSD）实测 | Linux 待实测、macOS/FreeBSD 待跟进 | port 已放开为 `supports: windows \| linux`（x64/x86/arm64 Windows 均已实测）；Linux 需本机 `gn` + freetype/fontconfig 开发包 |
 | 4 | `x86` / `arm64` Windows triplet | **已完成**（2026-12-28） | `x86-windows-static-rel` 安装 + 消费端运行 exit 0；`arm64-windows-static-rel` 安装 + 消费端编译链接（arm64 无真机，未运行）；`vcpkg.json` 的 `supports` 放开为 `windows`，`port-version` 升到 3 |
 | 5 | CEF 纳入 | **不做（有意限制）** | 需整包二进制发行版（约 300 MB），只建议随 SDK 发布包提供 |
 | 6 | Conan 侧改走 `DUILIB_INSTALL` + `cmake.install()` | **已完成**（2026-12-28） | 用单配置生成器 Ninja 绕开 D-1（与 `CMakePresets.json` 默认生成器一致），`package()` 只保留许可证复制；本地 `conan create` + `test_package` 已验证 |

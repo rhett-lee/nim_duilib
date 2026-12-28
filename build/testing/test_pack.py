@@ -1691,8 +1691,13 @@ class VcpkgSdl3FeatureTests(unittest.TestCase):
         features = self.manifest.get('features', {})
         self.assertIn('sdl3', features)
         self.assertIn('sdl3', self._dep_names(features['sdl3'].get('dependencies', [])))
-        # sdl3 只能按特性引入：放进顶层依赖会让所有用户都被迫链接 SDL3
-        self.assertNotIn('sdl3', self._dep_names(self.manifest.get('dependencies', [])))
+        # Windows：sdl3 只能按特性引入（默认关闭）
+        # 非 Windows：上游强制开启 SDL（duilib_root_options.cmake），因此顶层依赖里
+        # 必须带 !windows 条件，否则 Windows 用户也被迫链接 SDL3
+        top_level = {item['name']: item.get('platform')
+                     for item in self.manifest.get('dependencies', [])
+                     if isinstance(item, dict)}
+        self.assertEqual(top_level.get('sdl3', '') or '', '!windows')
 
     def test_portfile_enables_sdl_only_with_feature(self):
         self.assertIn('if("sdl3" IN_LIST FEATURES)', self.portfile)
@@ -1713,6 +1718,79 @@ class VcpkgSdl3FeatureTests(unittest.TestCase):
         # 否则 install 规则找不到库，包里的 HAS_SDL 会是 0
         self.assertIn('NOT _duilib_sdl_any_variant_header', self.options)
         self.assertIn('set(DUILIB_SDL_PREFIX "${DUILIB_SDL_ROOT}")', self.options)
+
+
+class VcpkgUnixTripletTests(unittest.TestCase):
+    """vcpkg port 的 Unix（Linux）支持。
+
+    守护 2026-12-28 的实现：补丁归档只带 Windows 宿主工具（bin/gn.exe、
+    bin/ninja.exe），Unix 必须用本机 gn + vcpkg 的 ninja；Skia 只有 release
+    变体；非 Windows 上游强制开启 SDL，因此依赖由顶层条件依赖引入。
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        repo = os.path.dirname(BUILD_DIR)
+        port_dir = os.path.join(repo, 'packaging', 'vcpkg', 'ports', 'nim-duilib')
+        with open(os.path.join(port_dir, 'vcpkg.json'), encoding='utf-8') as fp:
+            cls.manifest = json.load(fp)
+        with open(os.path.join(port_dir, 'portfile.cmake'), encoding='utf-8') as fp:
+            cls.portfile = fp.read()
+        with open(os.path.join(repo, 'cmake', 'duilib_sdl_variants.cmake'),
+                  encoding='utf-8') as fp:
+            cls.sdl_variants = fp.read()
+        with open(os.path.join(repo, 'cmake', 'duilib_install.cmake'),
+                  encoding='utf-8') as fp:
+            cls.install_rule = fp.read()
+        with open(os.path.join(repo, 'packaging', 'cmake', 'nim_duilibConfig.cmake'),
+                  encoding='utf-8') as fp:
+            cls.config = fp.read()
+
+    def test_manifest_supports_linux(self):
+        self.assertIn('linux', self.manifest.get('supports', ''))
+        self.assertNotIn('osx', self.manifest.get('supports', ''))
+
+    def test_portfile_uses_host_tools_on_unix(self):
+        # Windows 分支继续用归档自带的宿主工具
+        self.assertIn('set(_skia_gn "${_skia_source}/bin/gn.exe")', self.portfile)
+        self.assertIn('set(_skia_ninja "${_skia_source}/bin/ninja.exe")', self.portfile)
+        # Unix 分支：ninja 由 vcpkg 提供，gn 必须来自 PATH，缺失时给出可读错误
+        self.assertIn('vcpkg_find_acquire_program(NINJA)', self.portfile)
+        self.assertIn('find_program(_skia_gn_hit gn)', self.portfile)
+        self.assertIn('set(_skia_gn "${_skia_gn_hit}")', self.portfile)
+
+    def test_unix_variant_name_matches_cmake_rule(self):
+        # 变体名必须落在 cmake/duilib_skia_variants.cmake 的非 Windows 候选规则内
+        self.assertIn(
+            '"${_skia_variant_name}.${VCPKG_TARGET_ARCHITECTURE}.release"',
+            self.portfile)
+        self.assertIn('if(_skia_clang_hit AND _skia_clangxx_hit)', self.portfile)
+
+    def test_unix_gn_args_match_deps_flow(self):
+        # 字体后端与 cmake/duilib_deps_run.cmake 的 Linux 分支一致
+        self.assertIn('skia_enable_fontmgr_fontconfig=true', self.portfile)
+        self.assertIn('skia_use_freetype=true', self.portfile)
+        self.assertIn('-I/usr/local/include/freetype2', self.portfile)
+        # Unix 只有一个 release 变体，Debug 不再重复编译一遍
+        self.assertIn('NOT VCPKG_TARGET_IS_WINDOWS AND _skia_config STREQUAL "debug"',
+                      self.portfile)
+
+    def test_unix_forces_sdl_root(self):
+        # 非 Windows 上游强制 DUILIB_ENABLE_SDL=ON，port 必须始终传 SDL 前缀
+        self.assertIn('-DDUILIB_SDL_ROOT=${CURRENT_INSTALLED_DIR}', self.portfile)
+        self.assertIn('-DDUILIB_SDL_INSTALL=OFF', self.portfile)
+
+    def test_install_rule_collects_unix_skia_archives(self):
+        # 非 Windows 的 Skia 产物是 .a，按 .lib 收集会让安装期直接报缺失
+        self.assertIn('if(DUILIB_MINGW OR NOT DUILIB_OS_WINDOWS)', self.install_rule)
+
+    def test_sdl_prefix_accepts_unix_static_library(self):
+        self.assertIn('OR EXISTS "${_lib_dir}/libSDL3.a"', self.sdl_variants)
+
+    def test_config_falls_back_to_sdl3_package(self):
+        # 包内没有 SDL3（DUILIB_SDL_INSTALL=OFF）时改用 SDL3 的 CMake 目标
+        self.assertIn('find_package(SDL3 CONFIG QUIET)', self.config)
+        self.assertIn('SDL3::SDL3-static', self.config)
 
 
 if __name__ == '__main__':
