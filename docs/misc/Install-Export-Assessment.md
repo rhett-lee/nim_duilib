@@ -541,11 +541,17 @@ vcpkg 主仓库一一对应，`git-tree` 为内容哈希、与位置无关，可
   两个 SKIP 策略后静态 triplet 安装成功。
 - 安装树的链接需求与 SDK 包等价：S4/S5 的 `test_package` 在三个 triplet 上完成
   配置、链接与运行。
+- 安装树与 SDK 包的 `lib/` 在 Windows Release 上逐字节一致：同一份构建产物分别经
+  `cmake --install` 与 `build/pack.py` 收集，17 个库文件（4 个第三方 + `duilib.lib`
+  + 10 个 Skia + 2 个 WebView2）SHA256 全等。
+- 安装期 CRT 一致性校验已生效：`cmake/duilib_install.cmake` 读取 Skia 变体目录里的
+  `.duilib-crt` 标记并与当前工具链比对，标记不一致时配置阶段直接报错
+  （用伪造标记 `md-release → msvc-mt` 实测触发）。
 
 未验证（需实测）：
 
-- 安装树与 SDK 包的 `lib/` 是否逐字节一致（Skia/SDL3 复制路径不同）。
-- 安装期 CRT 一致性自动校验（当前靠 `dumpbin /headers` 人工抽查）。
+- 安装树与 SDK 包的 `lib/` 在 Unix（含 SDL3 动态库）上是否一致：Windows 安装树与
+  SDK 的 Skia 复制路径同源，SDL3 只在 Unix 参与，本轮无 Linux 环境。
 
 ---
 

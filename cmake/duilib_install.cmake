@@ -165,6 +165,24 @@ if(_duilib_skia_dir STREQUAL "" OR NOT IS_DIRECTORY "${_duilib_skia_dir}")
     duilib_error_values("${_duilib_install_what}" "${_duilib_install_hint}")
 endif()
 
+# 安装期再做一次 CRT 一致性校验：Skia 变体目录若带 .duilib-crt 标记（依赖准备阶段写入），
+# 必须与当前工具链的 CRT 标识一致，否则装出来的包会混入另一套运行库的静态库。
+# 这是 R-2 的最后一层兜底（构建期已有 duilib_common.cmake 的同名校验）。
+if(EXISTS "${_duilib_skia_dir}/.duilib-crt")
+    file(READ "${_duilib_skia_dir}/.duilib-crt" _duilib_skia_crt)
+    string(STRIP "${_duilib_skia_crt}" _duilib_skia_crt)
+    duilib_crt_id(_duilib_install_expected_crt)
+    if(NOT _duilib_skia_crt STREQUAL _duilib_install_expected_crt)
+        duilib_t("deps.crt_mismatch" _duilib_install_crt_what)
+        duilib_t("deps.crt_mismatch_hint" _duilib_install_crt_hint)
+        message(FATAL_ERROR
+            "${_duilib_install_crt_what}:\n"
+            "  ${_duilib_skia_dir}\n"
+            "  ${_duilib_skia_crt} -> ${_duilib_install_expected_crt}\n"
+            "  Hint: ${_duilib_install_crt_hint}")
+    endif()
+endif()
+
 if(DUILIB_MINGW)
     set(_duilib_skia_lib_glob "${_duilib_skia_dir}/*.a")
 else()
