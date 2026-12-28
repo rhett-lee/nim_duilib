@@ -310,4 +310,4 @@ consumer\build\Release\smoke.exe   # 期望打印 duilib version: 1.0.2026.1225
 | 2 | 把 `ports/nim-duilib` 与 `versions/` 提到 microsoft/vcpkg（fork 分支 + PR） | **后续** | 依赖第 1 项；需要 GitHub 账号权限 |
 | 3 | B-2 `sdl3` 特性可用 | 待跟进（低优先） | `supports` 已是 `windows`，Windows 默认 SDL=OFF；仅在需要 vcpkg 官方 sdl3 时才做 |
 | 4 | C-2 Linux / macOS triplet | 待跟进 | 需 Linux 环境 + 非 Windows 的 gn/ninja（补丁归档只带 Windows 版） |
-| 5 | 二进制缓存命中时的包体积与还原耗时 | 待测（不影响可用性） | 包内含 Skia 静态库，体积较大 |
+| 5 | 二进制缓存命中时的包体积与还原耗时 | **已完成**（2026-12-28） | 见 `Vcpkg-Integration-Gaps.md` 第 6.1 节：x86 528 MB / zip 115.7 MB / 还原 9.9 s（源构建 13 min）；arm64 568 MB / 120.2 MB / 9.1 s（14 min）。体积主因是 duilib 静态库的 `/Z7` 调试信息 |

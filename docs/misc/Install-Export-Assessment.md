@@ -632,5 +632,5 @@ vcpkg 主仓库一一对应，`git-tree` 为内容哈希、与位置无关，可
 | 3 | Unix 安装树与 SDK 包 `lib/` 一致性复核 | 待验证 | 需 Linux 环境（SDL3 只在 Unix 参与安装） |
 | 4 | D-4 Unix 导出（`install(EXPORT)` 扩展到 Unix） | 未开始 | 需先解决 R-1（`$<LINK_ONLY>` 与绝对路径），需 Linux 环境 |
 | 5 | D-1 多配置生成器支持 `install()` | **不做（有意限制）** | Conan 侧已改用单配置生成器 Ninja 走上 `cmake.install()` |
-| 6 | CI 端到端（vcpkg 三 triplet + `test_package`） | **不做** | 2026-12-28 决定；四个 triplet 已本地实测 |
-| 7 | 二进制缓存命中时的包体积与还原耗时 | 待测（低优先） | 不影响可用性 |
+| 6 | CI 端到端（vcpkg 三 triplet + `test_package`） | **不做** | 2026-12-28 决定；六种 triplet 已本地实测 |
+| 7 | 二进制缓存命中时的包体积与还原耗时 | **已完成**（2026-12-28） | `Vcpkg-Integration-Gaps.md` 第 6.1 节：还原 9~10 s（源构建 13~14 min），zip 约 116~120 MB |

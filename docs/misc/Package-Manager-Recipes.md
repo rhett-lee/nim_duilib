@@ -530,5 +530,5 @@ E:\develop\vcpkg\vcpkg.exe install skia:x64-windows-static-md `
 | 4 | `x86` / `arm64` Windows triplet | **已完成**（2026-12-28） | `x86-windows-static-rel` 安装 + 消费端运行 exit 0；`arm64-windows-static-rel` 安装 + 消费端编译链接（arm64 无真机，未运行）；`vcpkg.json` 的 `supports` 放开为 `windows`，`port-version` 升到 3 |
 | 5 | CEF 纳入 | **不做（有意限制）** | 需整包二进制发行版（约 300 MB），只建议随 SDK 发布包提供 |
 | 6 | Conan 侧改走 `DUILIB_INSTALL` + `cmake.install()` | **已完成**（2026-12-28） | 用单配置生成器 Ninja 绕开 D-1（与 `CMakePresets.json` 默认生成器一致），`package()` 只保留许可证复制；本地 `conan create` + `test_package` 已验证 |
-| 7 | 二进制缓存命中时的包体积与还原耗时 | 待测（低优先） | 包内含 Skia 静态库，体积偏大 |
+| 7 | 二进制缓存命中时的包体积与还原耗时 | **已完成**（2026-12-28） | 见 `Vcpkg-Integration-Gaps.md` 第 6.1 节：x86 528 MB / zip 115.7 MB / 还原 9.9 s（源构建 13 min）；arm64 568 MB / 120.2 MB / 9.1 s（14 min） |
 | 8 | vcpkg / Conan 的 recipe 差异复核（新增 feature 时） | **已加守护**（2026-12-28） | `test_pack.py::ConanRecipeConsistencyTests` 比对 recipe 的静态库清单、`skia` 链接顺序、是否走 `DUILIB_INSTALL` + `cmake.install()`、`DUILIB_*` 宏键名；新增依赖时测试会直接失败 |
