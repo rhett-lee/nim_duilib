@@ -16,5 +16,6 @@ nim-duilib 以 CMake 包配置的形式提供，安装后可这样接入：
   提供（不会重复装进本包），下游可直接 #include <SDL3/SDL.h>，也可
   find_package(SDL3 CONFIG REQUIRED) 后链接 SDL3::SDL3。
 - Linux 只支持静态 triplet，且要求系统提供 gn（构建期）以及 freetype/fontconfig/X11
-  的开发包（下游 find_package(nim_duilib) 会 find_package 这些系统库）。
+  的开发包（下游 find_package(nim_duilib) 会 find_package 这些系统库）。macOS 同样是
+  静态库、同样需要自备 gn，但目前 osx triplet 尚未纳入 supports。
 - 通过 vcpkg 安装时不会带上 CEF 支持（CEF 需要额外的二进制发行包）。

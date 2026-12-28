@@ -1775,6 +1775,15 @@ class VcpkgUnixTripletTests(unittest.TestCase):
         self.assertIn('NOT VCPKG_TARGET_IS_WINDOWS AND _skia_config STREQUAL "debug"',
                       self.portfile)
 
+    def test_macos_gn_args_use_coretext(self):
+        # macOS 走 CoreText：gn 参数与 extra_cflags 都不能带 fontconfig/freetype，
+        # 否则 gn/ninja 阶段会去找系统 fontconfig 而失败
+        self.assertIn('if(VCPKG_TARGET_IS_OSX)', self.portfile)
+        self.assertEqual(self.portfile.count('skia_enable_fontmgr_fontconfig=true'), 1)
+        self.assertEqual(self.portfile.count('-I/usr/local/include/freetype2'), 1)
+        self.assertIn(
+            'extra_cflags=[\\"-DSK_DISABLE_LEGACY_PNG_WRITEBUFFER\\"]', self.portfile)
+
     def test_unix_forces_sdl_root(self):
         # 非 Windows 上游强制 DUILIB_ENABLE_SDL=ON，port 必须始终传 SDL 前缀
         self.assertIn('-DDUILIB_SDL_ROOT=${CURRENT_INSTALLED_DIR}', self.portfile)

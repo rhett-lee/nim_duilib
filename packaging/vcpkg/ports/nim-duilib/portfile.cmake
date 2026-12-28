@@ -16,6 +16,9 @@
 #     ninja 由 vcpkg 提供；Skia 只生成 release 变体（<llvm|gcc>.<arch>.release）。
 #     SDL3 在非 Windows 上是上游的强制依赖（cmake/duilib_root_options.cmake 强制
 #     开启），因此非 Windows 统一依赖 vcpkg 的 sdl3 port。
+#   macOS：静态链路与 Linux 相同（libduilib.a + Skia 的 .a），只有 gn 参数不同——
+#     字体后端用 Skia 原生的 CoreText，不设 fontconfig/freetype。vcpkg.json 的
+#     supports 暂未放开 osx（无真机实测），代码路径已就绪。
 #
 # SDL3 在 Windows 是可选特性 `sdl3`（默认关闭）：开启后依赖 vcpkg 的 sdl3 port，
 # 并把 <installed>/<triplet> 作为上游要求的“单前缀”传入（DUILIB_SDL_ROOT）。
@@ -140,10 +143,15 @@ set(_skia_gn_args
     "skia_use_system_expat=false"
     "skia_use_partition_alloc=false")
 
-# 平台相关的 gn 参数，与 cmake/duilib_deps_run.cmake 保持一致：Windows 走 MSVC
-# 工具链（字体后端 DirectWrite），Unix 走 gcc_like 工具链并开启 fontconfig +
-# freetype（Skia 通过 pkg-config 找系统的 freetype/fontconfig）。
-if(NOT VCPKG_TARGET_IS_WINDOWS)
+# 平台相关的 gn 参数，与 cmake/duilib_deps_run.cmake 保持一致：
+#   Windows：MSVC 工具链，字体后端 DirectWrite
+#   Linux  ：gcc_like 工具链 + fontconfig/freetype（Skia 通过 pkg-config 找系统库）
+#   macOS  ：gcc_like 工具链，字体后端用 Skia 原生的 CoreText，不设 fontconfig/freetype
+if(VCPKG_TARGET_IS_OSX)
+    list(APPEND _skia_gn_args
+        "cc=\"${_skia_cc}\""
+        "cxx=\"${_skia_cxx}\"")
+elseif(NOT VCPKG_TARGET_IS_WINDOWS)
     list(APPEND _skia_gn_args
         "cc=\"${_skia_cc}\""
         "cxx=\"${_skia_cxx}\""
@@ -168,9 +176,9 @@ else()
         message(FATAL_ERROR
             "未找到 gn：Unix 上编译 Skia 必须使用本机安装的 gn"
             "（补丁归档只带 Windows 的 bin/gn.exe）。\n"
-            "  请先安装 gn（例如 Debian/Ubuntu: apt install generate-ninja 或 gn，"
-            "Arch: pacman -S gn，或从 https://gn.googlesource.com/gn 自建），"
-            "并确保它在 PATH 中。")
+            "  请先安装 gn（Debian/Ubuntu: apt install generate-ninja 或 gn；"
+            "Arch: pacman -S gn；macOS: brew install gn；"
+            "或从 https://gn.googlesource.com/gn 自建），并确保它在 PATH 中。")
     endif()
     set(_skia_gn "${_skia_gn_hit}")
 endif()
@@ -195,10 +203,14 @@ foreach(_skia_config IN ITEMS debug release)
     endif()
 
     # extra_cflags 里的运行库开关（/MT、/MD 等）随配置变化，必须在循环内拼装；
-    # Unix 没有 CRT 切换，改为补上 freetype 的头文件搜索目录。
+    # Linux 没有 CRT 切换，改为补上 freetype 的头文件搜索目录；
+    # macOS 用 CoreText，既无 CRT 也无需 freetype 头文件目录。
     if(VCPKG_TARGET_IS_WINDOWS)
         set(_skia_extra_cflags
             "extra_cflags=[\"-DSK_DISABLE_LEGACY_PNG_WRITEBUFFER\",\"${_skia_runtime}\"]")
+    elseif(VCPKG_TARGET_IS_OSX)
+        set(_skia_extra_cflags
+            "extra_cflags=[\"-DSK_DISABLE_LEGACY_PNG_WRITEBUFFER\"]")
     else()
         set(_skia_extra_cflags
             "extra_cflags=[\"-DSK_DISABLE_LEGACY_PNG_WRITEBUFFER\",\"-I/usr/local/include/freetype2\",\"-I/usr/local/include\"]")

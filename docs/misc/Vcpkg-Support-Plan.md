@@ -48,7 +48,7 @@ vcpkg 侧的准备（网络受限时的做法）：
 | 阶段 1 | Windows x64 真实环境验证（4 种组合） | `[x]` 完成 | 100% |
 | 阶段 2 | 功能补齐（静态库 + `/MD`、`sdl3` 特性） | `[x]` 完成 | 100%（`/MD` 已通过；`supports` 为 `windows`；`sdl3` 以可选特性落地，2026-12-28 实测） |
 | 阶段 3 | 主仓库准入（Skia 依赖 port、`test_package`、`versions`） | `[~]` 仅剩发版前置 | 90%（Skia 已在 port 内自编译、`test_package` 与 `versions` 就绪；缺一个含 `install()` 的新 tag） |
-| 阶段 4 | 跨平台与架构（x86/arm64、Linux/macOS triplet） | `[~]` 架构完成、Linux 已实现待实测 | 75%（x86 安装 + 消费端运行、arm64 安装 + 消费端编译链接已实测；Linux 的 portfile/CMake 分支已落地，等待用户在 Linux 上按第六节命令实测；macOS 仍未排期） |
+| 阶段 4 | 跨平台与架构（x86/arm64、Linux/macOS triplet） | `[~]` 架构完成、Linux 已实现待实测、macOS 代码路径就绪 | 75%（x86 安装 + 消费端运行、arm64 安装 + 消费端编译链接已实测；Linux 的 portfile/CMake 分支已落地，等待用户在 Linux 上按第六节命令实测；macOS 的 gn 参数分支已就绪但 `supports` 未放开，需真机验证） |
 | 阶段 5 | 工程化（CI 守护、文档同步、Conan 同步） | `[x]` 完成（CI 不做） | 100%（Conan 已对齐走安装规则；本机一键校验 `build.py test` 已具备；CI 端到端按决定不做） |
 
 总体完成度约 **88%**：自用可用与可分享两层目标都已达成（port 内自编译 Skia，
@@ -240,13 +240,17 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
     release 变体，Debug 配置共用同一份库存。
   - gn 参数去掉 MSVC 专有项，按 `cmake/duilib_deps_run.cmake` 的 Linux 分支加
     `skia_enable_fontmgr_fontconfig=true skia_use_freetype=true` 与 freetype 头文件目录。
+  - macOS 的 gn 参数单独分支（与 deps 流程一致）：字体后端用 Skia 原生 CoreText，
+    `cc/cxx` 之外不传 `skia_enable_fontmgr_fontconfig` / `skia_use_freetype`，
+    `extra_cflags` 只有 `-DSK_DISABLE_LEGACY_PNG_WRITEBUFFER`。静态链路（`libduilib.a`
+    + Skia 的 `.a` + 静态 SDL3）与 Linux 相同，无需额外改造。
   - `vcpkg.json` 增加 `{"name": "sdl3", "platform": "!windows"}`：非 Windows 上游强制
     开启 SDL；`sdl3` 特性仍只服务 Windows 的可选开启。
   - 上游 CMake 配套修正：安装规则在非 Windows 按 `*.a` 收集 Skia；非 Windows 的
     SDL3 单前缀接受 `libSDL3.a`（vcpkg 静态 triplet）；消费端 `nim_duilibConfig.cmake`
     在包内没有 SDL3 时回退到 `find_package(SDL3)` 的目标。
   验收：`x64-linux` 安装 + 消费端编译运行——**待用户在 Linux 上按第六节命令实测**；
-  `x64-osx` 仍未排期。
+  `x64-osx` 的代码路径已就绪但 `supports` 暂未放开（无真机实测），需等 macOS 环境。
 - [x] **C-3 CI 守护**（`[AI]`，2026-12-28 关闭）
   轻量层已具备：`python build/build.py test` 一键跑完全部脚本单测（`test_build`、
   `test_cmake_scripts`、`test_pack`、`test_docs`、`test_sdk_package` 等），
@@ -405,12 +409,26 @@ cmake --build build
 | 安装期报 Skia 库缺失 | `out/<variant>` 未产出 `.a`，看 `buildtrees/nim-duilib/` 下 `skia-gn-*` / `skia-build-*` 日志 |
 | 消费端链接 undefined reference | 多为 SDL3/X11 的传递依赖，收集完整链接命令行与错误 |
 
+macOS 备注（暂时只能手工试跑，因为 `supports` 尚未放开 `osx`）：
+
+- 静态链路与 Linux 相同（`libduilib.a` + Skia 的 `.a` + 静态 `libSDL3.a`），
+  消费端由 `nim_duilibConfig.cmake` 的 APPLE 分支补 `Accelerate/CoreText/CoreGraphics`
+  与 `AppKit/Foundation/Metal/Cocoa` 框架；
+- 工具：`xcode-select --install`、`brew install gn`（ninja 由 vcpkg 提供）；
+- gn 参数走 CoreText，不设 `skia_enable_fontmgr_fontconfig` / `skia_use_freetype`，
+  因此**不需要** freetype/fontconfig 开发包；
+- 试跑方式：把 overlay port 的 `vcpkg.json` 里 `supports` 临时改成
+  `windows | linux | osx`，用 `--triplet arm64-osx`（或 `x64-osx`，均为静态 triplet）；
+- 已知风险：Skia 的 `mac_deployment_target` 与 vcpkg 的 `CMAKE_OSX_DEPLOYMENT_TARGET`
+  可能不一致（arm64 要求 ≥ 11），以及 universal triplet 一定失败（只支持单架构）。
+
 ## 七、已知限制与决策记录
 
 | 项 | 结论 | 原因 |
 | :--- | :--- | :--- |
 | `sdl3` 特性 | Windows 上可用（可选，默认关闭）；非 Windows 强制依赖 | 依赖 vcpkg 的 `sdl3` port；portfile 传单前缀 + `DUILIB_SDL_INSTALL=OFF`；上游在非 Windows 强制开启 SDL，故 `vcpkg.json` 用 `platform: "!windows"` 的顶层依赖引入 |
 | Linux | 已实现，待实测 | 需要本机 `gn`（补丁归档只带 `bin/gn.exe`）+ freetype/fontconfig 开发包；只支持静态 triplet（动态库模式仍限 Windows MSVC） |
+| macOS | 代码路径已就绪，未纳入 `supports` | 静态链路与 Linux 相同（`libduilib.a` + Skia `.a`），但 gn 参数走 CoreText（不设 fontconfig/freetype）；需 `brew install gn` 且无真机实测，暂不放开 `osx` |
 | CEF | 明确不做 | 体积、网络与版本矩阵成本过高 |
 | FreeBSD | 不在 `supports` 内 | vcpkg 官方不支持该 target |
 | 上游 `install()` 规则 | 保持现状（用 `pack.py` 绕行） | 给 5 个库补 `install()`/导出目标改动大，需单独评估 |
@@ -440,5 +458,5 @@ cmake --build build
 | :--- | :--- | :--- | :--- |
 | 1 | 发一个新 tag（内容含 S1–S6 的 `install()` / `export()`） | **后续（发版节奏未定）** | 由仓库维护者发版；发版前需先关闭未完成工作与测试缺口，发完同步 `SHA512`、`version-string` 与 `versions/` |
 | 2 | 把 `ports/nim-duilib` 与 `versions/` 提到 microsoft/vcpkg（fork 分支 + PR） | **后续** | 依赖第 1 项；需要 GitHub 账号权限 |
-| 3 | C-2 Linux 实测 / macOS triplet | Linux 待实测、macOS 待跟进 | Linux 侧代码已落地（port-version 5），按第六节命令实测；macOS 仍需单独排期（补丁归档只带 Windows 版 gn/ninja，macOS 同样需要本机 gn） |
+| 3 | C-2 Linux 实测 / macOS triplet | Linux 待实测、macOS 代码就绪待真机 | Linux 侧代码已落地（port-version 5），按第六节 6.2 命令实测；macOS 的 gn 参数（CoreText）与静态链路已就绪，需在 macOS 上把 overlay port 的 `supports` 临时放开后试跑，验证通过再正式加入 `supports` |
 | 4 | 二进制缓存命中时的包体积与还原耗时 | **已完成**（2026-12-28） | 见 `Vcpkg-Integration-Gaps.md` 第 6.1 节：x86 528 MB / zip 115.7 MB / 还原 9.9 s（源构建 13 min）；arm64 568 MB / 120.2 MB / 9.1 s（14 min）。体积主因是 duilib 静态库的 `/Z7` 调试信息 |
