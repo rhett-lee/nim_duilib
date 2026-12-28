@@ -317,12 +317,15 @@ port 里的 `REF` 指向已发布 tag（不含 `install()` 规则与 2026-12-28 
 sudo apt update
 sudo apt install -y build-essential clang gn pkg-config unzip curl zip tar git \
   libfreetype-dev libfontconfig1-dev \
+  autoconf autoconf-archive automake libtool m4 bison \
   libx11-dev libxext-dev libxrandr-dev libxi-dev libxcursor-dev \
   libgl1-mesa-dev libegl1-mesa-dev libgles2-mesa-dev libvulkan-dev libdbus-1-dev
 ```
 
 `gn` 在 Debian/Ubuntu 上也可能叫 `generate-ninja`，`which gn` 有输出即可；
-X11/GL/Vulkan 是消费端 `find_package(nim_duilib)` 追加的系统库。
+`autoconf` / `automake` / `libtool` / `autoconf-archive` / `bison` 是 vcpkg 的 `sdl3`
+依赖链（`alsa` 等 port 走 autoreconf、部分 port 需要 yacc 语法分析器）需要的宿主工具，
+vcpkg 不会代为提供；X11/GL/Vulkan 是消费端 `find_package(nim_duilib)` 追加的系统库。
 
 2）导出快照并改造 overlay port：
 
@@ -408,6 +411,7 @@ cmake --build build
 | :--- | :--- |
 | `未找到 gn` | 安装 `gn`（或 `generate-ninja`），确认 `which gn` 有输出 |
 | `Use of Visual Studio's Developer Prompt is unsupported on non-Windows hosts` | overlay triplet 少了 `set(VCPKG_CMAKE_SYSTEM_NAME Linux)`（见第 3 步） |
+| `alsa currently requires ... autoconf automake libtoolize` 等宿主工具缺失 | 依赖链里的 port 走 autoreconf，装 `sudo apt install autoconf autoconf-archive automake libtool m4 bison` 后重跑 |
 | `gn gen` 报 freetype/fontconfig | `pkg-config --exists freetype2 fontconfig; echo $?` 应为 0，补 `libfreetype-dev`、`libfontconfig1-dev` |
 | `unknown target CPU 'x86-64-v3'` | clang < 12 或 gcc < 11：升级编译器，或装上 clang 走 `llvm.x64.release` |
 | 配置期报 SDL3 前缀缺失 | 确认 `installed/x64-linux/include/SDL3/SDL.h` 与 `lib/libSDL3.a`（或 `.so`）存在 |
