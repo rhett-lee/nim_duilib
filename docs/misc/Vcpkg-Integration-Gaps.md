@@ -1,10 +1,12 @@
 # vcpkg 集成问题清单（构建系统不做修改时）
 
-> 状态：分析记录（2026-12-27，含同日修订）
+> 状态：分析记录（2026-12-27，含同日修订；2026-12-28 补入 L-1 ~ L-3 的落地与实测结论）
 > 前提：`build/build.py` + `cmake/*.cmake` + `duilib/CMakeLists.txt` 一行都不改，
 > 只用 `packaging/vcpkg/ports/nim-duilib` 现有 portfile 去接入 vcpkg
 > 定位：**Skia 与 SDL3 是 nim_duilib 的私有依赖**——由 nim-duilib port 自己下载、
 > 自己编译、产物并入本包，不对下游暴露 `find_package(Skia)` / `find_package(SDL3)`
+> 进展：三项落地工作（L-1 ~ L-3）**已全部实施并实测**，见第 3、6 节；
+> 剩余限制见第 4 节，上游 PR 的唯一前置是“先发含 `install()` 的新 tag”
 > 结论速览：在当前形态下「能装上但依赖全外置」；改成私有依赖后，问题从 14 条收敛为
 > 3 项落地工作 + 4 项仍存限制（详见第 3、4 节）
 
@@ -103,12 +105,13 @@ skia_use_expat=true + skia_use_system_expat=false
 | 5 | ~~CRT 由 `DUILIB_MD` 单控，变体与 triplet 必须匹配~~ **已解决**（`f8bd394a`） | portfile 按 `VCPKG_BUILD_TYPE` 与 `VCPKG_CRT_LINKAGE` 自动选择 Skia 变体（`<prefix>.release` / `.release.md` / `.debug` / `.debug.mdd`）；`dumpbin` 确认 `x64-windows-static` 与 `x64-windows-static-md` 两个包内 `duilib.lib`、`skia.lib` 的 CRT 均一致 |
 | 12 | vcpkg 官方 skia 为 m148、本仓库 m142，路线已关闭 | 私有编译用本仓库自己的 m142 线，与官方 port 无关 |
 
-### 4.2 仍然阻断（进主仓库前必须解决）
+### 4.2 进主仓库的阻断项（功能侧均已消解，只剩发版）
 
 | # | 问题 | 事实依据 |
 | :--- | :--- | :--- |
 | 1 | ~~上游无 `install()` / `export()`~~ **已消解**（`Install-Export-Assessment.md` S1–S4） | 原本 grep 不到 `install(` / `export(`，portfile 只能手工 `file(INSTALL)` 并用 4 个 POLICY 跳过检查。现由 `cmake/duilib_install.cmake` 提供标准安装与导出目标（`nim_duilib::duilib`），portfile 改为 `vcpkg_cmake_install()` + `config_fixup`，两个 POLICY 已移除 |
 | 3 | ~~无 `versions` 基线~~ **已消解** | 已补 `packaging/vcpkg/versions/n-/nim-duilib.json` 与 `baseline.json`，由 `build/vcpkg_versions.py` 维护（`--check` / `--update`）；`git-tree` 已实测可被 vcpkg 从 git registry 解析 |
+| — | **已发布 tag 不含 `install()` 规则**（当前唯一前置） | `v1.0.2026.1225` 的 tarball 里没有 `cmake/duilib_install.cmake`，`DUILIB_INSTALL` 不生效、`install` 目标不存在（实测 `vcpkg_cmake_install()` 失败）。需先发一个含 S1–S6 的新 tag，再更新 `version-string` / `SHA512` / `versions` |
 
 ### 4.3 需 portfile 适配（可工作，但依赖现有绕行手段）
 
@@ -122,7 +125,7 @@ skia_use_expat=true + skia_use_system_expat=false
 
 | # | 问题 |
 | :--- | :--- |
-| 8 | `sdl3` 特性不可用：上游从 `<deps>/SDL3/<variant>` 取库，不走 `find_package(SDL3)`（私有编译后可作为内部实现绕开，但“用 vcpkg 的 sdl3 port”仍不可行） |
+| 8 | `sdl3` 特性不可用：上游从 `<deps>/SDL3/<variant>` 取库，不走 `find_package(SDL3)`（私有编译后可作为内部实现绕开，但“用 vcpkg 的 sdl3 port”仍不可行）。当前 port 已按 `supports: windows & x64` 收窄，Windows 默认 SDL=OFF，该限制不影响可用性 |
 | 9 | CEF 固定关闭 |
 | 10 | `nim_duilib_copy_runtime(... RESOURCES)` 不在任何导出目标内，下游可用性取决于手工 config |
 
@@ -156,6 +159,9 @@ portfile 要承担 Skia 的编译。要真正成立，最小必要修改是：
    `version-string` 与 `SHA512`。
 2. **推送与 PR**：需要把 `ports/nim-duilib` 与 `versions/` 合入 microsoft/vcpkg
    的 fork 分支并开 PR。
+
+另外两项已明确不排期：CI 端到端（vcpkg 三 triplet + `test_package`，2026-12-28 决定不做，
+四种 triplet 已本地实测）、Unix 导出（D-4，需要 Linux 环境）。
 
 ## 6. 已实测 / 未验证
 

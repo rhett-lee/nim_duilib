@@ -46,32 +46,60 @@ vcpkg 侧的准备（网络受限时的做法）：
 | :--- | :--- | :--- | :--- |
 | 阶段 0 | port 草稿（`vcpkg.json` / `portfile.cmake` / `usage`）与说明文档 | `[x]` 完成 | 100% |
 | 阶段 1 | Windows x64 真实环境验证（4 种组合） | `[x]` 完成 | 100% |
-| 阶段 2 | 功能补齐（静态库 + `/MD`、`sdl3` 特性） | `[~]` 进行中 | 50%（`/MD` 已完成，`sdl3` 未开始） |
-| 阶段 3 | 主仓库准入（Skia 依赖 port、`test_package`、`versions`） | `[~]` 进行中 | 40%（许可证、post-build 检查完成；`test_package` 待确认执行方式） |
-| 阶段 4 | 跨平台与架构（Linux/macOS triplet、x86/arm64） | `[ ]` 未开始 | 0% |
-| 阶段 5 | 工程化（CI 守护、文档同步、Conan 同步） | `[~]` 部分完成 | 30% |
+| 阶段 2 | 功能补齐（静态库 + `/MD`、`sdl3` 特性） | `[x]` 完成（`sdl3` 有意不做） | 100%（`/MD` 已通过；平台收窄为 `windows & x64`，`sdl3` 特性已移除） |
+| 阶段 3 | 主仓库准入（Skia 依赖 port、`test_package`、`versions`） | `[~]` 仅剩发版前置 | 90%（Skia 已在 port 内自编译、`test_package` 与 `versions` 就绪；缺一个含 `install()` 的新 tag） |
+| 阶段 4 | 跨平台与架构（Linux/macOS triplet、x86/arm64） | `[ ]` 未开始 | 0%（需要 Linux 环境与非 Windows 的 gn/ninja） |
+| 阶段 5 | 工程化（CI 守护、文档同步、Conan 同步） | `[~]` 部分完成 | 70%（Conan 已对齐；CI 端到端按决定不做） |
 
-总体完成度约 **55%**（自用可用已达成，四种 triplet 组合在 Release 下全部可用，许可证与 post-build 检查已达标；Skia 依赖 port 与 `versions` 仍是主仓库准入的阻塞项）。
+总体完成度约 **85%**：自用可用与可分享两层目标都已达成（port 内自编译 Skia，
+不依赖任何本机绝对路径），四种 triplet 组合（`/MT`、`/MD`、DLL、Debug-only）实测通过；
+进入主仓库只剩“先发一个含 `install()` 的新 tag”这一步。
+
+### 三补：逐项状态核对（2026-12-28）
+
+> 第五、六节保留的是当时的计划与验证记录；下表是逐项核对后的当前状态。
+
+| 项 | 原计划 | 当前状态 |
+| :--- | :--- | :--- |
+| A-1 Skia 成为真正的依赖 port | 新增 overlay port `nim-duilib-skia` | **已达成（方案不同）**：不拆独立 port，改为在 `nim-duilib` 的 portfile 内下载并编译 Skia（`vcpkg_from_github` + 补丁归档 + 归档自带 gn/ninja），四种 triplet 实测通过 |
+| A-2 移除本地旁路 | 删 `skia-path.txt` 与环境变量读取 | **完成**：`skia-path.txt` 已删除，`NIM_DUILIB_SOURCE_DIR` 分支已删除，`.gitignore` 条目同步移除 |
+| A-3 `test_package/` | 已有 | **完成**：四个 triplet 全部跑通（含 DLL 模式与 Debug-only） |
+| A-4 `versions` 基线 | 用 vcpkg 工具生成 | **完成**：`build/vcpkg_versions.py`（`--check`/`--update`），当前 `port-version: 2`、git-tree `6b1afbf…` |
+| A-5 依赖与 `supports` 补齐 | 补 Linux/macOS 的 freetype/X11 等 | **变更**：`supports` 收窄为 `windows & x64`，`sdl3` 特性移除（补丁归档里的 gn/ninja 是 Windows 可执行文件）；Unix 需单独排期 |
+| A-6 许可证与元数据 | MIT + copyright | **完成**，并追加 Skia 的 LICENSE（包内一起分发） |
+| A-7 post-build 检查 | 保留 `lib/cmake` + 两个 `SKIP_*` 策略 | **完成但方式已变**：CMake 配置改落 `share/nim_duilib`，两个 `SKIP_*` 策略已删除，只留 `DLLS_IN_STATIC_LIBRARY` 与 `MISMATCHED_NUMBER_OF_BINARIES` |
+
+剩余事项：`[你]` 发一个含 `install()` 的新 tag → `[AI]` 更新 `REF`/`SHA512`/versions 并提 PR；
+Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不做。
 
 ## 四、已完成
 
 ### 4.1 port 与文档（阶段 0）
 
-- [x] `packaging/vcpkg/ports/nim-duilib/vcpkg.json`：版本 `1.0.2026.1225`、`supports: windows | linux | osx`、`sdl3` 特性，非 Windows 平台强制依赖 `sdl3`。
+> 下列条目记录的是阶段 0 当时的形态，其中“人工传 `DUILIB_DLL`”“复用 `pack.py` 产物”
+> “`skia-path.txt` 旁路”都已被后续改造取代：现在 portfile 在 port 内下载并编译 Skia，
+> 安装走 `vcpkg_cmake_install()`，`skia-path.txt` 已删除。当前形态见
+> [集成差距清单](Vcpkg-Integration-Gaps.md) 第 3 节与
+> [包管理器接入](Package-Manager-Recipes.md) 第三、四节。
+
+- [x] `packaging/vcpkg/ports/nim-duilib/vcpkg.json`：版本 `1.0.2026.1225`、
+  `supports: windows & x64`（原为 `windows | linux | osx` + `sdl3` 特性，已收窄）。
 - [x] `packaging/vcpkg/ports/nim-duilib/portfile.cmake`：
   - `vcpkg_from_github` 固定 tag 并**填入真实 SHA512**；
+  - 新增 Skia 私有依赖闭环：`vcpkg_from_github(google/skia)` + 补丁归档 + port 内
+    `gn`/`ninja` 编译；
   - `DUILIB_DEPS_MODE=off`（不触发依赖下载）、`DUILIB_PREFLIGHT=OFF`、关闭测试与示例、`DUILIB_ENABLE_CEF=OFF`；
-  - Skia 通过 `DUILIB_SKIA_ROOT` + `DUILIB_SKIA_LIB_SUBPATH` 指向预置变体；
-  - 按 `VCPKG_LIBRARY_LINKAGE` 传 `DUILIB_DLL`（动态库 triplet 为 ON，隐式 `/MD`），按 `VCPKG_CRT_LINKAGE` 传 `DUILIB_MD`；
-  - 显式 `BUILD_SHARED_LIBS=OFF`，避免 triplet 影响其它目标；
+  - 按 `VCPKG_CRT_LINKAGE` 传 `DUILIB_MD`；库类型由 triplet 的 `BUILD_SHARED_LIBS`
+    驱动（上游 `DUILIB_DLL` 默认跟随它），不再人工翻译；
   - 配置前清空 `<源码>/lib`，避免多个 triplet 共用源码副本导致 `/MT` 与 `/MD` 产物互混；
-  - `MAYBE_UNUSED_VARIABLES DUILIB_SKIA_LIB_SUBPATH` 消除"未使用变量"警告；
-  - 安装阶段复用仓库自身的 `build/pack.py` 产出 SDK 包，再按 `include` / `lib` / `bin` 装入前缀，保证与 GitHub Release 资产同构。
+  - 安装走上游 `DUILIB_INSTALL=ON` + `vcpkg_cmake_install()` + `config_fixup`，
+    不再经 `pack.py` 中转。
 - [x] `packaging/vcpkg/ports/nim-duilib/usage`：给出下游 `find_package` 用法。
 - [x] `docs/misc/Package-Manager-Recipes.md`：方案取舍、差距表、本地验证与实测结论。
 - [x] `docs/misc/GitHub-Project-Discovery-Plan.md`：包管理器进度同步。
-- [x] `.gitignore`：忽略本机验证旁路 `packaging/vcpkg/ports/nim-duilib/skia-path.txt`。
-- 提交：`efbf3033`（真实环境验证与修正）、`fe625662`（支持动态库 triplet）。
+- [x] `.gitignore`：忽略 vcpkg 验证产物（`skia-path.txt` 旁路已删除，条目同步移除）。
+- 提交：`efbf3033`（真实环境验证与修正）、`fe625662`（支持动态库 triplet）、
+  `acd32fdb`（Debug 布局）、`3ec4a2c1`（port 内自编译 Skia）。
 
 ### 4.2 Windows x64 真实环境验证（阶段 1）
 

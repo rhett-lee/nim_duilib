@@ -58,7 +58,7 @@ recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
 | :-: | :--- | :--- | :--- |
 | 1 | ~~`SHA512` 占位值~~ | 已解决 | 已填入 tag `v1.0.2026.1225` 的真实校验值 |
 | 2 | ~~依赖靠预置路径（`skia-path.txt`）~~ | 已解决 | portfile 在 port 内下载并编译 Skia（`vcpkg_from_github` + 补丁归档 + gn/ninja），不再需要任何外部预置路径；`skia-path.txt` 与环境变量旁路已删除 |
-| 3 | 只安装单一配置 | `x64-windows` 默认要 Release + Debug | portfile 已按 `VCPKG_BUILD_TYPE` 强制单配置（未指定时只构建 Release），Debug 需 `VCPKG_BUILD_TYPE=debug` 另装一次 |
+| 3 | 只安装单一配置（按设计） | `x64-windows` 默认要 Release + Debug | portfile 已按 `VCPKG_BUILD_TYPE` 强制单配置（未指定时只构建 Release），Debug 需 `VCPKG_BUILD_TYPE=debug` 另装一次；单配置 Debug 布局的两个缺陷已修并实测 |
 | 4 | CEF 未纳入 | 有 WebView 需求的用户拿不到 CEF 版本 | CEF 需要整包二进制发行版（约 300 MB）+ 编译 wrapper，建议先只在 SDK 发布包里提供，recipe 保持 `DUILIB_ENABLE_CEF=OFF` |
 | 5 | 平台范围收窄到 Windows x64 | 补丁归档里的 `gn.exe` / `ninja.exe` 是 Windows 可执行文件，Linux/macOS 无法在 port 内复现同一套 Skia 编译 | `vcpkg.json` 声明 `"supports": "windows & x64"`；Unix 用户继续用 `build.py` / SDK 发布包。补齐 Unix 需要为各平台单独下载 gn/ninja 并调整 gn 参数 |
 | 6 | ~~Conan 侧未提供 `test_package`~~ | 已解决 | `packaging/conan/test_package/` 已补：`find_package` + 链接 + 版本宏 + 资源检查，随 `conan create` 自动执行 |
@@ -67,7 +67,8 @@ recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
 | 9 | ~~vcpkg post-build 检查 6 项告警~~ | 已解决 | 安装 `usage`、声明 `VCPKG_POLICY_DLLS_IN_STATIC_LIBRARY` / `MISMATCHED_NUMBER_OF_BINARIES`；CMake 配置改落 `share/nim_duilib`，`vcpkg_cmake_config_fixup` 可正常处理，不再需要跳过 `lib/cmake` 位置检查 |
 | 10 | **port 只能对上“含 install() 的发版”** | portfile 的 `REF` 是 `v${VERSION}`。已发布的 `v1.0.2026.1225` 早于 S1–S6，包内没有 `cmake/duilib_install.cmake`，`DUILIB_INSTALL` 不起作用，`vcpkg_cmake_install()` 会因 `install` 目标不存在而失败 | 提交 PR 前先发一个新 tag（内容需包含 S1–S6 的 install/export），随后更新 `vcpkg.json` 的 `version-string`、portfile 的 `SHA512` 与 `versions/` |
 
-其中 1、2、7、8、9 已完成；5 是有意收窄；10 是提交 PR 前的发版前置；6 的 vcpkg 侧已完成、Conan 侧待补。
+状态汇总：1、2、6、7、8、9 已完成；3 按设计保留（单配置）；4（CEF）与 5（平台收窄）
+是有意限制；10 是提交 PR 前唯一的发版前置。
 
 ## 四、vcpkg 本地验证
 
@@ -198,7 +199,7 @@ target_link_libraries(my_app PRIVATE nim_duilib::duilib)
 运行期资源（`resources/themes/default/global.xml`）随包放在 `bin/resources`，
 需要调用方在程序启动前把该目录同步到可执行文件旁边。
 
-## 六、如何测试验证
+## 七、如何测试验证
 
 分三层，从便宜到贵；前两层不需要安装 vcpkg。
 
@@ -338,8 +339,9 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
 ### 6.4 尚未覆盖的部分
 
 - CEF：portfile 固定关闭，接入方式见第三节差距表；
-- 非 Windows triplet（Linux/macOS/FreeBSD）未实测；
-- `conan create` 未实跑，验证方式与 6.2 一致（`_lib_dir()` + `package()` 复制布局）。
+- 非 Windows triplet（Linux/macOS/FreeBSD）未实测（port 已按 `windows & x64` 声明收窄）；
+- ~~`conan create` 未实跑~~ **已覆盖**（2026-12-28）：`packaging/conan` 的 recipe 已按
+  `conan create` 全流程实跑，见第六节；`test_package` 也随 `conan create` 自动执行。
 
 ### 6.5 Skia 版本兼容性探测：vcpkg m148 vs 本仓库 m142（2026-12-27 实测）
 
@@ -489,10 +491,11 @@ E:\develop\vcpkg\vcpkg.exe install skia:x64-windows-static-md `
    m148 相关的探测结论仅作技术档案保留，除非启用该路线，否则不再跟进。
 
 
-## 七、版本维护约定
+## 八、版本维护约定
 
 - `vcpkg.json` 的 `version-string` 与 `packaging/conan/conanfile.py` 的 `version`
   都必须等于 `duilib/duilib_version.h` 推导出的版本号（当前 `1.0.2026.1225`）；
 - vcpkg portfile 的 `REF` 使用 `v${VERSION}`，与 GitHub Release 的 tag 一致；
-- Skia 版本以 `cmake/third_party_versions.json` 的 `skia.default` 为准，
-  后续做“全自动 Skia”时要从这里取值，禁止在 recipe 里另写一份。
+  发新 tag 时必须同步更新 portfile 的 `SHA512` 与 `versions/`（`build/vcpkg_versions.py --update`）；
+- Skia 版本以 `cmake/third_party_versions.json` 的 `skia.default` 为准：
+  portfile 里的 `_duilib_skia_commit` 与补丁归档的 sha256 都从该清单取值/复核，禁止另写一份。

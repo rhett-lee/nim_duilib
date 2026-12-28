@@ -1,10 +1,38 @@
 # 上游补标准 install() / export() 的评估
 
-> 状态：评估记录（2026-12-27；同日完成第二轮深度复核并修订）
-> 实施状态：S1–S6 与 P1（versions 基线）**已全部落地并实测**，见第 5 节“实施进展”
+> 状态：评估记录（2026-12-27 初稿；2026-12-28 复核进展，补入 vcpkg 与 Conan 两条线的实测结论）
+> 实施状态：S1–S6、P1、Debug 回归、安装期 CRT 校验、port 内自编译 Skia、Conan recipe 对齐
+> **均已落地并实测**；剩余项都依赖外部条件（发新 tag / Linux 环境）
 > 目的：给出改造范围、影响面、风险与分步顺序，供决定是否排期
 > 前置阅读：`Vcpkg-Integration-Gaps.md`（问题 #1、#3、#10）、`Vcpkg-Support-Plan.md`、
 > `Package-Manager-Recipes.md`、`CM-5-Build-Artifacts-Inventory.md`
+
+## 0. 工作项进展总览（2026-12-28 核对）
+
+| # | 工作项 | 状态 | 证据 | 下一步 |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | S1 新增 `cmake/duilib_install.cmake` + `DUILIB_INSTALL` | 完成 | 第 5 节实施进展；`test_pack.py::InstallRulesHeaderConsistencyTests` | — |
+| 2 | S2 配置脚本双候选包根 / `OPTIONAL` targets / 属性 `APPEND` | 完成 | 第 5 节；三种落位实测 | — |
+| 3 | S3 `install(TARGETS ... EXPORT)` + `nim_duilib::duilib` ALIAS | 完成 | 第 5 节；导出文件无源码树路径 | — |
+| 4 | S4 portfile 改走 `vcpkg_cmake_install()` + `config_fixup` | 完成 | 第 5 节；`lib/cmake` 不再存在 | — |
+| 5 | S5 `DUILIB_DLL` 跟随 `BUILD_SHARED_LIBS` | 完成 | 第 5 节；静态/动态两态实测 | — |
+| 6 | S6 头文件清单收敛到 `cmake/sdk_headers.json` | 完成 | `test_pack.py::SdkHeaderManifestTests` | — |
+| 7 | P1 versions 基线（`build/vcpkg_versions.py`） | 完成 | 第 5 节；当前 `port-version: 2`、git-tree `6b1afbf…` | 发版后重算 |
+| 8 | Debug 回归（本地静态 / DLL / vcpkg debug-only） | 完成 | 第 5 节“Debug 回归”；`acd32fdb` | — |
+| 9 | 安装期 CRT 一致性校验 | 完成 | 第 7 节；`d9e14a3f`；伪造标记实测触发 | — |
+| 10 | 安装树与 SDK 包 `lib/` 一致性 | Windows 完成 / Unix 未验证 | 第 7 节：17 个库 SHA256 全等 | 需 Linux 机复跑 |
+| 11 | vcpkg port 内自编译 Skia（L-1 ~ L-3） | 完成 | `Vcpkg-Integration-Gaps.md` 第 3、6 节；`3ec4a2c1`；四种 triplet 实测 | — |
+| 12 | Conan recipe 对齐（含 `test_package`） | 完成 | `Package-Manager-Recipes.md` 第六节；`a5c2c21b`、`8c31672f` | — |
+| 13 | 上游 PR 到 microsoft/vcpkg | **阻塞** | portfile 的 `REF` 是 `v${VERSION}`，已发布 tag 不含 `cmake/duilib_install.cmake` | 先发含 install/export 的新 tag，再更新 `REF`/`SHA512`/versions 并提 PR |
+| 14 | CI 端到端（vcpkg 三 triplet + `test_package`） | **不做** | 2026-12-28 决定；四个 triplet 已本地实测 | — |
+| 15 | D-4 Unix 导出 | 未开始 | 依赖 R-1（`$<LINK_ONLY>` 与绝对路径） | 需 Linux 环境 |
+| 16 | D-1 多配置生成器 install | 未做（有意限制） | 第 2.2 节；当前导致 Conan 无法走 `cmake.install()` | 需要时单独排期 |
+
+核对结论：四份文档（本文、`Vcpkg-Integration-Gaps.md`、`Vcpkg-Support-Plan.md`、
+`Package-Manager-Recipes.md`）对上述 16 项的状态描述一致；已删除的本地旁路
+（`NIM_DUILIB_SOURCE_DIR`、`skia-path.txt`）只在历史记录段落里出现，并标注为已删除。
+
+---
 
 **Executive summary** — The repository has zero active `install()` rules (`zlib`'s are
 disabled by `ZLIB_INSTALL=OFF`, `libpng`'s by `SKIP_INSTALL_ALL`), so the SDK layout is
@@ -577,6 +605,10 @@ vcpkg 主仓库一一对应，`git-tree` 为内容哈希、与位置无关，可
 - **两个先决条件已按预期落地**：单配置限制（D-1）与配置脚本“纯文件 + 双候选探测”
   的实现方式（2.4），两者都是本轮返工风险最高的点。
 - **已全部实施**：S1–S6 与 P1 完成并实测（Windows 三个 triplet + 安装树消费端）；
-  Unix（D-4）仍留在导出集之外。
+  此后的收尾项也已完成——Debug 回归（本地静态 / DLL / vcpkg debug-only）、安装期 CRT
+  一致性校验、vcpkg port 内自编译 Skia（四种 triplet 实测）、Conan recipe 对齐
+  （含 `test_package`）。进度明细见第 0 节。
+- **剩余都不是代码问题**：进 vcpkg 主仓库只差“先发一个含 `install()` 的新 tag”；
+  Unix 导出（D-4）需要 Linux 环境；多配置生成器（D-1）仍是有意限制。
 - **不建议**：`lib.exe /OUT` 合并静态库、用 `install()` 承接发布职责、
   在 CEF 未实现安装规则前打开 CEF、把多配置生成器纳入首期范围。
