@@ -370,3 +370,5 @@ healthchecksdb
 /temp
 # 依赖自举运行时产生的锁文件
 /.duilib_deps.lock
+# Conan 本地验证（conan create / conan test）产生的构建目录
+/packaging/conan/test_package/build/

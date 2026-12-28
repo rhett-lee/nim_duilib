@@ -4,8 +4,15 @@
 # 与 vcpkg port 相同，Skia 必须由调用方预置（nim_duilib 会直接编译 Skia
 # 源码树里的 tools/window/*.cpp，并从 <skia>/out/<变体>/ 链接静态库）：
 #   NIM_DUILIB_SKIA_ROOT     Skia 源码树根目录
-#   NIM_DUILIB_SKIA_VARIANT  Skia 变体目录名（<skia>/out/ 下的子目录名）
+#   NIM_DUILIB_SKIA_VARIANT  Skia 变体目录名（<skia>/out 下的子目录名）
+#
+# 打包方式与 vcpkg port 有一处差异：这里手工收集产物，而不是走上游
+# DUILIB_INSTALL + cmake.install()。原因是上游 install 规则目前明确不支持
+# 多配置生成器（cmake/duilib_install.cmake 的 D-1），而 Conan 在 Windows 上
+# 默认用 Visual Studio 多配置生成器。头文件挑选改为读取 cmake/sdk_headers.json
+# （与 pack.py、install 规则同一数据源），避免两套清单漂移。
 
+import json
 import os
 
 from conan import ConanFile
@@ -34,16 +41,25 @@ class NIMDuilibConan(ConanFile):
         "sdl3": False,
     }
 
+    @property
+    def _repo_root(self):
+        # recipe 位于 packaging/conan/，源码树在仓库根
+        return os.path.normpath(os.path.join(self.recipe_folder, "..", ".."))
+
     def export_sources(self):
-        # 供 conan create 在本地源码目录（导出态）构建时使用；远程构建走 source()
-        copy(self, "CMakeLists.txt", self.recipe_folder, self.export_sources_folder)
-        copy(self, "cmake/*", self.recipe_folder, self.export_sources_folder)
-        copy(self, "duilib/*", self.recipe_folder, self.export_sources_folder)
-        copy(self, "packaging/*", self.recipe_folder, self.export_sources_folder)
-        copy(self, "msvc/*", self.recipe_folder, self.export_sources_folder)
-        copy(self, "licenses/*", self.recipe_folder, self.export_sources_folder)
+        # 本地 conan create 用：把当前工作区的源码树带进导出态，
+        # 这样验证的是工作区代码而不是已发布的 tag（tag 可能落后于开发分支）。
+        root = self._repo_root
+        copy(self, "CMakeLists.txt", root, self.export_sources_folder)
+        for pattern in ("cmake/*", "duilib/*", "msvc/*", "licenses/*",
+                        "bin/resources/*", "packaging/*"):
+            copy(self, pattern, root, self.export_sources_folder)
 
     def source(self):
+        if os.path.isfile(os.path.join(self.source_folder, "CMakeLists.txt")):
+            # 源码已由 export_sources 提供，无需下载 tag
+            self.output.info("使用导出态源码树，跳过 tag 下载")
+            return
         get(self, f"https://github.com/rhett-lee/nim_duilib/archive/refs/tags/"
                  f"v{self.version}.tar.gz",
             destination=self.source_folder, strip_root=True)
@@ -55,6 +71,11 @@ class NIMDuilibConan(ConanFile):
     @property
     def _skia_variant(self):
         return os.environ.get("NIM_DUILIB_SKIA_VARIANT", "")
+
+    @property
+    def _with_sdl(self):
+        # 非 Windows 平台的 SDL 被上游强制开启（cmake/duilib_root_options.cmake）
+        return bool(self.options.sdl3) or str(self.settings.os) != "Windows"
 
     def validate(self):
         if self.settings.os not in ("Windows", "Linux", "Macos"):
@@ -79,9 +100,7 @@ class NIMDuilibConan(ConanFile):
         tc.cache_variables["DUILIB_BUILD_TESTS"] = "OFF"
         tc.cache_variables["DUILIB_BUILD_EXAMPLES"] = "OFF"
         tc.cache_variables["DUILIB_ENABLE_CEF"] = "OFF"
-        # 非 Windows 平台的 SDL 被上游强制开启（cmake/duilib_root_options.cmake）
-        sdl = self.options.sdl3 or self.settings.os != "Windows"
-        tc.cache_variables["DUILIB_ENABLE_SDL"] = "ON" if sdl else "OFF"
+        tc.cache_variables["DUILIB_ENABLE_SDL"] = "ON" if self._with_sdl else "OFF"
         tc.cache_variables["DUILIB_SKIA_ROOT"] = self._skia_root
         tc.cache_variables["DUILIB_SKIA_LIB_SUBPATH"] = self._skia_variant
         tc.generate()
@@ -97,16 +116,70 @@ class NIMDuilibConan(ConanFile):
             str(self.settings.arch), str(self.settings.arch))
         return os.path.join(self.source_folder, "lib", arch, str(self.settings.build_type))
 
+    def _sdk_headers(self):
+        """按 cmake/sdk_headers.json 挑选对外头文件。
+
+        该清单是唯一数据源（build/pack.py 与 cmake/duilib_install.cmake 都读它），
+        这里按同一套规则过滤，保证 Conan 包与 SDK/安装树的头文件集合一致。
+        """
+        manifest_path = os.path.join(self.source_folder, "cmake", "sdk_headers.json")
+        with open(manifest_path, "r", encoding="utf-8") as handle:
+            manifest = json.load(handle)
+
+        is_windows = str(self.settings.os) == "Windows"
+        skip_files = set(manifest.get("internalHeaderFiles", []))
+        skip_files |= set(manifest.get("imageDecoderHeaderFiles", []))
+        skip_dirs = list(manifest.get("excludeDirs", []))
+        if is_windows and not self._with_sdl:
+            skip_files |= set(manifest.get("windowsNoSdlHeaderFiles", []))
+        if not is_windows:
+            skip_files |= set(manifest.get("nonWindowsHeaderFiles", []))
+            skip_dirs += manifest.get("nonWindowsHeaderDirs", [])
+        # CEF 恒关（DUILIB_ENABLE_CEF=OFF）
+        skip_files |= set(manifest.get("noCefHeaderFiles", []))
+        skip_dirs += manifest.get("noCefHeaderDirs", [])
+        skip_dirs = {d.strip("/") for d in skip_dirs}
+
+        extensions = tuple("." + ext for ext in manifest.get("headerExtensions", ["h"]))
+        source_root = os.path.join(self.source_folder, "duilib")
+        for current, dirs, files in os.walk(source_root):
+            rel_dir = os.path.relpath(current, source_root).replace("\\", "/")
+            if rel_dir == ".":
+                rel_dir = ""
+            if rel_dir and any(rel_dir == d or rel_dir.startswith(d + "/") for d in skip_dirs):
+                dirs[:] = []
+                continue
+            for name in sorted(files):
+                if not name.endswith(extensions):
+                    continue
+                rel_file = f"{rel_dir}/{name}" if rel_dir else name
+                if rel_file in skip_files:
+                    continue
+                yield rel_file
+
     def package(self):
         copy(self, "LICENSE", self.source_folder, os.path.join(self.package_folder, "licenses"))
         copy(self, "THIRD-PARTY-NOTICES*", self.source_folder,
              os.path.join(self.package_folder, "licenses"))
-        # 与 SDK 包一致：只转发 include/duilib/ 下的公共头文件，
-        # third_party（除 Windows 的 WebView2）与 RenderSkia 不对外暴露，
-        # 完整清单以 build/pack.py 的 collect_headers() 为准。
-        copy(self, "*.h", os.path.join(self.source_folder, "duilib"),
-             os.path.join(self.package_folder, "include", "duilib"), keep_path=True,
-             excludes=["third_party/*", "RenderSkia/*"])
+
+        # 对外头文件：清单驱动，避免与 SDK/安装树的裁剪规则漂移
+        include_dir = os.path.join(self.package_folder, "include")
+        for rel_file in self._sdk_headers():
+            copy(self, rel_file, os.path.join(self.source_folder, "duilib"),
+                 os.path.join(include_dir, "duilib"))
+
+        # WebView2（仅 Windows）：头 + loader 库 + 运行期 DLL，
+        # 与 cmake/duilib_install.cmake 的落位一致
+        if str(self.settings.os) == "Windows":
+            wv2_root = os.path.join(self.source_folder, "duilib", "third_party",
+                                    "Microsoft.Web.WebView2", "build", "native")
+            copy(self, "include/*", wv2_root,
+                 os.path.join(include_dir, "duilib", "third_party",
+                              "Microsoft.Web.WebView2", "build", "native"))
+            copy(self, "**/*WebView2Loader*.lib", wv2_root,
+                 os.path.join(self.package_folder, "lib"), keep_path=False)
+            copy(self, "**/*WebView2Loader*.dll", wv2_root,
+                 os.path.join(self.package_folder, "bin"), keep_path=False)
 
         lib_dir = self._lib_dir()
         copy(self, "*.a", lib_dir, os.path.join(self.package_folder, "lib"), keep_path=False)
@@ -114,6 +187,12 @@ class NIMDuilibConan(ConanFile):
         copy(self, "*.dylib", lib_dir, os.path.join(self.package_folder, "lib"), keep_path=False)
         copy(self, "*.so*", lib_dir, os.path.join(self.package_folder, "lib"), keep_path=False)
         copy(self, "*.dll", lib_dir, os.path.join(self.package_folder, "bin"), keep_path=False)
+
+        # Skia 静态库不在 duilib 的库输出目录里（它们来自预编译变体目录），
+        # 与 build/pack.py 的 --skia-lib-dir 取法一致。
+        skia_lib_dir = os.path.join(self._skia_root, "out", self._skia_variant)
+        copy(self, "*.lib", skia_lib_dir, os.path.join(self.package_folder, "lib"), keep_path=False)
+        copy(self, "*.a", skia_lib_dir, os.path.join(self.package_folder, "lib"), keep_path=False)
 
         # 运行期资源：GlobalManager::Startup 依赖 resources/themes/default/global.xml
         copy(self, "*", os.path.join(self.source_folder, "bin", "resources"),
@@ -128,23 +207,38 @@ class NIMDuilibConan(ConanFile):
         self.cpp_info.libs = ["duilib", "duilib-cximage", "duilib-webp", "duilib-png", "duilib-zlib",
                               "svg", "skshaper", "skottie", "sksg", "jsonreader",
                               "bentleyottmann", "expat", "skcms", "skresources"]
-        if self.options.sdl3:
+        if self._with_sdl:
             self.cpp_info.libs.append("SDL3")
         # GNU ld 对静态库只做单遍扫描，libskia 必须排在其余 Skia 库之后
         self.cpp_info.libs.append("skia")
+        if str(self.settings.os) == "Windows":
+            # WebView2 默认启用，duilib 内部引用的是静态 loader
+            self.cpp_info.libs.append("WebView2LoaderStatic")
 
         self.cpp_info.defines = [
-            "DUILIB_SDL=%d" % (1 if self.options.sdl3 or self.settings.os != "Windows" else 0),
+            "DUILIB_SDL=%d" % (1 if self._with_sdl else 0),
             "DUILIB_CEF=0",
-            "DUILIB_WEBVIEW2=0",
+            # Windows 上 duilib 默认启用 WebView2（DUILIB_WEBVIEW2 默认 ON），
+            # 消费端宏必须跟着走，否则类布局与库内实现不一致。
+            "DUILIB_WEBVIEW2=%d" % (1 if str(self.settings.os) == "Windows" else 0),
             "DUILIB_JPEG_TURBO=0",
             "DUILIB_LIB_PAG=0",
         ]
         if self.settings.os == "Windows":
             self.cpp_info.defines += ["UNICODE", "_UNICODE"]
-            self.cpp_info.system_libs = ["Comctl32", "Imm32", "Opengl32", "User32", "shlwapi"]
+            # 与 packaging/cmake/nim_duilibConfig.cmake 的 Windows 链接需求一致
+            self.cpp_info.system_libs = ["Comctl32", "Imm32", "Opengl32", "User32", "shlwapi",
+                                         "WinInet"]
+            if self._with_sdl:
+                # SDL3 静态库在 Windows 上还引用 hid/mincore/dinput8 中的符号
+                self.cpp_info.system_libs += ["Version", "Winmm", "Setupapi", "Hid",
+                                              "Mincore", "Dinput8"]
         elif self.settings.os == "Linux":
             self.cpp_info.system_libs = ["pthread", "dl", "X11", "freetype", "fontconfig"]
         elif self.settings.os == "Macos":
             self.cpp_info.frameworks = ["AppKit", "Foundation", "Metal", "Cocoa",
                                         "CoreFoundation", "CoreText", "CoreGraphics", "Accelerate"]
+
+        if str(self.settings.compiler) == "msvc":
+            # 头文件含 UTF-8 中文注释，与 VS 属性表、SDK 配置脚本保持一致
+            self.cpp_info.cxxflags = ["/utf-8"]

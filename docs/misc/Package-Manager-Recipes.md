@@ -61,7 +61,7 @@ recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
 | 3 | 只安装单一配置 | `x64-windows` 默认要 Release + Debug | portfile 已按 `VCPKG_BUILD_TYPE` 强制单配置（未指定时只构建 Release），Debug 需 `VCPKG_BUILD_TYPE=debug` 另装一次 |
 | 4 | CEF 未纳入 | 有 WebView 需求的用户拿不到 CEF 版本 | CEF 需要整包二进制发行版（约 300 MB）+ 编译 wrapper，建议先只在 SDK 发布包里提供，recipe 保持 `DUILIB_ENABLE_CEF=OFF` |
 | 5 | 平台范围收窄到 Windows x64 | 补丁归档里的 `gn.exe` / `ninja.exe` 是 Windows 可执行文件，Linux/macOS 无法在 port 内复现同一套 Skia 编译 | `vcpkg.json` 声明 `"supports": "windows & x64"`；Unix 用户继续用 `build.py` / SDK 发布包。补齐 Unix 需要为各平台单独下载 gn/ninja 并调整 gn 参数 |
-| 6 | Conan 侧未提供 `test_package` | `conan create` 不做消费端验证 | vcpkg 侧已提供 `test_package/`；Conan 侧按同样思路补 |
+| 6 | ~~Conan 侧未提供 `test_package`~~ | 已解决 | `packaging/conan/test_package/` 已补：`find_package` + 链接 + 版本宏 + 资源检查，随 `conan create` 自动执行 |
 | 7 | ~~上游 `install()` 规则缺失~~ | 已解决 | 上游已补 `install()`/`install(EXPORT)`（见 `docs/misc/Install-Export-Assessment.md` S1–S4）；portfile 改用 `vcpkg_cmake_install()` + `vcpkg_cmake_config_fixup(PACKAGE_NAME nim_duilib)`，不再经 `pack.py` 中转 |
 | 8 | ~~运行库与 triplet 的匹配~~ | 已解决 | 按 `VCPKG_CRT_LINKAGE` 传 `DUILIB_MD`；库类型由 triplet 的 `BUILD_SHARED_LIBS` 驱动（上游 `DUILIB_DLL` 默认跟随它），portfile 不再人工翻译；Skia 变体由 portfile 按 `VCPKG_CRT_LINKAGE` + 配置自行编译 |
 | 9 | ~~vcpkg post-build 检查 6 项告警~~ | 已解决 | 安装 `usage`、声明 `VCPKG_POLICY_DLLS_IN_STATIC_LIBRARY` / `MISMATCHED_NUMBER_OF_BINARIES`；CMake 配置改落 `share/nim_duilib`，`vcpkg_cmake_config_fixup` 可正常处理，不再需要跳过 `lib/cmake` 位置检查 |
@@ -156,8 +156,28 @@ registry 模式，需把 `ports/nim-duilib` 与 `versions/` 镜像到一个 git 
 ```powershell
 $env:NIM_DUILIB_SKIA_ROOT = "E:\develop\skia"
 $env:NIM_DUILIB_SKIA_VARIANT = "llvm.x64.release"
-conan create packaging/conan --build=missing
+# 运行库要与 Skia 变体一致：llvm.x64.release 是 /MT，对应 compiler.runtime=static
+conan create packaging/conan --build=missing `
+  -s build_type=Release -s compiler.runtime=static -s compiler.cppstd=20
 ```
+
+`conan create` 会连带跑 `packaging/conan/test_package/`：`find_package(nim_duilib)`、
+链接 `nim_duilib::duilib`、读取版本宏、检查 `resources/themes/default/global.xml`。
+
+recipe 与 vcpkg port 的对齐点（2026-12-28）：
+
+- 头文件清单改为读取 `cmake/sdk_headers.json`（与 `build/pack.py`、
+  `cmake/duilib_install.cmake` 同一数据源），不再用 glob + 排除项，内部头文件
+  （`MessageLoop_Windows.h` 等）不会再被转发出去。
+- Windows 上补上 WebView2：`DUILIB_WEBVIEW2=1`、转发
+  `include/duilib/third_party/Microsoft.Web.WebView2/...`、链接 `WebView2LoaderStatic`、
+  复制 loader DLL 到 `bin/`，并补 `WinInet`。此前 `DUILIB_WEBVIEW2=0` 与实际编译
+  宏不一致，属于真实缺陷。
+- 链接需求与 `packaging/cmake/nim_duilibConfig.cmake` 对齐（SDL 时的
+  `Version/Winmm/Setupapi/Hid/Mincore/Dinput8`，MSVC 的 `/utf-8`）。
+- 仍与 vcpkg 有一处差异：这里手工收集产物，不走 `DUILIB_INSTALL` + `cmake.install()`，
+  原因是上游 install 规则明确不支持多配置生成器（D-1），而 Conan 在 Windows 上默认
+  用 Visual Studio 多配置生成器。
 
 下游接入（`conanfile.txt`）：
 
