@@ -1663,5 +1663,57 @@ class ConanRecipeConsistencyTests(unittest.TestCase):
         self.assertEqual(conan_keys, config_keys)
 
 
+class VcpkgSdl3FeatureTests(unittest.TestCase):
+    """vcpkg 的 sdl3 可选特性与 CMake 侧的配合。
+
+    守护 2026-12-28 的实现：特性默认关闭、依赖只在特性里引入、SDL3 文件由 sdl3 port
+    提供（duilib 不复制，否则 vcpkg 报文件冲突），以及单前缀布局的 SDL 前缀归一化。
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        repo = os.path.dirname(BUILD_DIR)
+        port_dir = os.path.join(repo, 'packaging', 'vcpkg', 'ports', 'nim-duilib')
+        with open(os.path.join(port_dir, 'vcpkg.json'), encoding='utf-8') as fp:
+            cls.manifest = json.load(fp)
+        with open(os.path.join(port_dir, 'portfile.cmake'), encoding='utf-8') as fp:
+            cls.portfile = fp.read()
+        with open(os.path.join(repo, 'cmake', 'duilib_install.cmake'), encoding='utf-8') as fp:
+            cls.install_rule = fp.read()
+        with open(os.path.join(repo, 'cmake', 'duilib_root_options.cmake'), encoding='utf-8') as fp:
+            cls.options = fp.read()
+
+    @staticmethod
+    def _dep_names(items):
+        return [item['name'] if isinstance(item, dict) else item for item in items]
+
+    def test_feature_declared_with_dependency(self):
+        features = self.manifest.get('features', {})
+        self.assertIn('sdl3', features)
+        self.assertIn('sdl3', self._dep_names(features['sdl3'].get('dependencies', [])))
+        # sdl3 只能按特性引入：放进顶层依赖会让所有用户都被迫链接 SDL3
+        self.assertNotIn('sdl3', self._dep_names(self.manifest.get('dependencies', [])))
+
+    def test_portfile_enables_sdl_only_with_feature(self):
+        self.assertIn('if("sdl3" IN_LIST FEATURES)', self.portfile)
+        self.assertIn('-DDUILIB_ENABLE_SDL=ON', self.portfile)
+        self.assertIn('-DDUILIB_ENABLE_SDL=OFF', self.portfile)
+        # vcpkg 的 sdl3 port 把文件装在 <installed>/<triplet>，正好是上游要的单前缀
+        self.assertIn('-DDUILIB_SDL_ROOT=${CURRENT_INSTALLED_DIR}', self.portfile)
+        # 同一批文件不能装两遍（vcpkg 会按文件冲突直接失败）
+        self.assertIn('-DDUILIB_SDL_INSTALL=OFF', self.portfile)
+
+    def test_install_rule_can_skip_copying_sdl(self):
+        self.assertIn('option(DUILIB_SDL_INSTALL', self.options)
+        self.assertIn('if(NOT DUILIB_SDL_INSTALL)', self.install_rule)
+        self.assertIn('NIM_DUILIB_PACKAGE_HAS_SDL', self.install_rule)
+
+    def test_single_prefix_layout_normalized(self):
+        # 只有 <root>/include/SDL3/SDL.h、没有 <root>/<变体> 时，前缀必须回落到 <root>，
+        # 否则 install 规则找不到库，包里的 HAS_SDL 会是 0
+        self.assertIn('NOT _duilib_sdl_any_variant_header', self.options)
+        self.assertIn('set(DUILIB_SDL_PREFIX "${DUILIB_SDL_ROOT}")', self.options)
+
+
 if __name__ == '__main__':
     unittest.main()

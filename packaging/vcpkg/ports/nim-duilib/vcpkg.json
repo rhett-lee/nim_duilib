@@ -1,12 +1,22 @@
 {
   "name": "nim-duilib",
   "version-string": "1.0.2026.1225",
-  "port-version": 3,
+  "port-version": 4,
   "description": "Cross-platform C++20 desktop UI library evolved from duilib: XML layouts, Skia rendering, DPI awareness.",
   "homepage": "https://github.com/rhett-lee/nim_duilib",
   "documentation": "https://rhett-lee.github.io/",
   "license": "MIT",
   "supports": "windows",
+  "features": {
+    "sdl3": {
+      "description": "启用 SDL3 输入后端（Windows 默认关闭；开启后链接 vcpkg 的 sdl3 port）",
+      "dependencies": [
+        {
+          "name": "sdl3"
+        }
+      ]
+    }
+  },
   "dependencies": [
     {
       "name": "vcpkg-cmake",

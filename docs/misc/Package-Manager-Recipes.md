@@ -344,8 +344,9 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
 - `x64-windows`（DLL + `/MD`）、`x64-windows-static`（`/MT`）、
   `x64-windows-static-md`（静态库 + `/MD`）在 Release 下均可用，Debug 已验证
   `x64-windows-static`；
-- `sdl3` 特性不可用：上游从 `<deps>/SDL3` 变体目录取库，不走 `find_package(SDL3)`，
-  vcpkg 的 `sdl3` port 无法直接消费，需上游 CMake 改造；
+- `sdl3` 是可选特性（默认关闭）：`nim-duilib[sdl3]` 会依赖 vcpkg 的 `sdl3` port，
+  portfile 把 `<installed>/<triplet>` 作为上游要求的单前缀传入，并关掉
+  `DUILIB_SDL_INSTALL` 避免与 `sdl3` port 重复安装同一批文件；
 - CEF 固定 `DUILIB_ENABLE_CEF=OFF`；
 - 非 Windows triplet、`conan create` 未实测。
 

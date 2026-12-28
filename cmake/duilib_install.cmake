@@ -212,45 +212,57 @@ if(DUILIB_ENABLE_SDL)
         set(_duilib_sdl_platform "macos")
     endif()
 
-    set(_duilib_sdl_lib "")
-    if(NOT "${DUILIB_SDL_PREFIX}" STREQUAL "")
-        duilib_sdl_lib_names("${DUILIB_MINGW}" _duilib_sdl_lib_names)
-        duilib_sdl_lib_dir("${DUILIB_SDL_PREFIX}" "${_duilib_sdl_platform}"
-                           _duilib_sdl_lib_dir)
-        foreach(_duilib_sdl_name IN LISTS _duilib_sdl_lib_names)
-            if(EXISTS "${_duilib_sdl_lib_dir}/${_duilib_sdl_name}")
-                set(_duilib_sdl_lib "${_duilib_sdl_lib_dir}/${_duilib_sdl_name}")
-                break()
-            endif()
-        endforeach()
-    endif()
-
-    if(_duilib_sdl_lib STREQUAL "")
-        duilib_tf(_duilib_install_line "cmake.install_sdl_lib_missing"
-                  "path=${DUILIB_SDL_PREFIX}")
-        message(STATUS "${_duilib_install_line}")
-    else()
-        install(FILES "${_duilib_sdl_lib}" DESTINATION "${_duilib_install_libdir}")
+    # 依赖由外部包管理器提供（-DDUILIB_SDL_INSTALL=OFF，例如 vcpkg 的 sdl3 port
+    # 已经把同样的库和头装进了自己的前缀）：不复制任何文件，否则与上游 port 的
+    # 文件冲突；但仍按“依赖已就绪”写配置，消费端链接项与 DUILIB_SDL=1 保持不变。
+    if(NOT DUILIB_SDL_INSTALL)
         set(_duilib_install_has_sdl TRUE)
         if(DUILIB_DLL)
             set(_duilib_install_sdl_kind "shared")
         else()
             set(_duilib_install_sdl_kind "static")
         endif()
-    endif()
+    else()
+        set(_duilib_sdl_lib "")
+        if(NOT "${DUILIB_SDL_PREFIX}" STREQUAL "")
+            duilib_sdl_lib_names("${DUILIB_MINGW}" _duilib_sdl_lib_names)
+            duilib_sdl_lib_dir("${DUILIB_SDL_PREFIX}" "${_duilib_sdl_platform}"
+                               _duilib_sdl_lib_dir)
+            foreach(_duilib_sdl_name IN LISTS _duilib_sdl_lib_names)
+                if(EXISTS "${_duilib_sdl_lib_dir}/${_duilib_sdl_name}")
+                    set(_duilib_sdl_lib "${_duilib_sdl_lib_dir}/${_duilib_sdl_name}")
+                    break()
+                endif()
+            endforeach()
+        endif()
 
-    # 头文件：duilib 的公共头不引用 SDL3，但 SDK 一直随包，示例也直接调用
-    # SDL API，安装树保持与 SDK 一致。
-    if(EXISTS "${DUILIB_SDL_PREFIX}/include/SDL3/SDL.h")
-        install(DIRECTORY "${DUILIB_SDL_PREFIX}/include/SDL3"
-                DESTINATION "${_duilib_install_incdir}")
-    endif()
+        if(_duilib_sdl_lib STREQUAL "")
+            duilib_tf(_duilib_install_line "cmake.install_sdl_lib_missing"
+                      "path=${DUILIB_SDL_PREFIX}")
+            message(STATUS "${_duilib_install_line}")
+        else()
+            install(FILES "${_duilib_sdl_lib}" DESTINATION "${_duilib_install_libdir}")
+            set(_duilib_install_has_sdl TRUE)
+            if(DUILIB_DLL)
+                set(_duilib_install_sdl_kind "shared")
+            else()
+                set(_duilib_install_sdl_kind "static")
+            endif()
+        endif()
 
-    # 运行期 SDL3.dll：仅 DLL 模式，与 duilib.dll 同目录
-    if(DUILIB_DLL AND NOT "${DUILIB_SDL_RUNTIME_DLL}" STREQUAL ""
-       AND EXISTS "${DUILIB_SDL_RUNTIME_DLL}")
-        install(FILES "${DUILIB_SDL_RUNTIME_DLL}"
-                DESTINATION "${_duilib_install_bindir}")
+        # 头文件：duilib 的公共头不引用 SDL3，但 SDK 一直随包，示例也直接调用
+        # SDL API，安装树保持与 SDK 一致。
+        if(EXISTS "${DUILIB_SDL_PREFIX}/include/SDL3/SDL.h")
+            install(DIRECTORY "${DUILIB_SDL_PREFIX}/include/SDL3"
+                    DESTINATION "${_duilib_install_incdir}")
+        endif()
+
+        # 运行期 SDL3.dll：仅 DLL 模式，与 duilib.dll 同目录
+        if(DUILIB_DLL AND NOT "${DUILIB_SDL_RUNTIME_DLL}" STREQUAL ""
+           AND EXISTS "${DUILIB_SDL_RUNTIME_DLL}")
+            install(FILES "${DUILIB_SDL_RUNTIME_DLL}"
+                    DESTINATION "${_duilib_install_bindir}")
+        endif()
     endif()
 endif()
 

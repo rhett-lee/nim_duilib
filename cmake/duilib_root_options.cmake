@@ -289,6 +289,11 @@ option(DUILIB_BUILD_EXAMPLES "Build example applications" ON)
 # 生成可搬运安装前缀的安装规则（cmake --install）；默认关闭，既有构建流程与
 # pack.py 的发布流程都不受影响（规则见 cmake/duilib_install.cmake）。
 option(DUILIB_INSTALL "Generate install() rules for a relocatable prefix" OFF)
+# 安装时是否把 SDL3（库/头/运行期 DLL）一起复制进安装前缀。默认开启，SDK 发布包
+# 依赖它；包管理器场景（如 vcpkg 的 sdl3 port 已经安装同一批文件）需关掉，否则
+# 两边的文件会冲突。关闭时仍按“依赖已就绪”处理：配置脚本照常声明 DUILIB_SDL=1
+# 与 SDL3 链接项，由包管理器提供 include/lib 搜索路径。
+option(DUILIB_SDL_INSTALL "Copy SDL3 into the install prefix" ON)
 # macOS App Bundle 示例列表（仅 Darwin 生效）：分号/逗号分隔的 CMake 目标名，
 # all 或 * 表示全部示例。示例自己的 CMakeLists.txt 中设置的
 # DUILIB_EXAMPLE_MACOS_BUNDLE 优先于本列表。
@@ -483,6 +488,15 @@ if(DUILIB_OS_WINDOWS)
             break()
         endif()
     endforeach()
+    if(NOT _duilib_sdl_any_variant_header AND
+       EXISTS "${DUILIB_SDL_ROOT}/include/SDL3/SDL.h")
+        # 单前缀布局（vcpkg 的 sdl3 port、系统安装的 SDL3 开发包）：没有 <变体> 目录，
+        # 只有一个 <root>/include + <root>/lib。链接侧 duilib_common.cmake 已按同样的
+        # 候选顺序回退到 <root>；这里同步修正 DUILIB_SDL_PREFIX，否则 install 规则会
+        # 因为找不到 <变体>/lib/SDL3-static.lib 而漏装 SDL3（PackageInfo 也不带
+        # NIM_DUILIB_PACKAGE_HAS_SDL=1，消费端因此不会链接 SDL3）。
+        set(DUILIB_SDL_PREFIX "${DUILIB_SDL_ROOT}")
+    endif()
     if(CMAKE_CONFIGURATION_TYPES AND
        NOT _duilib_sdl_variant_debug STREQUAL _duilib_sdl_variant_release AND
        (_duilib_sdl_any_variant_header

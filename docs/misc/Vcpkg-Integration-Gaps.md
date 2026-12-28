@@ -125,7 +125,7 @@ skia_use_expat=true + skia_use_system_expat=false
 
 | # | 问题 |
 | :--- | :--- |
-| 8 | `sdl3` 特性不可用：上游从 `<deps>/SDL3/<variant>` 取库，不走 `find_package(SDL3)`（私有编译后可作为内部实现绕开，但“用 vcpkg 的 sdl3 port”仍不可行）。当前 port 已按 `supports: windows` 限定平台（x64/x86/arm64 已实测），Windows 默认 SDL=OFF，该限制不影响可用性 |
+| 8 | `sdl3` **已可用（可选特性，2026-12-28）**：vcpkg.json 增加 `sdl3` feature（依赖 vcpkg 的 `sdl3` port），portfile 传 `DUILIB_SDL_ROOT=<installed>/<triplet>`（单前缀）+ `DUILIB_SDL_INSTALL=OFF`；上游同步修好单前缀的 `DUILIB_SDL_PREFIX` 回落，包内 `NIM_DUILIB_PACKAGE_HAS_SDL` 为 1。实测：x86 安装 + 消费端调用 `SDL_GetVersion()` 运行 exit 0（`DUILIB_SDL=1`） |
 | 9 | CEF 固定关闭 |
 | 10 | `nim_duilib_copy_runtime(... RESOURCES)` 不在任何导出目标内，下游可用性取决于手工 config |
 
@@ -148,9 +148,9 @@ portfile 要承担 Skia 的编译。要真正成立，最小必要修改是：
 | P0 | ~~上游补标准 `install()` + 导出目标 `nim_duilib::duilib`~~ **已完成**（S1–S6） | #1、#10，并去掉 4 个 POLICY 绕过 |
 | P1 | ~~生成 `versions` 基线~~ **已完成** | #3 |
 
-保留为 feature 级限制：`sdl3` 用 vcpkg 官方 port（#8）、CEF（#9）、单配置（#7）、
-平台限于 Windows（补丁归档里的 gn/ninja 是 Windows 宿主可执行文件；x64/x86/arm64
-三个架构已实测，Unix 仍不支持）。
+保留为 feature 级限制：`sdl3` 走可选特性、依赖 vcpkg 官方 port（#8，已可用）、CEF（#9）、
+单配置（#7）、平台限于 Windows（补丁归档里的 gn/ninja 是 Windows 宿主可执行文件；
+x64/x86/arm64 三个架构已实测，Unix 仍不支持）。
 
 提交主仓库前还剩两项前置（都不是 portfile 逻辑问题）：
 

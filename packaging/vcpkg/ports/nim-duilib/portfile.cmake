@@ -11,6 +11,9 @@
 #
 # 因此本 port 的平台范围是 Windows（x64 已实测安装 + 消费端运行；x86 同；arm64
 # 只做出包与消费端编译，无真机运行）：gn.exe / ninja.exe 是 Windows 宿主可执行文件。
+#
+# SDL3 是可选特性 `sdl3`（默认关闭）：开启后依赖 vcpkg 的 sdl3 port，并把
+# <installed>/<triplet> 作为上游要求的“单前缀”传入（DUILIB_SDL_ROOT）。
 
 cmake_minimum_required(VERSION 3.24)
 
@@ -160,6 +163,26 @@ endif()
 # 造成 LNK4098 / LNK1169。
 file(REMOVE_RECURSE "${SOURCE_PATH}/lib")
 
+# ---------------------------------------------------------------------------
+# SDL3 可选特性（默认关闭；Windows 上 duilib 默认不开 SDL）
+#
+# 上游从“单前缀”取 SDL3：<prefix>/include/SDL3/SDL.h 加 <prefix>/lib 下的
+# SDL3-static.lib（DLL 模式为 SDL3.lib + <prefix>/bin/SDL3.dll）。vcpkg 的 sdl3
+# port 在 <installed>/<triplet> 下正好是这个布局，直接把它作为 DUILIB_SDL_ROOT
+# 传入即可，不需要任何本地旁路。
+# ---------------------------------------------------------------------------
+set(_duilib_sdl_options "")
+if("sdl3" IN_LIST FEATURES)
+    list(APPEND _duilib_sdl_options
+        -DDUILIB_ENABLE_SDL=ON
+        -DDUILIB_SDL_ROOT=${CURRENT_INSTALLED_DIR}
+        # SDL3 的库与头由 sdl3 port 安装在同一前缀，duilib 不再复制一份（会冲突）
+        -DDUILIB_SDL_INSTALL=OFF
+    )
+else()
+    list(APPEND _duilib_sdl_options -DDUILIB_ENABLE_SDL=OFF)
+endif()
+
 vcpkg_cmake_configure(
     SOURCE_PATH "${SOURCE_PATH}"
     OPTIONS
@@ -168,7 +191,7 @@ vcpkg_cmake_configure(
         -DDUILIB_BUILD_TESTS=OFF
         -DDUILIB_BUILD_EXAMPLES=OFF
         -DDUILIB_ENABLE_CEF=OFF
-        -DDUILIB_ENABLE_SDL=OFF
+        ${_duilib_sdl_options}
         -DDUILIB_SKIA_ROOT=${_skia_source}
         -DDUILIB_MD=${_duilib_md}
         # 上游 install() 规则：主目标 + 第三方静态库 + Skia + WebView2 +
@@ -180,11 +203,13 @@ vcpkg_cmake_configure(
     OPTIONS_DEBUG
         -DCMAKE_BUILD_TYPE=Debug
         -DDUILIB_SKIA_LIB_SUBPATH=${_skia_debug_variant}
-    # 这两个变量只被 cmake/*.cmake 子模块读取（不在 CMakeLists.txt 里出现），
+    # 这些变量只被 cmake/*.cmake 子模块读取（不在 CMakeLists.txt 里出现），
     # 不声明时 vcpkg 会按“未使用变量”告警。
     MAYBE_UNUSED_VARIABLES
         DUILIB_INSTALL
         DUILIB_SKIA_LIB_SUBPATH
+        DUILIB_SDL_ROOT
+        DUILIB_SDL_INSTALL
 )
 vcpkg_cmake_build()
 

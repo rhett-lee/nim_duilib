@@ -46,7 +46,7 @@ vcpkg 侧的准备（网络受限时的做法）：
 | :--- | :--- | :--- | :--- |
 | 阶段 0 | port 草稿（`vcpkg.json` / `portfile.cmake` / `usage`）与说明文档 | `[x]` 完成 | 100% |
 | 阶段 1 | Windows x64 真实环境验证（4 种组合） | `[x]` 完成 | 100% |
-| 阶段 2 | 功能补齐（静态库 + `/MD`、`sdl3` 特性） | `[x]` 完成（`sdl3` 有意不做） | 100%（`/MD` 已通过；`supports` 为 `windows`，`sdl3` 特性已移除） |
+| 阶段 2 | 功能补齐（静态库 + `/MD`、`sdl3` 特性） | `[x]` 完成 | 100%（`/MD` 已通过；`supports` 为 `windows`；`sdl3` 以可选特性落地，2026-12-28 实测） |
 | 阶段 3 | 主仓库准入（Skia 依赖 port、`test_package`、`versions`） | `[~]` 仅剩发版前置 | 90%（Skia 已在 port 内自编译、`test_package` 与 `versions` 就绪；缺一个含 `install()` 的新 tag） |
 | 阶段 4 | 跨平台与架构（x86/arm64、Linux/macOS triplet） | `[~]` 架构完成、Unix 未开始 | 50%（x86 安装 + 消费端运行、arm64 安装 + 消费端编译链接已实测；Unix 需要 Linux 环境与非 Windows 的 gn/ninja） |
 | 阶段 5 | 工程化（CI 守护、文档同步、Conan 同步） | `[x]` 完成（CI 不做） | 100%（Conan 已对齐走安装规则；本机一键校验 `build.py test` 已具备；CI 端到端按决定不做） |
@@ -65,7 +65,7 @@ x86 `/MT`、arm64 `/MT`）实测通过；进入主仓库只剩“先发一个含
 | A-2 移除本地旁路 | 删 `skia-path.txt` 与环境变量读取 | **完成**：`skia-path.txt` 已删除，`NIM_DUILIB_SOURCE_DIR` 分支已删除，`.gitignore` 条目同步移除 |
 | A-3 `test_package/` | 已有 | **完成**：四个 triplet 全部跑通（含 DLL 模式与 Debug-only） |
 | A-4 `versions` 基线 | 用 vcpkg 工具生成 | **完成**：`build/vcpkg_versions.py`（`--check`/`--update`），当前 `port-version: 2`、git-tree `6b1afbf…` |
-| A-5 依赖与 `supports` 补齐 | 补 Linux/macOS 的 freetype/X11 等 | **变更**：`supports` 收窄为 `windows & x64`，`sdl3` 特性移除（补丁归档里的 gn/ninja 是 Windows 可执行文件）；Unix 需单独排期 |
+| A-5 依赖与 `supports` 补齐 | 补 Linux/macOS 的 freetype/X11 等 | **变更**：`supports` 收窄为 `windows & x64`，`sdl3` 特性当时移除（补丁归档里的 gn/ninja 是 Windows 可执行文件）；Unix 需单独排期。`sdl3` 已于 2026-12-28 作为可选特性恢复（见 B-2） |
 | A-6 许可证与元数据 | MIT + copyright | **完成**，并追加 Skia 的 LICENSE（包内一起分发） |
 | A-7 post-build 检查 | 保留 `lib/cmake` + 两个 `SKIP_*` 策略 | **完成但方式已变**：CMake 配置改落 `share/nim_duilib`，两个 `SKIP_*` 策略已删除，只留 `DLLS_IN_STATIC_LIBRARY` 与 `MISMATCHED_NUMBER_OF_BINARIES` |
 
@@ -169,8 +169,8 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
   验收：本地流程可复现、无手工拼写——**已达成**。
 - [x] **A-5 依赖与 `supports` 补齐**（`[AI]`，2026-12-28 完成，方案调整）
   收窄到 Windows 后再放开架构：`vcpkg.json` 现声明 `"supports": "windows"`（x64/x86/arm64
-  均已实测），移除不可用的 `sdl3` 特性与依赖。Linux/macOS 需要非 Windows 的 gn/ninja，
-  另行排期（C-2）。
+  均已实测）；`sdl3` 特性当时移除，2026-12-28 已作为可选特性恢复（见 B-2）。Linux/macOS
+  需要非 Windows 的 gn/ninja，另行排期（C-2）。
   验收：`vcpkg install --dry-run` 在 Windows 各 triplet 上闭包正确——**已达成**。
 - [x] **A-6 许可证与元数据**（`[AI]`，2026-12-27 完成）
   portfile 尾部已有 `vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE")`，
@@ -198,10 +198,19 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
   结论：原本的 `LNK2038` 源于验证时 `skia-path.txt` 指向 `/MT` 变体，并非上游缺陷；
   改配 `llvm.x64.release.md` 后安装 539 文件、包内 `skia.lib` 为 `/MD`、消费端运行 exit 0。
   验收：已完成，且 `/MT` 路径不受影响。
-- [ ] **B-2 `sdl3` 特性可用**（`[AI]` 起草 + `[你]` 验证）
-  现状：上游按 `<deps>/SDL3/<变体>/` 取库，vcpkg 的 `sdl3` 提供的是 `include/` + `lib/SDL3-static.lib`。
-  方案：给 CMake 增加"直接使用已安装前缀"的入口（如识别 `SDL3_DIR` / `find_package(SDL3 CONFIG)`），portfile 传入 vcpkg 安装前缀。
-  验收：`vcpkg install "nim-duilib[sdl3]"` 成功，消费端运行 SDL 示例不报错。
+- [x] **B-2 `sdl3` 特性可用**（`[AI]`，2026-12-28 完成）
+  做法：特性 `sdl3` 默认关闭，依赖 vcpkg 的 `sdl3` port；portfile 把
+  `<installed>/<triplet>` 作为上游要求的“单前缀”传给 `DUILIB_SDL_ROOT`
+  （`include/SDL3/SDL.h` + `lib/SDL3-static.lib` 正好吻合）。上游同步两处小改：
+  ① `duilib_root_options.cmake` 在只有单前缀、没有 `<root>/<变体>` 时把
+  `DUILIB_SDL_PREFIX` 回落到 `<root>`（此前只有链接侧会回退，install 规则不会，
+  于是包里的 `NIM_DUILIB_PACKAGE_HAS_SDL` 为 0）；
+  ② 新增 `DUILIB_SDL_INSTALL`（默认 ON），portfile 传 OFF，避免与 `sdl3` port
+  重复安装同一批文件（vcpkg 会按文件冲突直接失败）。
+  验收：`vcpkg install "nim-duilib[sdl3]:x86-windows-static-rel"` 成功；
+  包内 `NIM_DUILIB_PACKAGE_HAS_SDL 1` / `SDL_KIND static`，文件清单不含 SDL3
+  依赖文件；消费端（vcpkg toolchain）包含 `<SDL3/SDL.h>`、调用 `SDL_GetVersion()`
+  运行输出 `DUILIB_SDL=1`、`SDL version: 3005002`、`resources ok`，exit 0。
 - [ ] **B-3 CEF 特性**（`[-]` 暂不处理，保留说明）
   原因：CEF 运行时体积大、需要额外下载与版本矩阵，且与 vcpkg 缓存策略冲突；如需支持，单列 feature 且默认关闭，并在文档写明体积与网络要求。
 - [x] **B-4 Debug 双配置体验**（`[AI]`，2026-12-28 完成）
@@ -279,7 +288,7 @@ consumer\build\Release\smoke.exe   # 期望打印 duilib version: 1.0.2026.1225
 
 | 项 | 结论 | 原因 |
 | :--- | :--- | :--- |
-| `sdl3` 特性 | 暂不可用（B-2 跟进） | 上游从 `<deps>/SDL3` 取库，未走 `find_package(SDL3)` |
+| `sdl3` 特性 | 可用（可选，默认关闭） | 依赖 vcpkg 的 `sdl3` port；portfile 传单前缀 + `DUILIB_SDL_INSTALL=OFF` |
 | CEF | 明确不做 | 体积、网络与版本矩阵成本过高 |
 | FreeBSD | 不在 `supports` 内 | vcpkg 官方不支持该 target |
 | 上游 `install()` 规则 | 保持现状（用 `pack.py` 绕行） | 给 5 个库补 `install()`/导出目标改动大，需单独评估 |
@@ -291,7 +300,7 @@ consumer\build\Release\smoke.exe   # 期望打印 duilib version: 1.0.2026.1225
 3. **M3 主仓库准入**：A-1/A-3/A-4/A-5/A-6 均已完成，功能侧就绪；**暂不发版**——
    发版还取决于其它未完成工作（`Build-Deps-Hardening-Plan.md` 的 S2）与测试缺口，
    关闭后再发含 `install()` 的新 tag 并提 PR。
-4. **M4 跨平台**：部分完成（C-1 x86/arm64 已完成；剩 B-2 `sdl3` 与 C-2 Unix）。
+4. **M4 跨平台**：部分完成（C-1 x86/arm64、B-2 `sdl3` 特性已完成；剩 C-2 Unix）。
 
 每完成一项，更新本文件第三节的完成度与对应条目的标记，并在 `Package-Manager-Recipes.md` 同步实测结论。
 
@@ -308,6 +317,5 @@ consumer\build\Release\smoke.exe   # 期望打印 duilib version: 1.0.2026.1225
 | :--- | :--- | :--- | :--- |
 | 1 | 发一个新 tag（内容含 S1–S6 的 `install()` / `export()`） | **后续（发版节奏未定）** | 由仓库维护者发版；发版前需先关闭未完成工作与测试缺口，发完同步 `SHA512`、`version-string` 与 `versions/` |
 | 2 | 把 `ports/nim-duilib` 与 `versions/` 提到 microsoft/vcpkg（fork 分支 + PR） | **后续** | 依赖第 1 项；需要 GitHub 账号权限 |
-| 3 | B-2 `sdl3` 特性可用 | 待跟进（低优先） | `supports` 已是 `windows`，Windows 默认 SDL=OFF；仅在需要 vcpkg 官方 sdl3 时才做 |
-| 4 | C-2 Linux / macOS triplet | 待跟进 | 需 Linux 环境 + 非 Windows 的 gn/ninja（补丁归档只带 Windows 版） |
-| 5 | 二进制缓存命中时的包体积与还原耗时 | **已完成**（2026-12-28） | 见 `Vcpkg-Integration-Gaps.md` 第 6.1 节：x86 528 MB / zip 115.7 MB / 还原 9.9 s（源构建 13 min）；arm64 568 MB / 120.2 MB / 9.1 s（14 min）。体积主因是 duilib 静态库的 `/Z7` 调试信息 |
+| 3 | C-2 Linux / macOS triplet | 待跟进 | 需 Linux 环境 + 非 Windows 的 gn/ninja（补丁归档只带 Windows 版） |
+| 4 | 二进制缓存命中时的包体积与还原耗时 | **已完成**（2026-12-28） | 见 `Vcpkg-Integration-Gaps.md` 第 6.1 节：x86 528 MB / zip 115.7 MB / 还原 9.9 s（源构建 13 min）；arm64 568 MB / 120.2 MB / 9.1 s（14 min）。体积主因是 duilib 静态库的 `/Z7` 调试信息 |
