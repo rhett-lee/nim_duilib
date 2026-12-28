@@ -196,8 +196,8 @@ Windows 宿主可执行文件；Linux 改用本机 gn + vcpkg 的 ninja，x64/x8
   `vcpkg_find_acquire_program(NINJA)`、`<llvm|gcc>.<arch>.release` 变体、fontconfig +
   freetype 字体后端）已实现，命令见 `Vcpkg-Support-Plan.md` 第六节，等待 Linux 环境实测。
 - `x64-osx` / `arm64-osx`：portfile 的 macOS 分支（CoreText 字体后端、静态链路）已就绪，
-  但 `vcpkg.json` 的 `supports` 未放开 `osx`，需真机按 `Vcpkg-Support-Plan.md` 6.2 的
-  “macOS 备注”试跑后再正式加入。
+  但 `vcpkg.json` 的 `supports` 未放开 `osx`，需真机按 `Vcpkg-Support-Plan.md` 6.3 的
+  步骤试跑后再正式加入。
 
 ### 6.1 二进制缓存收益实测（2026-12-28）
 

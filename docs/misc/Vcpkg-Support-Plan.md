@@ -354,6 +354,10 @@ set(VCPKG_TARGET_ARCHITECTURE x64)
 set(VCPKG_CRT_LINKAGE dynamic)
 set(VCPKG_LIBRARY_LINKAGE static)
 set(VCPKG_BUILD_TYPE release)
+# 必需：vcpkg 靠这一行判定目标平台（内置 x64-linux.cmake 里同样有这一行）。
+# 缺省时 vcpkg 按 Windows 处理，在非 Windows 主机上直接报
+# “Use of Visual Studio's Developer Prompt is unsupported on non-Windows hosts”。
+set(VCPKG_CMAKE_SYSTEM_NAME Linux)
 EOF
 ```
 
@@ -403,24 +407,127 @@ cmake --build build
 | 现象 | 处理 |
 | :--- | :--- |
 | `未找到 gn` | 安装 `gn`（或 `generate-ninja`），确认 `which gn` 有输出 |
+| `Use of Visual Studio's Developer Prompt is unsupported on non-Windows hosts` | overlay triplet 少了 `set(VCPKG_CMAKE_SYSTEM_NAME Linux)`（见第 3 步） |
 | `gn gen` 报 freetype/fontconfig | `pkg-config --exists freetype2 fontconfig; echo $?` 应为 0，补 `libfreetype-dev`、`libfontconfig1-dev` |
 | `unknown target CPU 'x86-64-v3'` | clang < 12 或 gcc < 11：升级编译器，或装上 clang 走 `llvm.x64.release` |
 | 配置期报 SDL3 前缀缺失 | 确认 `installed/x64-linux/include/SDL3/SDL.h` 与 `lib/libSDL3.a`（或 `.so`）存在 |
 | 安装期报 Skia 库缺失 | `out/<variant>` 未产出 `.a`，看 `buildtrees/nim-duilib/` 下 `skia-gn-*` / `skia-build-*` 日志 |
 | 消费端链接 undefined reference | 多为 SDL3/X11 的传递依赖，收集完整链接命令行与错误 |
 
-macOS 备注（暂时只能手工试跑，因为 `supports` 尚未放开 `osx`）：
+### 6.3 macOS（`x64-osx` / `arm64-osx`）手工验证
 
-- 静态链路与 Linux 相同（`libduilib.a` + Skia 的 `.a` + 静态 `libSDL3.a`），
-  消费端由 `nim_duilibConfig.cmake` 的 APPLE 分支补 `Accelerate/CoreText/CoreGraphics`
-  与 `AppKit/Foundation/Metal/Cocoa` 框架；
-- 工具：`xcode-select --install`、`brew install gn`（ninja 由 vcpkg 提供）；
-- gn 参数走 CoreText，不设 `skia_enable_fontmgr_fontconfig` / `skia_use_freetype`，
-  因此**不需要** freetype/fontconfig 开发包；
-- 试跑方式：把 overlay port 的 `vcpkg.json` 里 `supports` 临时改成
-  `windows | linux | osx`，用 `--triplet arm64-osx`（或 `x64-osx`，均为静态 triplet）；
-- 已知风险：Skia 的 `mac_deployment_target` 与 vcpkg 的 `CMAKE_OSX_DEPLOYMENT_TARGET`
-  可能不一致（arm64 要求 ≥ 11），以及 universal triplet 一定失败（只支持单架构）。
+macOS 暂时不在 `vcpkg.json` 的 `supports` 内（无真机实测），因此验证时要把 overlay
+port 的 `supports` 临时放开。静态链路与 Linux 完全相同（`libduilib.a` + Skia 的 `.a`
++ 静态 `libSDL3.a`），差异只有 Skia 的字体后端：macOS 用原生 CoreText，**不设**
+`skia_enable_fontmgr_fontconfig` / `skia_use_freetype`，也不需要 freetype/fontconfig
+开发包。
+
+1）构建机依赖：
+
+```bash
+xcode-select --install                     # clang / clang++ 与 macOS SDK
+brew install gn cmake ninja pkg-config     # gn 必须自备（补丁归档只带 bin/gn.exe）
+```
+
+消费端需要的 `AppKit/Foundation/Metal/Cocoa/Accelerate/CoreText/CoreGraphics`
+由 `nim_duilibConfig.cmake` 的 APPLE 分支自动追加，不需要额外安装。
+
+2）导出快照并改造 overlay port（与 Linux 相同），再临时放开 `osx`：
+
+```bash
+cd /path/to/nim_duilib          # 仓库根目录
+rm -rf ~/vcpkgtest && mkdir -p ~/vcpkgtest/src ~/vcpkgtest/ports
+git archive HEAD | tar -x -C ~/vcpkgtest/src
+cp -r packaging/vcpkg/ports/nim-duilib ~/vcpkgtest/ports/
+
+# 把“从 GitHub 拉源码”改成本地快照（只替换第一个 vcpkg_from_github 块）
+python3 - <<'PY'
+import pathlib, re
+p = pathlib.Path.home()/"vcpkgtest/ports/nim-duilib/portfile.cmake"
+t = p.read_text(encoding="utf-8")
+t = re.sub(r"vcpkg_from_github\(\s*OUT_SOURCE_PATH SOURCE_PATH.*?\n\)\n",
+           'set(SOURCE_PATH "%s/vcpkgtest/src")\n' % pathlib.Path.home(),
+           t, count=1, flags=re.S)
+p.write_text(t, encoding="utf-8")
+PY
+
+# 仅验证用：正式放开 osx 要等验证通过后再改仓库里的 vcpkg.json
+sed -i '' 's/"supports": "windows | linux"/"supports": "windows | linux | osx"/' \
+  ~/vcpkgtest/ports/nim-duilib/vcpkg.json
+grep '"supports"' ~/vcpkgtest/ports/nim-duilib/vcpkg.json
+```
+
+3）只跑 Release 的 overlay triplet（内置 `x64-osx`/`arm64-osx` 也是静态，但会同时编
+Debug 与 Release，首次验证只跑一份即可）：
+
+```bash
+mkdir -p ~/vcpkgtest/triplets
+cat > ~/vcpkgtest/triplets/arm64-osx-rel.cmake <<'EOF'
+set(VCPKG_TARGET_ARCHITECTURE arm64)     # Intel Mac 改成 x64
+set(VCPKG_CRT_LINKAGE dynamic)
+set(VCPKG_LIBRARY_LINKAGE static)
+set(VCPKG_BUILD_TYPE release)
+# 必需：缺了这两行 vcpkg 会按 Windows 处理（内置 arm64-osx.cmake 里同样有）
+set(VCPKG_CMAKE_SYSTEM_NAME Darwin)
+set(VCPKG_OSX_ARCHITECTURES arm64)       # Intel Mac 改成 x86_64
+EOF
+```
+
+4）安装（vcpkg 会自动跑 port 自带的 `test_package`）：
+
+```bash
+[ -d ~/vcpkg ] || git clone https://github.com/microsoft/vcpkg.git ~/vcpkg
+~/vcpkg/bootstrap-vcpkg.sh
+
+~/vcpkg/vcpkg install nim-duilib \
+  --overlay-ports=$HOME/vcpkgtest/ports \
+  --overlay-triplets=$HOME/vcpkgtest/triplets \
+  --triplet arm64-osx-rel \
+  --x-install-root=$HOME/vcpkgtest/installed
+```
+
+期望：Skia 的 `gn gen` / `ninja` 通过且日志里**不出现** fontconfig/freetype，产物目录
+为 `out/llvm.arm64.release`（Intel Mac 为 `out/llvm.x64.release`）；duilib 编出
+`libduilib.a`；`test_package` 打印 `duilib version: ...`、`resources ok: ...`
+（它是控制台程序，不涉及 `.app` 打包）。
+
+5）安装树检查点：
+
+```bash
+ls ~/vcpkgtest/installed/arm64-osx-rel/lib | grep -E 'duilib|skia|SDL3'
+ls ~/vcpkgtest/installed/arm64-osx-rel/include/duilib/duilib.h
+ls ~/vcpkgtest/installed/arm64-osx-rel/share/nim_duilib   # Config/Helpers/PackageInfo/...
+ls ~/vcpkgtest/installed/arm64-osx-rel/lib/libduilib*     # 只应有 .a，没有 .dylib
+lipo -info ~/vcpkgtest/installed/arm64-osx-rel/lib/libskia.a   # 应为单一架构
+```
+
+6）手工消费端（`test_package` 未执行或需单独验证时）：
+
+```bash
+mkdir -p ~/consumer && cd ~/consumer
+cp /path/to/nim_duilib/packaging/vcpkg/ports/nim-duilib/test_package/{CMakeLists.txt,main.cpp} .
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_TOOLCHAIN_FILE=$HOME/vcpkg/scripts/buildsystems/vcpkg.cmake
+cmake --build build
+./build/test_package      # 期望退出码 0
+```
+
+7）常见失败对照：
+
+| 现象 | 处理 |
+| :--- | :--- |
+| `未找到 gn` | `brew install gn`，确认 `which gn` 有输出（补丁归档只带 Windows 版） |
+| `Use of Visual Studio's Developer Prompt is unsupported on non-Windows hosts` | overlay triplet 少了 `set(VCPKG_CMAKE_SYSTEM_NAME Darwin)`（见第 3 步） |
+| `gn gen` 报 fontconfig / pkg-config 失败 | 走了 Linux 分支：确认 triplet 是 `*-osx*`，且 portfile 里 `if(VCPKG_TARGET_IS_OSX)` 分支存在 |
+| 找不到 SDK / `isysroot` | `xcode-select -p` 指向 Command Line Tools 或 Xcode，必要时 `sudo xcode-select --switch` |
+| `building for macOS 11.0, but linking object built for 10.13` | 多为告警，可忽略；若报错则显式指定 `VCPKG_OSX_DEPLOYMENT_TARGET`（≥ 11）后重装 |
+| arm64 上 `unknown target CPU` / clang 过旧 | 升级 Xcode Command Line Tools，确认 `clang --version` ≥ 14 |
+| 安装期报 Skia 库缺失 | 看 `buildtrees/nim-duilib/` 下 `skia-gn-*` / `skia-build-*` 日志 |
+| `VCPKG_OSX_ARCHITECTURES="arm64;x86_64"`（universal）失败 | 预期：port 只支持单架构 Skia，不做 universal |
+
+8）验证通过后：把仓库 `vcpkg.json` 的 `supports` 正式改为
+`windows | linux | osx`、递增 `port-version`、重新生成 `versions/`，并在本文件 C-2、
+第七节与 `Vcpkg-Integration-Gaps.md` 记录实测结论。
 
 ## 七、已知限制与决策记录
 
@@ -458,5 +565,5 @@ macOS 备注（暂时只能手工试跑，因为 `supports` 尚未放开 `osx`�
 | :--- | :--- | :--- | :--- |
 | 1 | 发一个新 tag（内容含 S1–S6 的 `install()` / `export()`） | **后续（发版节奏未定）** | 由仓库维护者发版；发版前需先关闭未完成工作与测试缺口，发完同步 `SHA512`、`version-string` 与 `versions/` |
 | 2 | 把 `ports/nim-duilib` 与 `versions/` 提到 microsoft/vcpkg（fork 分支 + PR） | **后续** | 依赖第 1 项；需要 GitHub 账号权限 |
-| 3 | C-2 Linux 实测 / macOS triplet | Linux 待实测、macOS 代码就绪待真机 | Linux 侧代码已落地（port-version 5），按第六节 6.2 命令实测；macOS 的 gn 参数（CoreText）与静态链路已就绪，需在 macOS 上把 overlay port 的 `supports` 临时放开后试跑，验证通过再正式加入 `supports` |
+| 3 | C-2 Linux 实测 / macOS triplet | Linux 待实测、macOS 代码就绪待真机 | Linux 侧代码已落地（port-version 5），按第六节 6.2 命令实测；macOS 按第六节 6.3 步骤试跑（临时放开 overlay port 的 `supports`），验证通过再正式加入 |
 | 4 | 二进制缓存命中时的包体积与还原耗时 | **已完成**（2026-12-28） | 见 `Vcpkg-Integration-Gaps.md` 第 6.1 节：x86 528 MB / zip 115.7 MB / 还原 9.9 s（源构建 13 min）；arm64 568 MB / 120.2 MB / 9.1 s（14 min）。体积主因是 duilib 静态库的 `/Z7` 调试信息 |
