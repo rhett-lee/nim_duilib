@@ -1746,9 +1746,12 @@ class VcpkgUnixTripletTests(unittest.TestCase):
                   encoding='utf-8') as fp:
             cls.config = fp.read()
 
-    def test_manifest_supports_linux(self):
-        self.assertIn('linux', self.manifest.get('supports', ''))
-        self.assertNotIn('osx', self.manifest.get('supports', ''))
+    def test_manifest_supports_unix_targets(self):
+        # Linux 已实测通过；osx 已放开但标注“待真机验证”，这里守住宿主平台都在
+        # supports 内，避免回退（osx 的实测状态由文档记录）
+        supports = self.manifest.get('supports', '')
+        self.assertIn('linux', supports)
+        self.assertIn('osx', supports)
 
     def test_portfile_uses_host_tools_on_unix(self):
         # Windows 分支继续用归档自带的宿主工具

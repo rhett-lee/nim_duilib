@@ -192,12 +192,13 @@ Windows 宿主可执行文件；Linux 改用本机 gn + vcpkg 的 ninja，x64/x8
 
 - 上游发版后（含 `cmake/duilib_install.cmake`）用真实 tag 的端到端构建——本轮验证
   用的是 `git archive HEAD` 导出的快照，因为已发布 tag 早于 install/export 改造。
-- `x64-linux` 的安装与消费端运行：portfile 的 Unix 分支（本机 `gn` +
-  `vcpkg_find_acquire_program(NINJA)`、`<llvm|gcc>.<arch>.release` 变体、fontconfig +
-  freetype 字体后端）已实现，命令见 `Vcpkg-Support-Plan.md` 第六节，等待 Linux 环境实测。
+- `x64-linux` 的安装与消费端运行：**已实测通过**（2026-12-29，openEuler + gcc 12.3.1，
+  port-version 7；本机 `gn` + `vcpkg_find_acquire_program(NINJA)`、
+  `<llvm|gcc>.<arch>.release` 变体、fontconfig + freetype 字体后端），命令与记录见
+  `Vcpkg-Support-Plan.md` 6.2。
 - `x64-osx` / `arm64-osx`：portfile 的 macOS 分支（CoreText 字体后端、静态链路）已就绪，
-  但 `vcpkg.json` 的 `supports` 未放开 `osx`，需真机按 `Vcpkg-Support-Plan.md` 6.3 的
-  步骤试跑后再正式加入。
+  `vcpkg.json` 的 `supports` 已放开 `osx`（port-version 8）但**标注待真机验证**，需按
+  `Vcpkg-Support-Plan.md` 6.3 的步骤跑通后再去掉标注。
 
 ### 6.1 二进制缓存收益实测（2026-12-28）
 
@@ -236,4 +237,4 @@ x86 包的体积构成（安装后，未压缩）：`duilib` 系列 5 个库 + `
 | 3 | 真实 tag 的端到端构建/消费验证 | **后续** | 依赖第 1 项；本轮用 HEAD 快照验证 |
 | 4 | 二进制缓存命中时的包体积与还原耗时 | **已完成**（2026-12-28） | 见第 6.1 节：x86 528 MB / zip 115.7 MB / 还原 9.9 s（源构建 13 min）；arm64 568 MB / 120.2 MB / 9.1 s（14 min） |
 | 5 | CI 端到端（三 triplet + `test_package`） | **不做** | 2026-12-28 决定；六种 triplet 已本地实测 |
-| 6 | 平台扩展（Unix） | Linux 已完成、macOS 代码就绪待真机 | x86 / arm64 已于 2026-12-28 实测完成（见第 6 节）；Linux `x64-linux` 已于 2026-12-29 在 openEuler + gcc 12.3.1 上实测通过（`supports: windows \| linux`、port-version 7，`sdl3` 只启用 x11 + wayland，安装 + 消费端运行均正常）；macOS 的 gn 参数（CoreText）与静态链路已就绪，`supports` 等真机验证后再放开 |
+| 6 | 平台扩展（Unix） | Linux 已完成、macOS 已放开待真机 | x86 / arm64 已于 2026-12-28 实测完成（见第 6 节）；Linux `x64-linux` 已于 2026-12-29 在 openEuler + gcc 12.3.1 上实测通过（port-version 7，`sdl3` 只启用 x11 + wayland，安装 + 消费端运行均正常）；macOS 的 gn 参数（CoreText）与静态链路已就绪，`supports` 已放开 `osx`（port-version 8）并标注待真机验证 |

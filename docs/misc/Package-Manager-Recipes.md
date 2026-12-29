@@ -71,8 +71,8 @@ recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
 | 10 | **port 只能对上“含 install() 的发版”** | portfile 的 `REF` 是 `v${VERSION}`。已发布的 `v1.0.2026.1225` 早于 S1–S6，包内没有 `cmake/duilib_install.cmake`，`DUILIB_INSTALL` 不起作用，`vcpkg_cmake_install()` 会因 `install` 目标不存在而失败 | 提交 PR 前先发一个新 tag（内容需包含 S1–S6 的 install/export），随后更新 `vcpkg.json` 的 `version-string`、portfile 的 `SHA512` 与 `versions/` |
 
 状态汇总：1、2、6、7、8、9 已完成；3 按设计保留（单配置）；4（CEF）是有意限制；
-5 已放开到 Linux（实现完成、待实测），macOS 代码路径就绪但 `supports` 未放开；
-10 是提交 PR 前唯一的发版前置。
+5 已放开到 Linux（2026-12-29 实测通过），macOS 的 `supports` 已放开 `osx` 并标注
+“待真机验证”；10 是提交 PR 前唯一的发版前置。
 
 ## 四、vcpkg 本地验证
 
@@ -366,9 +366,9 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
 ### 6.4 尚未覆盖的部分
 
 - CEF：portfile 固定关闭，接入方式见第三节差距表；
-- 非 Windows triplet：Linux 已实现（`supports: windows | linux`），等待 Linux 环境实测；
-  macOS 的 gn 参数（CoreText）与静态链路已就绪，但 `supports` 未放开，需真机验证；
-  FreeBSD 仍未支持（Windows 的 x64/x86/arm64 均已实测）；
+- 非 Windows triplet：Linux 已实测通过（`supports: windows | linux`，2026-12-29）；
+  macOS 的 gn 参数（CoreText）与静态链路已就绪，`supports` 已放开 `osx` 但标注
+  “待真机验证”；FreeBSD 仍未支持（Windows 的 x64/x86/arm64 均已实测）；
 - ~~`conan create` 未实跑~~ **已覆盖**（2026-12-28）：`packaging/conan` 的 recipe 已按
   `conan create` 全流程实跑，见第六节；`test_package` 也随 `conan create` 自动执行。
 

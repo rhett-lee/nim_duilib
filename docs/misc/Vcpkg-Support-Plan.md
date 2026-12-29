@@ -48,7 +48,7 @@ vcpkg 侧的准备（网络受限时的做法）：
 | 阶段 1 | Windows x64 真实环境验证（4 种组合） | `[x]` 完成 | 100% |
 | 阶段 2 | 功能补齐（静态库 + `/MD`、`sdl3` 特性） | `[x]` 完成 | 100%（`/MD` 已通过；`supports` 为 `windows`；`sdl3` 以可选特性落地，2026-12-28 实测） |
 | 阶段 3 | 主仓库准入（Skia 依赖 port、`test_package`、`versions`） | `[~]` 仅剩发版前置 | 90%（Skia 已在 port 内自编译、`test_package` 与 `versions` 就绪；缺一个含 `install()` 的新 tag） |
-| 阶段 4 | 跨平台与架构（x86/arm64、Linux/macOS triplet） | `[~]` 架构与 Linux 完成、macOS 代码路径就绪 | 85%（x86 安装 + 消费端运行、arm64 安装 + 消费端编译链接、Linux `x64-linux` 安装 + 消费端运行已实测，2026-12-29；macOS 的 gn 参数分支已就绪但 `supports` 未放开，需真机验证） |
+| 阶段 4 | 跨平台与架构（x86/arm64、Linux/macOS triplet） | `[~]` 架构与 Linux 完成、macOS 已放开待真机 | 85%（x86 安装 + 消费端运行、arm64 安装 + 消费端编译链接、Linux `x64-linux` 安装 + 消费端运行已实测，2026-12-29；macOS 的 gn 参数分支已就绪，`supports` 已放开 `osx` 但标注“待真机验证”，port-version 8） |
 | 阶段 5 | 工程化（CI 守护、文档同步、Conan 同步） | `[x]` 完成（CI 不做） | 100%（Conan 已对齐走安装规则；本机一键校验 `build.py test` 已具备；CI 端到端按决定不做） |
 
 总体完成度约 **88%**：自用可用与可分享两层目标都已达成（port 内自编译 Skia，
@@ -491,9 +491,9 @@ Skia 编译约 39 分钟、整包安装 8.8 分钟，`post-build validation` 通
 
 ### 6.3 macOS（`x64-osx` / `arm64-osx`）手工验证
 
-macOS 暂时不在 `vcpkg.json` 的 `supports` 内（无真机实测），因此验证时要把 overlay
-port 的 `supports` 临时放开。静态链路与 Linux 完全相同（`libduilib.a` + Skia 的 `.a`
-+ 静态 `libSDL3.a`），差异只有 Skia 的字体后端：macOS 用原生 CoreText，**不设**
+`vcpkg.json` 的 `supports` 已放开到 `osx`（port-version 8），但**尚未在真机上验证**，
+本节就是把它转成“已实测”的步骤。静态链路与 Linux 完全相同（`libduilib.a` + Skia 的
+`.a` + 静态 `libSDL3.a`），差异只有 Skia 的字体后端：macOS 用原生 CoreText，**不设**
 `skia_enable_fontmgr_fontconfig` / `skia_use_freetype`，也不需要 freetype/fontconfig
 开发包。
 
@@ -507,7 +507,7 @@ brew install gn cmake ninja pkg-config     # gn 必须自备（补丁归档只�
 消费端需要的 `AppKit/Foundation/Metal/Cocoa/Accelerate/CoreText/CoreGraphics`
 由 `nim_duilibConfig.cmake` 的 APPLE 分支自动追加，不需要额外安装。
 
-2）导出快照并改造 overlay port（与 Linux 相同），再临时放开 `osx`：
+2）导出快照并改造 overlay port（与 Linux 相同；`supports` 已含 `osx`，无需再改）：
 
 ```bash
 cd /path/to/nim_duilib          # 仓库根目录
@@ -526,10 +526,7 @@ t = re.sub(r"vcpkg_from_github\(\s*OUT_SOURCE_PATH SOURCE_PATH.*?\n\)\n",
 p.write_text(t, encoding="utf-8")
 PY
 
-# 仅验证用：正式放开 osx 要等验证通过后再改仓库里的 vcpkg.json
-sed -i '' 's/"supports": "windows | linux"/"supports": "windows | linux | osx"/' \
-  ~/vcpkgtest/ports/nim-duilib/vcpkg.json
-grep '"supports"' ~/vcpkgtest/ports/nim-duilib/vcpkg.json
+grep '"supports"' ~/vcpkgtest/ports/nim-duilib/vcpkg.json   # 应为 windows | linux | osx
 ```
 
 3）只跑 Release 的 overlay triplet（内置 `x64-osx`/`arm64-osx` 也是静态，但会同时编
@@ -602,17 +599,18 @@ cmake --build build
 | 安装期报 Skia 库缺失 | 看 `buildtrees/nim-duilib/` 下 `skia-gn-*` / `skia-build-*` 日志 |
 | `VCPKG_OSX_ARCHITECTURES="arm64;x86_64"`（universal）失败 | 预期：port 只支持单架构 Skia，不做 universal |
 
-8）验证通过后：把仓库 `vcpkg.json` 的 `supports` 正式改为
-`windows | linux | osx`、递增 `port-version`、重新生成 `versions/`，并在本文件 C-2、
-第七节与 `Vcpkg-Integration-Gaps.md` 记录实测结论。
+8）验证通过后：把本节实测结论（环境、耗时、安装树与消费端输出）回填到 C-2、第七节
+与 `Vcpkg-Integration-Gaps.md`，并去掉 `vcpkg.json` / `usage` / portfile 注释里的
+“待真机验证”字样（`supports` 已含 `osx`，只需递增 `port-version` 并重新生成
+`versions/`）。
 
 ## 七、已知限制与决策记录
 
 | 项 | 结论 | 原因 |
 | :--- | :--- | :--- |
 | `sdl3` 特性 | Windows 上可用（可选，默认关闭）；非 Windows 强制依赖 | 依赖 vcpkg 的 `sdl3` port；portfile 传单前缀 + `DUILIB_SDL_INSTALL=OFF`；上游在非 Windows 强制开启 SDL，故 `vcpkg.json` 用 `platform: "!windows"` 的顶层依赖引入 |
-| Linux | 已实现，待实测 | 需要本机 `gn`（补丁归档只带 `bin/gn.exe`）+ freetype/fontconfig 开发包；只支持静态 triplet（动态库模式仍限 Windows MSVC） |
-| macOS | 代码路径已就绪，未纳入 `supports` | 静态链路与 Linux 相同（`libduilib.a` + Skia `.a`），但 gn 参数走 CoreText（不设 fontconfig/freetype）；需 `brew install gn` 且无真机实测，暂不放开 `osx` |
+| Linux | 已实测通过（2026-12-29，`x64-linux`） | 需要本机 `gn`（补丁归档只带 `bin/gn.exe`）+ freetype/fontconfig/X11 开发包；只支持静态 triplet（动态库模式仍限 Windows MSVC） |
+| macOS | `supports` 已放开 `osx`，标注“待真机验证”（port-version 8） | 静态链路与 Linux 相同（`libduilib.a` + Skia `.a`），gn 参数走 CoreText（不设 fontconfig/freetype）；需 `brew install gn`；按 6.3 步骤跑通后去掉标注 |
 | CEF | 明确不做 | 体积、网络与版本矩阵成本过高 |
 | FreeBSD | 不在 `supports` 内 | vcpkg 官方不支持该 target |
 | 上游 `install()` 规则 | 保持现状（用 `pack.py` 绕行） | 给 5 个库补 `install()`/导出目标改动大，需单独评估 |
@@ -642,5 +640,5 @@ cmake --build build
 | :--- | :--- | :--- | :--- |
 | 1 | 发一个新 tag（内容含 S1–S6 的 `install()` / `export()`） | **后续（发版节奏未定）** | 由仓库维护者发版；发版前需先关闭未完成工作与测试缺口，发完同步 `SHA512`、`version-string` 与 `versions/` |
 | 2 | 把 `ports/nim-duilib` 与 `versions/` 提到 microsoft/vcpkg（fork 分支 + PR） | **后续** | 依赖第 1 项；需要 GitHub 账号权限 |
-| 3 | C-2 Linux 实测 / macOS triplet | Linux 已完成、macOS 代码就绪待真机 | Linux 已于 2026-12-29 实测通过（openEuler + gcc 12.3.1，port-version 7，安装 + 消费端运行）；macOS 按第六节 6.3 步骤试跑（临时放开 overlay port 的 `supports`），验证通过再正式加入 |
+| 3 | C-2 Linux 实测 / macOS triplet | Linux 已完成、macOS 已放开待真机 | Linux 已于 2026-12-29 实测通过（openEuler + gcc 12.3.1，port-version 7，安装 + 消费端运行）；macOS 的 `supports` 已放开 `osx`（port-version 8，标注待真机验证），按第六节 6.3 步骤跑通后去掉标注 |
 | 4 | 二进制缓存命中时的包体积与还原耗时 | **已完成**（2026-12-28） | 见 `Vcpkg-Integration-Gaps.md` 第 6.1 节：x86 528 MB / zip 115.7 MB / 还原 9.9 s（源构建 13 min）；arm64 568 MB / 120.2 MB / 9.1 s（14 min）。体积主因是 duilib 静态库的 `/Z7` 调试信息 |
