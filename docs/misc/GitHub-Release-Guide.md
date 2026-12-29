@@ -301,6 +301,12 @@ git show "2026-10-30(main):msvc/dllRes/version.h" | grep DUILIB_VER
 - [ ] 在 Discussions 的 Announcements 发布一条说明（若第 5.1 步没有自动创建）
 - [ ] 把本次实际发布的包名与哈希记到 `docs/misc/Release-Checklist.md` 的归档项，
       下次发版可直接对照
+- [ ] 同步包管理器配方（本仓库自带 vcpkg port 与 Conan recipe，版本与 tag 绑定）：
+      `packaging/vcpkg/ports/nim-duilib/` 的 `version-string` / `REF` / `SHA512`、
+      `packaging/conan/conanfile.py` 的 `version`，再跑
+      `python3 build/vcpkg_versions.py --update`；步骤见
+      [发布 checklist](Release-Checklist.md) 第 7 节与
+      [包管理器接入](Package-Manager-Recipes.md)
 - [ ] 归档本地产物：`python3 build/release.py clean --list` 查看历史，
       确认无误后再决定是否清理（脚本拒绝删除当前版本）
 

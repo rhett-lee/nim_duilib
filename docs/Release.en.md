@@ -562,6 +562,7 @@ Excluded in SDK mode are the 22 per-example private theme directories:
 | `--with-cef` | Package CEF: headers + link library (`libcef.lib` on Windows) + wrapper + runtime (large). On macOS it only decides whether CEF example App Bundles are shipped (the SDK has no macOS CEF development files); FreeBSD is not supported |
 | `--cef-version latest\|109` | CEF version for `--with-cef`; defaults to `latest`; `109` is Windows-only |
 | `--msvc-runtime auto\|mt\|md` | MSVC runtime recorded in package metadata; `auto` (MD for DLL mode, otherwise MT) by default |
+| `--mingw-variant auto\|gcc\|llvm` | C++ runtime variant for MinGW packages; `auto` by default (detected from static-library symbols: gcc binds libstdc++, llvm-mingw binds libc++), specify it when detection fails; the package name gains `-mingw-<variant>` and Skia must come from the matching directory |
 | `--with-examples` | Include example programs and all per-example resources |
 | `--format zip\|tgz\|tarbz2` | Archive format; defaults to `zip` on Windows, `tgz` elsewhere |
 | `--out-dir <path>` | Output directory; defaults to `dist/` |
@@ -951,6 +952,26 @@ push**.
 6. Upload the artifacts under `dist/<version>/`; list older artifacts with
    `release.py clean --list` and delete them only with an explicit
    `--version <old-version> --yes` (the current version is refused).
+7. When the package-manager recipes need to follow the release (this repo ships
+   `packaging/vcpkg` and `packaging/conan`, and their versions are tied to the tag,
+   so they keep pointing at the old tag until updated):
+
+   ```
+   # vcpkg: recompute the SHA512 of the new tag, then update version-string / port-version
+   curl -L https://github.com/rhett-lee/nim_duilib/archive/v<version>.tar.gz \
+     -o vcpkg_download_distfile_tmp.tar.gz && sha512sum vcpkg_download_distfile_tmp.tar.gz
+   python3 build/vcpkg_versions.py --update      # recompute versions/ and baseline.json
+   python3 build/vcpkg_versions.py --check
+   ```
+
+   - `packaging/vcpkg/ports/nim-duilib/vcpkg.json`: set `version-string` to the new
+     version and reset `port-version` to 0 (bump it only when the port content
+     changes without a version change);
+   - `packaging/vcpkg/ports/nim-duilib/portfile.cmake`: point `REF` and `SHA512` at
+     the new tag;
+   - `packaging/conan/conanfile.py`: keep `version` in sync with the new release;
+   - Reinstall once with `--overlay-ports` and run `test_package` (see
+     [Package manager recipes](misc/Package-Manager-Recipes.md), Chinese).
 
 You can still run `python3 build/pack.py` directly, but it performs neither the
 release pre-flight checks nor artifact verification.

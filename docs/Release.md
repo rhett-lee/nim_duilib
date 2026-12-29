@@ -488,6 +488,7 @@ SDK 模式下被排除的是各示例的私有主题目录，共 22 个：
 | `--with-cef` | 打包 CEF：头文件 + 链接库（Windows 为 `libcef.lib`）+ wrapper + 运行时（体积大）；macOS 只决定 CEF 示例 App Bundle 是否随包（SDK 不含 macOS CEF 开发文件），FreeBSD 不支持 |
 | `--cef-version latest\|109` | 配合 `--with-cef` 选择版本，默认 `latest`；`109` 仅 Windows 提供 |
 | `--msvc-runtime auto\|mt\|md` | 写入包元数据的 MSVC 运行库；默认 `auto`（DLL 模式 MD，否则 MT） |
+| `--mingw-variant auto\|gcc\|llvm` | MinGW 包的 C++ 运行时变体；默认 `auto`（按静态库符号判断：gcc 绑定 libstdc++，llvm-mingw 绑定 libc++），判断不出时显式指定；包名追加 `-mingw-<变体>`，Skia 只选同源目录 |
 | `--with-examples` | 包含示例程序与全部示例私有资源 |
 | `--format zip\|tgz\|tarbz2` | 压缩格式，默认 Windows 用 `zip`、其它用 `tgz` |
 | `--out-dir <路径>` | 输出目录，默认 `dist/` |
@@ -831,6 +832,23 @@ git tag 建议用 `v<版本号>` 格式，便于与包名对应。
 
 6. 上传 `dist/<版本>/` 下的产物；历史产物用 `release.py clean --list` 查看，
    删除需显式 `--version <旧版本> --yes`（脚本拒绝删除当前版本）。
+7. 需要同步包管理器配方时（本仓库自带 `packaging/vcpkg` 与 `packaging/conan`，
+   它们的版本与 tag 绑在一起，发版后不改就会指向旧 tag）：
+
+   ```
+   # vcpkg：先重新导出 tag 的 SHA512，再改 version-string / port-version
+   curl -L https://github.com/rhett-lee/nim_duilib/archive/v<版本>.tar.gz \
+     -o vcpkg_download_distfile_tmp.tar.gz && sha512sum vcpkg_download_distfile_tmp.tar.gz
+   python3 build/vcpkg_versions.py --update      # 重算 versions/ 与 baseline.json
+   python3 build/vcpkg_versions.py --check
+   ```
+
+   - `packaging/vcpkg/ports/nim-duilib/vcpkg.json`：`version-string` 改为新版本，
+     `port-version` 归 0（仅端口内容微调、版本号不变时才递增）；
+   - `packaging/vcpkg/ports/nim-duilib/portfile.cmake`：`REF` 与 `SHA512` 换成新 tag；
+   - `packaging/conan/conanfile.py`：`version` 同步为新版本；
+   - 改完用 `--overlay-ports` 重新安装一次并跑 `test_package`（步骤见
+     [包管理器接入](misc/Package-Manager-Recipes.md)）。
 
 仍可直接执行 `python3 build/pack.py`，但不会做发布预检与产物校验。
 

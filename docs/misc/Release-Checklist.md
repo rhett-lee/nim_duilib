@@ -39,6 +39,9 @@
       `DUILIB_VER_BUILD` 按 `MMDD` 书写，**不补零**。
 - [ ] 在 `CHANGELOG.md` 与 `CHANGELOG.en.md` 同时加入相同版本标题
       （`## [<版本>] - <日期>`），并填写变更内容；两份文件的版本标题必须一致。
+- [ ] 若本仓库的包管理器配方需要跟随本次发版（做了 tag 之后才更新，见第 7 节）：
+      `packaging/conan/conanfile.py` 的 `version`、`packaging/vcpkg/ports/nim-duilib/`
+      的 `version-string`/`REF`/`SHA512`，以及 `python3 build/vcpkg_versions.py --update`。
 - [ ] 提交以上改动后再执行预检（`check` 要求工作区无未提交修改）。
 
 ## 3. 预检
@@ -80,7 +83,7 @@ python3 build/release.py package --config Debug
 ```
 
 - [ ] 按发布计划逐项执行，包名后缀应为
-      `[-mingw-gcc|-mingw-llvm][-sdl][-cef|-cef109][-examples][-debug]`，
+      `[-mingw-gcc|-mingw-llvm][-sdl][-cef|-cef109][-examples][-dll][-debug]`，
       同一版本不互相覆盖；MinGW 的 gcc / llvm 包必须分别产出。
 - [ ] 抽查打包输出中的告警（如缺少 Skia、CEF 头文件等），确认可接受。
 
@@ -116,7 +119,22 @@ git push origin --tags
 - [ ] commit 与 tag 已推送到远端；
 - [ ] tag 名为 `v<版本>`，与包名中的版本一致。
 
-## 7. 归档与清理
+## 7. 同步包管理器配方（可选，vcpkg / Conan）
+
+本仓库自带 `packaging/vcpkg/ports/nim-duilib/` 与 `packaging/conan/conanfile.py`，
+它们的版本与 tag 绑定：**打了 `v<版本>` 之后不改，配方仍指向旧 tag**。
+
+- [ ] `packaging/vcpkg/ports/nim-duilib/vcpkg.json`：`version-string` 改为新版本，
+      `port-version` 归 0（仅端口内容微调时递增）；
+- [ ] `packaging/vcpkg/ports/nim-duilib/portfile.cmake`：`REF` 与新 tag 一致，
+      `SHA512` 换成新 tag 归档的真实校验值（`sha512sum` 现算，不要沿用旧值）；
+- [ ] `packaging/conan/conanfile.py`：`version` 同步为新版本；
+- [ ] `python3 build/vcpkg_versions.py --update` 重算 `versions/` 与 `baseline.json`，
+      再 `--check` 确认一致；
+- [ ] 用 `--overlay-ports` 重新安装一次并跑 `test_package`（步骤见
+      [包管理器接入](Package-Manager-Recipes.md)）。
+
+## 8. 归档与清理
 
 - [ ] 上传 `dist/<版本>/` 下的全部压缩包、`SHA256SUMS.txt` 与中英发布说明
       （GitHub 网页上的填写内容与点击顺序见 [GitHub Release 操作指导](GitHub-Release-Guide.md)）。

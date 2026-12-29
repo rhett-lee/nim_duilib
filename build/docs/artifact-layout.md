@@ -232,13 +232,19 @@ CMake 与 VS 的可执行程序、DLL 和资源都输出到 `<repo>/bin/`（不�
 │   ├── duilib-png.lib
 │   ├── duilib-webp.lib
 │   ├── duilib-cximage.lib
+│   ├── turbojpeg-static.lib       # 仅 Windows MSVC 静态包（DLL 包改为 bin/turbojpeg.dll）
+│   ├── WebView2LoaderStatic.lib    # Windows 且未用 MinGW 时；MinGW 只带 .dll.lib
 │   ├── libcef_dll_wrapper.lib     # 启用 CEF 时
-│   ├── skia.lib 等 Skia 静态库     # Skia 构建产物
+│   ├── skia.lib 等 Skia 静态库     # Skia 构建产物（含 svg/skshaper/skottie/sksg/
+│   │                              #   jsonreader/expat/skcms/skresources/
+│   │                              #   bentleyottmann，配置脚本按需追加链接）
 │   ├── SDL3-static.lib            # 非 DLL 模式且启用 SDL 时
 │   ├── SDL3.lib                   # DLL 模式且启用 SDL 时
-│   └── cmake/nim_duilib/          # CMake 包配置
+│   └── cmake/nim_duilib/          # CMake 包配置（安装树为 share/nim_duilib/）
 ├── bin/
+│   ├── duilib.dll                 # DLL 模式
 │   ├── SDL3.dll                   # DLL 模式且启用 SDL 时
+│   ├── WebView2Loader.dll         # 使用动态 loader 时
 │   └── resources/
 └── msvc/
 ```

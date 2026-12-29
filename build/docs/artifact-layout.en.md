@@ -254,13 +254,20 @@ in the package name (e.g. `-x64`, `-debug`, `-mingw-gcc`).
 │   ├── duilib-png.lib
 │   ├── duilib-webp.lib
 │   ├── duilib-cximage.lib
+│   ├── turbojpeg-static.lib       # Windows MSVC static packages only (DLL packages ship bin/turbojpeg.dll)
+│   ├── WebView2LoaderStatic.lib   # Windows without MinGW; MinGW ships only the .dll.lib
 │   ├── libcef_dll_wrapper.lib     # when CEF is enabled
-│   ├── skia.lib and other Skia static libraries  # Skia build artifacts
+│   ├── skia.lib and other Skia static libraries  # Skia build artifacts (svg/
+│   │                              #   skshaper/skottie/sksg/jsonreader/expat/
+│   │                              #   skcms/skresources/bentleyottmann; the config
+│   │                              #   script appends them as needed)
 │   ├── SDL3-static.lib            # static mode with SDL enabled
 │   ├── SDL3.lib                   # DLL mode with SDL enabled
-│   └── cmake/nim_duilib/          # CMake package configuration
+│   └── cmake/nim_duilib/          # CMake package configuration (share/nim_duilib/ in an install tree)
 ├── bin/
+│   ├── duilib.dll                 # DLL mode
 │   ├── SDL3.dll                   # DLL mode with SDL enabled
+│   ├── WebView2Loader.dll         # when the dynamic loader is used
 │   └── resources/
 └── msvc/
 ```
