@@ -27,6 +27,14 @@ python3 build/build.py test       # 构建脚本、文档、打包脚本的单�
 
 Windows 在 cmd 中执行相同命令（`python3` 不可用时改用 `py -3`）。首次构建建议预留 10 GB 以上磁盘与 8 GB 以上内存，依赖缓存在仓库同级目录（可用 `--deps-root` 修改）。
 
+**CI 会检查什么**：`.github/workflows/ci.yml` 在 ubuntu 与 windows 上运行 XML 属性别名检查（`build/check_attr_aliases.py --check`）与 `test_docs.py`、`test_build.py`、`test_pack.py`、`test_release.py`、`test_cmake_scripts.py` 五个单测模块，不编译 Skia/CEF。因此 PR 至少要保证 `python3 build/build.py test` 与上面的别名检查在本地通过。
+
+**改到下面三处时，要同步生成物**：
+
+- **对外头文件**：增删头文件或调整“是否对外转发”的判断，只改 [cmake/sdk_headers.json](cmake/sdk_headers.json)——`build/pack.py`（发布包）与 `cmake/duilib_install.cmake`（安装树）都读这一份，改别处会两边漂移；
+- **vcpkg port**（`packaging/vcpkg/ports/nim-duilib/`）：内容一变就要提升 `vcpkg.json` 的 `port-version`，再运行 `python3 build/vcpkg_versions.py --update` 重算 `versions/` 基线；`--check` 在 git-tree 不一致时会报错；
+- **Skia 补丁归档**（`build/skia_patch/*.src.zip`）：`cmake/third_party_versions.json` 里该 ref 的 `patchZipSha256` 必须同步更新，否则依赖准备与 `build.py doctor` 都会报哈希不一致。
+
 ## 3. 分支与提交
 
 - **PR 请指向 `develop` 分支**，`main` 只用于汇集发布版本。

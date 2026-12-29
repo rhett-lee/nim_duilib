@@ -398,6 +398,10 @@ CEF 包的运行时位于 `bin/libcef_win[_109]/<架构>/`，不在 `bin/` 根�
 
 ### third_party 头文件只转发必需项
 
+> 头文件清单（内部实现、图片解码实现、整目录排除、平台相关目录）的唯一数据源是
+> `cmake/sdk_headers.json`：`build/pack.py` 与 `cmake/duilib_install.cmake`（安装树）
+> 都从这里读取，增删条目只改这一处；下面的分类用于说明“为什么剔除”。
+
 包内 `Image/` 只保留对外的基础接口头文件（`Image.h`、`ImageAttribute.h`、
 `ImageInfo.h`、`ImageLoadParam.h`、`ImageDecoder.h`、`ImageDecoderFactory.h`、
 `ImageUtil.h`、`StateImage.h`、`StateImageMap.h`、`ImagePlayer.h`）。
@@ -890,3 +894,5 @@ Windows 的 `.lib` 与 Unix 的 `.a` 均按目录白名单收集；Unix 的 `lib
 * [示例程序](Examples.md)
 * [CEF 控件](CEF.md)
 * [SDK 使用说明（安装、升级、迁移与常见问题）](Deployment.md)
+* [包管理器接入（vcpkg / Conan）](misc/Package-Manager-Recipes.md)
+* [安装规则与导出目标评估（`DUILIB_INSTALL`）](misc/Install-Export-Assessment.md)

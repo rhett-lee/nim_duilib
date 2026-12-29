@@ -27,6 +27,14 @@ python3 build/build.py test       # unit tests for build, docs and packaging scr
 
 On Windows run the same commands in cmd (`py -3` if `python3` is unavailable). The first build needs roughly 10 GB of disk and 8 GB of RAM; dependencies are cached next to the repository (relocate with `--deps-root`).
 
+**What CI checks**: `.github/workflows/ci.yml` runs the XML attribute alias check (`build/check_attr_aliases.py --check`) plus `test_docs.py`, `test_build.py`, `test_pack.py`, `test_release.py` and `test_cmake_scripts.py` on ubuntu and windows; it does not compile Skia/CEF. A PR should at least pass `python3 build/build.py test` and the alias check locally.
+
+**When you change these three places, regenerate the derived files**:
+
+- **Public headers**: add/remove headers or change the "is it forwarded" rule only in [cmake/sdk_headers.json](cmake/sdk_headers.json) - both `build/pack.py` (release package) and `cmake/duilib_install.cmake` (install tree) read it, and editing anywhere else makes the two drift apart;
+- **vcpkg port** (`packaging/vcpkg/ports/nim-duilib/`): any content change requires bumping `port-version` in `vcpkg.json` and then running `python3 build/vcpkg_versions.py --update` to recompute the `versions/` baseline; `--check` fails when the git-tree differs;
+- **Skia patch archive** (`build/skia_patch/*.src.zip`): update `patchZipSha256` for that ref in `cmake/third_party_versions.json`, otherwise dependency preparation and `build.py doctor` report a hash mismatch.
+
 ## 3. Branches and commits
 
 - **Open pull requests against `develop`**; `main` only collects release versions.

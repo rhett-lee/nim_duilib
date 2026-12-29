@@ -65,7 +65,7 @@ x86 `/MT`、arm64 `/MT`）以及 Linux `x64-linux`（2026-12-29）实测通过�
 | A-1 Skia 成为真正的依赖 port | 新增 overlay port `nim-duilib-skia` | **已达成（方案不同）**：不拆独立 port，改为在 `nim-duilib` 的 portfile 内下载并编译 Skia（`vcpkg_from_github` + 补丁归档 + 归档自带 gn/ninja），四种 triplet 实测通过 |
 | A-2 移除本地旁路 | 删 `skia-path.txt` 与环境变量读取 | **完成**：`skia-path.txt` 已删除，`NIM_DUILIB_SOURCE_DIR` 分支已删除，`.gitignore` 条目同步移除 |
 | A-3 `test_package/` | 已有 | **完成**：四个 triplet 全部跑通（含 DLL 模式与 Debug-only） |
-| A-4 `versions` 基线 | 用 vcpkg 工具生成 | **完成**：`build/vcpkg_versions.py`（`--check`/`--update`），当前 `port-version: 2`、git-tree `6b1afbf…` |
+| A-4 `versions` 基线 | 用 vcpkg 工具生成 | **完成**：`build/vcpkg_versions.py`（`--check`/`--update`）；具体 `port-version` 与 `git-tree` 以 `packaging/vcpkg/versions/` 下的文件为准 |
 | A-5 依赖与 `supports` 补齐 | 补 Linux/macOS 的 freetype/X11 等 | **变更**：`supports` 收窄为 `windows & x64`，`sdl3` 特性当时移除（补丁归档里的 gn/ninja 是 Windows 可执行文件）；Unix 需单独排期。`sdl3` 已于 2026-12-28 作为可选特性恢复（见 B-2） |
 | A-6 许可证与元数据 | MIT + copyright | **完成**，并追加 Skia 的 LICENSE（包内一起分发） |
 | A-7 post-build 检查 | 保留 `lib/cmake` + 两个 `SKIP_*` 策略 | **完成但方式已变**：CMake 配置改落 `share/nim_duilib`，两个 `SKIP_*` 策略已删除，只留 `DLLS_IN_STATIC_LIBRARY` 与 `MISMATCHED_NUMBER_OF_BINARIES` |

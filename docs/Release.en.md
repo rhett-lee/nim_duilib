@@ -460,6 +460,13 @@ detail and `duilib.h` does not reference it.
 
 ### Only the required third_party headers are forwarded
 
+> The single source of truth for the header lists (internal implementation headers,
+> image decoder implementation headers, whole-directory exclusions and
+> platform-specific directories) is `cmake/sdk_headers.json`: both
+> `build/pack.py` and `cmake/duilib_install.cmake` (install tree) read it, so adding
+> or removing an entry only touches that file. The lists below explain *why* an
+> entry is excluded.
+
 The packaged `Image/` directory keeps only the public base headers
 (`Image.h`, `ImageAttribute.h`, `ImageInfo.h`, `ImageLoadParam.h`,
 `ImageDecoder.h`, `ImageDecoderFactory.h`, `ImageUtil.h`, `StateImage.h`,
@@ -1013,3 +1020,5 @@ supported on FreeBSD and `--with-cef` fails fast (expected).
 * [Example Programs](Examples.en.md)
 * [CEF Control](CEF.en.md)
 * [SDK Guide: Installation, Upgrade, Migration and FAQ](Deployment.en.md)
+* [Package manager recipes (vcpkg / Conan, Chinese)](misc/Package-Manager-Recipes.md)
+* [Install rules and export target assessment (`DUILIB_INSTALL`, Chinese)](misc/Install-Export-Assessment.md)

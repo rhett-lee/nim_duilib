@@ -195,7 +195,7 @@ The packaged `Image/` directory therefore keeps only 10 base headers: `Image.h`,
 `ImageDecoderFactory.h`, `ImageUtil.h`, `StateImage.h`, `StateImageMap.h`,
 `ImagePlayer.h`.
 
-**Exclusion list (`IMAGE_DECODER_HEADER_FILES` in `pack.py`, 23 files):**
+**Exclusion list (defined in `cmake/sdk_headers.json` as `imageDecoderHeaderFiles`, 23 files; `pack.py` only reads it):**
 
 ```
 Image/APngDecoder.h              Image/FrameSequence_gif.h

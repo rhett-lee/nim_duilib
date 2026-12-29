@@ -194,7 +194,7 @@ ImageDecoderFactory.h -> ImageDecoder.h / ImageUtil.h
 `ImageInfo.h`、`ImageLoadParam.h`、`ImageDecoder.h`、`ImageDecoderFactory.h`、
 `ImageUtil.h`、`StateImage.h`、`StateImageMap.h`、`ImagePlayer.h`。
 
-**排除清单（`pack.py` 的 `IMAGE_DECODER_HEADER_FILES`，共 23 个）：**
+**排除清单（清单本体在 `cmake/sdk_headers.json` 的 `imageDecoderHeaderFiles`，共 23 个；`pack.py` 只读取它）：**
 
 ```
 Image/APngDecoder.h              Image/FrameSequence_gif.h

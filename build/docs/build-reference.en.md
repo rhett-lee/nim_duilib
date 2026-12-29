@@ -83,7 +83,7 @@ assets always go to `bin/`; libraries go to `lib/<arch>/<Config>/` (`lib/<Config
 | `build.py build` | build one configuration; prepares deps unless `--no-deps` |
 | `build.py test` | run the standard-library unittests under `build/` (including CMake rule cases, a real configure smoke test and documentation consistency checks: Markdown relative links and `docs/` Chinese/English pairing); when cmake is not on PATH, `DUILIB_CMAKE_EXECUTABLE` or the CMake bundled with Visual Studio is used |
 | `build.py pack` | package an SDK via `pack.py` |
-| `build.py doctor` | environment check: toolchain, version manifest, dependency dirs, preflight (including compiler, `gn`) |
+| `build.py doctor` | environment check: toolchain, version manifest, dependency dirs, preflight (including compiler, `gn`), Skia repository reachability (a single HEAD probe) and free space in the dependency dir (plus the SHA-256 check of the Skia patch archive) |
 | `build.py clean` | remove the build tree; `--deps` also removes dependency artifacts |
 
 One invocation builds one architecture and one configuration. Build Debug and Release
@@ -176,17 +176,19 @@ Dependency directories live next to the repository by default (`--deps-root` ove
 The Skia patch archive ships with the repository in `build/skia_patch/` (set by the
 `skia.patchDir` entry of the manifest), and its `SHA1.txt` records the Skia commit it
 belongs to. `build.py deps` (and the default `build`) as well as the CMake dependency
-script verify that `SHA1.txt` matches `skia.default` in the manifest and stop with an
-error when it does not, so a patch never gets applied to the wrong Skia revision. A
-changed patch makes the matching Skia artifacts rebuild. Before switching to the commit
-pinned by the manifest, or before re-extracting the patch, the dependency script saves
-tracked modifications in the `skia/` working tree with `git stash` (the previous patch's
-edits are never deleted); recover them with `git stash list` / `git stash pop` if
-needed. This step needs no network access and no longer clones an external patch
-repository; when the archive is missing,
+script run two checks before use: when the manifest declares `patchZipSha256` they
+first compare the archive's own SHA-256 (a truncated or replaced archive fails
+immediately), then verify that `SHA1.txt` matches `skia.default` in the manifest and
+stop with an error when it does not, so a patch never gets applied to the wrong Skia
+revision. A changed patch makes the matching Skia artifacts rebuild. Before switching
+to the commit pinned by the manifest, or before re-extracting the patch, the dependency
+script saves tracked modifications in the `skia/` working tree with `git stash` (the
+previous patch's edits are never deleted); recover them with `git stash list` /
+`git stash pop` if needed. This step needs no network access and no longer clones an
+external patch repository; when the archive is missing,
 restore it with `git checkout -- build/skia_patch` (a build with existing Skia
 artifacts only warns instead of failing). `doctor` reports whether the archive exists
-and whether its SHA1 matches the manifest.
+and whether both its SHA-256 and SHA1 match the manifest.
 
 The archive also carries the Windows `bin/gn.exe` and `bin/ninja.exe`. On a fresh
 checkout, before the archive is extracted, the root-project preflight only points at
@@ -575,6 +577,8 @@ sure the Skia libraries are the `mingw64-llvm.<arch>` variant.
 | MSVC link (especially Debug) fails with `LNK1102: out of memory` | parallel link jobs peak too high: lower parallelism with `--jobs 2` (or 4), or build `--target duilib` first and then run the full build |
 | MinGW examples fail to start after disabling static linking (`DUILIB_MINGW_STATIC=OFF`) | that mode depends on compiler runtime DLLs; copy `libstdc++-6.dll`, `libgcc_s_seh-1.dll` (x86: `libgcc_s_dw2-1.dll`) and `libwinpthread-1.dll` next to the exe; the default static build does not need them |
 | MinGW Debug link fails with `No space left on device` | a Debug example is roughly 200–280 MB and all examples take about 10 GB; clean `bin/` and retry, or use the Release configuration |
+| `doctor` reports `network skia repo unreachable` | it probes the Skia repository URL from the manifest (one HEAD request, 5 s timeout): configure `HTTP(S)_PROXY` / a mirror / DNS for your network; when dependencies are already cached, `--offline` skips such network steps |
+| `doctor` reports `disk free ... (less than 10 GB)` | the Skia sources plus all variant static libraries take about 10 GB: free up space or point `--deps-root` at a larger partition |
 | `deps` fails building SDL3 with `cl.exe`/`LNK1104`, or `--sdl` fails after switching MSVC/MinGW | the SDL3 build directory was used by another toolchain or runtime; dependency preparation clears it automatically when the CRT does not match, so simply retry |
 | MSVC fails to link SDL3 with LNK2038 (`RuntimeLibrary` mismatch) | Debug and Release SDL3 static libraries share the same file name and are now installed into variant prefixes. If `SDL3/` still holds only a legacy single prefix, run `python3 build.py deps --force` to create `msvc.<arch>.debug`/`msvc.<arch>.release` variants; do not copy Release libraries into a Debug prefix |
 

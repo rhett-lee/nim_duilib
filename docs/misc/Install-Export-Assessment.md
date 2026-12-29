@@ -17,7 +17,7 @@
 | 4 | S4 portfile 改走 `vcpkg_cmake_install()` + `config_fixup` | 完成 | 第 5 节；`lib/cmake` 不再存在 | — |
 | 5 | S5 `DUILIB_DLL` 跟随 `BUILD_SHARED_LIBS` | 完成 | 第 5 节；静态/动态两态实测 | — |
 | 6 | S6 头文件清单收敛到 `cmake/sdk_headers.json` | 完成 | `test_pack.py::SdkHeaderManifestTests` | — |
-| 7 | P1 versions 基线（`build/vcpkg_versions.py`） | 完成 | 第 5 节；当前 `port-version: 2`、git-tree `6b1afbf…` | 发版后重算 |
+| 7 | P1 versions 基线（`build/vcpkg_versions.py`） | 完成 | 第 5 节；具体 `port-version` 与 `git-tree` 以 `packaging/vcpkg/` 下的文件为准（随端口内容变化） | 发版后重算 |
 | 8 | Debug 回归（本地静态 / DLL / vcpkg debug-only） | 完成 | 第 5 节“Debug 回归”；`acd32fdb` | — |
 | 9 | 安装期 CRT 一致性校验 | 完成 | 第 7 节；`d9e14a3f`；伪造标记实测触发 | — |
 | 10 | 安装树与 SDK 包 `lib/` 一致性 | Windows 完成 / Unix 未验证 | 第 7 节：17 个库 SHA256 全等 | 需 Linux 机复跑 |

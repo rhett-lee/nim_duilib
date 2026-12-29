@@ -102,7 +102,8 @@ nim_duilib_copy_runtime(my_app RESOURCES)
 
 If `find_package` cannot locate the package, pass
 `-DCMAKE_PREFIX_PATH=<SDK root>` or
-`-Dnim_duilib_DIR=<SDK root>/lib/cmake/nim_duilib`. Optional switches (set before
+`-Dnim_duilib_DIR=<SDK root>/lib/cmake/nim_duilib` (install-tree sources put the
+config under `share/nim_duilib`, see the next section). Optional switches (set before
 `find_package`):
 
 | Switch | Effect |
@@ -115,6 +116,35 @@ On macOS a `.app` target can use `FRAMEWORKS` to copy `lib/libSDL3*.dylib` into
 `Contents/Frameworks` and set the `@executable_path/../Frameworks` rpath;
 `RESOURCES` then copies into `Contents/Resources/duilib/resources/`
 (the standard directory located by `GlobalManager::GetResourceRootPath(true)`).
+
+### 2.4 Install-tree source (`cmake --install`, vcpkg, Conan)
+
+Besides the release package, the library ships relocatable install rules that
+produce a prefix consumed exactly like an SDK package:
+
+```bash
+cmake -S <repo root> -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DDUILIB_INSTALL=ON
+cmake --build build
+cmake --install build --prefix <install prefix>
+```
+
+- Prefix layout: `include/` (same trimming rules as the release package), `lib/`,
+  `bin/resources/`, plus the four CMake integration files under
+  `share/nim_duilib/`;
+- `find_package(nim_duilib CONFIG REQUIRED)` probes both
+  `<prefix>/lib/cmake/nim_duilib` and `<prefix>/share/nim_duilib`, so the prefix
+  stays usable after being moved;
+- Single-config generators only (Ninja / Makefiles); multi-config generators and
+  CEF fail fast, because Skia/SDL3 library paths have no stable form at install time;
+- The install tree is a subset of the release package: no docs, no licenses, no
+  `msvc/` integration files, no `MANIFEST.txt`/`SHA256SUMS` - those still come from
+  the release package (see [Release and packaging](Release.en.md));
+- On non-Windows platforms only static libraries are produced and they are not part
+  of `install(EXPORT)`; the config script falls back to an `INTERFACE IMPORTED`
+  target and appends the link requirements anyway;
+- Package managers (vcpkg / Conan) use exactly these rules, see
+  [Package manager recipes](misc/Package-Manager-Recipes.md) (Chinese).
 
 ## 3. Runtime deployment
 

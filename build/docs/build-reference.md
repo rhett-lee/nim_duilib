@@ -75,7 +75,7 @@ Python 3 的 `python`（例如 `py -3 build\build.py`），详见根 README 的
 | `build.py build` | 编译一个配置；默认先准备依赖，`--no-deps` 跳过 |
 | `build.py test` | 运行 `build/` 下的标准库 unittest（含 CMake 规则用例、一次真实 configure 冒烟，以及文档一致性检查：Markdown 相对链接与 `docs/` 中英成对）；PATH 上没有 cmake 时自动使用 `DUILIB_CMAKE_EXECUTABLE` 或 VS 自带 CMake |
 | `build.py pack` | 调用 `pack.py` 出 SDK 包 |
-| `build.py doctor` | 环境自检：工具链、版本清单、依赖目录、根工程预检（含编译器、`gn`） |
+| `build.py doctor` | 环境自检：工具链、版本清单、依赖目录、根工程预检（含编译器、`gn`）、Skia 仓库可达性（单次 HEAD 探测）与依赖目录剩余空间（含 Skia 补丁归档的 SHA-256 校验） |
 | `build.py clean` | 清理构建树；`--deps` 同时清理依赖产物 |
 
 一次调用只构建一个架构 + 一个配置。需要 Debug 与 Release 时调用两次：
@@ -158,14 +158,15 @@ Unix 上示例程序默认写入相对 rpath（`$ORIGIN/../lib`、`@loader_path/
 
 Skia 的补丁归档随仓库提交，位于 `build/skia_patch/`（由清单 `skia.patchDir` 指定），
 归档内的 `SHA1.txt` 记录它对应的 Skia 提交。`build.py deps`（以及默认的 `build`）
-与 CMake 依赖脚本在使用前都会校验 `SHA1.txt` 与清单 `skia.default` 是否一致，
-不一致时直接报错，避免用错版本的补丁编译。补丁内容变化会让对应的 Skia 产物
+与 CMake 依赖脚本在使用前会做两级校验：清单里配置了 `patchZipSha256` 时先比对归档
+自身的 SHA-256（归档被截断或替换时立刻失败），再校验 `SHA1.txt` 与清单 `skia.default`
+是否一致，不一致时直接报错，避免用错版本的补丁编译。补丁内容变化会让对应的 Skia 产物
 重新编译。切换到清单指定的提交、或重新解压补丁之前，依赖脚本会先用 `git stash`
 保存 `skia/` 工作区里已跟踪文件的修改（旧版本补丁的改动不会被删除），需要时可用
 `git stash list` / `git stash pop` 找回。这一步不需要联网，也不再克隆外部补丁
 仓库；归档缺失时用
 `git checkout -- build/skia_patch` 恢复（仅有 Skia 产物、无需重建时只告警，不中断）。
-`doctor` 会显示归档是否存在、SHA1 是否与清单一致。
+`doctor` 会显示归档是否存在、SHA-256 与 SHA1 是否都与清单一致。
 
 归档同时提供 Windows 版 `bin/gn.exe` 与 `bin/ninja.exe`：全新环境里归档尚未解压时，
 根工程预检只提示由 `deps` 解压这两个工具，不会中断配置；解压后仍是硬性检查。
@@ -513,6 +514,8 @@ UCRT64 的产物，也不会漏掉实际存在的 msvcrt 变体。
 | `deps` 构建 SDL3 时出现 `cl.exe`/`LNK1104`，或切换 MSVC/MinGW 后 `--sdl` 失败 | SDL3 构建目录被其它工具链或运行库使用过；依赖准备会在 CRT 不一致时自动清理，直接重试即可 |
 | MSVC 链接 SDL3 报 LNK2038（`RuntimeLibrary` 值不匹配） | Debug/Release 的 SDL3 静态库同名，新版按变体前缀安装。若 `SDL3/` 下只有旧的单前缀，执行 `python3 build.py deps --force` 生成 `msvc.<arch>.debug`/`msvc.<arch>.release` 等变体；不要手工把 Release 库复制进 Debug 前缀 |
 | MinGW Debug 链接报 `No space left on device` | MinGW Debug 示例单个约 200–280 MB，全部示例约 10 GB；清理 `bin/` 后重试，或改用 Release 配置 |
+| `doctor` 提示 `network skia repo unreachable` | 探测的是清单里的 Skia 仓库地址（只做一次 HEAD，5 秒超时）：代理/镜像/DNS 不通时按网络环境配置 `HTTP(S)_PROXY`；依赖已缓存时可用 `--offline` 跳过这类联网步骤 |
+| `doctor` 提示 `disk free ... (less than 10 GB)` | Skia 源码与各变体的静态库合计约 10 GB：清理磁盘，或把 `--deps-root` 指到更大的分区 |
 
 历史验证记录（各平台、工具链、架构与特性组合的实测结论）见 [test-matrix.md](../testing/docs/test-matrix.md)；
 已修复问题的来龙去脉见根目录 [CHANGELOG.md](../../CHANGELOG.md)。

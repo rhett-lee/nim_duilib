@@ -89,8 +89,8 @@ nim_duilib_copy_runtime(my_app RESOURCES)
 ```
 
 `find_package` 找不到包时，用 `-DCMAKE_PREFIX_PATH=<SDK根>` 或
-`-Dnim_duilib_DIR=<SDK根>/lib/cmake/nim_duilib` 指定。可选开关（在 `find_package`
-之前设置）：
+`-Dnim_duilib_DIR=<SDK根>/lib/cmake/nim_duilib` 指定（安装树来源见下一节，配置在
+`share/nim_duilib`）。可选开关（在 `find_package` 之前设置）：
 
 | 开关 | 作用 |
 | :--- | :--- |
@@ -102,6 +102,30 @@ macOS 的 `.app` 目标可加 `FRAMEWORKS`，把 `lib/libSDL3*.dylib` 复制到
 `Contents/Frameworks` 并写入 `@executable_path/../Frameworks` rpath；
 `RESOURCES` 在 `.app` 目标上复制到 `Contents/Resources/duilib/resources/`
 （`GlobalManager::GetResourceRootPath(true)` 定位的标准目录）。
+
+### 4. 安装树来源（`cmake --install`、vcpkg、Conan）
+
+发布包之外，本库还提供可搬运的安装规则，产出的前缀与发布包的接入方式完全一致：
+
+```bash
+cmake -S <仓库根> -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DDUILIB_INSTALL=ON
+cmake --build build
+cmake --install build --prefix <安装前缀>
+```
+
+- 前缀布局：`include/`（裁剪规则与发布包同源）、`lib/`、`bin/resources/`，
+  以及 `share/nim_duilib/` 下的 `nim_duilibConfig.cmake` 等四个接入文件；
+- `find_package(nim_duilib CONFIG REQUIRED)` 会按 `<前缀>/lib/cmake/nim_duilib`
+  与 `<前缀>/share/nim_duilib` 两种落位自动探测，搬迁前缀后仍然可用；
+- 只支持单配置生成器（Ninja / Makefiles）；多配置生成器与 CEF 会直接报错，
+  因为 Skia/SDL3 的库路径在安装期没有稳定形式；
+- 安装树是发布包的子集：不含文档、许可证、`msvc/` 接入文件与
+  `MANIFEST.txt`/`SHA256SUMS`，这些仍由发布包提供（见 [发布与打包](Release.md)）；
+- 非 Windows 平台只产出静态库，且不进 `install(EXPORT)`，配置脚本会退化为
+  `INTERFACE IMPORTED` 目标，链接需求照常补齐；
+- 包管理器场景（vcpkg / Conan）用的就是这套规则，详见
+  [包管理器接入](misc/Package-Manager-Recipes.md)。
 
 ## 三、运行期部署
 
