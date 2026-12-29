@@ -35,6 +35,17 @@ def _git_reply(code, out, with_stderr=False):
     return (code, out, '') if with_stderr else (code, out)
 
 
+def _win_platform():
+    """把宿主平台固定成 Windows。
+
+    flow 只支持 Windows 主机，但编排逻辑本身与平台无关；测试固定成 Windows
+    后，CI 的 Linux runner 也能覆盖 flow 的编排，否则一律被“只支持 Windows”
+    提前拒绝。
+    """
+    return mock.patch.object(release.pack, 'detect_platform_tag',
+                             return_value=('win', 'x64'))
+
+
 class _TempDirTest(unittest.TestCase):
 
     def setUp(self):
@@ -253,6 +264,9 @@ class _FlowTest(unittest.TestCase):
         args = release.build_parser().parse_args(['flow'] + list(extra))
         with tempfile.TemporaryDirectory() as bin_dir, \
                 contextlib.ExitStack() as stack:
+            # 固定按 Windows 平台跑编排：flow 本身是 Windows 专用，但编排逻辑与
+            # 宿主平台无关，这样 CI 的 Linux runner 上也能覆盖
+            stack.enter_context(_win_platform())
             # 空的 bin/ 与不存在的库目录：包名不追加 -dll / -mingw-*
             stack.enter_context(mock.patch.object(release.pack, 'BIN_DIR', bin_dir))
             stack.enter_context(mock.patch.object(
@@ -605,6 +619,7 @@ class SourceArchiveTest(_TempDirTest):
         stderr = io.StringIO()
         with mock.patch.object(release.pack, 'read_version',
                                return_value=self.VERSION), \
+                _win_platform(), \
                 contextlib.redirect_stdout(io.StringIO()), \
                 contextlib.redirect_stderr(stderr):
             code = release.cmd_flow(args)
@@ -618,6 +633,7 @@ class SourceArchiveTest(_TempDirTest):
         stderr = io.StringIO()
         with mock.patch.object(release.pack, 'read_version',
                                return_value=self.VERSION), \
+                _win_platform(), \
                 contextlib.redirect_stdout(io.StringIO()), \
                 contextlib.redirect_stderr(stderr):
             code = release.cmd_flow(args)
@@ -631,6 +647,7 @@ class SourceArchiveTest(_TempDirTest):
         stderr = io.StringIO()
         with mock.patch.object(release.pack, 'read_version',
                                return_value=self.VERSION), \
+                _win_platform(), \
                 contextlib.redirect_stdout(io.StringIO()), \
                 contextlib.redirect_stderr(stderr):
             code = release.cmd_flow(args)
