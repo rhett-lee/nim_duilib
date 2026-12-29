@@ -1856,6 +1856,22 @@
       "en": "[WARN] %s: attempt %d/%d failed (exit code %s); retrying in %d s",
       "zh_CN": "[WARN] %s 第 %d/%d 次尝试失败（退出码 %s），%d 秒后重试"
     },
+    "rel.flow_retry_unlimited": {
+      "en": "[WARN] %s: attempt %d failed (exit code %s); retrying in %d s (no attempt limit; press Ctrl+C to stop)",
+      "zh_CN": "[WARN] %s 第 %d 次尝试失败（退出码 %s），%d 秒后重试（不限次数，可按 Ctrl+C 中断）"
+    },
+    "rel.flow_git_rejected": {
+      "en": "[ERROR] the server rejected %s (exit code %s); retrying cannot help, stopping here",
+      "zh_CN": "[ERROR] 服务器拒绝了 %s（退出码 %s），重试不会有帮助，流程终止"
+    },
+    "rel.flow_git_rejected_hint": {
+      "en": "  Typical causes: protected main branch (temporarily allow direct pushes in the GitHub branch protection settings for a release), non-fast-forward (pull/merge first), missing write permission or an invalid token, a rejected pre-receive hook",
+      "zh_CN": "  常见原因：main 是受保护分支（发版时在 GitHub 分支保护设置中临时放开直接推送）、非快进（先 pull/merge）、没有写权限或凭据失效、服务端钩子拒绝"
+    },
+    "rel.flow_download_rejected": {
+      "en": "[ERROR] %s is not downloadable (%s); check that the tag exists and that the URL is correct",
+      "zh_CN": "[ERROR] %s 无法下载（%s），请确认 tag 已推送且地址正确"
+    },
     "rel.flow_resume": {
       "en": "[HINT] flow is idempotent: finished steps are skipped, so fix the network and rerun the same command",
       "zh_CN": "[提示] flow 可重复执行：已完成的步骤会自动跳过，修好网络后重跑同一条命令即可继续"
@@ -1981,12 +1997,12 @@
       "zh_CN": "tag 源码归档的本地副本（v<版本>.tar.gz）：就地算 SHA512，不下载、不复制"
     },
     "rel.help_retries": {
-      "en": "attempts for network operations (git push/fetch/ls-remote and the archive download); 0 disables retries (default: 3)",
-      "zh_CN": "网络操作（git push/fetch/ls-remote 与源码归档下载）的总尝试次数；0 表示不重试（默认 3）"
+      "en": "attempts for network operations (git push/fetch/ls-remote and the archive download); 1 tries once, 2 or more limits the attempts, 0 (default) keeps retrying until it succeeds or the server refuses",
+      "zh_CN": "网络操作（git push/fetch/ls-remote 与源码归档下载）的总尝试次数；1 表示只尝试一次，2 以上限制次数，0（默认）表示一直重试直到成功或被服务器拒绝"
     },
     "rel.help_retry_delay": {
-      "en": "base delay in seconds for the exponential backoff (default: 5, i.e. 5/15/45 s)",
-      "zh_CN": "指数退避的基础秒数（默认 5，即 5/15/45 秒）"
+      "en": "base delay in seconds for the exponential backoff (default: 5, i.e. 5/15/45/120 s, capped at 120 s)",
+      "zh_CN": "指数退避的基础秒数（默认 5，即 5/15/45/120 秒，最长 120 秒）"
     },
     "auto.preset_unit_desc": {
       "en": "run test_pack.py and test_autotest.py",

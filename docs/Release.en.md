@@ -633,17 +633,33 @@ fails, fix the network and rerun the same command to continue from that point:
 | a verified source archive already sits in `dist/<version>/src/` | reuse it, no download |
 
 When a git step fails, the recovery command (`python3 build/release.py flow --yes`)
-and the manual equivalent of that step are printed. Network git commands
-(`push` / `fetch` / `ls-remote`) are retried 3 times by default (backoff 5/15/45 s);
-tune this with `--retries N` (0 disables retries) and `--retry-delay SEC` (backoff
-base).
+and the manual equivalent of that step are printed.
+
+Network failures are handled in two different ways:
+
+| Failure | Detected by | What flow does |
+| --- | --- | --- |
+| Network error | cannot connect, timeout, TLS, dropped connection, HTTP 5xx, proxy | **keeps retrying**, no attempt limit; backoff 5/15/45/120 s and then 120 s (`--retry-delay` changes the base), Ctrl+C interrupts |
+| Server refusal | protected branch (`GH006`/`branch protection`), rejected hook, missing write permission or invalid credentials (`Permission to … denied`, `Authentication failed`), non-fast-forward (`non-fast-forward`/`fetch first`), ref lock conflict | **stops immediately** with the reason and the usual fixes; retrying cannot help |
+
+The reason for the split: a flaky network recovers after a few retries, and giving up
+only forces a manual restart, while a protected branch or a non-fast-forward push will
+fail identically no matter how often it is retried and only hides the real cause.
+`main` is usually protected, so a release has to allow direct pushes temporarily in the
+GitHub branch protection settings and restore it afterwards.
+
+`--retries N` bounds the attempts: the default 0 retries until success, 1 tries once,
+and 2 or more caps the total attempts; `--retry-delay SEC` sets the backoff base
+(default 5 s).
 
 The source archive (`v<version>.tar.gz`, used to compute the vcpkg portfile
 `SHA512`) is cached in `dist/<version>/src/` and supports resuming: partial
 downloads are written to `.part` and continued with a `Range` request; each result
 is verified (valid gzip, top-level directory `nim_duilib-<version>`) before it
-replaces the cache. If GitHub is unreachable, download it manually and skip the
-download with one of:
+replaces the cache. The download also retries indefinitely on network errors, but
+gives up immediately on HTTP 401/403/404 (the request itself is invalid) and asks
+to confirm that the tag has been pushed. If GitHub is unreachable, download it
+manually and skip the download with one of:
 
 ```
 python3 build/release.py flow --yes --source-archive dist/<version>/src/v<version>.tar.gz

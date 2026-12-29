@@ -545,12 +545,27 @@ python3 build/release.py flow --yes
 | `dist/<版本>/src/` 下已有校验通过的源码归档 | 直接复用，不再下载 |
 
 任一 git 步骤失败时会打印恢复命令（`python3 build/release.py flow --yes`）与该步的
-手工等价命令。`push` / `fetch` / `ls-remote` 这类网络命令默认重试 3 次（退避 5/15/45 秒），
-可用 `--retries N`（0 表示不重试）与 `--retry-delay SEC`（退避基数）调整。
+手工等价命令。
+
+网络操作的失败分两类处理：
+
+| 失败类型 | 判定依据 | flow 的行为 |
+| --- | --- | --- |
+| 网络错误 | 连接不上、超时、TLS、断流、HTTP 5xx、代理等 | **一直重试**，不按次数放弃；退避 5/15/45/120 秒后固定 120 秒（`--retry-delay` 调基数，`MAX_RETRY_DELAY` 调上限），按 Ctrl+C 可中断 |
+| 服务器拒绝 | 受保护分支（`GH006`/`branch protection`）、钩子拒绝、无写权限或凭据失效（`Permission to … denied`、`Authentication failed`）、非快进（`non-fast-forward`/`fetch first`）、引用锁定冲突 | **立即终止**，打印原因与常见处理办法，不再重试 |
+
+之所以这样分：网络抖动重试几次就会恢复，放弃只会让人工从头再来；而受保护分支、
+非快进这类错误重试一万次结果也不变，只会掩盖真正的原因。发版时 `main` 通常受保护，
+需要先在 GitHub 的 Branch protection 中临时放开直接推送，完成后恢复。
+
+`--retries N` 用来限制次数：默认 0 表示一直重试，1 表示只尝试一次，2 以上为总尝试
+次数上限；`--retry-delay SEC` 调整退避基数（默认 5 秒）。
 
 源码归档（`v<版本>.tar.gz`，用于算 vcpkg portfile 的 `SHA512`）缓存在
 `dist/<版本>/src/`，支持断点续传：下载中写到 `.part`，中断后下次以 `Range` 续传；
 下载完会校验 gzip 可解且顶层目录为 `nim_duilib-<版本>`，校验通过才落盘复用。
+下载同样默认一直重试（网络错误），但 HTTP 401/403/404 这类“请求本身无效”的错误
+立即放弃并提示确认 tag 是否已推送。
 GitHub 不可用时可先手工下载，再用下列两种方式之一跳过下载：
 
 ```

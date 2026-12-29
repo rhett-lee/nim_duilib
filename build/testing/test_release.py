@@ -29,6 +29,11 @@ import release  # noqa: E402
 release.MESSAGES = release.make_messages('zh_CN')
 
 
+def _git_reply(code, out, with_stderr=False):
+    """构造 run_git 的返回值：网络命令会额外要一份 stderr。"""
+    return (code, out, '') if with_stderr else (code, out)
+
+
 class _TempDirTest(unittest.TestCase):
 
     def setUp(self):
@@ -225,16 +230,16 @@ class _FlowTest(unittest.TestCase):
         self.version = release.pack.read_version()
         self.assertIsNotNone(self.version)
 
-    def _git(self, args):
+    def _git(self, args, with_stderr=False):
         """只读 git 的默认应答：main 分支、干净工作区、无 tag、与远端一致。"""
         self.git_calls.append(list(args))
         if args[:2] == ['rev-parse', '--abbrev-ref']:
-            return 0, 'main'
+            return _git_reply(0, 'main', with_stderr)
         if args[:2] == ['rev-parse', 'main']:
-            return 0, 'a' * 40
+            return _git_reply(0, 'a' * 40, with_stderr)
         if args[:2] == ['rev-parse', 'origin/main']:
-            return 0, 'a' * 40
-        return 0, ''
+            return _git_reply(0, 'a' * 40, with_stderr)
+        return _git_reply(0, '', with_stderr)
 
     def _command(self, cmd, cwd=None):
         del cwd
@@ -299,7 +304,7 @@ class FlowPrecheckTest(_FlowTest):
     """前置校验：分支、同步状态、工作区与 tag。任一不满足就停止。"""
 
     def test_branch_must_be_main(self):
-        def git(args):
+        def git(args, **_kwargs):
             self.git_calls.append(list(args))
             if args[:2] == ['rev-parse', '--abbrev-ref']:
                 return 0, 'develop'
@@ -313,7 +318,7 @@ class FlowPrecheckTest(_FlowTest):
         self.assertEqual(self.commands, [])
 
     def test_dirty_workspace_stops_flow(self):
-        def git(args):
+        def git(args, **_kwargs):
             self.git_calls.append(list(args))
             if args[:2] == ['rev-parse', '--abbrev-ref']:
                 return 0, 'main'
@@ -327,7 +332,7 @@ class FlowPrecheckTest(_FlowTest):
         self.assertEqual(self.commands, [])
 
     def test_existing_tag_stops_flow(self):
-        def git(args):
+        def git(args, **_kwargs):
             self.git_calls.append(list(args))
             if args[:2] == ['rev-parse', '--abbrev-ref']:
                 return 0, 'main'
@@ -341,15 +346,15 @@ class FlowPrecheckTest(_FlowTest):
         self.assertEqual(self.commands, [])
 
     def test_main_must_match_origin(self):
-        def git(args):
+        def git(args, with_stderr=False):
             self.git_calls.append(list(args))
             if args[:2] == ['rev-parse', '--abbrev-ref']:
-                return 0, 'main'
+                return _git_reply(0, 'main', with_stderr)
             if args[:2] == ['rev-parse', 'main']:
-                return 0, 'a' * 40
+                return _git_reply(0, 'a' * 40, with_stderr)
             if args[:2] == ['rev-parse', 'origin/main']:
-                return 0, 'b' * 40
-            return 0, ''
+                return _git_reply(0, 'b' * 40, with_stderr)
+            return _git_reply(0, '', with_stderr)
 
         # 非 dry-run 才会真的 fetch 并比较 main / origin/main
         code = self._run([], git=git)
@@ -399,23 +404,30 @@ class FlowTagStateTest(unittest.TestCase):
         self.commands.append([str(part) for part in cmd])
         return 0
 
+    def _captured(self, cmd):
+        """网络类 git 走 _run_captured（要拿错误文本判断是否重试）。"""
+        self.commands.append([str(part) for part in cmd])
+        return 0, ''
+
     def _run(self, git):
         with mock.patch.object(release, 'run_git', side_effect=git), \
                 mock.patch.object(release, '_run_command',
                                   side_effect=self._command), \
+                mock.patch.object(release, '_run_captured',
+                                  side_effect=self._captured), \
                 mock.patch.object(release.time, 'sleep'), \
                 contextlib.redirect_stdout(self.stdout), \
                 contextlib.redirect_stderr(self.stderr):
             return release._flow_tag('1.0.2026.1229', self.args, True)
 
     def test_tag_at_head_is_not_recreated_but_still_pushed(self):
-        def git(args):
+        def git(args, with_stderr=False):
             self.git_calls.append(list(args))
             if args[0] == 'rev-list':
-                return 0, 'a' * 40
+                return _git_reply(0, 'a' * 40, with_stderr)
             if args[:2] == ['rev-parse', 'HEAD']:
-                return 0, 'a' * 40
-            return 0, ''  # 远端还没有这个 tag
+                return _git_reply(0, 'a' * 40, with_stderr)
+            return _git_reply(0, '', with_stderr)  # 远端还没有这个 tag
 
         self.assertEqual(self._run(git), 0)
         # 不执行 git tag，但仍 push
@@ -424,22 +436,22 @@ class FlowTagStateTest(unittest.TestCase):
         self.assertIn('跳过创建', self.stdout.getvalue())
 
     def test_remote_tag_already_exists_skips_push(self):
-        def git(args):
+        def git(args, with_stderr=False):
             self.git_calls.append(list(args))
             if args[0] == 'rev-list':
-                return 0, 'a' * 40
+                return _git_reply(0, 'a' * 40, with_stderr)
             if args[:2] == ['rev-parse', 'HEAD']:
-                return 0, 'a' * 40
+                return _git_reply(0, 'a' * 40, with_stderr)
             if args[0] == 'ls-remote':
-                return 0, 'x\trefs/tags/%s' % self.TAG
-            return 0, ''
+                return _git_reply(0, 'x\trefs/tags/%s' % self.TAG, with_stderr)
+            return _git_reply(0, '', with_stderr)
 
         self.assertEqual(self._run(git), 0)
         self.assertEqual(self.commands, [])
         self.assertIn('跳过推送', self.stdout.getvalue())
 
     def test_tag_on_other_commit_fails(self):
-        def git(args):
+        def git(args, **_kwargs):
             self.git_calls.append(list(args))
             if args[0] == 'rev-list':
                 return 0, 'b' * 40
@@ -463,7 +475,7 @@ class FlowTagStateTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(self.commands, [])
 
-    def _fail_git(self, args):
+    def _fail_git(self, args, **_kwargs):
         raise AssertionError('dry-run 不应调用 git: %s' % (args,))
 
 
@@ -655,20 +667,69 @@ class ResumableDownloadTest(_TempDirTest):
         self.assertIn('build/release.py flow --yes', text)
         self.assertIn('--source-archive', text)
 
+    def test_network_error_retries_without_limit(self):
+        """--retries 0（默认）：网络错误一直重试，直到成功。"""
+        payload = self._payload()
+        attempts = []
+
+        def fake_urlopen(request, timeout=None):
+            del request, timeout
+            attempts.append(1)
+            if len(attempts) < 4:
+                raise OSError('network down')
+            return _FakeResponse(payload, 200)
+
+        dest = self._dest()
+        with mock.patch.object(release.urllib.request, 'urlopen',
+                               side_effect=fake_urlopen), \
+                mock.patch.object(release.time, 'sleep'), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            got = release._download_resumable(self.URL, dest, retries=0,
+                                              expected_root=self.ROOT)
+        self.assertEqual(got, dest)
+        self.assertEqual(len(attempts), 4)
+
+    def test_missing_archive_is_not_retried(self):
+        """HTTP 404：请求本身无效，立即放弃并提示检查 tag。"""
+        dest = self._dest()
+        attempts = []
+
+        class _NotFound(OSError):
+            code = 404
+
+        def fake_urlopen(request, timeout=None):
+            del request, timeout
+            attempts.append(1)
+            raise _NotFound('HTTP Error 404: Not Found')
+
+        stderr = io.StringIO()
+        with mock.patch.object(release.urllib.request, 'urlopen',
+                               side_effect=fake_urlopen), \
+                mock.patch.object(release.time, 'sleep') as sleep, \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(stderr):
+            got = release._download_resumable(self.URL, dest, retries=0,
+                                              expected_root=self.ROOT)
+        self.assertIsNone(got)
+        self.assertEqual(len(attempts), 1)
+        sleep.assert_not_called()
+        self.assertIn('无法下载', stderr.getvalue())
+
 
 class GitRetryTest(unittest.TestCase):
-    """网络类 git 命令失败后重试，退避秒数按 --retry-delay 指数增长。"""
+    """网络类 git 命令：网络错误一直重试，服务器拒绝立即终止。"""
 
     def test_push_is_retried_until_success(self):
-        codes = [1, 0]
+        results = [(1, 'Failed to connect to github.com port 443'), (0, '')]
         calls = []
 
-        def command(cmd):
+        def captured(cmd):
             calls.append(list(cmd))
-            return codes.pop(0)
+            return results.pop(0)
 
-        with mock.patch.object(release, '_run_command',
-                               side_effect=command), \
+        with mock.patch.object(release, '_run_captured',
+                               side_effect=captured), \
                 mock.patch.object(release.time, 'sleep') as sleep, \
                 contextlib.redirect_stdout(io.StringIO()), \
                 contextlib.redirect_stderr(io.StringIO()):
@@ -693,8 +754,134 @@ class GitRetryTest(unittest.TestCase):
                 contextlib.redirect_stderr(io.StringIO()):
             code = release._git_apply(['switch', 'develop'], True)
         self.assertEqual(code, 1)
+
+    def test_zero_retries_means_unlimited_attempts(self):
+        """默认 --retries 0：网络错误不按次数放弃。"""
+        results = [(1, 'Connection timed out')] * 5 + [(0, '')]
+        calls = []
+
+        def captured(cmd):
+            calls.append(list(cmd))
+            return results.pop(0)
+
+        with mock.patch.object(release, '_run_captured',
+                               side_effect=captured), \
+                mock.patch.object(release.time, 'sleep') as sleep, \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            code = release._git_apply(['push', 'origin', 'develop'], True,
+                                      retries=0, delay=5)
+        self.assertEqual(code, 0)
+        self.assertEqual(len(calls), 6)
+        self.assertEqual(sleep.call_count, 5)
+
+    def test_rejected_push_is_not_retried(self):
+        """受保护分支等服务器拒绝：只尝试一次就终止，并提示原因。"""
+        calls = []
+
+        def captured(cmd):
+            calls.append(list(cmd))
+            return (1, 'remote: error: GH006: Protected branch update failed\n'
+                       '! [remote rejected] main -> main (protected branch hook declined)\n'
+                       'error: failed to push some refs to github.com')
+
+        stderr = io.StringIO()
+        with mock.patch.object(release, '_run_captured',
+                               side_effect=captured), \
+                mock.patch.object(release.time, 'sleep') as sleep, \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(stderr):
+            code = release._git_apply(['push', 'origin', 'main'], True,
+                                      retries=0, delay=5)
+        self.assertEqual(code, 1)
         self.assertEqual(len(calls), 1)
         sleep.assert_not_called()
+        self.assertIn('服务器拒绝', stderr.getvalue())
+        self.assertIn('受保护分支', stderr.getvalue())
+
+    def test_non_fast_forward_push_is_not_retried(self):
+        calls = []
+
+        def captured(cmd):
+            calls.append(list(cmd))
+            return (1, '! [rejected]        main -> main (non-fast-forward)\n'
+                       'error: failed to push some refs')
+
+        with mock.patch.object(release, '_run_captured',
+                               side_effect=captured), \
+                mock.patch.object(release.time, 'sleep') as sleep, \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            code = release._git_apply(['push', 'origin', 'main'], True,
+                                      retries=0, delay=5)
+        self.assertEqual(code, 1)
+        self.assertEqual(len(calls), 1)
+        sleep.assert_not_called()
+
+    def test_attempt_count_and_backoff(self):
+        self.assertIsNone(release._attempt_count(0))
+        self.assertIsNone(release._attempt_count(-1))
+        self.assertEqual(release._attempt_count(1), 1)
+        self.assertEqual(release._attempt_count(3), 3)
+        self.assertEqual(release._backoff_delay(5, 1), 5)
+        self.assertEqual(release._backoff_delay(5, 2), 15)
+        self.assertEqual(release._backoff_delay(5, 3), 45)
+        self.assertEqual(release._backoff_delay(5, 4), 120)
+        self.assertEqual(release._backoff_delay(5, 20), 120)
+        # 用户把基数设得比上限还大时，按用户给的基数
+        self.assertEqual(release._backoff_delay(300, 2), 300)
+
+    def test_error_classification(self):
+        self.assertTrue(release._is_git_rejected(
+            'remote: error: Protected branch update failed for refs/heads/main'))
+        self.assertTrue(release._is_git_rejected(
+            'fatal: could not read Username for https://github.com'))
+        self.assertFalse(release._is_git_rejected(
+            'fatal: unable to access https://github.com/...: '
+            'Failed to connect to github.com port 443 after 21068 ms'))
+        # 断流时的报错里也会出现 failed to push some refs，应继续重试
+        self.assertFalse(release._is_git_rejected(
+            'error: RPC failed; curl 56 Recv failure\n'
+            'error: failed to push some refs to github.com'))
+        # HTTP 404 同时带 unable to access：属于拒绝，不重试
+        self.assertTrue(release._is_git_rejected(
+            "fatal: unable to access 'https://github.com/rhett-lee/nim_duilib/': "
+            'The requested URL returned error: 404'))
+
+    def test_git_read_stops_on_rejection(self):
+        calls = []
+
+        def fake_run(args, with_stderr=False):
+            calls.append((list(args), with_stderr))
+            return 1, '', 'remote: Permission to rhett-lee/nim_duilib denied'
+
+        with mock.patch.object(release, 'run_git', side_effect=fake_run), \
+                mock.patch.object(release.time, 'sleep') as sleep, \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            code, _out = release._git_read(['ls-remote', 'origin'], retries=0)
+        self.assertEqual(code, 1)
+        self.assertEqual(len(calls), 1)
+        sleep.assert_not_called()
+
+    def test_git_read_retries_unlimited_on_network_error(self):
+        codes = [(128, '', 'Could not resolve host: github.com')] * 3 + \
+                [(0, 'abc\trefs/tags/v1.0', '')]
+        calls = []
+
+        def fake_run(args, with_stderr=False):
+            calls.append(list(args))
+            return codes.pop(0)
+
+        with mock.patch.object(release, 'run_git', side_effect=fake_run), \
+                mock.patch.object(release.time, 'sleep'), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            code, out = release._git_read(['ls-remote', '--tags', 'origin'],
+                                          retries=0)
+        self.assertEqual(code, 0)
+        self.assertIn('refs/tags/v1.0', out)
+        self.assertEqual(len(calls), 4)
 
 
 class FlowPrecheckIdempotentTest(unittest.TestCase):
@@ -708,7 +895,7 @@ class FlowPrecheckIdempotentTest(unittest.TestCase):
         version = '1.0.2026.1229'
         tag = 'v' + version
 
-        def git(args):
+        def git(args, **_kwargs):
             if args[0] == 'tag':
                 return 0, tag
             if args[0] == 'rev-list':
@@ -726,7 +913,7 @@ class FlowPrecheckIdempotentTest(unittest.TestCase):
     def test_tag_checked_strictly_by_default(self):
         version = '1.0.2026.1229'
 
-        def git(args):
+        def git(args, **_kwargs):
             if args[0] == 'tag':
                 return 0, 'v' + version
             if args[0] == 'rev-list':
@@ -743,19 +930,20 @@ class FlowPrecheckIdempotentTest(unittest.TestCase):
     def test_main_ahead_with_recipe_commits_passes(self):
         args = release.build_parser().parse_args(['flow'])
 
-        def git(git_args):
+        def git(git_args, with_stderr=False):
             if git_args[:2] == ['rev-parse', '--abbrev-ref']:
-                return 0, 'main'
+                return _git_reply(0, 'main', with_stderr)
             if git_args[:2] == ['rev-parse', 'main']:
-                return 0, 'a' * 40
+                return _git_reply(0, 'a' * 40, with_stderr)
             if git_args[:2] == ['rev-parse', 'origin/main']:
-                return 0, 'b' * 40
+                return _git_reply(0, 'b' * 40, with_stderr)
             if git_args[0] == 'rev-list':
-                return 0, ''
+                return _git_reply(0, '', with_stderr)
             if git_args[0] == 'log':
-                return 0, ('feat(vcpkg): 配方同步到 v1.0.2026.1229\n'
-                           'feat(vcpkg): 配方同步到 v1.0.2026.1229')
-            return 0, ''
+                return _git_reply(0, ('feat(vcpkg): 配方同步到 v1.0.2026.1229\n'
+                                      'feat(vcpkg): 配方同步到 v1.0.2026.1229'),
+                                  with_stderr)
+            return _git_reply(0, '', with_stderr)
 
         with mock.patch.object(release, 'run_git', side_effect=git), \
                 mock.patch.object(release, '_run_checks', return_value=[]), \
@@ -768,18 +956,18 @@ class FlowPrecheckIdempotentTest(unittest.TestCase):
     def test_main_ahead_with_other_commits_fails(self):
         args = release.build_parser().parse_args(['flow'])
 
-        def git(git_args):
+        def git(git_args, with_stderr=False):
             if git_args[:2] == ['rev-parse', '--abbrev-ref']:
-                return 0, 'main'
+                return _git_reply(0, 'main', with_stderr)
             if git_args[:2] == ['rev-parse', 'main']:
-                return 0, 'a' * 40
+                return _git_reply(0, 'a' * 40, with_stderr)
             if git_args[:2] == ['rev-parse', 'origin/main']:
-                return 0, 'b' * 40
+                return _git_reply(0, 'b' * 40, with_stderr)
             if git_args[0] == 'rev-list':
-                return 0, ''
+                return _git_reply(0, '', with_stderr)
             if git_args[0] == 'log':
-                return 0, 'docs: 修改文档'
-            return 0, ''
+                return _git_reply(0, 'docs: 修改文档', with_stderr)
+            return _git_reply(0, '', with_stderr)
 
         with mock.patch.object(release, 'run_git', side_effect=git), \
                 contextlib.redirect_stdout(self.stdout), \
@@ -828,18 +1016,19 @@ class FlowRecipeIdempotentTest(_TempDirTest):
             commands.append([str(part) for part in cmd])
             return 0
 
-        def git(git_args):
+        def git(git_args, with_stderr=False):
             if git_args[:2] == ['rev-parse', '--abbrev-ref']:
-                return 0, 'main'
+                return _git_reply(0, 'main', with_stderr)
             if git_args[0] == 'status':
-                return 0, ''
+                return _git_reply(0, '', with_stderr)
             if git_args[0] == 'ls-remote':
-                return 0, '%s\t%s' % (self.ROOT_HASH, git_args[-1])
+                return _git_reply(0, '%s\t%s' % (self.ROOT_HASH, git_args[-1]),
+                                  with_stderr)
             if git_args[0] == 'rev-parse':
-                return 0, self.ROOT_HASH
+                return _git_reply(0, self.ROOT_HASH, with_stderr)
             if git_args[0] == 'merge-base':
-                return 0, ''
-            return 0, ''
+                return _git_reply(0, '', with_stderr)
+            return _git_reply(0, '', with_stderr)
 
         args = release.build_parser().parse_args(
             ['flow', '--yes', '--sha512', self.DIGEST])

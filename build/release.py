@@ -65,8 +65,46 @@ RECIPE_COMMIT_PREFIX = 'feat(vcpkg): 配方同步到 '
 VERSIONS_DIR = 'packaging/vcpkg/versions/'
 # 网络类 git 子命令失败后按 --retries / --retry-delay 重试
 NETWORK_GIT_COMMANDS = ('push', 'fetch', 'ls-remote')
-DEFAULT_RETRIES = 3
+# 0 表示“一直重试直到成功”（GitHub 网络经常长时间不通，按次数放弃没有意义）
+DEFAULT_RETRIES = 0
 DEFAULT_RETRY_DELAY = 5
+# 退避上限：5/15/45/120/120…，避免无限重试时睡到几十分钟才再试一次
+MAX_RETRY_DELAY = 120
+# 网络类失败（值得一直重试）：连接不上、超时、TLS、断流、HTTP 5xx、代理等
+_GIT_TRANSIENT_HINTS = (
+    'failed to connect', 'could not resolve host', 'could not resolve proxy',
+    'connection timed out', 'connection reset', 'connection refused',
+    'connection closed', 'operation timed out', 'timed out', 'timeout',
+    'the remote end hung up', 'unexpected disconnect', 'early eof',
+    'rpc failed', 'http2', 'broken pipe', 'network is unreachable',
+    'no route to host', 'temporary failure in name resolution',
+    'unable to access', 'unable to connect', 'gnutls_handshake',
+    'openssl', 'ssl_error', 'ssl connect', 'tls', 'proxy',
+    'returned error: 500', 'returned error: 502', 'returned error: 503',
+    'returned error: 504', 'internal server error', 'bad gateway',
+    'service unavailable', 'gateway timeout', 'remote end hung up',
+)
+# 永久性失败（重试没有意义，必须人工处理）：服务器拒绝推送、受保护分支、
+# 钩子拒绝、权限/认证失败、非快进、引用冲突、仓库不存在
+_GIT_PERMANENT_HINTS = (
+    '[remote rejected]', 'remote rejected', 'hook declined',
+    'pre-receive hook declined', 'protected branch', 'protected_branch',
+    'branch protection', 'gh006', 'gh013', 'repository rule',
+    'remote: error:', 'permission to', 'permission denied',
+    'authentication failed', 'could not read username',
+    'could not read password', 'terminal prompts disabled',
+    'invalid username or password',
+    'non-fast-forward', 'fetch first', 'rejected because',
+    'updates were rejected', 'failed to push some refs', 'stale info',
+    'cannot lock ref', 'cannot lock refs', 'repository not found',
+)
+# HTTP 4xx：凭据无效、无权限、仓库/引用不存在，重试同样没用
+_GIT_HTTP_REJECT_HINTS = (
+    'returned error: 401', 'returned error: 403', 'returned error: 404',
+    'error: 401', 'error: 403', 'error: 404',
+)
+# 下载时的永久性 HTTP 状态：请求本身无效，重试没有意义（408/429 例外）
+_PERMANENT_HTTP_CODES = (401, 403, 404, 405, 410)
 
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
@@ -119,17 +157,25 @@ def eprint(*args):
     sys.stderr.write(' '.join(str(a) for a in args) + '\n')
 
 
-def run_git(args):
-    """返回 (退出码, 标准输出)；git 不可用时退出码为 None。"""
+def run_git(args, with_stderr=False):
+    """返回 (退出码, 标准输出)；with_stderr 为真时再带上标准错误。
+
+    git 不可用时退出码为 None。标准错误只在判断“该不该重试”时用，默认不返回：
+    成功时 stderr 里常有 LF/CRLF 之类的告警，混进 stdout 会打断解析。
+    """
     try:
         proc = subprocess.run(['git'] + args, cwd=REPO_ROOT,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                               universal_newlines=True)
     except OSError as exc:
-        return None, str(exc)
+        return (None, str(exc), str(exc)) if with_stderr else (None, str(exc))
     # 不能 strip() 整个输出：git status --porcelain 的首行以状态列空格开头，
     # 去掉后 _porcelain_path 会把路径首字符一起吃掉。
-    return proc.returncode, proc.stdout.replace('\r\n', '\n').strip('\n')
+    out = proc.stdout.replace('\r\n', '\n').strip('\n')
+    if not with_stderr:
+        return proc.returncode, out
+    return (proc.returncode, out,
+            proc.stderr.replace('\r\n', '\n').strip('\n'))
 
 
 def read_text(path):
@@ -749,62 +795,146 @@ def _fail_step(title, cmd, code):
 
 
 def _attempt_count(retries):
-    """--retries 表示总尝试次数；0 表示只尝试一次（不重试）。"""
-    return retries if retries and retries > 0 else 1
+    """--retries 表示总尝试次数；0 或负数表示一直重试（返回 None），1 表示只试一次。"""
+    if retries is None or retries <= 0:
+        return None
+    return retries
+
+
+def _retry_allowed(attempt, total):
+    """total 为 None 时永远允许再试（无限重试）。"""
+    return total is None or attempt < total
 
 
 def _backoff_delay(base, attempt):
-    """指数退避：默认 5/15/45 秒（base × 3^(n-1)）。"""
-    return base * (3 ** (attempt - 1))
+    """指数退避：5/15/45/120…（base × 3^(n-1)，上限 MAX_RETRY_DELAY）。"""
+    delay = base * (3 ** (attempt - 1))
+    return min(delay, max(base, MAX_RETRY_DELAY))
 
 
 def _is_network_git(git_args):
     return bool(git_args) and git_args[0] in NETWORK_GIT_COMMANDS
 
 
+def _matches(text, hints):
+    lowered = (text or '').lower()
+    return any(hint in lowered for hint in hints)
+
+
+def _is_git_rejected(output):
+    """服务器拒绝（受保护分支、钩子、权限、非快进等）：重试不会有任何变化。
+
+    判定顺序：HTTP 4xx 先判为拒绝（这类报错里常同时带 “unable to access”），
+    再判网络特征，最后才看拒绝特征——连接中断的报错里也会带 “failed to push
+    some refs”，那种情况应当继续重试。
+    """
+    lowered = (output or '').lower()
+    if any(hint in lowered for hint in _GIT_HTTP_REJECT_HINTS):
+        return True
+    if _matches(lowered, _GIT_TRANSIENT_HINTS):
+        return False
+    return _matches(lowered, _GIT_PERMANENT_HINTS)
+
+
+def _is_permanent_download_error(exc):
+    """HTTP 4xx 说明请求本身无效（如归档不存在），不必一直重试。"""
+    code = getattr(exc, 'code', None)
+    return isinstance(code, int) and code in _PERMANENT_HTTP_CODES
+
+
 def _warn_retry(target, attempt, total, code, wait):
-    eprint(T('rel.flow_retry') % (target, attempt, total, code, wait))
+    """打印重试提示；total 为 None 时说明会一直重试并提示可 Ctrl+C。"""
+    if total is None:
+        eprint(T('rel.flow_retry_unlimited') % (target, attempt, code, wait))
+    else:
+        eprint(T('rel.flow_retry') % (target, attempt, total, code, wait))
+
+
+def _run_captured(command):
+    """执行命令并捕获输出（网络命令要靠错误文本判断该不该继续重试），随后原样打印。
+
+    返回 (退出码, 输出)；命令无法启动时退出码为 None。
+    """
+    try:
+        proc = subprocess.run(command, cwd=REPO_ROOT,
+                              stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT,
+                              universal_newlines=True)
+    except OSError as exc:
+        return None, str(exc)
+    output = proc.stdout or ''
+    if output.strip():
+        sys.stdout.write(output if output.endswith('\n') else output + '\n')
+    return proc.returncode, output
 
 
 def _git_apply(git_args, apply, retries=DEFAULT_RETRIES,
                delay=DEFAULT_RETRY_DELAY):
     """执行 git 写操作；apply 为 False 时只打印命令，不写入任何 git 状态。
 
-    push / fetch / ls-remote 这类网络命令失败后按指数退避重试，其它命令只跑一次。
+    push / fetch 这类网络命令遇到网络错误一直重试（--retries 0 为默认）；
+    但服务器拒绝（受保护分支、钩子、权限、非快进）立即终止，重试没有意义。
     """
     command = ['git'] + git_args
     if not apply:
         print(T('rel.flow_git_plan') % format_command(command))
         return 0
-    print(T('rel.command') % format_command(command))
-    total = _attempt_count(retries) if _is_network_git(git_args) else 1
-    code = 1
-    for attempt in range(1, total + 1):
+    if not _is_network_git(git_args):
+        print(T('rel.command') % format_command(command))
         code = _run_command(command)
         if code == 0:
             return 0
-        if attempt < total:
-            wait = _backoff_delay(delay, attempt)
-            _warn_retry(format_command(command), attempt, total, code, wait)
-            time.sleep(wait)
-    eprint(T('rel.flow_git_failed') % (format_command(command), code))
-    return 1
+        eprint(T('rel.flow_git_failed') % (format_command(command), code))
+        return 1
+
+    total = _attempt_count(retries)
+    attempt = 0
+    while True:
+        attempt += 1
+        print(T('rel.command') % format_command(command))
+        code, output = _run_captured(command)
+        if code == 0:
+            return 0
+        if code is None:
+            eprint(T('rel.flow_git_failed') % (format_command(command), code))
+            return 1
+        if _is_git_rejected(output):
+            eprint(T('rel.flow_git_rejected')
+                   % (format_command(command), code))
+            eprint(T('rel.flow_git_rejected_hint'))
+            return 1
+        if not _retry_allowed(attempt, total):
+            eprint(T('rel.flow_git_failed') % (format_command(command), code))
+            return 1
+        wait = _backoff_delay(delay, attempt)
+        _warn_retry(format_command(command), attempt, total, code, wait)
+        time.sleep(wait)
 
 
 def _git_read(git_args, retries=DEFAULT_RETRIES, delay=DEFAULT_RETRY_DELAY):
-    """只读 git 命令（输出被捕获）；网络命令失败后按指数退避重试。"""
-    total = _attempt_count(retries) if _is_network_git(git_args) else 1
-    code, out = None, ''
-    for attempt in range(1, total + 1):
-        code, out = run_git(git_args)
+    """只读 git 命令（输出被捕获）；网络命令按与 _git_apply 相同的策略重试。"""
+    if not _is_network_git(git_args):
+        return run_git(git_args)
+    total = _attempt_count(retries)
+    attempt = 0
+    while True:
+        attempt += 1
+        code, out, err = run_git(git_args, with_stderr=True)
         if code == 0:
             return code, out
-        if attempt < total:
-            wait = _backoff_delay(delay, attempt)
-            _warn_retry(format_command(['git'] + git_args), attempt, total,
-                        code, wait)
-            time.sleep(wait)
-    return code, out
+        if code is None:
+            return code, out
+        if _is_git_rejected(err + '\n' + out):
+            eprint(T('rel.flow_git_rejected')
+                   % (format_command(['git'] + git_args), code))
+            eprint(T('rel.flow_git_rejected_hint'))
+            return code, out
+        if not _retry_allowed(attempt, total):
+            return code, out
+        wait = _backoff_delay(delay, attempt)
+        _warn_retry(format_command(['git'] + git_args), attempt, total,
+                    code, wait)
+        time.sleep(wait)
 
 
 def _flow_resume_hint(manual_command):
@@ -996,10 +1126,11 @@ def _fetch_into(url, part, timeout=60):
 
 def _download_resumable(url, dest, retries=DEFAULT_RETRIES,
                         delay=DEFAULT_RETRY_DELAY, expected_root=None):
-    """可续传下载并缓存到 dest；成功返回 dest，全部失败返回 None。
+    """可续传下载并缓存到 dest；成功返回 dest，放弃时返回 None。
 
     已有且校验通过的文件直接复用；否则下到 dest + '.part'，每次尝试后校验，
-    不通过就保留 .part 供下次续传。
+    不通过就保留 .part 供下次续传。网络错误默认一直重试（--retries 0），
+    HTTP 404/403 这类“请求本身无效”的错误立即放弃。
     """
     if _is_valid_source_archive(dest, expected_root):
         print(T('rel.flow_download_cached') % dest)
@@ -1009,12 +1140,17 @@ def _download_resumable(url, dest, retries=DEFAULT_RETRIES,
     if parent and not os.path.isdir(parent):
         os.makedirs(parent, exist_ok=True)
     total = _attempt_count(retries)
+    attempt = 0
     last = None
-    for attempt in range(1, total + 1):
+    while True:
+        attempt += 1
         try:
             _fetch_into(url, part)
         except OSError as exc:  # URLError / HTTPError 都是 OSError 的子类
             last = exc
+            if _is_permanent_download_error(exc):
+                eprint(T('rel.flow_download_rejected') % (url, exc))
+                return None
         else:
             if _is_valid_source_archive(part, expected_root):
                 os.replace(part, dest)
@@ -1022,10 +1158,11 @@ def _download_resumable(url, dest, retries=DEFAULT_RETRIES,
                 return dest
             last = None
             eprint(T('rel.flow_download_invalid') % part)
-        if attempt < total:
-            wait = _backoff_delay(delay, attempt)
-            _warn_retry(url, attempt, total, last or '-', wait)
-            time.sleep(wait)
+        if not _retry_allowed(attempt, total):
+            break
+        wait = _backoff_delay(delay, attempt)
+        _warn_retry(url, attempt, total, last or '-', wait)
+        time.sleep(wait)
     eprint(T('rel.flow_download_help') % (url, dest))
     return None
 

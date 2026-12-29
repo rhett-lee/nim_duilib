@@ -77,7 +77,9 @@ GitHub 网页侧的操作见 [GitHub Release 操作指导](Release-Publishing.md
 本节把 `develop` 上的版本改动合并到 `main`：本节从 `develop` 切到 `main`，
 正常情况下之后都在 `main` 上操作，直到第 9 节同步配方才回到 `develop`。
 
-合并前先 `fetch`，否则本地 `main` 落后于远端时推送会被拒绝：
+合并前先 `fetch`，否则本地 `main` 落后于远端时推送会被拒绝。
+`main` 平时是受保护分支、禁止直接推送，发版前需在 GitHub 的 Branch protection 中
+临时放开（第 9 节把配方合并回 `main` 也要推送），发版结束后恢复：
 
 ```
 git fetch origin --prune

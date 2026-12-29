@@ -110,7 +110,10 @@ into `main`: it switches from `develop` to `main`, and from then on everything
 runs on `main` until section 9 returns to `develop` for the recipe sync.
 
 Fetch before merging, otherwise the push is rejected when the local `main` is
-behind the remote:
+behind the remote. `main` is protected by default and rejects direct pushes, so a
+release temporarily allows them in the GitHub branch protection settings (section 9
+also has to push the recipe merge back to `main`) and restores the setting
+afterwards:
 
 ```
 git fetch origin --prune
