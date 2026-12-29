@@ -125,7 +125,16 @@ if(NIM_DUILIB_PACKAGE_SYSTEM STREQUAL "win")
         set(_nim_arch "x64")
     endif()
 else()
-    string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" _nim_processor)
+    # macOS 上未指定 CMAKE_OSX_ARCHITECTURES 时，部分环境会把 CMAKE_SYSTEM_PROCESSOR
+    # 报成 x86_64，而 AppleClang 实际按原生架构编译（Apple Silicon 上仍是 arm64），
+    # 会把正常工程误判成“架构不匹配”。此时以主机架构为准（原生构建），显式指定了
+    # CMAKE_OSX_ARCHITECTURES（含交叉编译）则仍用 CMAKE_SYSTEM_PROCESSOR。
+    set(_nim_raw_processor "${CMAKE_SYSTEM_PROCESSOR}")
+    if(CMAKE_SYSTEM_NAME STREQUAL "Darwin" AND NOT CMAKE_OSX_ARCHITECTURES
+       AND CMAKE_HOST_SYSTEM_PROCESSOR)
+        set(_nim_raw_processor "${CMAKE_HOST_SYSTEM_PROCESSOR}")
+    endif()
+    string(TOLOWER "${_nim_raw_processor}" _nim_processor)
     if(_nim_processor MATCHES "aarch64|arm64")
         set(_nim_arch "arm64")
     elseif(_nim_processor MATCHES "i[3-6]86")

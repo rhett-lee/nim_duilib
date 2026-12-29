@@ -1401,6 +1401,22 @@ class SdlSharedLinkBranchTests(unittest.TestCase):
         self.assertEqual(rc, 0)
 
 
+class MacArchDetectionTests(unittest.TestCase):
+    """nim_duilibConfig.cmake 在 macOS 上的架构判定。
+
+    回归背景：Apple Silicon 上未设置 CMAKE_OSX_ARCHITECTURES 时，部分环境把
+    CMAKE_SYSTEM_PROCESSOR 报成 x86_64，导致 arm64 包被误判为“架构不匹配”而
+    配置失败（macOS 手工验证时实测）。配置脚本必须以主机架构兜底。
+    """
+
+    def test_darwin_falls_back_to_host_processor(self):
+        text = (REPO_ROOT / "packaging/cmake/nim_duilibConfig.cmake").read_text(
+            encoding="utf-8")
+        self.assertIn('CMAKE_SYSTEM_NAME STREQUAL "Darwin"', text)
+        self.assertIn("CMAKE_HOST_SYSTEM_PROCESSOR", text)
+        self.assertIn("NOT CMAKE_OSX_ARCHITECTURES", text)
+
+
 class ConfigureSmokeTests(unittest.TestCase):
     """真实 configure 冒烟：prepare 模式不依赖 Skia，可验证 CMake 改动能否被完整解析。"""
 
