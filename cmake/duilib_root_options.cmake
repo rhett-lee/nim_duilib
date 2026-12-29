@@ -302,9 +302,11 @@ set(DUILIB_MACOS_BUNDLE_EXAMPLES "" CACHE STRING
 option(DUILIB_MD "Use the MSVC dynamic runtime (/MD, /MDd)" OFF)
 # DLL 模式：duilib 编译为 bin/duilib*.dll，下游只链接导入库。
 # 仅支持 Windows MSVC（/MD 是 DLL 的必然选择），并自动打开 DUILIB_MD。
-# 默认值跟随 BUILD_SHARED_LIBS：vcpkg 等外部构建系统只需设置标准变量，
+# 默认值跟随 BUILD_SHARED_LIBS，但只在 Windows MSVC 上生效：vcpkg 等外部构建
+# 系统只需设置标准变量；非 Windows 一律静态（duilib/CMakeLists.txt 显式 STATIC），
+# 否则 -DBUILD_SHARED_LIBS=ON 这种全局习惯会让 Unix 配置直接失败。
 # 显式 -DDUILIB_DLL=ON/OFF 仍然覆盖默认值。
-if(BUILD_SHARED_LIBS)
+if(DUILIB_OS_WINDOWS AND DUILIB_COMPILER_MSVC AND BUILD_SHARED_LIBS)
     set(_duilib_dll_default ON)
 else()
     set(_duilib_dll_default OFF)

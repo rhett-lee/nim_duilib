@@ -150,8 +150,8 @@ portfile 要承担 Skia 的编译。要真正成立，最小必要修改是：
 
 保留为 feature 级限制：`sdl3` 走可选特性、依赖 vcpkg 官方 port（#8，已可用）、CEF（#9）、
 单配置（#7）、平台限于 Windows 与非 Windows 的静态 triplet（补丁归档里的 gn/ninja 是
-Windows 宿主可执行文件；Linux 改用本机 gn + vcpkg 的 ninja，x64/x86/arm64 三个 Windows
-架构已实测，Linux 侧已实现待实测，macOS 仍不支持）。
+Windows 宿主可执行文件；Linux 改用本机 gn + vcpkg 的 ninja）。三个 Windows 架构、
+`x64-linux`、`x64-osx` 均已实测；`arm64-osx` 交叉编译通过，真机运行待补。
 
 提交主仓库前还剩两项前置（都不是 portfile 逻辑问题）：
 
@@ -188,7 +188,7 @@ Windows 宿主可执行文件；Linux 改用本机 gn + vcpkg 的 ninja，x64/x8
 - 变体命名必须落在 `cmake/duilib_skia_variants.cmake` 的候选集合内
   （`llvm.<arch>.<cfg>[.md|.mdd]`），否则配置期的依赖检查直接报错（实测）。
 
-未验证：
+后续补充验证（原“未验证”清单，其中 Linux/macOS x64 已转为实测）：
 
 - 上游发版后（含 `cmake/duilib_install.cmake`）用真实 tag 的端到端构建——本轮验证
   用的是 `git archive HEAD` 导出的快照，因为已发布 tag 早于 install/export 改造。

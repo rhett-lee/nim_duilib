@@ -319,6 +319,9 @@ S3 里的 `add_library(nim_duilib::duilib ALIAS duilib)` **只解决目标名**�
 
 最小改法：在 `cmake/duilib_root_options.cmake:294-306` 让 `DUILIB_DLL` 默认跟随
 `BUILD_SHARED_LIBS`（显式 `-DDUILIB_DLL=OFF` 可覆盖），保留“仅 Windows MSVC”限制。
+落地时又收窄了一层：默认值只在 Windows MSVC 上跟随 `BUILD_SHARED_LIBS`，非 Windows
+仍是显式 `STATIC`（`duilib/CMakeLists.txt`）——否则 `-DBUILD_SHARED_LIBS=ON` 这种
+全局习惯会让 Unix 配置直接失败，或在没有验证过的平台上产出 `.so`。
 
 vcpkg 侧的可行性已核实：`vcpkg_cmake_configure` 会按 triplet 链接方式自动传
 `-DBUILD_SHARED_LIBS=ON/OFF`（`E:\develop\vcpkg\scripts\cmake\vcpkg_configure_cmake.cmake:177-185`），

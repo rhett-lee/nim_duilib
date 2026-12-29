@@ -494,11 +494,11 @@ Skia 编译约 39 分钟、整包安装 8.8 分钟，`post-build validation` 通
 
 ### 6.3 macOS（`x64-osx` / `arm64-osx`）手工验证
 
-`vcpkg.json` 的 `supports` 已放开到 `osx`（port-version 8），但**尚未在真机上验证**，
-本节就是把它转成“已实测”的步骤。静态链路与 Linux 完全相同（`libduilib.a` + Skia 的
+`vcpkg.json` 的 `supports` 已放开到 `osx`（port-version 8，本节的 `x64-osx` 实测后
+port-version 收尾为 9）。静态链路与 Linux 完全相同（`libduilib.a` + Skia 的
 `.a` + 静态 `libSDL3.a`），差异只有 Skia 的字体后端：macOS 用原生 CoreText，**不设**
 `skia_enable_fontmgr_fontconfig` / `skia_use_freetype`，也不需要 freetype/fontconfig
-开发包。
+开发包。`x64-osx` 已实测通过，`arm64-osx` 为交叉编译通过、真机运行待补。
 
 1）构建机依赖：
 

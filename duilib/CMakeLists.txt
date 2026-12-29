@@ -308,14 +308,15 @@ endif()
 if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
     # 字体相关依赖（与示例程序共用同一份定义）
     include("${DUILIB_SRC_ROOT_DIR}/cmake/duilib_unix_font_libs.cmake")
-    add_library(${PROJECT_NAME} ${LIBRARY_SOURCES})
+    add_library(${PROJECT_NAME} STATIC ${LIBRARY_SOURCES})
     target_link_libraries(${PROJECT_NAME} PRIVATE ${DUILIB_FONT_LIBS})
 elseif(DUILIB_DLL)
     # Create the shared library (Windows DLL mode)
     add_library(${PROJECT_NAME} SHARED ${LIBRARY_SOURCES})
 else()
-    # Create the library with the filtered sources
-    add_library(${PROJECT_NAME} ${LIBRARY_SOURCES})
+    # 静态库：Windows 静态模式与全部 Unix 平台。显式 STATIC，避免全局
+    # -DBUILD_SHARED_LIBS=ON 在不支持的平台上产出无人验证过的 .so
+    add_library(${PROJECT_NAME} STATIC ${LIBRARY_SOURCES})
 endif()
 
 # 命名空间别名：安装后 install(EXPORT) 导出的目标名同样是 nim_duilib::duilib，
