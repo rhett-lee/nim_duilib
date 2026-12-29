@@ -249,7 +249,7 @@ class _FlowTest(unittest.TestCase):
         self.commands.append([str(part) for part in cmd])
         return 0
 
-    def _run(self, extra, git=None, archives=None, recipe=False):
+    def _run(self, extra, git=None, archives=None, recipe=False, finalize=None):
         args = release.build_parser().parse_args(['flow'] + list(extra))
         with tempfile.TemporaryDirectory() as bin_dir, \
                 contextlib.ExitStack() as stack:
@@ -262,8 +262,12 @@ class _FlowTest(unittest.TestCase):
                                                   side_effect=git or self._git))
             stack.enter_context(mock.patch.object(release.subprocess, 'call',
                                                   side_effect=self._command))
-            stack.enter_context(mock.patch.object(release, '_finalize',
-                                                  return_value=0))
+            if finalize is None:
+                stack.enter_context(mock.patch.object(release, '_finalize',
+                                                      return_value=0))
+            else:
+                stack.enter_context(mock.patch.object(release, '_finalize',
+                                                      side_effect=finalize))
             # 7z 转换由 SevenZipConvertTest 单独覆盖，这里只验证编排
             stack.enter_context(mock.patch.object(
                 release, '_flow_7z',
@@ -375,6 +379,22 @@ class FlowPrecheckTest(_FlowTest):
 class FlowWithoutYesTest(_FlowTest):
     """不加 --yes：构建、打包、校验照做，tag / push 只打印。"""
 
+    def test_finalize_only_covers_the_published_archives(self):
+        """finalize 只统计本次发布的归档（--skip-7z 时遗留的旧 7z 不参与）。"""
+        archive = os.path.join(release.DIST_DIR, self.version,
+                               'nim_duilib-%s-win-x64.zip' % self.version)
+        seen = []
+
+        def finalize(version, archives=None):
+            seen.append((version, list(archives or [])))
+            return 0
+
+        code = self._run([], archives=[archive], finalize=finalize)
+        self.assertEqual(code, 0)
+        self.assertEqual(len(seen), 1)
+        self.assertEqual(seen[0][0], self.version)
+        self.assertEqual(set(seen[0][1]), {archive})
+
     def test_tag_and_push_are_only_planned(self):
         archive = os.path.join(release.DIST_DIR, self.version,
                                'nim_duilib-%s-win-x64.zip' % self.version)
@@ -473,6 +493,69 @@ class FlowTagStateTest(unittest.TestCase):
         self.assertIn('不能复用', stderr)
         self.assertIn('git tag -d %s' % self.TAG, stderr)
         # 不自动删除、也不推送
+        self.assertEqual(self.commands, [])
+
+    def test_missing_tag_is_created_when_remote_has_none(self):
+        def git(args, with_stderr=False):
+            self.git_calls.append(list(args))
+            if args[0] == 'rev-list':
+                return _git_reply(0, '', with_stderr)  # 本地没有 tag
+            if args[0] == 'ls-remote':
+                return _git_reply(0, '', with_stderr)  # 远端也没有
+            if args[:2] == ['rev-parse', 'HEAD']:
+                return _git_reply(0, 'a' * 40, with_stderr)
+            return _git_reply(0, '', with_stderr)
+
+        self.assertEqual(self._run(git), 0)
+        self.assertIn(['git', 'tag', '-a', self.TAG, '-m',
+                       'release 1.0.2026.1229'], self.commands)
+        self.assertIn(['git', 'push', 'origin', self.TAG], self.commands)
+        self.assertIn('已创建 tag', self.stdout.getvalue())
+
+    def test_remote_tag_is_fetched_before_creating_locally(self):
+        """本地没 tag、远端已有：先取回，再按提交比较，不静默新建本地 tag。"""
+        state = {'fetched': False}
+
+        def git(args, with_stderr=False):
+            self.git_calls.append(list(args))
+            if args[0] == 'rev-list':
+                return _git_reply(0, 'a' * 40 if state['fetched'] else '',
+                                  with_stderr)
+            if args[0] == 'ls-remote':
+                return _git_reply(0, 'a\trefs/tags/%s' % self.TAG, with_stderr)
+            if args[0] == 'fetch':
+                state['fetched'] = True
+                return _git_reply(0, '', with_stderr)
+            if args[:2] == ['rev-parse', 'HEAD']:
+                return _git_reply(0, 'a' * 40, with_stderr)
+            return _git_reply(0, '', with_stderr)
+
+        self.assertEqual(self._run(git), 0)
+        self.assertIn(['fetch', 'origin', 'tag', self.TAG], self.git_calls)
+        # 取回后与 HEAD 一致：不新建、也不再推送
+        self.assertEqual(self.commands, [])
+        self.assertIn('跳过创建', self.stdout.getvalue())
+
+    def test_remote_tag_on_other_commit_is_not_created_locally(self):
+        state = {'fetched': False}
+
+        def git(args, with_stderr=False):
+            self.git_calls.append(list(args))
+            if args[0] == 'rev-list':
+                return _git_reply(0, 'b' * 40 if state['fetched'] else '',
+                                  with_stderr)
+            if args[0] == 'ls-remote':
+                return _git_reply(0, 'b\trefs/tags/%s' % self.TAG, with_stderr)
+            if args[0] == 'fetch':
+                state['fetched'] = True
+                return _git_reply(0, '', with_stderr)
+            if args[:2] == ['rev-parse', 'HEAD']:
+                return _git_reply(0, 'a' * 40, with_stderr)
+            return _git_reply(0, '', with_stderr)
+
+        self.assertEqual(self._run(git), 1)
+        self.assertIn('不能复用', self.stderr.getvalue())
+        # 既不新建本地 tag，也不推送
         self.assertEqual(self.commands, [])
 
     def test_plan_only_mode_executes_nothing(self):
@@ -1495,11 +1578,29 @@ class SevenZipConvertTest(_TempDirTest):
         stdout = io.StringIO()
         with mock.patch.object(release, '_find_7z',
                                return_value='C:/7-Zip/7z.exe'), \
+                mock.patch.object(release, '_seven_zip_ok', return_value=True), \
                 contextlib.redirect_stdout(stdout), \
                 contextlib.redirect_stderr(io.StringIO()):
             result = release._flow_7z([archive], False)
         self.assertEqual(result, [dest])
         self.assertIn('复用已转换的 7z', stdout.getvalue())
+
+    def test_broken_7z_is_not_reused(self):
+        """复用前必须 7z t 通过：坏文件直接报错，不当作已完成。"""
+        archive = self._make_zip()
+        dest = os.path.splitext(archive)[0] + '.7z'
+        os.remove(archive)
+        with open(dest, 'wb') as handle:
+            handle.write(b'broken')
+        stderr = io.StringIO()
+        with mock.patch.object(release, '_find_7z',
+                               return_value='C:/7-Zip/7z.exe'), \
+                mock.patch.object(release, '_seven_zip_ok', return_value=False), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(stderr):
+            result = release._flow_7z([archive], False)
+        self.assertIsNone(result)
+        self.assertIn('未通过完整性校验', stderr.getvalue())
 
     def test_dry_run_only_prints_the_command(self):
         archive = self._make_zip()
@@ -1514,6 +1615,55 @@ class SevenZipConvertTest(_TempDirTest):
         self.assertEqual(result, [os.path.splitext(archive)[0] + '.7z'])
         self.assertIn('-t7z', stdout.getvalue())
         self.assertTrue(os.path.exists(archive))
+
+
+class PortManifestVersionTest(_TempDirTest):
+    """vcpkg.json：换版本时 port-version 归 0，同版本重发时按基线递增。"""
+
+    MANIFEST = '{\n  "name": "nim-duilib",\n  "version-string": "%s",\n  "port-version": %d\n}\n'
+    VERSIONS = '{"versions": [{"version-string": "%s", "port-version": %d, "git-tree": "x"}]}'
+
+    def _setup(self, version, port_version, baseline_version, baseline_rev=None):
+        os.makedirs(os.path.join(self.temp_dir, 'versions', 'n-'))
+        manifest = os.path.join(self.temp_dir, 'vcpkg.json')
+        with open(manifest, 'w', encoding='utf-8') as handle:
+            handle.write(self.MANIFEST % (version, port_version))
+        if baseline_rev is not None:
+            path = os.path.join(self.temp_dir, 'versions', 'n-',
+                                'nim-duilib.json')
+            with open(path, 'w', encoding='utf-8') as handle:
+                handle.write(self.VERSIONS % (baseline_version, baseline_rev))
+        return manifest
+
+    def _run(self, manifest, target):
+        with mock.patch.object(release, 'REPO_ROOT', self.temp_dir), \
+                mock.patch.object(release, 'PORT_MANIFEST_PATH', manifest), \
+                mock.patch.object(release, 'VERSIONS_DIR', 'versions/'), \
+                contextlib.redirect_stdout(io.StringIO()):
+            return release._update_port_manifest(target)
+
+    def _read(self, manifest):
+        with open(manifest, encoding='utf-8') as handle:
+            return handle.read()
+
+    def test_new_version_resets_port_version(self):
+        manifest = self._setup('1.0.2026.1225', 3, '1.0.2026.1225', 3)
+        self.assertTrue(self._run(manifest, '1.0.2026.1229'))
+        text = self._read(manifest)
+        self.assertIn('"version-string": "1.0.2026.1229"', text)
+        self.assertIn('"port-version": 0', text)
+
+    def test_same_version_bumps_port_version(self):
+        manifest = self._setup('1.0.2026.1229', 0, '1.0.2026.1229', 1)
+        self.assertTrue(self._run(manifest, '1.0.2026.1229'))
+        self.assertIn('"port-version": 2', self._read(manifest))
+
+    def test_same_version_is_idempotent(self):
+        manifest = self._setup('1.0.2026.1229', 0, '1.0.2026.1229', 1)
+        self.assertTrue(self._run(manifest, '1.0.2026.1229'))
+        first = self._read(manifest)
+        self.assertTrue(self._run(manifest, '1.0.2026.1229'))
+        self.assertEqual(self._read(manifest), first)
 
 
 if __name__ == '__main__':

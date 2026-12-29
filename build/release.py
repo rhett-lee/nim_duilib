@@ -31,6 +31,7 @@ commit / tag / push 只在检查结束后打印建议命令，由维护者手动
 import argparse
 import hashlib
 import http.client
+import json
 import os
 import re
 import shutil
@@ -180,7 +181,9 @@ def run_git(args, with_stderr=False):
     try:
         proc = subprocess.run(['git'] + args, cwd=REPO_ROOT,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                              universal_newlines=True)
+                              # 显式按 UTF-8 解码：中文 Windows 默认 cp936，遇到非本机
+                              # 编码的输出（分支名、路径）会抛 UnicodeDecodeError
+                              encoding='utf-8', errors='replace')
     except OSError as exc:
         return (None, str(exc), str(exc)) if with_stderr else (None, str(exc))
     # 不能 strip() 整个输出：git status --porcelain 的首行以状态列空格开头，
@@ -678,13 +681,17 @@ def cmd_finalize(args):
     return _finalize(version)
 
 
-def _finalize(version):
-    """校验 dist/<版本>/ 下的压缩包，生成 SHA256SUMS.txt 与中英发布说明。"""
+def _finalize(version, archives=None):
+    """校验 dist/<版本>/ 下的压缩包，生成 SHA256SUMS.txt 与中英发布说明。
+
+    archives 为 None 时扫描目录里的全部归档（finalize 子命令）；flow 传入本次
+    实际发布的列表，避免 --skip-7z 与历史 7z 混用时 SHA256SUMS 列两种格式。
+    """
     out_dir = os.path.join(DIST_DIR, version)
     if not os.path.isdir(out_dir):
         eprint(T('rel.dir_missing') % os.path.relpath(out_dir, REPO_ROOT))
         return 1
-    archives = _find_archives(out_dir)
+    archives = list(archives) if archives else _find_archives(out_dir)
     if not archives:
         eprint(T('rel.archive_missing') %
                os.path.relpath(out_dir, REPO_ROOT))
@@ -922,7 +929,9 @@ def _run_captured(command):
         proc = subprocess.run(command, cwd=REPO_ROOT,
                               stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT,
-                              universal_newlines=True)
+                              # 同 run_git：固定 UTF-8 解码，避免中文 Windows 上
+                              # 非 cp936 输出（分支名、7z/git 提示）触发解码异常
+                              encoding='utf-8', errors='replace')
     except OSError as exc:
         return None, str(exc)
     output = proc.stdout or ''
@@ -1224,8 +1233,12 @@ def _flow_7z(archives, dry_run):
             published.append(dest)
             continue
         if not os.path.isfile(archive):
-            # 上次已经转换并删掉了 zip：直接复用已有 7z
+            # 上次已经转换并删掉了 zip：校验后复用已有 7z（不复用坏文件）
             if os.path.isfile(dest):
+                if not _seven_zip_ok(seven, dest):
+                    eprint(T('rel.flow_7z_reuse_invalid')
+                           % os.path.basename(dest))
+                    return None
                 print(T('rel.flow_7z_existing') % os.path.basename(dest))
                 published.append(dest)
                 continue
@@ -1236,6 +1249,11 @@ def _flow_7z(archives, dry_run):
             return None
         published.append(dest)
     return published
+
+
+def _seven_zip_ok(seven, archive):
+    """`7z t` 完整性校验：通过返回 True。"""
+    return _run_quiet([seven, 't', archive, '-bso0', '-bsp0']) == 0
 
 
 def _convert_to_7z(seven, archive, dest):
@@ -1258,7 +1276,7 @@ def _convert_to_7z(seven, archive, dest):
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)
 
-    if _run_quiet([seven, 't', dest, '-bso0', '-bsp0']) != 0:
+    if not _seven_zip_ok(seven, dest):
         eprint(T('rel.flow_7z_verify_failed') % os.path.basename(dest))
         return False
     zip_size = os.path.getsize(archive) / 1048576.0
@@ -1424,14 +1442,48 @@ def _replace_recipe_value(path, regex, value, field, rel):
 
 
 def _update_port_manifest(version):
-    """更新 vcpkg.json 的 version-string，并把 port-version 归 0（逐项幂等）。"""
+    """更新 vcpkg.json 的 version-string 与 port-version。
+
+    版本号变化时 port-version 归 0；同版本重发时按 versions 基线里已记录的最大
+    port-version + 1 递增——vcpkg 要求“内容变更、版本不变”时必须递增，否则
+    vcpkg_versions.py --update 会拒绝覆盖同版本旧条目。两项都幂等。
+    """
     rel = os.path.relpath(PORT_MANIFEST_PATH, REPO_ROOT)
+    text = read_text(PORT_MANIFEST_PATH)
+    match = _VERSION_STRING_RE.search(text)
+    if match is None:
+        eprint(T('rel.flow_recipe_field_missing') % (rel, 'version-string'))
+        return False
+    port_version = '0'
+    if match.group(2) == version:
+        recorded = _max_baseline_port_version(version)
+        if recorded is not None:
+            port_version = str(recorded + 1)
     for regex, value, field in ((_VERSION_STRING_RE, version, 'version-string'),
-                                (_PORT_VERSION_RE, '0', 'port-version')):
+                                (_PORT_VERSION_RE, port_version,
+                                 'port-version')):
         if not _replace_recipe_value(PORT_MANIFEST_PATH, regex, value,
                                      field, rel):
             return False
     return True
+
+
+def _max_baseline_port_version(version):
+    """versions 基线里该版本已记录的最大 port-version（无记录返回 None）。"""
+    path = os.path.join(REPO_ROOT, VERSIONS_DIR, 'n-', 'nim-duilib.json')
+    if not os.path.isfile(path):
+        return None
+    try:
+        data = json.loads(read_text(path))
+    except ValueError:
+        return None
+    revisions = []
+    for entry in data.get('versions', []):
+        recorded = str(entry.get('version-string',
+                                 entry.get('version', ''))).strip()
+        if recorded == version:
+            revisions.append(int(entry.get('port-version', 0)))
+    return max(revisions) if revisions else None
 
 
 def _update_conan_recipe(version):
@@ -1827,10 +1879,37 @@ def _flow_tag(version, args, apply):
 
     code, tag_hash = run_git(['rev-list', '-n1', tag_name])
     tag_hash = tag_hash.strip() if code == 0 else ''
+    created = False
     if not tag_hash:
-        if _git_apply(create_cmd, True, args.retries, args.retry_delay) != 0:
+        # 本地没有 tag：先看远端是否已有（上次推过但本地没取回）。此时不能直接
+        # 新建本地 tag —— 若远端 tag 指向别的提交，新建会让本地与远端静默不一致。
+        ls_remote = ['ls-remote', '--tags', 'origin', tag_name]
+        code, out = _git_read(ls_remote, args.retries, args.retry_delay)
+        if code is None or code != 0:
+            eprint(T('rel.flow_git_failed')
+                   % (format_command(['git'] + ls_remote), code))
             _flow_resume_hint(manual)
             return 1
+        if _remote_has_tag(out, tag_name):
+            print(T('rel.flow_tag_fetch_remote') % tag_name)
+            fetch_cmd = ['fetch', 'origin', 'tag', tag_name]
+            code, out = _git_read(fetch_cmd, args.retries, args.retry_delay)
+            if code is None or code != 0:
+                eprint(T('rel.flow_git_failed')
+                       % (format_command(['git'] + fetch_cmd), code))
+                _flow_resume_hint(manual)
+                return 1
+            code, tag_hash = run_git(['rev-list', '-n1', tag_name])
+            tag_hash = tag_hash.strip() if code == 0 else ''
+        if not tag_hash:
+            if _git_apply(create_cmd, True, args.retries, args.retry_delay) != 0:
+                _flow_resume_hint(manual)
+                return 1
+            created = True
+
+    # 到这里本地 tag 一定存在（原有、刚取回或刚创建）：与 HEAD 比较决定是否需要推送
+    if created:
+        print(T('rel.flow_tag_created') % tag_name)
     else:
         head_code, head = run_git(['rev-parse', 'HEAD'])
         head = head.strip() if head_code == 0 else ''
@@ -1934,17 +2013,21 @@ def cmd_flow(args):
     _flow_stage(4, T('rel.flow_stage_7z'))
     if args.skip_7z:
         print(T('rel.flow_7z_skipped'))
-    elif _flow_7z(archives, args.dry_run) is None:
-        return 1
+        published = archives
+    else:
+        published = _flow_7z(archives, args.dry_run)
+        if published is None:
+            return 1
 
     # 5. 生成发布说明（复用 finalize：SHA256SUMS.txt + 中英 RELEASE-NOTES）
+    #    只统计本次实际发布的归档：--skip-7z 时目录里遗留的旧 7z 不参与
     _flow_stage(5, T('rel.flow_stage_notes'))
     finalize_cmd = ['python3', 'build/release.py', 'finalize']
     print(T('rel.command') % format_command(finalize_cmd))
     if args.dry_run:
         print(T('rel.flow_dry_run'))
     else:
-        code = _finalize(version)
+        code = _finalize(version, published)
         if code != 0:
             return _fail_step(T('rel.flow_stage_notes'), finalize_cmd, code)
 

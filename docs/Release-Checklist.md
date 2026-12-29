@@ -255,7 +255,8 @@ Windows 上 `flow` 在配方同步与推送之后**默认执行本节的安装�
 `test_package`）。不需要时用 `--skip-recipe-test` 跳过，本节的手工命令仍需照做。
 
 - [ ] `packaging/vcpkg/ports/nim-duilib/vcpkg.json`：`version-string` 改为新版本，
-      `port-version` 归 0（仅端口内容微调、版本号不变时才递增）。
+      `port-version` 归 0（仅端口内容微调、版本号不变时才递增）。`flow` 会自动处理：
+      换版本时归 0，同版本重发时按 `versions/` 基线里已记录的最大值 +1。
 - [ ] `packaging/vcpkg/ports/nim-duilib/portfile.cmake`：`REF` 用 `v${VERSION}`
       自动跟随新 tag；`SHA512` 换成新 tag 归档的真实校验值，现算后替换：
 

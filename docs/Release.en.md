@@ -657,7 +657,7 @@ fails, fix the network and rerun the same command to continue from that point:
 
 | Current state | What `flow` does |
 | --- | --- |
-| no local `v<version>` tag | create it (needs `--yes`) |
+| no local `v<version>` tag | create it (needs `--yes`); when origin already has it, fetch it first and compare the commits instead of creating one silently |
 | local tag exists and points at HEAD | skip the creation |
 | local tag exists but points elsewhere | fail and tell you to `git tag -d` and retag by hand (never deletes automatically) |
 | the `v<version>` tag already exists on origin | skip the push |

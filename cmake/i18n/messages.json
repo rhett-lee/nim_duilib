@@ -1724,6 +1724,10 @@
       "en": "reusing the existing 7z archive: %s",
       "zh_CN": "复用已转换的 7z：%s"
     },
+    "rel.flow_7z_reuse_invalid": {
+      "en": "[ERROR] the existing 7z archive failed the integrity check: %s (delete it and rerun, or repackage to regenerate the zip)",
+      "zh_CN": "[ERROR] 已存在的 7z 未通过完整性校验：%s（删除该文件后重跑，或重新打包生成 zip）"
+    },
     "rel.flow_7z_skipped": {
       "en": "[HINT] --skip-7z: the zip archives are published as they are",
       "zh_CN": "[提示] 已按 --skip-7z 跳过 7z 转换，直接发布 zip 归档"
@@ -1947,6 +1951,14 @@
     "rel.flow_tag_skip_create": {
       "en": "tag already exists and points at HEAD; skipping the creation: %s",
       "zh_CN": "tag 已存在且指向当前提交，跳过创建：%s"
+    },
+    "rel.flow_tag_created": {
+      "en": "[OK] tag created: %s",
+      "zh_CN": "[OK] 已创建 tag：%s"
+    },
+    "rel.flow_tag_fetch_remote": {
+      "en": "tag %s already exists on origin; fetching it before deciding whether to push",
+      "zh_CN": "远端已有 tag %s，先取回本地再判断是否需要推送"
     },
     "rel.flow_tag_resume": {
       "en": "[OK] tag %s already exists and only recipe commits follow it; treated as tagged by a previous run",

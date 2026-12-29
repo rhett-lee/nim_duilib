@@ -331,7 +331,9 @@ skip it; the manual commands below are then still required.
 
 - [ ] `packaging/vcpkg/ports/nim-duilib/vcpkg.json`: set `version-string` to the
       new version and reset `port-version` to 0 (bump it only when the port
-      content changes without a version change).
+      content changes without a version change). `flow` does this automatically:
+      reset on a version change, and on a same-version rerun it uses the highest
+      value recorded in `versions/` plus one.
 - [ ] `packaging/vcpkg/ports/nim-duilib/portfile.cmake`: `REF` uses `v${VERSION}`
       and follows the new tag automatically; replace `SHA512` with the real
       checksum of the new tag archive, computed on the spot:
