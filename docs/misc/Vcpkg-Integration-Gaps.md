@@ -1,7 +1,7 @@
 # vcpkg 集成问题清单（构建系统不做修改时）
 
 > 本文是开发过程文档（面向维护者，仅中文）。发版时的操作以
-> [发布与打包](../Release.md) 与 [发布 checklist](../Release-Checklist.md) 第 7 节为准。
+> [发布与打包](../Release.md) 与 [发布 checklist](../Release-Checklist.md) 第 8 节为准。
 
 > 状态：分析记录（2026-12-27，含同日修订；2026-12-28 补入 L-1 ~ L-3 的落地与实测结论）
 > 前提：`build/build.py` + `cmake/*.cmake` + `duilib/CMakeLists.txt` 一行都不改，

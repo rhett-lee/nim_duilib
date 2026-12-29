@@ -1,7 +1,7 @@
 # vcpkg 支持工作计划
 
 > 本文是开发过程文档（面向维护者，仅中文）。发版时的操作以
-> [发布与打包](../Release.md) 与 [发布 checklist](../Release-Checklist.md) 第 7 节为准。
+> [发布与打包](../Release.md) 与 [发布 checklist](../Release-Checklist.md) 第 8 节为准。
 
 > 文档日期：2026-12-27
 > 对象：`packaging/vcpkg/` 下的 `nim-duilib` port

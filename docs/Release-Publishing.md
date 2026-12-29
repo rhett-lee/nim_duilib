@@ -4,10 +4,9 @@
 
 > 文档日期：2026-12-25
 > 适用对象：维护者手工在 GitHub 网页上创建 Release 并上传产物
-> 关联文档：[发布与打包](Release.md)（打包参数与产物结构）、[发布 checklist](Release-Checklist.md)（本地打包步骤）、[GitHub 项目曝光方案](misc/GitHub-Project-Discovery-Plan.md)（为什么要有 Release）
+> 关联文档：[发布与打包](Release.md)（打包参数与产物结构）、[发布 checklist](Release-Checklist.md)（本地操作主线）
 
-本文只讲**在 GitHub 上发一个 Release 需要准备什么、按什么顺序点**。打包本身由
-`build/release.py` 完成，不在这里重复。
+本文只讲**在 GitHub 上发一个 Release 需要准备什么、按什么顺序点**。
 
 ---
 
@@ -18,56 +17,29 @@
 | Tag | `v<版本号>`，与 `duilib/duilib_version.h` 一致（当前为 `v1.0.2026.1229`） | `git tag` 或网页新建 |
 | 标题 | `nim_duilib <版本号>`，必要时加日期，例如 `nim_duilib 1.0.2026.1229` | 手工 |
 | 说明（Release Notes） | 概览 + 变更分类 + 下载与校验 + 平台验证口径 + 已知限制 | `release.py finalize` 生成正文，手工加摘要 |
-| 资产（Assets） | 体验包 / SDK 包 / `SHA256SUMS.txt`，命名见第 4 节 | `release.py package` |
+| 资产（Assets） | 体验包 / SDK 包 / `SHA256SUMS.txt`，命名见第 2 节 | `release.py package` |
 
 四项缺任何一个都会让新用户卡住：没有资产的 Release 等于一个只有 tag 的公告，
 没有校验文件的资产等于让用户盲装。
 
+本地构建、打包、校验与打 tag 的步骤见 [发布 checklist](Release-Checklist.md) 第 1–7 节；
+本节之后只讲 GitHub 网页侧。
+
 ---
 
-## 2. 发版前：本地必须准备好的东西
+## 2. 资产命名与体积要求
 
-### 2.1 版本号与变更记录（必须在打包前完成）
+- **命名**：直接用 `dist/<版本>/` 下的原始文件名，不要改名。包名已经编码了
+  平台、架构、特性（`-cef`、`-examples`、`-dll`、`-debug`），改名会让用户
+  对不上 `SHA256SUMS.txt` 与 `MANIFEST.txt`
+- **单文件上限**：GitHub 单个 Release 资产最大 2 GB。CEF 完整包接近这个量级时
+  先看 `dist/<版本>/` 的实际大小，超限就拆成“SDK 包”和“CEF 运行时包”分别上传
+- **必须一起上传**：`SHA256SUMS.txt`（压缩包级哈希），否则用户无法校验
+- **不要上传**：`RELEASE-NOTES.md` / `RELEASE-NOTES.en.md` 可以直接贴进说明正文，
+  不必作为资产；`dist/` 下的中间目录、解压后的临时目录也不要上传
+- **调试符号**：`.pdb` 不随包分发；需要单独提供时另建一个 `-symbols.zip` 并说明用途
 
-- [ ] `duilib/duilib_version.h` 的四个宏已是本次版本（`DUILIB_VER_BUILD` 按 `MMDD`
-      书写且**不补零**，如 `1210`；写成 `0105` 会被当成八进制）
-- [ ] `CHANGELOG.md` 与 `CHANGELOG.en.md` 都有同名版本标题
-      `## [<版本>] - <YYYY-MM-DD>`，两份标题完全一致
-- [ ] 以上改动已提交（`release.py check` 要求工作区没有已跟踪文件的未提交修改）
-
-### 2.2 构建与打包（顺序不能颠倒）
-
-```bash
-# 1) 预检：版本可解析、CHANGELOG 有该版本条目、v<版本> tag 尚不存在
-python3 build/release.py check
-
-# 2) 构建（打包脚本不触发编译，必须先构建）
-python3 build/build.py --config Release
-
-# 3) 打包：先 dry-run 核对包名，再去掉 --dry-run 实际执行
-python3 build/release.py package --config Release --arch x64 --dry-run
-python3 build/release.py package --config Release --arch x64
-
-# 4) 校验并生成说明与压缩包级 SHA256
-python3 build/release.py finalize
-```
-
-`finalize` 通过后在 `dist/<版本>/` 下应有：
-
-```
-nim_duilib-<版本>-win-x64.zip                    # SDK 包
-nim_duilib-<版本>-win-x64-examples.zip           # 体验包（不含 CEF，体积小）
-nim_duilib-<版本>-win-x64-cef.zip                # SDK + CEF 运行时
-nim_duilib-<版本>-win-x64-cef-examples.zip       # 完整体验包（含 CEF）
-SHA256SUMS.txt                                   # 压缩包级 SHA256
-RELEASE-NOTES.md                                 # 中文发布说明正文
-RELEASE-NOTES.en.md                              # 英文发布说明正文
-```
-
-具体产出哪些包由实际执行的 `package` 命令决定，包名后缀按实际特性追加
-（`[-mingw-gcc|-mingw-llvm][-sdl][-cef|-cef109][-examples][-dll][-debug]`）。
-
-### 2.3 资产选择：至少给这两个
+资产选择：至少给下面两个。
 
 | 资产 | 命令 | 给谁 |
 | :--- | :--- | :--- |
@@ -208,23 +180,9 @@ sha256sum -c SHA256SUMS.txt
 
 ---
 
-## 4. 资产命名与体积要求
+## 4. 在 GitHub 网页上创建 Release（逐步）
 
-- **命名**：直接用 `dist/<版本>/` 下的原始文件名，不要改名。包名已经编码了
-  平台、架构、特性（`-cef`、`-examples`、`-dll`、`-debug`），改名会让用户
-  对不上 `SHA256SUMS.txt` 与 `MANIFEST.txt`
-- **单文件上限**：GitHub 单个 Release 资产最大 2 GB。CEF 完整包接近这个量级时
-  先看 `dist/<版本>/` 的实际大小，超限就拆成“SDK 包”和“CEF 运行时包”分别上传
-- **必须一起上传**：`SHA256SUMS.txt`（压缩包级哈希），否则用户无法校验
-- **不要上传**：`RELEASE-NOTES.md` / `RELEASE-NOTES.en.md` 可以直接贴进说明正文，
-  不必作为资产；`dist/` 下的中间目录、解压后的临时目录也不要上传
-- **调试符号**：`.pdb` 不随包分发；需要单独提供时另建一个 `-symbols.zip` 并说明用途
-
----
-
-## 5. 在 GitHub 网页上创建 Release（逐步）
-
-### 5.1 正常发版（新 tag）
+### 4.1 正常发版（新 tag）
 
 1. 打开 `https://github.com/rhett-lee/nim_duilib/releases/new`
 2. **Choose a tag** → 输入 `v<版本>` → 选择 `Create new tag: v<版本> on publish`
@@ -251,16 +209,16 @@ sha256sum -c SHA256SUMS.txt
 | 下载可用 | 至少下载一个包并解压，确认 `VERSION` 内容等于本次版本 |
 | 校验可用 | 在解压目录执行 `sha256sum -c SHA256SUMS` 通过 |
 
-### 5.2 在本地先打好 tag 的流程（等价做法）
+### 4.2 在本地先打好 tag 的流程（等价做法）
 
 ```bash
 git tag -a v<版本> -m "release <版本>"
 git push origin v<版本>
 ```
 
-之后在网页上 `Choose a tag` 选这个已存在的 tag（不要重复新建），其余步骤同上。
+之后在网页上 `Choose a tag` 选这个已存在的 tag（不要重复新建），其余步骤同 4.1。
 
-### 5.3 历史 tag 不建 Release
+### 4.3 历史 tag 不建 Release
 
 除 `v1.0.2026.1229` 这类规范版本 tag 外，仓库还留着 5 个日期格式的历史 tag
 （`2024-06-05`、`2025-11-06`、`2026-06-08(develop-cpp17)`、`2026-06-08(main)`、
@@ -286,26 +244,21 @@ git show "2026-10-30(main):msvc/dllRes/version.h" | grep DUILIB_VER
 
 ---
 
-## 6. 发布后要做的事
+## 5. 发布后要做的事
 
 - [ ] 确认 README 的“下载体验包 / Releases”链接可点且落到本版本
       （现指向 Releases 列表页，发布后自然生效；如需直达当前版本可改成 `/releases/latest`）
-- [ ] 在 Discussions 的 Announcements 发一条说明；第 5.1 步勾选了
+- [ ] 在 Discussions 的 Announcements 发一条说明；4.1 步勾选了
       “Create a discussion for this release” 时会自动创建，无需重复发
 - [ ] 把本次实际发布的包名与哈希贴进 Release 说明的“校验”段（或自己的发布记录），
       下次发版可直接对照
-- [ ] 同步包管理器配方（本仓库自带 vcpkg port 与 Conan recipe，版本与 tag 绑定）：
-      `packaging/vcpkg/ports/nim-duilib/` 的 `version-string` / `REF` / `SHA512`、
-      `packaging/conan/conanfile.py` 的 `version`，再跑
-      `python3 build/vcpkg_versions.py --update`；步骤见
-      [发布 checklist](Release-Checklist.md) 第 7 节与
-      [包管理器接入](misc/Package-Manager-Recipes.md)
-- [ ] 归档本地产物：`python3 build/release.py clean --list` 查看历史，
-      确认无误后再决定是否清理（脚本拒绝删除当前版本）
+- [ ] 同步包管理器配方（vcpkg port 与 Conan recipe 的版本与 tag 绑定）：
+      按 [发布 checklist](Release-Checklist.md) 第 8 节执行
+- [ ] 归档与清理本地产物：按 [发布 checklist](Release-Checklist.md) 第 10 节执行
 
 ---
 
-## 7. 常见问题
+## 6. 常见问题
 
 | 现象 | 原因 | 处理 |
 | :--- | :--- | :--- |
@@ -321,7 +274,7 @@ git show "2026-10-30(main):msvc/dllRes/version.h" | grep DUILIB_VER
 
 ---
 
-## 8. 仓库的一次性配置（已完成，无需每次发版重做）
+## 7. 仓库的一次性配置（已完成，无需每次发版重做）
 
 下面几项已经配置好，发版时只需确认没有被改动；它们的调整与发版流程无关：
 

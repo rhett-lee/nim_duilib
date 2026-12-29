@@ -4,11 +4,10 @@ English | [简体中文](Release-Publishing.md)
 
 > Document date: 2026-12-25
 > Audience: maintainers creating a Release by hand on the GitHub web UI and uploading the artifacts
-> Related docs: [Release and Packaging](Release.en.md) (packaging options and package layout), [Release checklist](Release-Checklist.en.md) (local packaging steps), [GitHub project discovery plan](misc/GitHub-Project-Discovery-Plan.md) (Chinese; why a Release is needed at all)
+> Related docs: [Release and Packaging](Release.en.md) (packaging options and package layout), [Release checklist](Release-Checklist.en.md) (the local operations main line)
 
 This document only covers **what has to be prepared for a Release on GitHub and
-in which order to click through it**. Packaging itself is done by
-`build/release.py` and is not repeated here.
+in which order to click through it**.
 
 ---
 
@@ -19,60 +18,37 @@ in which order to click through it**. Packaging itself is done by
 | Tag | `v<version>`, matching `duilib/duilib_version.h` (currently `v1.0.2026.1229`) | `git tag` or created on the web page |
 | Title | `nim_duilib <version>`, with the date when helpful, for example `nim_duilib 1.0.2026.1229` | Manual |
 | Notes (Release Notes) | Overview + change categories + download and verification + platform verification scope + known limitations | `release.py finalize` generates the body, the summary is written by hand |
-| Assets | Demo package / SDK package / `SHA256SUMS.txt`, named as in section 4 | `release.py package` |
+| Assets | Demo package / SDK package / `SHA256SUMS.txt`, named as in section 2 | `release.py package` |
 
 Missing any one of the four leaves new users stuck: a Release without assets is
 just an announcement with a tag, and assets without a checksum file make users
 install blind.
 
+The local build, packaging, verification and tagging steps are in the
+[release checklist](Release-Checklist.en.md) sections 1-7; everything that
+follows covers the GitHub web side only.
+
 ---
 
-## 2. Before the release: what must be ready locally
+## 2. Asset naming and size limits
 
-### 2.1 Version number and changelogs (must be done before packaging)
+- **Naming**: use the original file names under `dist/<version>/` unchanged. The
+  name already encodes platform, architecture and features (`-cef`, `-examples`,
+  `-dll`, `-debug`); renaming breaks the match with `SHA256SUMS.txt` and
+  `MANIFEST.txt`
+- **Per-file limit**: a single Release asset on GitHub is at most 2 GB. When a
+  full CEF package approaches that, check the actual size under `dist/<version>/`
+  first; if it exceeds the limit, split it into an "SDK package" and a "CEF
+  runtime package" and upload them separately
+- **Always upload together**: `SHA256SUMS.txt` (archive-level hashes), otherwise
+  users cannot verify anything
+- **Do not upload**: `RELEASE-NOTES.md` / `RELEASE-NOTES.en.md` can be pasted into
+  the notes body and do not have to be assets; intermediate directories under
+  `dist/` and temporary extraction directories must not be uploaded either
+- **Debug symbols**: `.pdb` files are not shipped in packages; when they have to
+  be provided separately, add a `-symbols.zip` and explain what it is for
 
-- [ ] The four macros in `duilib/duilib_version.h` already carry this release's
-      version (`DUILIB_VER_BUILD` written as `MMDD` with **no leading zero**, such
-      as `1210`; writing `0105` would make it an octal literal)
-- [ ] Both `CHANGELOG.md` and `CHANGELOG.en.md` carry the same version heading
-      `## [<version>] - <YYYY-MM-DD>`, identical in both files
-- [ ] The changes above are committed (`release.py check` requires that no tracked
-      file has uncommitted modifications)
-
-### 2.2 Build and package (the order must not be swapped)
-
-```bash
-# 1) 预检：版本可解析、CHANGELOG 有该版本条目、v<版本> tag 尚不存在
-python3 build/release.py check
-
-# 2) 构建（打包脚本不触发编译，必须先构建）
-python3 build/build.py --config Release
-
-# 3) 打包：先 dry-run 核对包名，再去掉 --dry-run 实际执行
-python3 build/release.py package --config Release --arch x64 --dry-run
-python3 build/release.py package --config Release --arch x64
-
-# 4) 校验并生成说明与压缩包级 SHA256
-python3 build/release.py finalize
-```
-
-Once `finalize` succeeds, `dist/<version>/` should contain:
-
-```
-nim_duilib-<版本>-win-x64.zip                    # SDK 包
-nim_duilib-<版本>-win-x64-examples.zip           # 体验包（不含 CEF，体积小）
-nim_duilib-<版本>-win-x64-cef.zip                # SDK + CEF 运行时
-nim_duilib-<版本>-win-x64-cef-examples.zip       # 完整体验包（含 CEF）
-SHA256SUMS.txt                                   # 压缩包级 SHA256
-RELEASE-NOTES.md                                 # 中文发布说明正文
-RELEASE-NOTES.en.md                              # 英文发布说明正文
-```
-
-Which packages actually appear depends on the `package` commands you ran; the
-name suffix is appended per feature enabled
-(`[-mingw-gcc|-mingw-llvm][-sdl][-cef|-cef109][-examples][-dll][-debug]`).
-
-### 2.3 Choosing assets: at least these two
+Asset selection: give at least the following two.
 
 | Asset | Command | For whom |
 | :--- | :--- | :--- |
@@ -221,38 +197,18 @@ read the notes through before publishing and leave no placeholder behind.
 
 ---
 
-## 4. Asset naming and size limits
+## 4. Creating a Release on the GitHub web page (step by step)
 
-- **Naming**: use the original file names under `dist/<version>/` unchanged. The
-  name already encodes platform, architecture and features (`-cef`, `-examples`,
-  `-dll`, `-debug`); renaming breaks the match with `SHA256SUMS.txt` and
-  `MANIFEST.txt`
-- **Per-file limit**: a single Release asset on GitHub is at most 2 GB. When a
-  full CEF package approaches that, check the actual size under `dist/<version>/`
-  first; if it exceeds the limit, split it into an "SDK package" and a "CEF
-  runtime package" and upload them separately
-- **Always upload together**: `SHA256SUMS.txt` (archive-level hashes), otherwise
-  users cannot verify anything
-- **Do not upload**: `RELEASE-NOTES.md` / `RELEASE-NOTES.en.md` can be pasted into
-  the notes body and do not have to be assets; intermediate directories under
-  `dist/` and temporary extraction directories must not be uploaded either
-- **Debug symbols**: `.pdb` files are not shipped in packages; when they have to
-  be provided separately, add a `-symbols.zip` and explain what it is for
-
----
-
-## 5. Creating a Release on the GitHub web page (step by step)
-
-### 5.1 A normal release (new tag)
+### 4.1 A normal release (new tag)
 
 1. Open `https://github.com/rhett-lee/nim_duilib/releases/new`
 2. **Choose a tag** → type `v<version>` → select `Create new tag: v<version> on publish`
 3. **Target**: select `main` (which matches what the README states), that is, merge
    `develop` into `main` first and release afterwards. If the merge cannot happen
    in time and you have to release straight from `develop`, select `develop` here
-   and note it in the "known limitations" of the notes: this version corresponds
-   to `v<version>` on `develop`, and `main` will be synced to the same commit at
-   the next merge (the tag remains valid after a fast-forward merge)
+   and add a sentence to the "known limitations" of the notes: this version
+   corresponds to `v<version>` on `develop`, and `main` will be synced to the same
+   commit at the next merge (the tag remains valid after a fast-forward merge)
 4. **Release title**: `nim_duilib <version>`
 5. **Describe this release**: paste the template from section 3 and replace the
    placeholders
@@ -274,7 +230,7 @@ read the notes through before publishing and leave no placeholder behind.
 | Download works | Download at least one package and extract it; the content of `VERSION` must equal this release's version |
 | Verification works | `sha256sum -c SHA256SUMS` passes in the extracted directory |
 
-### 5.2 Tagging locally first (equivalent flow)
+### 4.2 Tagging locally first (equivalent flow)
 
 ```bash
 git tag -a v<version> -m "release <version>"
@@ -282,9 +238,9 @@ git push origin v<version>
 ```
 
 Then select that existing tag in `Choose a tag` on the web page (do not create it
-a second time); the remaining steps are the same.
+a second time); the remaining steps are the same as in 4.1.
 
-### 5.3 Historical tags get no Release
+### 4.3 Historical tags get no Release
 
 Besides proper version tags such as `v1.0.2026.1229`, the repository still keeps
 five date-formatted historical tags (`2024-06-05`, `2025-11-06`,
@@ -314,32 +270,27 @@ over):
 
 ---
 
-## 6. What to do after publishing
+## 5. What to do after publishing
 
 - [ ] Confirm the README "download demo package / Releases" link is clickable and
       lands on this version (it points at the Releases list page, which works
       automatically after publishing; change it to `/releases/latest` to jump
       straight to the current version)
-- [ ] Post an announcement in Discussions → Announcements; if step 5.1 ticked
-      "Create a discussion for this release" it is created automatically and there
-      is no need to post again
+- [ ] Post an announcement in Discussions → Announcements; when step 4.1 ticked
+      "Create a discussion for this release" it is created automatically, so
+      there is no need to post again
 - [ ] Paste the package names and hashes that were actually published into the
       "verify" section of the release notes (or into your own release record), so
       the next release can compare against them
-- [ ] Sync the package-manager recipes (this repository ships a vcpkg port and a
-      Conan recipe whose versions are tied to the tag): `version-string` / `REF` /
-      `SHA512` in `packaging/vcpkg/ports/nim-duilib/` and `version` in
-      `packaging/conan/conanfile.py`, then run
-      `python3 build/vcpkg_versions.py --update`; the steps are in section 7 of the
-      [release checklist](Release-Checklist.en.md) and in
-      [Package manager recipes](misc/Package-Manager-Recipes.md) (Chinese)
-- [ ] Archive the local artifacts: `python3 build/release.py clean --list` shows the
-      history; decide whether to clean up after reviewing it (the script refuses to
-      delete the current version)
+- [ ] Sync the package-manager recipes (the versions of the vcpkg port and the
+      Conan recipe are tied to the tag): follow section 8 of the
+      [release checklist](Release-Checklist.en.md)
+- [ ] Archive and clean up the local artifacts: follow section 10 of the
+      [release checklist](Release-Checklist.en.md)
 
 ---
 
-## 7. FAQ
+## 6. FAQ
 
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |
@@ -355,7 +306,7 @@ over):
 
 ---
 
-## 8. One-time repository settings (already done, not repeated per release)
+## 7. One-time repository settings (already done, not repeated per release)
 
 The items below are already configured; a release only has to confirm that they
 have not changed. Adjusting them is unrelated to the release flow:

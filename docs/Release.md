@@ -2,26 +2,24 @@
 
 # 发布与打包
 
-本文档说明如何把 nim_duilib 打包成可分发的产物，以及发布时的版本与签名流程。
-
-打包脚本为 `build/pack.py`，它**只收集已构建好的文件，不参与编译**。
+本文档是发布与打包的**参考手册**：说明打包规则、产物结构与校验判据、平台差异，
+以及版本号与签名的约定；分步操作不在本文档，见下方的“发布资料一览”。
 
 ## 发布资料一览
 
-每次发版按这张表找文档。过程文档（设计与决策记录）在 `docs/misc/`，只作背景参考，
-不属于发版时的必读路径。
+发版相关资料按“规则 / 操作 / 网页”分工，彼此只做小节引用，不重复描述同一操作：
 
-| 阶段 | 必读 | 说明 |
+| 资料 | 定位 | 内容 |
 | :--- | :--- | :--- |
-| 准备与改版本 | [发布 checklist](Release-Checklist.md) §1–2 | 版本宏、双语 CHANGELOG、合规核对 |
-| 打包与校验 | [发布 checklist](Release-Checklist.md) §3–5、[编译参考手册](../build/docs/build-reference.md)、[产物目录结构](../build/docs/artifact-layout.md) | 编译、`pack.py` 参数、五段校验 |
-| 打 tag 与发布 | [发布操作指导](Release-Publishing.md) | `git tag` / `push`、GitHub 网页建 Release、上传产物 |
-| 配方同步 | [发布 checklist](Release-Checklist.md) §7 | vcpkg / Conan 的版本、`REF` 与 `SHA512` |
-| 下游使用 | [SDK 使用说明](Release-Deployment.md) | 随发布包给使用者的接入说明 |
+| 本文档（发布与打包） | 参考手册 | 规则、判据、产物结构、平台差异；不写分步操作 |
+| [发布 checklist](Release-Checklist.md) | 唯一的操作主线 | 第 1–10 节，从准备到归档的可执行清单 |
+| [GitHub Release 操作指导](Release-Publishing.md) | 网页侧操作 | Release 的组成、资产与说明规范、网页点击顺序、发布后事项 |
+| [SDK 使用说明](Release-Deployment.md) | 下游使用 | 随发布包给使用者的接入说明 |
 
-延伸阅读（开发过程文档，仅中文）：[发布打包工作记录](misc/Release-Packaging-Notes.md)、
-[发布流程闭环方案](misc/Release-Process-Closure-Plan.md)、[许可合规对照表](misc/License-Compliance.md)、
-[包管理器接入](misc/Package-Manager-Recipes.md)。
+编译与产物目录的细节见 [编译参考手册](../build/docs/build-reference.md) 与
+[产物目录结构](../build/docs/artifact-layout.md)。
+
+开发过程记录（可选阅读，不影响发版操作）：docs/misc/ 下的 Release-* 与 vcpkg 相关文档。
 
 ## 为什么不用 CPack
 
@@ -32,8 +30,8 @@
 
 根工程另有一套标准 `install()` 规则（`DUILIB_INSTALL=ON`），供包管理器（vcpkg / Conan）
 与 `cmake --install` 使用，布局与 SDK 包相容但不含文档、许可证与 `msvc/` 接入文件；
-两者关系见 [SDK 使用说明](Release-Deployment.md)（“安装树来源”一节）与
-[安装规则与导出目标评估](misc/Install-Export-Assessment.md)。
+两者关系见 [SDK 使用说明](Release-Deployment.md)（“安装树来源”一节），
+安装规则本身由 `cmake/duilib_install.cmake` 维护。
 
 构建统一走 `python3 build/build.py`（旧的 `msvc_build.bat`、`linux_build.sh` 等已废弃），
 Windows 与 Unix 使用同一形式；Windows 上没有 `python3` 命令时，见根 README 的
@@ -48,33 +46,21 @@ Windows 与 Unix 使用同一形式；Windows 上没有 `python3` 命令时，�
 配置只由目录表达，库名不再带 `_d`。约定**同一个 `<arch>|<Config>` 一次只由
 一套体系完整构建**，后构建者覆盖前者（含 `.pdb`）。
 
-## 快速开始
+## 构建与打包
 
-打包前必须先完成对应配置的编译，脚本不会触发编译：
+打包脚本（`build/pack.py` 与 `build/release.py package`）只收集已构建好的文件，
+**不触发编译**：目标配置的库不存在或主库缺失时直接以退出码 1 失败，不会产出
+半成品包。每次打包前必须先完成对应平台与配置的编译，完整顺序见
+[发布 checklist](Release-Checklist.md) 第 4–5 节。
 
-```
-# 推荐
-python3 build/build.py --config Release
-
-# 也可以先打开 Visual Studio 解决方案（先运行 build.py deps）
-build\duilib.sln      # 配置选 Release 或 Debug，平台按需
-```
-
-编译完成后打包：
-
-```
-# 只打 SDK（推荐，默认 Release）
-python3 build/pack.py
-
-# Debug SDK（包名带 -debug）
-python3 build/pack.py --config Debug
-
-# SDK + 示例程序
-python3 build/pack.py --with-examples
-```
+参数分“配置 / 架构 / 特性”三类：`--config` 选 Release 或 Debug（只由库目录表达，
+库名不再带 `_d`），架构决定 Windows 的库目录与所有平台的包名，`--with-sdl`、
+`--with-cef`、`--with-examples` 等特性开关只影响包内容与包名后缀；逐个参数的含义
+见“命令行参数”。
 
 直接运行 `pack.py` 时产物输出到 `dist/`；通过 `build/release.py package`
-执行时固定输出到 `dist/<版本>/`。
+执行时固定输出到 `dist/<版本>/`。单独用 `pack.py` 出包不会做发布预检与产物校验，
+发布时必须走 `release.py`。
 
 **DLL 模式**支持两个入口，二者共用 `bin/`、`lib/`：
 
@@ -543,30 +529,18 @@ SDK 模式下被排除的是各示例的私有主题目录，共 22 个：
 
 ## 校验发布包
 
-包内 `SHA256SUMS` 覆盖除符号链接外的每个文件。在**解压后的包根目录**执行：
+发布包的校验分两层，判据都是“全量、可复算”：
 
-```bash
-sha256sum -c SHA256SUMS        # Linux / macOS / MSYS2
-```
+- 包内 `SHA256SUMS` 覆盖除符号链接外的**每个文件**（符号链接不计入，避免
+  `sha256sum -c` 跟随链接后校验失败），解压后在包根目录逐文件复算必须全部一致；
+- 压缩包级 `SHA256SUMS.txt` 由 `release.py finalize` 生成在 `dist/<版本>/`，
+  格式与包内相同，覆盖该目录下的每个压缩包。
 
-```powershell
-# Windows PowerShell 5+：全部通过输出 OK，否则列出失败的文件
-$bad = Get-Content SHA256SUMS | ForEach-Object {
-    $h, $p = $_ -split '  ', 2
-    if ((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ne $h) { $p }
-}
-if ($bad) { $bad; exit 1 } else { 'OK' }
-```
+`finalize` 同时检查每个压缩包的必备文件（`MANIFEST.txt`、`VERSION`、
+`include/duilib/duilib.h`）、`VERSION` 与当前版本的一致性，以及包内文档的
+相对链接；任一项不通过即以非零退出码结束，且不生成发布说明。
 
-也可以对单个文件执行 `Get-FileHash -Algorithm SHA256 <文件>` 或
-`certutil -hashfile <文件> SHA256`，再与 `SHA256SUMS` 中的值比对。
-
-`release.py finalize` 还会在 `dist/<版本>/` 生成压缩包级 `SHA256SUMS.txt`，
-格式相同，把上面的命令换成在 `dist/<版本>/` 目录执行即可。只校验单个压缩包时：
-
-```powershell
-Get-FileHash -Algorithm SHA256 .\nim_duilib-<版本>-win-x64.zip
-```
+逐项执行方式与勾选项见 [发布 checklist](Release-Checklist.md) 第 6 节。
 
 ## 可复现构建
 
@@ -808,70 +782,30 @@ git tag 建议用 `v<版本号>` 格式，便于与包名对应。
 仓库现有 tag（`2026-06-08(main)` 等）是历史格式，含括号，
 不能直接用作包名或 CPack 版本号。
 
-## 发布流程
+发版时更新这四个宏并同步 CHANGELOG 的顺序见 [发布 checklist](Release-Checklist.md) 第 2 节。
 
-完整的人工步骤见 [Release-Checklist.md](Release-Checklist.md)（不随发布包分发），
-在 GitHub 网页上创建 Release 的内容要求与点击顺序见
-[GitHub Release 操作指导](Release-Publishing.md)。
-自动化部分由 `build/release.py` 提供：它只调用 `pack.py` 并校验产物，
+## 执行顺序总览
+
+一次发版按下表的顺序推进，维护者全程只跟 [发布 checklist](Release-Checklist.md)；
+本表只用于定位“某一步该看哪一节”，不重复其中的命令。自动化部分由
+`build/release.py` 提供：它只调用 `pack.py` 并校验产物，
 **不执行 commit、tag、push**。
 
-1. 确认目标配置的产物已编译；更新 `duilib/duilib_version.h` 与中英 CHANGELOG
-   （`CHANGELOG.md` / `CHANGELOG.en.md`），提交后工作区保持干净。
-2. 预检：
+| 顺序 | 步骤 | 去向（发布 checklist） |
+| :--- | :--- | :--- |
+| 1 | 准备：目标平台、依赖产物、库目录、许可合规 | [§1](Release-Checklist.md) |
+| 2 | 更新版本与变更记录 | [§2](Release-Checklist.md) |
+| 3 | 预检（`release.py check`） | [§3](Release-Checklist.md) |
+| 4 | 构建 | [§4](Release-Checklist.md) |
+| 5 | 打包 | [§5](Release-Checklist.md) |
+| 6 | 产物校验（`release.py finalize`） | [§6](Release-Checklist.md) |
+| 7 | 提交与打 tag | [§7](Release-Checklist.md) |
+| 8 | 同步包管理器配方 | [§8](Release-Checklist.md) |
+| 9 | 上传与发布（GitHub 网页） | [§9](Release-Checklist.md) |
+| 10 | 归档与清理 | [§10](Release-Checklist.md) |
 
-   ```
-   python3 build/release.py check
-   ```
-
-3. 打包（先 `--dry-run` 核对命令与包名）：
-
-   ```
-   python3 build/release.py package --config Release --arch x64 --dry-run
-   python3 build/release.py package --config Release --arch x64
-   ```
-
-   产物输出到 `dist/<版本>/`；其它特性包按需追加 `--with-sdl`、`--with-cef`、
-   `--with-examples` 等参数。包名按**实际产物**决定：DLL 模式下 `release.py`
-   与 `pack.py` 同样追加 `-dll`；打包完成后 `release.py` 会立即对本次新增的
-   压缩包做一次体检（布局、SHA256、包内文档链接），不通过时以非零退出码结束。
-4. 校验全部压缩包并生成发布说明：
-
-   ```
-   python3 build/release.py finalize
-   ```
-
-   校验 SHA256、必备文件与包内文档链接，生成 `SHA256SUMS.txt`、
-   `RELEASE-NOTES.md` 与 `RELEASE-NOTES.en.md`。
-5. 手动提交并打 tag：
-
-   ```
-   git commit -m "release: <版本>"
-   git tag -a v<版本> -m "release <版本>"
-   git push origin --tags
-   ```
-
-6. 上传 `dist/<版本>/` 下的产物；历史产物用 `release.py clean --list` 查看，
-   删除需显式 `--version <旧版本> --yes`（脚本拒绝删除当前版本）。
-7. 需要同步包管理器配方时（本仓库自带 `packaging/vcpkg` 与 `packaging/conan`，
-   它们的版本与 tag 绑在一起，发版后不改就会指向旧 tag）：
-
-   ```
-   # vcpkg：先重新导出 tag 的 SHA512，再改 version-string / port-version
-   curl -L https://github.com/rhett-lee/nim_duilib/archive/v<版本>.tar.gz \
-     -o vcpkg_download_distfile_tmp.tar.gz && sha512sum vcpkg_download_distfile_tmp.tar.gz
-   python3 build/vcpkg_versions.py --update      # 重算 versions/ 与 baseline.json
-   python3 build/vcpkg_versions.py --check
-   ```
-
-   - `packaging/vcpkg/ports/nim-duilib/vcpkg.json`：`version-string` 改为新版本，
-     `port-version` 归 0（仅端口内容微调、版本号不变时才递增）；
-   - `packaging/vcpkg/ports/nim-duilib/portfile.cmake`：`REF` 与 `SHA512` 换成新 tag；
-   - `packaging/conan/conanfile.py`：`version` 同步为新版本；
-   - 改完用 `--overlay-ports` 重新安装一次并跑 `test_package`（步骤见
-     [包管理器接入](misc/Package-Manager-Recipes.md)）。
-
-仍可直接执行 `python3 build/pack.py`，但不会做发布预检与产物校验。
+GitHub 网页侧（Release 的组成、资产与说明规范、点击顺序）见
+[GitHub Release 操作指导](Release-Publishing.md)。
 
 ## 签名与公证
 
@@ -928,10 +862,11 @@ Windows 的 `.lib` 与 Unix 的 `.a` 均按目录白名单收集；Unix 的 `lib
 
 ## 相关文档
 
+* [发布 checklist](Release-Checklist.md)
+* [GitHub Release 操作指导](Release-Publishing.md)
+* [SDK 使用说明（安装、升级、迁移与常见问题）](Release-Deployment.md)
 * [编译参考手册](../build/docs/build-reference.md)
+* [产物目录结构](../build/docs/artifact-layout.md)
 * [快速上手](Getting-Started.md)
 * [示例程序](Examples.md)
 * [CEF 控件](CEF.md)
-* [SDK 使用说明（安装、升级、迁移与常见问题）](Release-Deployment.md)
-* [包管理器接入（vcpkg / Conan）](misc/Package-Manager-Recipes.md)
-* [安装规则与导出目标评估（`DUILIB_INSTALL`）](misc/Install-Export-Assessment.md)

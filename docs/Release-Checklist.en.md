@@ -2,20 +2,28 @@ English | [简体中文](Release-Checklist.md)
 
 # Release checklist
 
-This checklist takes a clean working tree all the way to a reproducible release.
-The automation lives in `build/release.py`; `git commit`, `tag` and `push` are
-always executed by the maintainer by hand.
+This checklist is the **single executable main line** for a release: working
+through sections 1 to 10 completes one release, without consulting any other
+document. The automation lives in `build/release.py`; `git commit`, `tag` and
+`push` are always executed by the maintainer by hand.
 
-Options and integration details are in
-[Release and Packaging](Release.en.md).
+The rules and criteria (why it is done this way, what the artifacts look like,
+platform differences) are in [Release and Packaging](Release.en.md); the GitHub
+web-side operations are in the [Publishing guide](Release-Publishing.en.md).
+The Release-* and vcpkg documents under `docs/misc/` are development records only
+and need not be read for a release.
 
 ## 1. Preparation
 
-- [ ] Confirm the target platforms and architectures (Windows `x64`/`x86`/`arm64`;
-      Linux/macOS/FreeBSD `x64`/`arm64`) and decide which packages this release
-      produces; the supported range and known limitations per platform are in the
-      "Platform differences" section of [Release and Packaging](Release.en.md), and
-      the verification records are in `build/testing/docs/arm64-test-plan.md`.
+- [ ] Confirm the target platforms and architectures: Windows `x64`/`x86`/`arm64`,
+      Linux/macOS/FreeBSD `x64`/`arm64`; the supported range and known limitations
+      per platform are in the "Platform differences" section of
+      [Release and Packaging](Release.en.md), and the arm64 verification records
+      are in `build/testing/docs/arm64-test-plan.md`.
+- [ ] Confirm the packages to produce in this release (SDK package,
+      `--with-examples` demo package, `--with-sdl`, `--with-cef`, ...); how to
+      choose assets is described in section 2 of the
+      [Publishing guide](Release-Publishing.en.md).
 - [ ] Confirm the dependency artifacts are fully built for the target configuration:
   - the five `duilib` libraries (`duilib`, `duilib-cximage`, `duilib-webp`,
     `duilib-png`, `duilib-zlib`);
@@ -24,40 +32,43 @@ Options and integration details are in
 - [ ] Confirm the library directory follows the convention: Windows
       `lib/<arch>/<Config>/`, Unix `lib/<Config>/`.
 - [ ] Confirm `dist/` is not committed (it is already listed in `.gitignore`).
-- [ ] If this release adds bundled binary components or third-party assets
-      (fonts, images, web libraries), they have gone through the registration
-      process of the [license compliance table](misc/License-Compliance.md)
-      (Chinese):
-      - cross-check the artifact list printed by
+- [ ] License compliance (register a newly bundled component with the four steps
+      below; if one of them is missing, do not ship):
+  - [ ] Export the artifact list of this release with
         `python3 build/pack.py --config <Config> --arch <arch> [feature switches] --list`
-        against the table item by item and confirm there is no unregistered entry;
-      - add the license text under `licenses/`, and add one row each to the
-        Chinese and English `THIRD-PARTY-NOTICES` (`.md` / `.en.md`) and to the
-        table;
-      - record the source (project / external asset library / official
-        distribution) in the table's "update log".
-- [ ] If libpag is enabled this time (it is not part of the default SDK
-      configuration), every file under `duilib/third_party/libpag/licenses/`
-      (including `libpag.LICENSE.txt` and `tgfx.LICENSE.txt`) has been shipped
-      with the programs, and lz4 (GPLv2) and Qt (GPLv3) are confirmed unused.
-- [ ] (Optional) When the CEF package has to restate the Chromium component
-      notices, `LICENSES.chromium.html` has been copied from the Chrome/Chromium
-      build matching the CEF major version into the package's `LICENSES/CEF/` and
-      registered; this is not done by default (rationale and size estimate are in
-      the [license compliance table](misc/License-Compliance.md), Chinese).
+        and confirm item by item that no third-party component is unregistered;
+  - [ ] When a bundled component is added (binary library, font, image, web
+        library, ...), put its license text into `licenses/` at the repository
+        root; inside the package it becomes `LICENSES/`;
+  - [ ] Add one row to each of `THIRD-PARTY-NOTICES.md` and
+        `THIRD-PARTY-NOTICES.en.md` (component name, version, license, source);
+        the Chinese and the English file must correspond one to one;
+  - [ ] Re-check the optional notices: libpag is not part of the default SDK
+        configuration; when it is enabled, every file under
+        `duilib/third_party/libpag/licenses/` (including `libpag.LICENSE.txt`
+        and `tgfx.LICENSE.txt`) must be distributed with the program, and lz4
+        (GPLv2) and Qt (GPLv3) must be confirmed unused. When the CEF package has
+        to restate the Chromium component notices, additionally copy
+        `LICENSES.chromium.html` from the Chrome/Chromium build matching the CEF
+        major version into the package's `LICENSES/CEF/` and register it (not
+        done by default).
 
 ## 2. Update the version and the changelogs
 
-- [ ] Update the four numeric macros in `duilib/duilib_version.h`; write
-      `DUILIB_VER_BUILD` as `MMDD` with **no leading zero**.
+- [ ] Update the four numeric macros in `duilib/duilib_version.h`
+      (`DUILIB_VER_MAJOR`, `DUILIB_VER_MINOR`, `DUILIB_VER_PATCH`,
+      `DUILIB_VER_BUILD`); write `DUILIB_VER_BUILD` as `MMDD` with **no leading
+      zero**: January 5 is written `105`, while `0105` is read as an octal
+      literal by the compiler.
 - [ ] Add the same version heading (`## [<version>] - <date>`) to both
       `CHANGELOG.md` and `CHANGELOG.en.md` and fill in the changes; the version
       headings of the two files must be identical.
-- [ ] If the package-manager recipes in this repository have to follow this
-      release (update them only after tagging, see section 7): `version` in
-      `packaging/conan/conanfile.py`, `version-string`/`REF`/`SHA512` in
-      `packaging/vcpkg/ports/nim-duilib/`, plus
-      `python3 build/vcpkg_versions.py --update`.
+- [ ] Leave the package-manager recipe versions untouched in this section:
+      `version-string` in `packaging/vcpkg/ports/nim-duilib/vcpkg.json`,
+      `REF`/`SHA512` in `portfile.cmake`, and `version` in
+      `packaging/conan/conanfile.py` are synced only after tagging (see
+      section 8); here you only confirm that they still point at the previous
+      version.
 - [ ] Commit the changes above before running the pre-flight check (`check`
       requires a working tree without uncommitted modifications).
 
@@ -76,13 +87,36 @@ python3 build/release.py check
 
 If any item fails, fix it as the output suggests; do not skip it.
 
-## 4. Packaging
+## 4. Build
 
-Run this once per target: use `--dry-run` first to review the command and the
-package name, then drop that flag to package for real. Artifacts always go to
-`dist/<version>/`.
+Prerequisites: the dependencies are ready (Skia, plus SDL3/CEF when needed) and
+the library directory uses the layout confirmed in section 1. The packaging
+scripts do not trigger compilation, so with missing libraries `pack.py` fails
+with exit code 1.
 
-Windows (on a machine that has built the Release/Debug artifacts):
+- [ ] Windows (the configuration follows the packages to produce) and
+      Linux / macOS / FreeBSD use the same entry point:
+
+  ```
+  python3 build/build.py --config Release
+  python3 build/build.py --config Debug
+  ```
+
+- [ ] (Optional) Use the Visual Studio solution instead: run
+      `python3 build/build.py deps` first, then open `build\duilib.sln` and pick
+      the configuration and platform.
+- [ ] When a DLL-mode package is needed, add `--dll` (implies `/MD` and prepares
+      the Skia `.md`/`.mdd` variants automatically):
+      `python3 build/build.py --dll`.
+- [ ] Confirm the artifacts land in `lib/<arch>/<Config>/` (Windows) or
+      `lib/<Config>/` (Unix), and that the main `duilib` library is present.
+
+## 5. Packaging
+
+Use `--dry-run` first to review the command and the package name, then drop that
+flag to package for real; artifacts always go to `dist/<version>/`.
+
+Windows (on a machine that has built the matching configuration):
 
 ```
 python3 build/release.py package --config Release --arch x64 --dry-run
@@ -95,7 +129,7 @@ python3 build/release.py package --config Release --arch x64 --with-cef
 python3 build/release.py package --config Release --arch x64 --with-cef --cef-version 109
 ```
 
-Linux / macOS / FreeBSD (run the matching build script first):
+Linux / macOS / FreeBSD (build the matching configuration first):
 
 ```
 python3 build/release.py package --config Release
@@ -104,12 +138,12 @@ python3 build/release.py package --config Debug
 
 - [ ] Execute the items of the release plan one by one; the package-name suffix
       must be `[-mingw-gcc|-mingw-llvm][-sdl][-cef|-cef109][-examples][-dll][-debug]`,
-      so packages of the same version never overwrite each other; the MinGW gcc
-      and llvm packages must both be produced.
+      so feature packages of the same version never overwrite each other; the
+      MinGW gcc and llvm packages must both be produced.
 - [ ] Spot-check the warnings in the packaging output (missing Skia, missing CEF
       headers, ...) and confirm they are acceptable.
 
-## 5. Artifact verification
+## 6. Artifact verification
 
 ```
 python3 build/release.py finalize
@@ -121,17 +155,17 @@ This runs for every archive under `dist/<version>/`:
 - [ ] `MANIFEST.txt`, `VERSION` and `include/duilib/duilib.h` are present;
 - [ ] The content of `VERSION` matches the current version;
 - [ ] No relative link in the packaged documentation is broken;
-- [ ] The packaged `licenses/` covers every bundled component (against the
-      [license compliance table](misc/License-Compliance.md), Chinese); re-check
-      the optional libpag/CEF additional notices against what the package
-      actually ships;
-- [ ] `dist/<version>/SHA256SUMS.txt` is generated;
-- [ ] `dist/<version>/RELEASE-NOTES.md` and `RELEASE-NOTES.en.md` are generated.
+- [ ] The packaged `LICENSES/` covers every bundled component (matching the
+      registration done in section 1); the optional libpag / CEF additional
+      notices are re-checked against what the package actually ships;
+- [ ] `dist/<version>/SHA256SUMS.txt` has been generated;
+- [ ] `dist/<version>/RELEASE-NOTES.md` and `RELEASE-NOTES.en.md` have been
+      generated.
 
 If any item fails, the release notes are not generated; fix it as the output
 suggests and run the step again.
 
-## 6. Commit and tag (manual)
+## 7. Commit and tag
 
 ```
 git add duilib/duilib_version.h CHANGELOG.md CHANGELOG.en.md
@@ -140,34 +174,143 @@ git tag -a v<version> -m "release <version>"
 git push origin --tags
 ```
 
-- [ ] The commit and the tag have been pushed to the remote;
+- [ ] The commit and the tag have been pushed to the remote (the vcpkg portfile
+      fetches its `v${VERSION}` sources from there);
 - [ ] The tag is named `v<version>` and matches the version in the package names.
 
-## 7. Sync the package-manager recipes (optional, vcpkg / Conan)
+## 8. Sync the package-manager recipes
 
 This repository ships `packaging/vcpkg/ports/nim-duilib/` and
-`packaging/conan/conanfile.py`, and their versions are tied to the tag: **they
-keep pointing at the old tag until they are updated after `v<version>` exists**.
+`packaging/conan/conanfile.py`, and their versions are tied to the tag: **tagging
+`v<version>` without syncing leaves the recipes pointing at the old tag**.
+All commands below run from the repository root.
 
 - [ ] `packaging/vcpkg/ports/nim-duilib/vcpkg.json`: set `version-string` to the
-      new version and reset `port-version` to 0 (bump it only for small
-      port-content changes);
-- [ ] `packaging/vcpkg/ports/nim-duilib/portfile.cmake`: make `REF` match the new
-      tag (`REF "v${VERSION}"` follows it automatically) and replace `SHA512` with
-      the real checksum of the new tag archive (compute it with `sha512sum`, do
-      not reuse the old value);
-- [ ] `packaging/conan/conanfile.py`: keep `version` in sync with the new release;
-- [ ] `python3 build/vcpkg_versions.py --update` recomputes `versions/` and
-      `baseline.json`; then run `--check` and confirm they agree;
-- [ ] Reinstall once with `--overlay-ports` and run `test_package` (steps are in
-      [Package manager recipes](misc/Package-Manager-Recipes.md), Chinese).
+      new version and reset `port-version` to 0 (bump it only when the port
+      content changes without a version change).
+- [ ] `packaging/vcpkg/ports/nim-duilib/portfile.cmake`: `REF` uses `v${VERSION}`
+      and follows the new tag automatically; replace `SHA512` with the real
+      checksum of the new tag archive, computed on the spot:
 
-## 8. Archiving and cleanup
+  ```
+  curl -L https://github.com/rhett-lee/nim_duilib/archive/v<version>.tar.gz -o vcpkg_download_distfile_tmp.tar.gz
+  sha512sum vcpkg_download_distfile_tmp.tar.gz
+  ```
 
-- [ ] Upload every archive under `dist/<version>/`, `SHA256SUMS.txt` and the
-      Chinese/English release notes (the fields to fill in and the click order on
-      the GitHub web page are in the
-      [GitHub Release guide](Release-Publishing.en.md)).
+  ```powershell
+  # Windows: Get-FileHash prints uppercase hex; lowercase it before filling in SHA512
+  (Get-FileHash .\vcpkg_download_distfile_tmp.tar.gz -Algorithm SHA512).Hash.ToLower()
+  ```
+
+- [ ] `packaging/conan/conanfile.py`: keep `version` in sync with the new release.
+- [ ] Recompute the registry version files and confirm they agree:
+
+  ```
+  python3 build/vcpkg_versions.py --update
+  python3 build/vcpkg_versions.py --check
+  ```
+
+  When the content of the same version changes, bump `port-version` instead of
+  overwriting the existing `git-tree`: `--update` refuses to overwrite by
+  default, and `--force` is only for versions that have not been published yet.
+
+- [ ] Install once through the overlay and run the port's own `test_package`
+      (vcpkg runs it during installation). Windows (`/MT` static package; use
+      `x64-windows-static-md` for `/MD` and `x64-windows` for DLL):
+
+  ```powershell
+  <vcpkg root>\vcpkg.exe install nim-duilib `
+    --overlay-ports=<repo root>\packaging\vcpkg\ports --triplet x64-windows-static
+  ```
+
+- [ ] The Windows Debug variant needs a second installation (`VCPKG_BUILD_TYPE`
+      is a triplet variable, an environment variable has no effect, so it must
+      go into an overlay triplet), with its own install root:
+
+  ```cmake
+  # <triplet dir>\x64-windows-static-dbg.cmake
+  set(VCPKG_TARGET_ARCHITECTURE x64)
+  set(VCPKG_CRT_LINKAGE dynamic)
+  set(VCPKG_LIBRARY_LINKAGE static)
+  set(VCPKG_BUILD_TYPE debug)
+  ```
+
+  ```powershell
+  <vcpkg root>\vcpkg.exe install nim-duilib `
+    --overlay-ports=<repo root>\packaging\vcpkg\ports `
+    --overlay-triplets=<triplet dir> `
+    --triplet x64-windows-static-dbg --x-install-root=<vcpkg root>\installed-debug
+  ```
+
+- [ ] Linux (the build machine needs `gn`, `pkg-config` and the freetype/fontconfig
+      development packages):
+
+  ```cmake
+  # ~/triplets/x64-linux-rel.cmake
+  set(VCPKG_TARGET_ARCHITECTURE x64)
+  set(VCPKG_CRT_LINKAGE dynamic)
+  set(VCPKG_LIBRARY_LINKAGE static)
+  set(VCPKG_BUILD_TYPE release)
+  set(VCPKG_CMAKE_SYSTEM_NAME Linux)
+  ```
+
+  ```bash
+  ~/vcpkg/vcpkg install "sdl3[core,x11,wayland]" nim-duilib \
+    --overlay-ports=$(pwd)/packaging/vcpkg/ports \
+    --overlay-triplets=$HOME/triplets \
+    --triplet x64-linux-rel \
+    --x-install-root=$HOME/vcpkgtest/installed
+  ```
+
+- [ ] macOS (`brew install gn`; the font backend is CoreText, so no
+      freetype/fontconfig is needed):
+
+  ```cmake
+  # ~/triplets/x64-osx-rel.cmake
+  set(VCPKG_TARGET_ARCHITECTURE x64)
+  set(VCPKG_CRT_LINKAGE dynamic)
+  set(VCPKG_LIBRARY_LINKAGE static)
+  set(VCPKG_BUILD_TYPE release)
+  set(VCPKG_CMAKE_SYSTEM_NAME Darwin)
+  set(VCPKG_OSX_ARCHITECTURES x86_64)
+  ```
+
+  ```bash
+  ~/vcpkg/vcpkg install nim-duilib \
+    --overlay-ports=$(pwd)/packaging/vcpkg/ports \
+    --overlay-triplets=$HOME/triplets \
+    --triplet x64-osx-rel \
+    --x-install-root=$HOME/vcpkgtest/installed
+  ```
+
+- [ ] Self-check the installation: `test_package` prints
+      `duilib version: <version>`, `GlobalManager address: 0x...` and
+      `resources ok: ...`, and the install tree contains
+      `include/duilib/duilib.h`, `lib/duilib.lib` (`lib/libduilib.a` on Unix)
+      and `share/nim_duilib`.
+- [ ] Verify the consumer by hand (when `test_package` did not run or a separate
+      check is wanted): the install root is the custom `--x-install-root`, so
+      both `VCPKG_INSTALLED_DIR` and `VCPKG_TARGET_TRIPLET` must be passed:
+
+  ```bash
+  cmake -S packaging/vcpkg/ports/nim-duilib/test_package -B $HOME/consumer-build \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_TOOLCHAIN_FILE=$HOME/vcpkg/scripts/buildsystems/vcpkg.cmake \
+    -DVCPKG_INSTALLED_DIR=$HOME/vcpkgtest/installed \
+    -DVCPKG_TARGET_TRIPLET=x64-linux-rel
+  cmake --build $HOME/consumer-build
+  $HOME/consumer-build/test_package      # expect exit code 0
+  ```
+
+## 9. Upload and publish
+
+- [ ] Create the Release on the web page as described in section 4 of the
+      [Publishing guide](Release-Publishing.en.md), and upload every archive
+      under `dist/<version>/` plus `SHA256SUMS.txt` (a Release must have assets;
+      a Release without assets is just an announcement with a tag).
+
+## 10. Archiving and cleanup
+
 - [ ] List the historical artifacts:
 
   ```

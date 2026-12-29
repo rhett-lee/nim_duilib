@@ -1,33 +1,32 @@
 English | [简体中文](Release.md)
 
-> Last synced: 2026-11-02
-
 # Release and Packaging
 
-This document explains how to package nim_duilib into a distributable
-artifact, and covers versioning and signing during a release.
-
-The packaging script is `build/pack.py`. It **only collects files that have
-already been built; it does not trigger any compilation**.
+This document is the **reference manual** for releasing and packaging: it
+describes the packaging rules, the package layout and verification criteria, the
+per-platform differences, and the versioning and signing conventions.
+Step-by-step operations are not covered here; see the release documentation map
+below.
 
 ## Release documentation map
 
-Use this table to find the right document for each release. Design and decision
-records live under `docs/misc/`; they are background reading (Chinese only) and are
-not part of the release path.
+Release material is split by role — rules / operations / web page — and the
+documents reference each other's sections instead of repeating the same
+operation:
 
-| Phase | Read | Purpose |
+| Document | Role | Contents |
 | :--- | :--- | :--- |
-| Prepare and bump the version | [Release checklist](Release-Checklist.en.md) §1-2 | Version macros, bilingual CHANGELOG, license review |
-| Package and verify | [Release checklist](Release-Checklist.en.md) §3-5, [Build reference](../build/docs/build-reference.en.md), [Artifact layout](../build/docs/artifact-layout.en.md) | Build, `pack.py` options, the five verification passes |
-| Tag and publish | [Publishing guide](Release-Publishing.en.md) | `git tag` / `push`, creating the GitHub Release, uploading artifacts |
-| Sync package recipes | [Release checklist](Release-Checklist.en.md) §7 | vcpkg / Conan version, `REF` and `SHA512` |
-| Downstream usage | [SDK guide](Release-Deployment.en.md) | Integration notes shipped inside the release package |
+| This document (Release and Packaging) | Reference manual | Rules, criteria, package layout, platform differences; no step-by-step operations |
+| [Release checklist](Release-Checklist.en.md) | The single operations main line | Sections 1-10, an executable list from preparation to archiving |
+| [Publishing guide](Release-Publishing.en.md) | Web-side operations | Release composition, asset and notes rules, click order, post-publish items |
+| [SDK guide](Release-Deployment.en.md) | Downstream usage | Integration notes shipped inside the release package |
 
-Background reading (process documents, Chinese): [packaging notes](misc/Release-Packaging-Notes.md),
-[release process closure plan](misc/Release-Process-Closure-Plan.md),
-[license compliance table](misc/License-Compliance.md),
-[package manager recipes](misc/Package-Manager-Recipes.md).
+Build and artifact-directory details are in the
+[build reference](../build/docs/build-reference.en.md) and the
+[artifact layout](../build/docs/artifact-layout.en.md).
+
+Development records (optional reading, not part of the release flow): the
+Release-* and vcpkg documents under `docs/misc/`.
 
 ## Why not CPack
 
@@ -43,9 +42,9 @@ verification passes on the artifacts straightforward.
 The root project additionally provides standard `install()` rules
 (`DUILIB_INSTALL=ON`) for package managers (vcpkg / Conan) and `cmake --install`.
 That layout is compatible with the SDK package but ships no docs, licenses or
-`msvc/` integration files; see the "install-tree source" section of the
-[SDK guide](Release-Deployment.en.md) and the
-[install rules assessment](misc/Install-Export-Assessment.md).
+`msvc/` integration files; the relationship between the two is described in the
+"install-tree source" section of the [SDK guide](Release-Deployment.en.md), and
+the install rules themselves live in `cmake/duilib_install.cmake`.
 
 Builds go through `python3 build/build.py` (the old `msvc_build.bat`,
 `linux_build.sh` and friends are gone), using the same form on Windows and Unix; for the
@@ -69,34 +68,27 @@ the earlier one (including `.pdb`). `pack.py` reads only the single directory
 selected by `--config` — it no longer merges candidate directories or guesses
 by priority.
 
-## Quick start
+## Build and packaging
 
-You must complete a build of the matching configuration before packaging; the
-script does not trigger compilation:
+The packaging scripts (`build/pack.py` and `build/release.py package`) only
+collect files that have already been built and **do not trigger compilation**: if
+the libraries of the target configuration are missing, or the main library is
+absent, they fail with exit code 1 instead of producing a half-finished package.
+The matching platform and configuration must be built first; the complete order
+is in [Release checklist](Release-Checklist.en.md) sections 4-5.
 
-```
-# Recommended
-python3 build/build.py --config Release
+Options fall into three groups — configuration / architecture / features:
+`--config` selects Release or Debug (expressed by the directory only; library
+names no longer carry `_d`), the architecture selects the Windows library
+directory and affects the package name on every platform, and feature switches
+such as `--with-sdl`, `--with-cef` and `--with-examples` only change the package
+contents and the name suffix. Each option is described under
+"Command-line options".
 
-# Or open the Visual Studio solution (run build.py deps first)
-build\duilib.sln      # Configuration: Release or Debug
-```
-
-Then package:
-
-```
-# SDK only (recommended, Release by default)
-python3 build/pack.py
-
-# Debug SDK (package name gains -debug)
-python3 build/pack.py --config Debug
-
-# SDK plus example programs
-python3 build/pack.py --with-examples
-```
-
-Running `pack.py` directly writes to `dist/`; `build/release.py package`
-always writes to `dist/<version>/`.
+Running `pack.py` directly writes to `dist/`; `build/release.py package` always
+writes to `dist/<version>/`. Packaging with `pack.py` alone performs neither the
+release pre-flight checks nor artifact verification, so releases must go through
+`release.py`.
 
 **DLL mode** has two entry points that share `bin/` and `lib/`:
 
@@ -628,32 +620,22 @@ Configuration is determined solely by the directory (`lib/<arch>/Debug` or
 
 ## Verifying a release package
 
-The in-package `SHA256SUMS` covers every file except symbolic links. Run the
-following in the **extracted package root**:
+Verification has two layers, and both criteria are "complete and recomputable":
 
-```bash
-sha256sum -c SHA256SUMS        # Linux / macOS / MSYS2
-```
+- the in-package `SHA256SUMS` covers **every file** except symbolic links (links
+  are not counted so that `sha256sum -c` does not fail by following them); after
+  extraction, recomputing every file from the package root must match completely;
+- the archive-level `SHA256SUMS.txt` is generated by `release.py finalize` into
+  `dist/<version>/`; it uses the same format as the in-package file and covers
+  every archive in that directory.
 
-```powershell
-# Windows PowerShell 5+: prints OK when everything matches, otherwise lists failures
-$bad = Get-Content SHA256SUMS | ForEach-Object {
-    $h, $p = $_ -split '  ', 2
-    if ((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ne $h) { $p }
-}
-if ($bad) { $bad; exit 1 } else { 'OK' }
-```
+`finalize` also checks the required files of every archive (`MANIFEST.txt`,
+`VERSION`, `include/duilib/duilib.h`), that `VERSION` matches the current
+version, and the relative links of the packaged documentation; any failing item
+ends the run with a non-zero exit code, and no release notes are generated.
 
-For a single file you can also run `Get-FileHash -Algorithm SHA256 <file>` or
-`certutil -hashfile <file> SHA256` and compare with the value in `SHA256SUMS`.
-
-`release.py finalize` also writes an archive-level `SHA256SUMS.txt` into
-`dist/<version>/` using the same format; run the same command from that
-directory. To check one archive only:
-
-```powershell
-Get-FileHash -Algorithm SHA256 .\nim_duilib-<version>-win-x64.zip
-```
+The step-by-step procedure and the checkboxes are in
+[Release checklist](Release-Checklist.en.md) section 6.
 
 ## Reproducible builds
 
@@ -929,77 +911,32 @@ names. The existing tags in this repository (such as `2026-06-08(main)`) use a
 legacy date-based format that contains parentheses and therefore cannot be
 used directly as a package name or CPack version.
 
-## Release process
+The order for updating these four macros and the CHANGELOG during a release is
+in [Release checklist](Release-Checklist.en.md) section 2.
 
-The complete manual steps are in [Release-Checklist.md](Release-Checklist.md) (Chinese;
-not shipped in release packages). The automation lives in `build/release.py`:
-it only calls `pack.py` and verifies the output, and **never runs commit, tag or
-push**.
+## Execution order at a glance
 
-1. Make sure the target configuration has been built; update
-   `duilib/duilib_version.h` and both changelogs (`CHANGELOG.md` /
-   `CHANGELOG.en.md`), then commit so the working tree is clean.
-2. Pre-flight check:
+Work through a release in the order below; the maintainer follows only the
+[Release checklist](Release-Checklist.en.md) from start to finish. This table is
+only for locating which section a step lives in and does not repeat the commands
+in it. The automation lives in `build/release.py`: it only calls `pack.py` and
+verifies the output and **never runs commit, tag or push**.
 
-   ```
-   python3 build/release.py check
-   ```
+| Order | Step | Where (release checklist) |
+| :--- | :--- | :--- |
+| 1 | Preparation: target platforms, dependency artifacts, library directories, license compliance | [§1](Release-Checklist.en.md) |
+| 2 | Update the version and the changelogs | [§2](Release-Checklist.en.md) |
+| 3 | Pre-flight check (`release.py check`) | [§3](Release-Checklist.en.md) |
+| 4 | Build | [§4](Release-Checklist.en.md) |
+| 5 | Package | [§5](Release-Checklist.en.md) |
+| 6 | Artifact verification (`release.py finalize`) | [§6](Release-Checklist.en.md) |
+| 7 | Commit and tag | [§7](Release-Checklist.en.md) |
+| 8 | Sync the package-manager recipes | [§8](Release-Checklist.en.md) |
+| 9 | Upload and publish (GitHub web page) | [§9](Release-Checklist.en.md) |
+| 10 | Archive and clean up | [§10](Release-Checklist.en.md) |
 
-3. Package (use `--dry-run` first to review the command and package name):
-
-   ```
-   python3 build/release.py package --config Release --arch x64 --dry-run
-   python3 build/release.py package --config Release --arch x64
-   ```
-
-   Artifacts go to `dist/<version>/`; add `--with-sdl`, `--with-cef`,
-   `--with-examples` as needed. The package name follows the **actual artifacts**:
-   in DLL mode `release.py` appends `-dll` just like the packaging script, and
-   once packaging finishes it immediately checks the archives created by this run
-   (layout, SHA256, documentation links inside the package), exiting non-zero on
-   failure.
-4. Verify every archive and generate release notes:
-
-   ```
-   python3 build/release.py finalize
-   ```
-
-   This verifies SHA256, required files and documentation links, then writes
-   `SHA256SUMS.txt`, `RELEASE-NOTES.md` and `RELEASE-NOTES.en.md`.
-5. Commit and tag manually:
-
-   ```
-   git commit -m "release: <version>"
-   git tag -a v<version> -m "release <version>"
-   git push origin --tags
-   ```
-
-6. Upload the artifacts under `dist/<version>/`; list older artifacts with
-   `release.py clean --list` and delete them only with an explicit
-   `--version <old-version> --yes` (the current version is refused).
-7. When the package-manager recipes need to follow the release (this repo ships
-   `packaging/vcpkg` and `packaging/conan`, and their versions are tied to the tag,
-   so they keep pointing at the old tag until updated):
-
-   ```
-   # vcpkg: recompute the SHA512 of the new tag, then update version-string / port-version
-   curl -L https://github.com/rhett-lee/nim_duilib/archive/v<version>.tar.gz \
-     -o vcpkg_download_distfile_tmp.tar.gz && sha512sum vcpkg_download_distfile_tmp.tar.gz
-   python3 build/vcpkg_versions.py --update      # recompute versions/ and baseline.json
-   python3 build/vcpkg_versions.py --check
-   ```
-
-   - `packaging/vcpkg/ports/nim-duilib/vcpkg.json`: set `version-string` to the new
-     version and reset `port-version` to 0 (bump it only when the port content
-     changes without a version change);
-   - `packaging/vcpkg/ports/nim-duilib/portfile.cmake`: point `REF` and `SHA512` at
-     the new tag;
-   - `packaging/conan/conanfile.py`: keep `version` in sync with the new release;
-   - Reinstall once with `--overlay-ports` and run `test_package` (see
-     [Package manager recipes](misc/Package-Manager-Recipes.md), Chinese).
-
-You can still run `python3 build/pack.py` directly, but it performs neither the
-release pre-flight checks nor artifact verification.
+The GitHub web side (Release composition, asset and notes rules, click order) is
+in the [Publishing guide](Release-Publishing.en.md).
 
 ## Signing and notarization
 
@@ -1061,10 +998,11 @@ supported on FreeBSD and `--with-cef` fails fast (expected).
 
 ## Related documentation
 
+* [Release checklist](Release-Checklist.en.md)
+* [Publishing guide](Release-Publishing.en.md)
+* [SDK Guide: Installation, Upgrade, Migration and FAQ](Release-Deployment.en.md)
 * [Build reference](../build/docs/build-reference.en.md)
+* [Artifact layout](../build/docs/artifact-layout.en.md)
 * [Quick Start](Getting-Started.en.md)
 * [Example Programs](Examples.en.md)
 * [CEF Control](CEF.en.md)
-* [SDK Guide: Installation, Upgrade, Migration and FAQ](Release-Deployment.en.md)
-* [Package manager recipes (vcpkg / Conan, Chinese)](misc/Package-Manager-Recipes.md)
-* [Install rules and export target assessment (`DUILIB_INSTALL`, Chinese)](misc/Install-Export-Assessment.md)
