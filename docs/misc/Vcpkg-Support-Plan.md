@@ -249,11 +249,19 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
     "platform": "linux"}]}`：非 Windows 上游强制开启 SDL；但 duilib 不使用 SDL 的
     音频/手柄接口，关掉默认特性后只保留 x11 + wayland，依赖数从 91 降到十几个
     （`alsa`/`pulseaudio`/`pipewire`/`dbus`/`udev`/`liburing` 全部不再构建）。
-    起因：`pipewire` 的 GitLab 归档被重打导致 SHA512 不符，且该站点在部分网络下
-    不可达。`sdl3` 特性仍只服务 Windows 的可选开启。
+    注意：**经典模式下 vcpkg 不遵守依赖边的 `default-features: false`**，命令行安装时要
+    显式写 `"sdl3[core,x11,wayland]"` 才会真正裁剪（见 6.2 第 4 步）；manifest 模式由
+    这里的声明保证。起因：`pipewire` 的 GitLab 归档被重打导致 SHA512 不符，且该站点
+    在部分网络下不可达。`sdl3` 特性仍只服务 Windows 的可选开启。
   - 上游 CMake 配套修正：安装规则在非 Windows 按 `*.a` 收集 Skia；非 Windows 的
     SDL3 单前缀接受 `libSDL3.a`（vcpkg 静态 triplet）；消费端 `nim_duilibConfig.cmake`
     在包内没有 SDL3 时回退到 `find_package(SDL3)` 的目标。
+  - 非 Windows 增加 `expat` 依赖并在安装后删除 `lib/libexpat.a`：Skia 以
+    `skia_use_system_expat=false` 编译会产出自己那份 `libexpat.a`，而 vcpkg 的 `expat`
+    port（随 `wayland` 依赖链进入同一前缀）也安装同名文件，post-build validation 报
+    “lib/libexpat.a … in conflict”。两者 API/ABI 兼容，删掉 Skia 的副本、让
+    `-lexpat` 解析到 vcpkg 的那份即可；Windows 依赖树里没有 `expat` port，仍随包分发
+    Skia 自带的 `expat.lib`。
   验收：`x64-linux` 安装 + 消费端编译运行——**待用户在 Linux 上按第六节命令实测**；
   `x64-osx` 的代码路径已就绪但 `supports` 暂未放开（无真机实测），需等 macOS 环境。
 - [x] **C-3 CI 守护**（`[AI]`，2026-12-28 关闭）
@@ -323,14 +331,40 @@ sudo apt update
 sudo apt install -y build-essential clang gn pkg-config unzip curl zip tar git \
   libfreetype-dev libfontconfig1-dev \
   autoconf autoconf-archive automake libtool m4 bison \
-  libx11-dev libxext-dev libxrandr-dev libxi-dev libxcursor-dev \
-  libgl1-mesa-dev libegl1-mesa-dev libgles2-mesa-dev libvulkan-dev libdbus-1-dev
+  libx11-dev libxext-dev libxfixes-dev libxrender-dev libxtst-dev \
+  libxcursor-dev libxi-dev libxrandr-dev \
+  libwayland-dev libxkbcommon-dev libegl-dev libgl1-mesa-dev \
+  libgles2-mesa-dev libvulkan-dev libdbus-1-dev
 ```
 
-`gn` 在 Debian/Ubuntu 上也可能叫 `generate-ninja`，`which gn` 有输出即可；
-`autoconf` / `automake` / `libtool` / `autoconf-archive` / `bison` 是 vcpkg 的 `sdl3`
-依赖链（`alsa` 等 port 走 autoreconf、部分 port 需要 yacc 语法分析器）需要的宿主工具，
-vcpkg 不会代为提供；X11/GL/Vulkan 是消费端 `find_package(nim_duilib)` 追加的系统库。
+RPM 系（openEuler / CentOS / RHEL / Fedora）的对应包名（vcpkg 的提示只给 Debian/Ubuntu
+名字，这里是对照后的等价清单）：
+
+```bash
+sudo dnf install -y gcc gcc-c++ make clang gn pkgconf-pkg-config \
+  unzip curl zip tar git freetype-devel fontconfig-devel \
+  libX11-devel libXext-devel libXfixes-devel libXrender-devel libXtst-devel \
+  libXcursor-devel libXi-devel libXrandr-devel \
+  wayland-devel libxkbcommon-devel mesa-libEGL-devel mesa-libGL-devel \
+  mesa-libGLES-devel vulkan-loader-devel vulkan-headers dbus-devel
+```
+
+映射要点：`build-essential`→`gcc gcc-c++ make`；`pkg-config`→`pkgconf-pkg-config`
+（老系统用 `pkgconfig`）；`libx11-dev` 等换成大写 `X` 的 `libX*-devel`；
+`libegl-dev`/`libgl1-mesa-dev`/`libgles2-mesa-dev`→`mesa-libEGL-devel`/
+`mesa-libGL-devel`/`mesa-libGLES-devel`；`libvulkan-dev`→`vulkan-loader-devel`
+加 `vulkan-headers`（arch 头文件）；`libdbus-1-dev`→`dbus-devel`。openEuler 的
+`gn` 若不在源里，可先试 `sudo dnf install generate-ninja`，仍没有就从
+`https://gn.googlesource.com/gn` 源码编译一个放进 `PATH`。
+
+这份 X11 / Wayland / EGL 清单与 `sdl3` portfile 自带的提示一致（只启用 `x11` +
+`wayland` 时它也要求这一组 `*-dev` 包，缺任何一个都会在 CMake 配置阶段失败）；
+老发行版若没有 `libegl-dev`，用 `libegl1-mesa-dev` 代替。
+
+`autoconf` / `automake` / `libtool` / `autoconf-archive` / `bison` 只有沿用 `sdl3` 的
+默认特性（会构建 `alsa` 等走 autoreconf 的 port）时才需要；按第 4 步裁剪成
+`sdl3[core,x11,wayland]` 后这条链不再参与构建，可以省掉。X11/GL/Vulkan 另外也是消费端
+`find_package(nim_duilib)` 追加的系统库。
 
 2）导出快照并改造 overlay port：
 
@@ -377,12 +411,18 @@ EOF
 [ -d ~/vcpkg ] || git clone https://github.com/microsoft/vcpkg.git ~/vcpkg
 ~/vcpkg/bootstrap-vcpkg.sh
 
-~/vcpkg/vcpkg install nim-duilib \
+~/vcpkg/vcpkg install "sdl3[core,x11,wayland]" nim-duilib \
   --overlay-ports=$HOME/vcpkgtest/ports \
   --overlay-triplets=$HOME/vcpkgtest/triplets \
   --triplet x64-linux-rel \
   --x-install-root=$HOME/vcpkgtest/installed
 ```
+
+为什么要显式写 `"sdl3[core,x11,wayland]"`：**经典模式下 vcpkg 不遵守依赖边上的
+`default-features: false`**（实测：只写 `nim-duilib` 时计划里仍是
+`sdl3[alsa,core,dbus,liburing,pipewire,pulseaudio,udev,wayland,x11]`；带上显式特性后
+变成 `sdl3[core,wayland,x11]`）。命令行的 `[core,...]` 会覆盖默认特性，manifest 模式
+则由 port 的 `vcpkg.json` 负责。
 
 期望顺序：Skia 的 `gn gen` + `ninja` 通过（变体目录 `out/llvm.x64.release`，
 无 clang 时为 `out/gcc.x64.release`）→ duilib 配置/编译 → 安装 → `test_package`
@@ -423,6 +463,7 @@ cmake --build build
 | `unknown target CPU 'x86-64-v3'` | clang < 12 或 gcc < 11：升级编译器，或装上 clang 走 `llvm.x64.release` |
 | 配置期报 SDL3 前缀缺失 | 确认 `installed/x64-linux/include/SDL3/SDL.h` 与 `lib/libSDL3.a`（或 `.so`）存在 |
 | 安装期报 Skia 库缺失 | `out/<variant>` 未产出 `.a`，看 `buildtrees/nim-duilib/` 下 `skia-gn-*` / `skia-build-*` 日志 |
+| `lib/libexpat.a ... in conflict with nim-duilib` | Skia 自带的 vendored expat 与 vcpkg 的 `expat` port 同名；本 port 已在非 Windows 删除该副本并声明 `expat` 依赖（port-version 7 起），重新安装即可 |
 | 消费端链接 undefined reference | 多为 SDL3/X11 的传递依赖，收集完整链接命令行与错误 |
 
 ### 6.3 macOS（`x64-osx` / `arm64-osx`）手工验证

@@ -1816,6 +1816,18 @@ class VcpkgUnixTripletTests(unittest.TestCase):
         # 这两个特性只在 Linux 有效，macOS 上必须退化为 SDL3 核心（Cocoa）
         self.assertEqual({f.get('platform') for f in features}, {'linux'})
 
+    def test_unix_depends_on_expat_and_drops_vendored_copy(self):
+        # Skia 自带的 libexpat.a 与 vcpkg 的 expat port 同名，会触发文件冲突；
+        # 非 Windows 上改用 vcpkg 的 expat，并在安装后删掉 Skia 的副本。
+        deps = [d for d in self.manifest.get('dependencies', [])
+                if isinstance(d, dict) and d.get('name') == 'expat']
+        self.assertEqual(len(deps), 1)
+        self.assertEqual(deps[0].get('platform'), '!windows')
+        self.assertIn('file(REMOVE "${_duilib_install_root}/lib/libexpat.a")',
+                      self.portfile)
+        # 删除必须限定在非 Windows，Windows 仍要分发 Skia 自带的 expat.lib
+        self.assertIn('if(NOT VCPKG_TARGET_IS_WINDOWS)', self.portfile)
+
 
 if __name__ == '__main__':
     unittest.main()

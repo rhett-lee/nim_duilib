@@ -319,6 +319,23 @@ vcpkg_cmake_build()
 # ---------------------------------------------------------------------------
 vcpkg_cmake_install()
 
+# ---------------------------------------------------------------------------
+# 非 Windows：改用 vcpkg 的 expat，丢弃 Skia 自带的 vendored expat
+#
+# Skia 以 skia_use_system_expat=false 编译，产物里带着自己那份 libexpat.a；上游安装
+# 规则会把 Skia 的 *.a 全部装进包。而 vcpkg 的 expat port（随 wayland 等依赖链进入
+# 同一前缀）也安装 lib/libexpat.a，post-build validation 会报
+# “lib/libexpat.a ... in conflict with nim-duilib”。两者 API/ABI 兼容，配置脚本里的
+# -lexpat 会解析到前缀里的那一份，因此这里删掉 Skia 的副本即可（expat 已在
+# vcpkg.json 里声明为非 Windows 的依赖，保证一定存在）。Windows 不走这条路：
+# 依赖树里没有 expat port，仍随包分发 Skia 自带的 expat.lib。
+if(NOT VCPKG_TARGET_IS_WINDOWS)
+    foreach(_duilib_install_root IN ITEMS
+            "${CURRENT_PACKAGES_DIR}" "${CURRENT_PACKAGES_DIR}/debug")
+        file(REMOVE "${_duilib_install_root}/lib/libexpat.a")
+    endforeach()
+endif()
+
 # 单配置 Debug 包（triplet 里 VCPKG_BUILD_TYPE=debug）需要一次布局补齐：
 # 1. vcpkg_cmake_install 把全部产物装到 <packages>/debug 下；
 # 2. vcpkg_cmake_config_fixup 以 share/<name> 为权威副本，并删除

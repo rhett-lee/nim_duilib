@@ -353,7 +353,9 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
   且关闭其默认特性、只启用 `x11` + `wayland`（Linux）——duilib 不使用 SDL 的音频/手柄
   接口，这样可以避开 alsa/pulseaudio/pipewire/dbus/udev 整条重依赖；
 - `sdl3` 默认特性里的 `pipewire` 曾因 GitLab 归档被重打而哈希不符，这也是裁剪特性的
-  直接起因；
+  直接起因；注意**经典模式不遵守依赖边的 `default-features: false`**，命令行安装需写成
+  `vcpkg install "sdl3[core,x11,wayland]" nim-duilib ...` 才会真正裁剪（manifest 模式
+  由 port 的 `vcpkg.json` 保证）；
 - CEF 固定 `DUILIB_ENABLE_CEF=OFF`；
 - Linux（`x64-linux`）只支持静态 triplet：Skia 变体 `<llvm|gcc>.<arch>.release`，
   需要构建机自备 `gn`、`pkg-config`、freetype/fontconfig 开发包；
