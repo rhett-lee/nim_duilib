@@ -4,9 +4,12 @@
 
 #include <cstdio>
 #include <filesystem>
+#include <string>
 
 #ifdef _WIN32
     #include <windows.h>
+#elif defined(__APPLE__)
+    #include <mach-o/dyld.h>
 #endif
 
 namespace {
@@ -19,6 +22,20 @@ std::filesystem::path ExecutableDir()
     const DWORD length = ::GetModuleFileNameW(nullptr, buffer, MAX_PATH);
     if ((length > 0) && (length < MAX_PATH)) {
         return std::filesystem::path(buffer).parent_path();
+    }
+#elif defined(__APPLE__)
+    // macOS 没有 /proc/self/exe：先用 _NSGetExecutablePath 取路径（首次调用只取长度），
+    // 再规范化，避免 @rpath 或相对路径导致父目录判断错误。
+    uint32_t size = 0;
+    _NSGetExecutablePath(nullptr, &size);
+    std::string buffer(size, '\0');
+    if ((size > 0) && (_NSGetExecutablePath(buffer.data(), &size) == 0)) {
+        std::error_code error;
+        std::filesystem::path exe(buffer.c_str());
+        exe = std::filesystem::weakly_canonical(exe, error);
+        if (!error) {
+            return exe.parent_path();
+        }
     }
 #else
     std::error_code error;
