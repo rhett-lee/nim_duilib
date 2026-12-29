@@ -429,15 +429,18 @@ EOF
 编译运行并打印 `duilib version: 1.0.2026.1225`、`GlobalManager address: 0x...`、
 `resources ok: ...`。
 
-5）安装树检查点：
+5）安装树检查点（注意 triplet 目录名是第 3 步自定义的 `x64-linux-rel`，不是内置的
+`x64-linux`；buildtrees 在 vcpkg 根目录下，不在 `~/vcpkgtest` 里）：
 
 ```bash
-ls ~/vcpkgtest/installed/x64-linux/lib | grep -E 'duilib|skia'
-ls ~/vcpkgtest/installed/x64-linux/include/duilib/duilib.h
-ls ~/vcpkgtest/installed/x64-linux/share/nim_duilib   # Config/Helpers/PackageInfo/ConfigVersion/usage
-ls ~/vcpkgtest/installed/x64-linux/lib/libSDL3.a      # sdl3 port 提供（动态 triplet 为 .so）
-ls ~/vcpkgtest/installed/x64-linux/share/sdl3
-find ~/vcpkgtest/buildtrees -maxdepth 5 -name '*.release' | head   # Skia 变体目录
+prefix=~/vcpkgtest/installed/x64-linux-rel
+ls "$prefix/lib" | grep -E 'duilib|skia'
+ls "$prefix/include/duilib/duilib.h"
+ls "$prefix/share/nim_duilib"            # Config/Helpers/PackageInfo/ConfigVersion/usage
+ls "$prefix/lib/libSDL3.a"               # sdl3 port 提供（动态 triplet 为 .so）
+ls "$prefix/share/sdl3"
+ls -l "$prefix/lib/libexpat.a"           # 只该有一份（来自 vcpkg 的 expat）
+find ~/vcpkg/buildtrees -maxdepth 6 -name 'llvm.x64.release'   # Skia 变体目录
 ```
 
 6）手工消费端（`test_package` 未执行或需单独验证时）：
@@ -446,10 +449,16 @@ find ~/vcpkgtest/buildtrees -maxdepth 5 -name '*.release' | head   # Skia 变体
 mkdir -p ~/consumer && cd ~/consumer
 cp /path/to/nim_duilib/packaging/vcpkg/ports/nim-duilib/test_package/{CMakeLists.txt,main.cpp} .
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_TOOLCHAIN_FILE=$HOME/vcpkg/scripts/buildsystems/vcpkg.cmake
+  -DCMAKE_TOOLCHAIN_FILE=$HOME/vcpkg/scripts/buildsystems/vcpkg.cmake \
+  -DVCPKG_INSTALLED_DIR=$HOME/vcpkgtest/installed \
+  -DVCPKG_TARGET_TRIPLET=x64-linux-rel
 cmake --build build
 ./build/test_package      # 期望退出码 0
 ```
+
+由于安装根是自定义的 `--x-install-root`，必须同时传 `VCPKG_INSTALLED_DIR` 与
+`VCPKG_TARGET_TRIPLET`（toolchain 默认安装根是 `~/vcpkg/installed`）；也可以用
+`-DCMAKE_PREFIX_PATH=$HOME/vcpkgtest/installed/x64-linux-rel` 绕过 toolchain。
 
 7）常见失败对照：
 
@@ -461,7 +470,7 @@ cmake --build build
 | `pipewire … had an unexpected hash`（gitlab.freedesktop.org 归档被重打） | 本 port 已通过关闭 `sdl3` 默认特性规避；若被其他 port 触发，可 overlay 该 port 更新 SHA512，或把 `REF` 改成提交哈希 |
 | `gn gen` 报 freetype/fontconfig | `pkg-config --exists freetype2 fontconfig; echo $?` 应为 0，补 `libfreetype-dev`、`libfontconfig1-dev` |
 | `unknown target CPU 'x86-64-v3'` | clang < 12 或 gcc < 11：升级编译器，或装上 clang 走 `llvm.x64.release` |
-| 配置期报 SDL3 前缀缺失 | 确认 `installed/x64-linux/include/SDL3/SDL.h` 与 `lib/libSDL3.a`（或 `.so`）存在 |
+| 配置期报 SDL3 前缀缺失 | 确认 `installed/x64-linux-rel/include/SDL3/SDL.h` 与 `lib/libSDL3.a`（或 `.so`）存在 |
 | 安装期报 Skia 库缺失 | `out/<variant>` 未产出 `.a`，看 `buildtrees/nim-duilib/` 下 `skia-gn-*` / `skia-build-*` 日志 |
 | `lib/libexpat.a ... in conflict with nim-duilib` | Skia 自带的 vendored expat 与 vcpkg 的 `expat` port 同名；本 port 已在非 Windows 删除该副本并声明 `expat` 依赖（port-version 7 起），重新安装即可 |
 | 消费端链接 undefined reference | 多为 SDL3/X11 的传递依赖，收集完整链接命令行与错误 |
@@ -559,7 +568,9 @@ lipo -info ~/vcpkgtest/installed/arm64-osx-rel/lib/libskia.a   # 应为单一架
 mkdir -p ~/consumer && cd ~/consumer
 cp /path/to/nim_duilib/packaging/vcpkg/ports/nim-duilib/test_package/{CMakeLists.txt,main.cpp} .
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_TOOLCHAIN_FILE=$HOME/vcpkg/scripts/buildsystems/vcpkg.cmake
+  -DCMAKE_TOOLCHAIN_FILE=$HOME/vcpkg/scripts/buildsystems/vcpkg.cmake \
+  -DVCPKG_INSTALLED_DIR=$HOME/vcpkgtest/installed \
+  -DVCPKG_TARGET_TRIPLET=arm64-osx-rel
 cmake --build build
 ./build/test_package      # 期望退出码 0
 ```

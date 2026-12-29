@@ -1801,6 +1801,16 @@ class VcpkgUnixTripletTests(unittest.TestCase):
         self.assertIn('find_package(SDL3 CONFIG QUIET)', self.config)
         self.assertIn('SDL3::SDL3-static', self.config)
 
+    def test_unix_prefers_sdl3_target_when_prefix_has_config(self):
+        # 与 vcpkg 的 sdl3 port 共用前缀时必须用 SDL3 的 CMake 目标，否则静态库的
+        # 传递依赖（fribidi 等）丢失，下游链接报 undefined reference
+        self.assertIn(
+            'EXISTS "${nim_duilib_LIB_DIR}/../share/sdl3/SDL3Config.cmake"',
+            self.config)
+        tail = self.config.split('share/sdl3/SDL3Config.cmake', 1)[1]
+        self.assertLess(tail.index('TARGET SDL3::SDL3-static'),
+                        tail.index('_nim_sdl_candidates'))
+
     def test_unix_sdl3_dependency_drops_audio_features(self):
         # 非 Windows 的 sdl3 依赖只保留 x11 + wayland：duilib 不用 SDL 音频，
         # 关掉默认特性可避开 alsa/pulseaudio/pipewire/dbus/udev 整条重依赖

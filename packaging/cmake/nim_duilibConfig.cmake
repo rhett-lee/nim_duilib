@@ -326,7 +326,18 @@ else()
                 "${nim_duilib_LIB_DIR}/libSDL3.so*"
                 "${nim_duilib_LIB_DIR}/libSDL3*.dylib")
             list(SORT _nim_sdl_candidates)
-            if(_nim_sdl_candidates)
+            # 库文件所在前缀里若还有 SDL3 的 CMake 包（vcpkg 的 sdl3 port 与本包共用
+            # 同一个前缀），说明这份 libSDL3.a 是外部 port 的产物，而不是 pack.py 打出的
+            # 独立 SDK：必须用它的 CMake 目标，否则静态库的传递依赖（fribidi 等）会丢失，
+            # 下游链接时报 undefined reference to `fribidi_*`（实测）。
+            if(EXISTS "${nim_duilib_LIB_DIR}/../share/sdl3/SDL3Config.cmake")
+                find_package(SDL3 CONFIG QUIET)
+            endif()
+            if(TARGET SDL3::SDL3-static)
+                set(_nim_sdl_lib "SDL3::SDL3-static")
+            elseif(TARGET SDL3::SDL3)
+                set(_nim_sdl_lib "SDL3::SDL3")
+            elseif(_nim_sdl_candidates)
                 list(GET _nim_sdl_candidates 0 _nim_sdl_lib)
             elseif(EXISTS "${nim_duilib_LIB_DIR}/libSDL3.a")
                 set(_nim_sdl_lib "${nim_duilib_LIB_DIR}/libSDL3.a")
