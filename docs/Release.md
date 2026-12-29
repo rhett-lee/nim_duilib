@@ -519,10 +519,47 @@ python3 build/release.py flow --yes
 → 打 tag 并推送 → 同步 vcpkg / conan 配方并快进合并回 `main`。
 
 前置条件：当前分支为 `main`、工作区干净（`dist/` 除外）、`git fetch` 后 `main` 与
-`origin/main` 指向同一提交。不加 `--yes` 时构建、打包与校验照做，`tag`/`push`/切分支/
-提交配方只打印不执行；`--dry-run` 只打印全部计划命令；`--skip-build` 跳过构建；
-`--arch` 选架构；`--scenarios` 透传给包测试；`--with-recipe-test` 追加 overlay 安装与
-`test_package`（耗时）；`--sha512 <值>` 用于下载失败时直接给出源码归档校验值。
+`origin/main` 指向同一提交（只多出配方同步提交时放行，第 6 步会补推）。已存在的
+`v<版本>` tag 若恰好指向当前提交，视为上次已打过 tag 而放行。
+不加 `--yes` 时构建、打包与校验照做，`tag`/`push`/切分支/提交配方只打印不执行；
+`--dry-run` 只打印全部计划命令；`--skip-build` 跳过构建；`--arch` 选架构；
+`--scenarios` 透传给包测试；`--with-recipe-test` 追加 overlay 安装与
+`test_package`（耗时）。
+
+**可重复执行（幂等）**：`flow` 每一步都是“确保状态”而不是“执行动作”，每次运行都会
+先探测当前状态，已完成的部分打印“已存在，跳过”。因此某个网络操作失败后，修好网络
+重跑同一条命令即可从断点继续，不必从头再来：
+
+| 当前状态 | flow 的行为 |
+| --- | --- |
+| 本地无 `v<版本>` tag | 创建（需要 `--yes`） |
+| 本地已有 tag 且指向 HEAD | 跳过创建 |
+| 本地已有 tag 却指向别的提交 | 失败并提示手工 `git tag -d` 后重打（不会自动删） |
+| 远端已有 `v<版本>` tag | 跳过推送 |
+| 配方文件的版本 / SHA512 已是目标值 | 逐项打印“已是目标值，跳过” |
+| `packaging/vcpkg/versions/` 已是目标状态 | 跳过 `vcpkg_versions.py --update` |
+| 当前已在 `develop` / `main` | 跳过切分支 |
+| `git status` 无改动 | 跳过提交 |
+| 本地分支与远端一致 | 跳过推送 |
+| `main` 已包含 `develop` | 跳过合并 |
+| `dist/<版本>/src/` 下已有校验通过的源码归档 | 直接复用，不再下载 |
+
+任一 git 步骤失败时会打印恢复命令（`python3 build/release.py flow --yes`）与该步的
+手工等价命令。`push` / `fetch` / `ls-remote` 这类网络命令默认重试 3 次（退避 5/15/45 秒），
+可用 `--retries N`（0 表示不重试）与 `--retry-delay SEC`（退避基数）调整。
+
+源码归档（`v<版本>.tar.gz`，用于算 vcpkg portfile 的 `SHA512`）缓存在
+`dist/<版本>/src/`，支持断点续传：下载中写到 `.part`，中断后下次以 `Range` 续传；
+下载完会校验 gzip 可解且顶层目录为 `nim_duilib-<版本>`，校验通过才落盘复用。
+GitHub 不可用时可先手工下载，再用下列两种方式之一跳过下载：
+
+```
+python3 build/release.py flow --yes --source-archive dist/<版本>/src/v<版本>.tar.gz
+python3 build/release.py flow --yes --sha512 <128 位十六进制>
+```
+
+`--source-archive <路径>` 就地读取本地归档算 SHA512（不下载、不复制），与 `--sha512`
+互斥；文件不存在或不是 gzip 时直接报错。
 
 ## Debug 包
 

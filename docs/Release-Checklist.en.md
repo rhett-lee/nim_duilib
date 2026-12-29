@@ -265,6 +265,10 @@ git tag -a v<version> -m "release <version>"
 git push origin v<version>
 ```
 
+When the network is unstable: `flow` is repeatable (finished steps are skipped, so
+fix the network and rerun the same command); alternatively download the tag archive
+with a browser / download manager and pass it through `--source-archive`.
+
 - [ ] The commit hash is recorded in the release log, `git status` is clean and
       `git log --oneline -1` matches `origin/main`;
 - [ ] The tag sits on the commit that passed the section 7 verification (no tag
@@ -291,6 +295,12 @@ This repository ships `packaging/vcpkg/ports/nim-duilib/` and
 `packaging/conan/conanfile.py`, and their versions are tied to the tag: **tagging
 `v<version>` without syncing leaves the recipes pointing at the old tag**.
 All commands below run from the repository root.
+
+When the network is unstable: `flow` is repeatable (finished steps are skipped, so
+fix the network and rerun the same command); alternatively download the tag archive
+with a browser / download manager and point `--source-archive` at it
+(`python3 build/release.py flow --yes --source-archive <file>`) to avoid downloading
+it again.
 
 - [ ] `packaging/vcpkg/ports/nim-duilib/vcpkg.json`: set `version-string` to the
       new version and reset `port-version` to 0 (bump it only when the port

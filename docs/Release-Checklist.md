@@ -208,6 +208,9 @@ git tag -a v<版本> -m "release <版本>"
 git push origin v<版本>
 ```
 
+网络不稳定时：flow 可重复执行（已完成的步骤自动跳过，失败后修好网络重跑同一条
+命令即可）；也可先用浏览器/迅雷等下载 tag 归档，再用 `--source-archive` 指定本地文件。
+
 - [ ] 提交哈希已记入发布记录，且 `git status` 干净、`git log --oneline -1` 与
       `origin/main` 一致；
 - [ ] tag 打在已通过第 7 节校验的提交上（校验未通过时没有打 tag）；
@@ -226,6 +229,10 @@ git push origin v<版本>
 本仓库自带 `packaging/vcpkg/ports/nim-duilib/` 与 `packaging/conan/conanfile.py`，
 它们的版本与 tag 绑定：**只打了 `v<版本>` 而不同步，配方仍指向旧 tag**。
 以下命令均在仓库根目录执行。
+
+网络不稳定时：flow 可重复执行（已完成的步骤自动跳过，失败后修好网络重跑同一条
+命令即可）；也可先用浏览器/迅雷等下载 tag 归档，再用 `--source-archive` 指定本地文件
+（`python3 build/release.py flow --yes --source-archive <文件>`），避免重新下载。
 
 - [ ] `packaging/vcpkg/ports/nim-duilib/vcpkg.json`：`version-string` 改为新版本，
       `port-version` 归 0（仅端口内容微调、版本号不变时才递增）。

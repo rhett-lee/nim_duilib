@@ -605,10 +605,54 @@ generate `SHA256SUMS.txt` and the bilingual `RELEASE-NOTES` → create and push 
 → sync the vcpkg / conan recipes and fast-forward them back into `main`.
 
 Preconditions: the current branch is `main`, the working tree is clean (`dist/` is
-ignored), and `main` points at the same commit as `origin/main` after `git fetch`.
-Without `--yes` the build, packaging and verification still run, while `tag` / `push` /
-branch switches / recipe commits are only printed. `--dry-run` prints the whole plan,
-`--skip-build` skips the build step.
+ignored), and after `git fetch` `main` points at the same commit as `origin/main`
+(allowed to be ahead when the extra commits are recipe syncs only — step 6 pushes
+them). An existing `v<version>` tag that points at HEAD is treated as already
+tagged and accepted.
+Without `--yes` the build, packaging and verification still run, while `tag` /
+`push` / branch switches / recipe commits are only printed. `--dry-run` prints the
+whole plan, `--skip-build` skips the build step.
+
+**Repeatable (idempotent)**: every step of `flow` "ensures a state" instead of
+"performs an action"; each run probes the current state first and prints
+"already …, skipped" for the parts that are done. So when a network operation
+fails, fix the network and rerun the same command to continue from that point:
+
+| Current state | What `flow` does |
+| --- | --- |
+| no local `v<version>` tag | create it (needs `--yes`) |
+| local tag exists and points at HEAD | skip the creation |
+| local tag exists but points elsewhere | fail and tell you to `git tag -d` and retag by hand (never deletes automatically) |
+| the `v<version>` tag already exists on origin | skip the push |
+| recipe versions / SHA512 already at the target values | print "already at the target value, skipped" per item |
+| `packaging/vcpkg/versions/` already up to date | skip `vcpkg_versions.py --update` |
+| already on `develop` / `main` | skip the branch switch |
+| `git status` shows no changes | skip the commit |
+| local branch matches origin | skip the push |
+| `main` already contains `develop` | skip the merge |
+| a verified source archive already sits in `dist/<version>/src/` | reuse it, no download |
+
+When a git step fails, the recovery command (`python3 build/release.py flow --yes`)
+and the manual equivalent of that step are printed. Network git commands
+(`push` / `fetch` / `ls-remote`) are retried 3 times by default (backoff 5/15/45 s);
+tune this with `--retries N` (0 disables retries) and `--retry-delay SEC` (backoff
+base).
+
+The source archive (`v<version>.tar.gz`, used to compute the vcpkg portfile
+`SHA512`) is cached in `dist/<version>/src/` and supports resuming: partial
+downloads are written to `.part` and continued with a `Range` request; each result
+is verified (valid gzip, top-level directory `nim_duilib-<version>`) before it
+replaces the cache. If GitHub is unreachable, download it manually and skip the
+download with one of:
+
+```
+python3 build/release.py flow --yes --source-archive dist/<version>/src/v<version>.tar.gz
+python3 build/release.py flow --yes --sha512 <128 hex characters>
+```
+
+`--source-archive <path>` hashes the local archive in place (nothing is downloaded
+or copied) and is mutually exclusive with `--sha512`; a missing or non-gzip file is
+rejected immediately.
 
 ## Debug packages
 

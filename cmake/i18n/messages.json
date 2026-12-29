@@ -1792,29 +1792,125 @@
       "en": "Download    : %s",
       "zh_CN": "下载      : %s"
     },
-    "rel.flow_recipe_retry": {
-      "en": "[WARN] download attempt %d/%d failed: %s",
-      "zh_CN": "[WARN] 第 %d/%d 次下载失败：%s"
-    },
-    "rel.flow_recipe_download_failed": {
-      "en": "[ERROR] cannot download %s: %s; download it manually and rerun with --sha512 <value>",
-      "zh_CN": "[ERROR] 下载失败：%s（%s）；可手工下载后带 --sha512 <值> 重跑"
-    },
     "rel.flow_recipe_sha": {
       "en": "SHA512      : %s",
       "zh_CN": "SHA512    : %s"
-    },
-    "rel.flow_recipe_sha_same": {
-      "en": "[OK] SHA512 is already the current value: %s",
-      "zh_CN": "[OK] SHA512 已是本次值：%s"
     },
     "rel.flow_recipe_updated": {
       "en": "Updated     : %s",
       "zh_CN": "已更新    : %s"
     },
-    "rel.flow_recipe_unchanged": {
-      "en": "Unchanged   : %s",
-      "zh_CN": "无需修改  : %s"
+    "rel.flow_idempotent_skip": {
+      "en": "already at the target value, skipped: %s",
+      "zh_CN": "已是目标值，跳过：%s"
+    },
+    "rel.flow_recipe_field_missing": {
+      "en": "[ERROR] %s: cannot find the %s field",
+      "zh_CN": "[ERROR] %s 里找不到 %s 字段"
+    },
+    "rel.flow_recipe_versions_skip": {
+      "en": "%s has no changes; skipping vcpkg_versions.py --update",
+      "zh_CN": "%s 无变化，跳过 vcpkg_versions.py --update"
+    },
+    "rel.flow_source_archive_conflict": {
+      "en": "[ERROR] --source-archive and --sha512 are mutually exclusive",
+      "zh_CN": "[ERROR] --source-archive 与 --sha512 不能同时使用"
+    },
+    "rel.flow_source_archive_missing": {
+      "en": "[ERROR] --source-archive file does not exist: %s",
+      "zh_CN": "[ERROR] --source-archive 指定的文件不存在：%s"
+    },
+    "rel.flow_source_archive_invalid": {
+      "en": "[ERROR] --source-archive is not a valid gzip archive: %s",
+      "zh_CN": "[ERROR] --source-archive 不是有效的 gzip 归档：%s"
+    },
+    "rel.flow_source_archive_sha": {
+      "en": "Local file  : %s (SHA512 %s)",
+      "zh_CN": "本地文件  : %s（SHA512 %s）"
+    },
+    "rel.flow_download_cached": {
+      "en": "using the already downloaded file: %s",
+      "zh_CN": "使用已下载的文件：%s"
+    },
+    "rel.flow_download_resume": {
+      "en": "resuming the download: %s (already %d bytes)",
+      "zh_CN": "断点续传：%s（已有 %d 字节）"
+    },
+    "rel.flow_download_no_range": {
+      "en": "the server ignored the range request; restarting the download",
+      "zh_CN": "服务端不支持范围请求，重新下载"
+    },
+    "rel.flow_download_done": {
+      "en": "downloaded and verified: %s",
+      "zh_CN": "下载完成并已校验：%s"
+    },
+    "rel.flow_download_invalid": {
+      "en": "[WARN] the downloaded file failed verification (the .part file is kept for resuming): %s",
+      "zh_CN": "[WARN] 下载结果校验未通过（保留 .part 以便续传）：%s"
+    },
+    "rel.flow_download_help": {
+      "en": "[ERROR] cannot download %s\n  1) download it manually (browser, download manager) and save it as: %s\n  2) then rerun: python3 build/release.py flow --yes\n  3) or point at the local file directly: python3 build/release.py flow --yes --source-archive <file>",
+      "zh_CN": "[ERROR] 下载失败：%s\n  1) 可用浏览器/迅雷等手工下载后保存为：%s\n  2) 重跑：python3 build/release.py flow --yes\n  3) 或直接指定本地文件：python3 build/release.py flow --yes --source-archive <文件>"
+    },
+    "rel.flow_retry": {
+      "en": "[WARN] %s: attempt %d/%d failed (exit code %s); retrying in %d s",
+      "zh_CN": "[WARN] %s 第 %d/%d 次尝试失败（退出码 %s），%d 秒后重试"
+    },
+    "rel.flow_resume": {
+      "en": "[HINT] flow is idempotent: finished steps are skipped, so fix the network and rerun the same command",
+      "zh_CN": "[提示] flow 可重复执行：已完成的步骤会自动跳过，修好网络后重跑同一条命令即可继续"
+    },
+    "rel.flow_resume_command": {
+      "en": "resume with: python3 build/release.py flow --yes",
+      "zh_CN": "恢复命令：python3 build/release.py flow --yes"
+    },
+    "rel.flow_manual_command": {
+      "en": "manual command for this step: %s",
+      "zh_CN": "该步骤的手工等价命令：%s"
+    },
+    "rel.flow_pending_recipe_commits": {
+      "en": "[OK] %d recipe commit(s) are not pushed yet; step 6 pushes them",
+      "zh_CN": "[OK] 有 %d 个待推送的配方提交，第 6 步会补推"
+    },
+    "rel.flow_tag_at_head": {
+      "en": "[OK] tag %s already points at HEAD; treated as tagged by a previous run",
+      "zh_CN": "[OK] tag %s 已存在且指向当前提交，视为上次已打过 tag"
+    },
+    "rel.flow_tag_skip_create": {
+      "en": "tag already exists and points at HEAD; skipping the creation: %s",
+      "zh_CN": "tag 已存在且指向当前提交，跳过创建：%s"
+    },
+    "rel.flow_tag_other_commit": {
+      "en": "[ERROR] local tag %s points at %s (current commit %s); refusing to reuse it",
+      "zh_CN": "[ERROR] 本地 tag %s 已存在但指向 %s（当前提交 %s），不能复用"
+    },
+    "rel.flow_tag_recreate_hint": {
+      "en": "flow never deletes tags automatically; confirm and delete it by hand (git tag -d %s), then rerun",
+      "zh_CN": "flow 不会自动删除 tag：确认后手工执行 git tag -d %s 再重跑"
+    },
+    "rel.flow_tag_push_skip": {
+      "en": "tag %s already exists on origin; skipping the push",
+      "zh_CN": "远端已有 tag %s，跳过推送"
+    },
+    "rel.flow_git_branch_skip": {
+      "en": "already on %s; skipping the branch switch",
+      "zh_CN": "当前已在 %s，跳过切换分支"
+    },
+    "rel.flow_git_commit_skip": {
+      "en": "nothing to commit; skipping the commit",
+      "zh_CN": "无待提交改动，跳过提交"
+    },
+    "rel.flow_git_push_skip": {
+      "en": "%s already matches origin; skipping the push",
+      "zh_CN": "%s 与远端一致，跳过推送"
+    },
+    "rel.flow_git_merge_skip": {
+      "en": "main already contains %s; skipping the merge",
+      "zh_CN": "main 已包含 %s，跳过合并"
+    },
+    "rel.flow_git_status_failed": {
+      "en": "[ERROR] cannot read the working tree status: %s",
+      "zh_CN": "[ERROR] 无法获取工作区状态：%s"
     },
     "rel.flow_recipe_portfile_invalid": {
       "en": "[ERROR] cannot find the nim_duilib SHA512 line in %s",
@@ -1879,6 +1975,18 @@
     "rel.help_sha512": {
       "en": "source archive SHA512 of the tag; skips the download (used when it fails)",
       "zh_CN": "tag 源码归档的 SHA512；给出时跳过下载（下载失败时使用）"
+    },
+    "rel.help_source_archive": {
+      "en": "local copy of the tag source archive (v<version>.tar.gz); its SHA512 is computed in place, nothing is downloaded or copied",
+      "zh_CN": "tag 源码归档的本地副本（v<版本>.tar.gz）：就地算 SHA512，不下载、不复制"
+    },
+    "rel.help_retries": {
+      "en": "attempts for network operations (git push/fetch/ls-remote and the archive download); 0 disables retries (default: 3)",
+      "zh_CN": "网络操作（git push/fetch/ls-remote 与源码归档下载）的总尝试次数；0 表示不重试（默认 3）"
+    },
+    "rel.help_retry_delay": {
+      "en": "base delay in seconds for the exponential backoff (default: 5, i.e. 5/15/45 s)",
+      "zh_CN": "指数退避的基础秒数（默认 5，即 5/15/45 秒）"
     },
     "auto.preset_unit_desc": {
       "en": "run test_pack.py and test_autotest.py",

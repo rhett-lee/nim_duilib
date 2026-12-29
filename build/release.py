@@ -21,6 +21,7 @@ commit / tag / push 只在检查结束后打印建议命令，由维护者手动
     python3 build/release.py finalize
     python3 build/release.py flow --dry-run
     python3 build/release.py flow --yes
+    python3 build/release.py flow --yes --source-archive dist/<版本>/src/v<版本>.tar.gz
     python3 build/release.py clean --list
     python3 build/release.py clean --version 1.0.2026.1015 --yes
 
@@ -36,6 +37,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import urllib.parse
 import urllib.request
 import zipfile
@@ -53,8 +55,18 @@ PORT_MANIFEST_PATH = os.path.join(PORT_DIR, 'vcpkg.json')
 CONAN_RECIPE_PATH = os.path.join(REPO_ROOT, 'packaging', 'conan', 'conanfile.py')
 # vcpkg portfile 从这里拉取源码归档，SHA512 必须与 tag 归档逐字节一致
 SOURCE_ARCHIVE_URL = 'https://github.com/rhett-lee/nim_duilib/archive/%s.tar.gz'
+# 源码归档的顶层目录名（与 GitHub tag 归档一致），用于下载后体检
+SOURCE_ROOT_PREFIX = 'nim_duilib-'
 # flow 的可执行步骤编号从 1 开始，前置校验记为 0
 FLOW_STEPS = 6
+# 配方同步提交的固定前缀：前置校验据此放行“上次没推上去的配方提交”
+RECIPE_COMMIT_PREFIX = 'feat(vcpkg): 配方同步到 '
+# vcpkg registry 的 versions 基线目录（相对仓库根）
+VERSIONS_DIR = 'packaging/vcpkg/versions/'
+# 网络类 git 子命令失败后按 --retries / --retry-delay 重试
+NETWORK_GIT_COMMANDS = ('push', 'fetch', 'ls-remote')
+DEFAULT_RETRIES = 3
+DEFAULT_RETRY_DELAY = 5
 
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
@@ -97,9 +109,10 @@ _CHANGELOG_HEADING_RE = re.compile(r'^##\s*\[([^\]]+)\]', re.M)
 _MD_LINK_RE = re.compile(r'\[[^\]]*\]\(([^)]+)\)')
 # portfile 里有两段 vcpkg_from_github（duilib 与 Skia），只替换 duilib 那一份
 _PORT_SHA512_RE = re.compile(r'SHA512\s+([0-9a-fA-F]{128})')
-_VERSION_STRING_RE = re.compile(r'("version-string"\s*:\s*")[^"]*(")')
-_PORT_VERSION_RE = re.compile(r'("port-version"\s*:\s*)\d+')
-_CONAN_VERSION_RE = re.compile(r'^(\s*version\s*=\s*")[^"]*(")', re.M)
+# 下面三个正则都把“值”留作第 2 组，便于判断该项是否已经是目标值（幂等改写）
+_VERSION_STRING_RE = re.compile(r'("version-string"\s*:\s*")([^"]*)(")')
+_PORT_VERSION_RE = re.compile(r'("port-version"\s*:\s*)(\d+)')
+_CONAN_VERSION_RE = re.compile(r'^(\s*version\s*=\s*")([^"]*)(")', re.M)
 
 
 def eprint(*args):
@@ -189,8 +202,22 @@ def _check_workspace():
     return failures
 
 
-def _check_tags(version):
-    """当前版本 tag 不存在，且相对最近的 v* tag 严格递增。"""
+def _tag_points_at_head(tag_name):
+    """tag 是否恰好指向 HEAD（上次已经打过 tag 的典型状态）。"""
+    code, tag_hash = run_git(['rev-list', '-n1', tag_name])
+    head_code, head = run_git(['rev-parse', 'HEAD'])
+    tag_hash, head = tag_hash.strip(), head.strip()
+    if code != 0 or head_code != 0 or not tag_hash or not head:
+        return None
+    return tag_hash == head
+
+
+def _check_tags(version, allow_existing_at_head=False):
+    """当前版本 tag 不存在，且相对最近的 v* tag 严格递增。
+
+    allow_existing_at_head 为 True 时（flow 前置校验）：已存在的 tag 若恰好指向
+    当前 HEAD，视为“上次已打过 tag”放行，使 flow 可以失败后重跑。
+    """
     code, out = run_git(['tag', '--list', 'v*'])
     failures = []
     if code is None or code != 0:
@@ -205,8 +232,11 @@ def _check_tags(version):
         if match:
             parsed.append((tuple(int(x) for x in match.groups()), name.strip()))
     if current_tag in [name for _key, name in parsed]:
-        failures.append(T('rel.tag_exists') % current_tag)
-        print(T('rel.tag_check_fail'))
+        if allow_existing_at_head and _tag_points_at_head(current_tag):
+            print(T('rel.flow_tag_at_head') % current_tag)
+        else:
+            failures.append(T('rel.tag_exists') % current_tag)
+            print(T('rel.tag_check_fail'))
     elif parsed:
         latest_key, latest_name = max(parsed, key=lambda kv: kv[0])
         if _version_tuple(version) <= latest_key:
@@ -241,12 +271,12 @@ def _check_changelogs(version):
     return failures
 
 
-def _run_checks(version):
+def _run_checks(version, allow_existing_at_head=False):
     """四项校验（工作区、版本号、tag、中英 CHANGELOG），返回失败信息列表。"""
     failures = _check_workspace()
     # 版本号解析（read_version 已校验缺失、重复与范围）。
     print(T('rel.version_parsed') % version)
-    failures.extend(_check_tags(version))
+    failures.extend(_check_tags(version, allow_existing_at_head))
     failures.extend(_check_changelogs(version))
     return failures
 
@@ -718,21 +748,102 @@ def _fail_step(title, cmd, code):
     return 1
 
 
-def _git_apply(args, apply):
-    """执行 git 写操作；apply 为 False 时只打印命令，不写入任何 git 状态。"""
-    command = ['git'] + args
+def _attempt_count(retries):
+    """--retries 表示总尝试次数；0 表示只尝试一次（不重试）。"""
+    return retries if retries and retries > 0 else 1
+
+
+def _backoff_delay(base, attempt):
+    """指数退避：默认 5/15/45 秒（base × 3^(n-1)）。"""
+    return base * (3 ** (attempt - 1))
+
+
+def _is_network_git(git_args):
+    return bool(git_args) and git_args[0] in NETWORK_GIT_COMMANDS
+
+
+def _warn_retry(target, attempt, total, code, wait):
+    eprint(T('rel.flow_retry') % (target, attempt, total, code, wait))
+
+
+def _git_apply(git_args, apply, retries=DEFAULT_RETRIES,
+               delay=DEFAULT_RETRY_DELAY):
+    """执行 git 写操作；apply 为 False 时只打印命令，不写入任何 git 状态。
+
+    push / fetch / ls-remote 这类网络命令失败后按指数退避重试，其它命令只跑一次。
+    """
+    command = ['git'] + git_args
     if not apply:
         print(T('rel.flow_git_plan') % format_command(command))
         return 0
     print(T('rel.command') % format_command(command))
-    code = _run_command(command)
-    if code != 0:
-        eprint(T('rel.flow_git_failed') % (format_command(command), code))
-        return 1
-    return 0
+    total = _attempt_count(retries) if _is_network_git(git_args) else 1
+    code = 1
+    for attempt in range(1, total + 1):
+        code = _run_command(command)
+        if code == 0:
+            return 0
+        if attempt < total:
+            wait = _backoff_delay(delay, attempt)
+            _warn_retry(format_command(command), attempt, total, code, wait)
+            time.sleep(wait)
+    eprint(T('rel.flow_git_failed') % (format_command(command), code))
+    return 1
 
 
-def _flow_precheck(version, dry_run):
+def _git_read(git_args, retries=DEFAULT_RETRIES, delay=DEFAULT_RETRY_DELAY):
+    """只读 git 命令（输出被捕获）；网络命令失败后按指数退避重试。"""
+    total = _attempt_count(retries) if _is_network_git(git_args) else 1
+    code, out = None, ''
+    for attempt in range(1, total + 1):
+        code, out = run_git(git_args)
+        if code == 0:
+            return code, out
+        if attempt < total:
+            wait = _backoff_delay(delay, attempt)
+            _warn_retry(format_command(['git'] + git_args), attempt, total,
+                        code, wait)
+            time.sleep(wait)
+    return code, out
+
+
+def _flow_resume_hint(manual_command):
+    """步骤失败后的恢复提示：flow 幂等，修好网络重跑同一条命令即可继续。"""
+    eprint(T('rel.flow_resume'))
+    eprint('  ' + T('rel.flow_resume_command'))
+    eprint('  ' + T('rel.flow_manual_command') % manual_command)
+
+
+def _flow_sync_ok():
+    """main 与 origin/main 的比较：一致，或只多出配方同步提交时通过。"""
+    local_code, local = run_git(['rev-parse', 'main'])
+    remote_code, remote = run_git(['rev-parse', 'origin/main'])
+    local, remote = local.strip(), remote.strip()
+    if local_code != 0 or remote_code != 0 or not local or not remote:
+        eprint(T('rel.flow_rev_parse_failed') % (local, remote))
+        return False
+    if local == remote:
+        print(T('rel.flow_in_sync') % local[:12])
+        return True
+    behind_code, behind = run_git(['rev-list', 'main..origin/main'])
+    if behind_code != 0:
+        eprint(T('rel.flow_rev_parse_failed') % (local, remote))
+        return False
+    if behind.strip():
+        eprint(T('rel.flow_out_of_sync') % (local[:12], remote[:12]))
+        return False
+    # 本地领先：只有全部是配方同步提交（上次没推上去）才放行，第 6 步会补推
+    log_code, subjects = run_git(['log', '--format=%s', 'origin/main..main'])
+    commits = [line for line in subjects.splitlines() if line.strip()]
+    if log_code != 0 or not commits or not all(
+            item.startswith(RECIPE_COMMIT_PREFIX) for item in commits):
+        eprint(T('rel.flow_out_of_sync') % (local[:12], remote[:12]))
+        return False
+    print(T('rel.flow_pending_recipe_commits') % len(commits))
+    return True
+
+
+def _flow_precheck(version, args):
     """前置校验：main 分支、与远端同步、四项 check 校验。全部通过返回 True。"""
     code, out = run_git(['rev-parse', '--abbrev-ref', 'HEAD'])
     if code is None or code != 0:
@@ -746,25 +857,20 @@ def _flow_precheck(version, dry_run):
 
     # fetch 只更新远端跟踪引用；dry-run 时连它也不执行，保证不碰仓库状态。
     fetch_cmd = ['git', 'fetch', 'origin', '--prune']
-    if dry_run:
+    if args.dry_run:
         print(T('rel.flow_git_plan') % format_command(fetch_cmd))
     else:
-        code, out = run_git(['fetch', 'origin', '--prune'])
+        code, out = _git_read(['fetch', 'origin', '--prune'],
+                              args.retries, args.retry_delay)
         if code is None or code != 0:
             eprint(T('rel.flow_fetch_failed') % out)
+            _flow_resume_hint(format_command(fetch_cmd))
             return False
-        local_code, local = run_git(['rev-parse', 'main'])
-        remote_code, remote = run_git(['rev-parse', 'origin/main'])
-        local, remote = local.strip(), remote.strip()
-        if local_code != 0 or remote_code != 0:
-            eprint(T('rel.flow_rev_parse_failed') % (local, remote))
+        if not _flow_sync_ok():
             return False
-        if local != remote:
-            eprint(T('rel.flow_out_of_sync') % (local[:12], remote[:12]))
-            return False
-        print(T('rel.flow_in_sync') % local[:12])
 
-    failures = _run_checks(version)
+    # flow 可重跑：tag 已存在且指向当前提交时，tag 校验这一项放行
+    failures = _run_checks(version, allow_existing_at_head=True)
     if failures:
         eprint(T('rel.flow_precheck_failed'))
         for item in failures:
@@ -842,37 +948,86 @@ def _sha512_of(path):
     return digest.hexdigest()
 
 
-def _download(url, dest, timeout=60, retries=3):
-    """带超时与重试的下载；全部失败时抛出最后一次异常。"""
-    last = None
-    for attempt in range(1, retries + 1):
-        try:
-            with urllib.request.urlopen(url, timeout=timeout) as response, \
-                    open(dest, 'wb') as handle:
-                shutil.copyfileobj(response, handle)
-            return
-        except OSError as exc:  # URLError 也是 OSError 的子类
-            last = exc
-            eprint(T('rel.flow_recipe_retry') % (attempt, retries, exc))
-    raise last
+def _source_archive_path(version, archive_name):
+    """源码归档的本地缓存位置：dist/<版本>/src/<archive-name>。"""
+    return os.path.join(DIST_DIR, version, 'src', archive_name)
 
 
-def _source_archive_sha512(tag_name):
-    """下载 tag 对应的源码归档并现算 SHA512；失败返回 None。"""
-    url = SOURCE_ARCHIVE_URL % tag_name
-    print(T('rel.flow_recipe_download') % url)
-    temp_dir = tempfile.mkdtemp(prefix='nim_duilib_src_')
-    archive = os.path.join(temp_dir, 'source.tar.gz')
+def _is_valid_source_archive(path, expected_root=None):
+    """归档体检：非空、gzip 可解、至少一个成员、顶层目录名符合预期。
+
+    expected_root 为 None 时只校验“能解出成员”（用户用 --source-archive 给的
+    文件可能被浏览器改名，不强制顶层目录名）。
+    """
     try:
-        _download(url, archive)
-        digest = _sha512_of(archive)
-        print(T('rel.flow_recipe_sha') % digest)
-        return digest
-    except OSError as exc:
-        eprint(T('rel.flow_recipe_download_failed') % (url, exc))
-        return None
-    finally:
-        shutil.rmtree(temp_dir, ignore_errors=True)
+        if not os.path.isfile(path) or os.path.getsize(path) == 0:
+            return False
+        with tarfile.open(path, 'r:gz') as archive:
+            root = None
+            for member in archive:
+                root = member.name.replace('\\', '/').split('/', 1)[0]
+                break
+        if not root:
+            return False
+        return expected_root is None or root == expected_root
+    except (tarfile.TarError, EOFError, OSError):
+        return False
+
+
+def _fetch_into(url, part, timeout=60):
+    """一次下载尝试：.part 已存在时用 Range 续传，服务端不支持则从头写。"""
+    size = os.path.getsize(part) if os.path.isfile(part) else 0
+    request = urllib.request.Request(url)
+    if size:
+        request.add_header('Range', 'bytes=%d-' % size)
+        print(T('rel.flow_download_resume') % (url, size))
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        status = getattr(response, 'status', None)
+        if status is None:
+            status = getattr(response, 'code', 200)
+        mode = 'wb'
+        if size and status == 206:
+            mode = 'ab'
+        elif size:
+            print(T('rel.flow_download_no_range'))
+        with open(part, mode) as handle:
+            shutil.copyfileobj(response, handle)
+
+
+def _download_resumable(url, dest, retries=DEFAULT_RETRIES,
+                        delay=DEFAULT_RETRY_DELAY, expected_root=None):
+    """可续传下载并缓存到 dest；成功返回 dest，全部失败返回 None。
+
+    已有且校验通过的文件直接复用；否则下到 dest + '.part'，每次尝试后校验，
+    不通过就保留 .part 供下次续传。
+    """
+    if _is_valid_source_archive(dest, expected_root):
+        print(T('rel.flow_download_cached') % dest)
+        return dest
+    part = dest + '.part'
+    parent = os.path.dirname(dest)
+    if parent and not os.path.isdir(parent):
+        os.makedirs(parent, exist_ok=True)
+    total = _attempt_count(retries)
+    last = None
+    for attempt in range(1, total + 1):
+        try:
+            _fetch_into(url, part)
+        except OSError as exc:  # URLError / HTTPError 都是 OSError 的子类
+            last = exc
+        else:
+            if _is_valid_source_archive(part, expected_root):
+                os.replace(part, dest)
+                print(T('rel.flow_download_done') % dest)
+                return dest
+            last = None
+            eprint(T('rel.flow_download_invalid') % part)
+        if attempt < total:
+            wait = _backoff_delay(delay, attempt)
+            _warn_retry(url, attempt, total, last or '-', wait)
+            time.sleep(wait)
+    eprint(T('rel.flow_download_help') % (url, dest))
+    return None
 
 
 def _write_text(path, text):
@@ -892,7 +1047,8 @@ def _update_portfile(digest):
         eprint(T('rel.flow_recipe_portfile_invalid') % rel)
         return False
     if match.group(1).lower() == digest:
-        print(T('rel.flow_recipe_sha_same') % rel)
+        print(T('rel.flow_idempotent_skip')
+              % ('%s SHA512' % rel))
         return True
     _write_text(PORTFILE_PATH,
                 text[:match.start(1)] + digest + text[match.end(1):])
@@ -900,33 +1056,37 @@ def _update_portfile(digest):
     return True
 
 
-def _update_port_manifest(version):
-    """更新 vcpkg.json 的 version-string，并把 port-version 归 0。"""
-    rel = os.path.relpath(PORT_MANIFEST_PATH, REPO_ROOT)
-    text = read_text(PORT_MANIFEST_PATH)
-    updated = _VERSION_STRING_RE.sub(
-        lambda m: m.group(1) + version + m.group(2), text, count=1)
-    updated = _PORT_VERSION_RE.sub(lambda m: m.group(1) + '0', updated, count=1)
-    if updated == text:
-        print(T('rel.flow_recipe_unchanged') % rel)
+def _replace_recipe_value(path, regex, value, field, rel):
+    """把配方文件里一处字段改成目标值；已是目标值时跳过。返回是否成功。"""
+    text = read_text(path)
+    match = regex.search(text)
+    if match is None:
+        eprint(T('rel.flow_recipe_field_missing') % (rel, field))
+        return False
+    if match.group(2) == value:
+        print(T('rel.flow_idempotent_skip') % ('%s %s' % (rel, field)))
         return True
-    _write_text(PORT_MANIFEST_PATH, updated)
-    print(T('rel.flow_recipe_updated') % rel)
+    _write_text(path, text[:match.start(2)] + value + text[match.end(2):])
+    print(T('rel.flow_recipe_updated') % ('%s %s' % (rel, field)))
+    return True
+
+
+def _update_port_manifest(version):
+    """更新 vcpkg.json 的 version-string，并把 port-version 归 0（逐项幂等）。"""
+    rel = os.path.relpath(PORT_MANIFEST_PATH, REPO_ROOT)
+    for regex, value, field in ((_VERSION_STRING_RE, version, 'version-string'),
+                                (_PORT_VERSION_RE, '0', 'port-version')):
+        if not _replace_recipe_value(PORT_MANIFEST_PATH, regex, value,
+                                     field, rel):
+            return False
     return True
 
 
 def _update_conan_recipe(version):
-    """更新 packaging/conan/conanfile.py 的 version。"""
+    """更新 packaging/conan/conanfile.py 的 version（已是目标值时跳过）。"""
     rel = os.path.relpath(CONAN_RECIPE_PATH, REPO_ROOT)
-    text = read_text(CONAN_RECIPE_PATH)
-    updated = _CONAN_VERSION_RE.sub(
-        lambda m: m.group(1) + version + m.group(2), text, count=1)
-    if updated == text:
-        print(T('rel.flow_recipe_unchanged') % rel)
-        return True
-    _write_text(CONAN_RECIPE_PATH, updated)
-    print(T('rel.flow_recipe_updated') % rel)
-    return True
+    return _replace_recipe_value(CONAN_RECIPE_PATH, _CONAN_VERSION_RE, version,
+                                 'version', rel)
 
 
 def _find_vcpkg():
@@ -965,7 +1125,7 @@ def _recipe_plan_lines(version):
         format_command([sys.executable, VCPKG_VERSIONS_SCRIPT, '--update']),
         format_command(['git', 'switch', 'develop']),
         format_command(['git', 'commit', '-a', '-m',
-                        'feat(vcpkg): 配方同步到 %s' % tag_name]),
+                        RECIPE_COMMIT_PREFIX + tag_name]),
         format_command(['git', 'push', 'origin', 'develop']),
         format_command(['git', 'switch', 'main']),
         format_command(['git', 'merge', '--ff-only', 'develop']),
@@ -973,8 +1133,147 @@ def _recipe_plan_lines(version):
     ]
 
 
+def _run_quiet(cmd):
+    """执行命令但丢弃输出，只返回退出码（用于 --check 这类探测）。"""
+    try:
+        proc = subprocess.run(cmd, cwd=REPO_ROOT, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE)
+    except OSError:
+        return None
+    return proc.returncode
+
+
+def _remote_has_tag(out, tag_name):
+    """git ls-remote --tags 的输出里是否真的有这个 tag（避免前缀误判）。"""
+    suffix = 'refs/tags/' + tag_name
+    for line in out.splitlines():
+        parts = line.split()
+        if parts and parts[-1] in (suffix, suffix + '^{}'):
+            return True
+    return False
+
+
+def _resolve_recipe_sha512(version, tag_name, args):
+    """按“本地文件 → --sha512 → 本地缓存 → 断点续传下载”取源码归档 SHA512。"""
+    if args.source_archive:
+        digest = _sha512_of(args.source_archive)
+        # 用户给的文件可能不在仓库盘符上（relpath 会抛 ValueError），按原样打印
+        print(T('rel.flow_source_archive_sha')
+              % (args.source_archive, digest))
+        return digest
+    if args.sha512:
+        digest = args.sha512.strip().lower()
+        if not re.match(r'^[0-9a-f]{128}$', digest):
+            eprint(T('rel.flow_recipe_sha512_invalid') % args.sha512)
+            return None
+        print(T('rel.flow_recipe_sha') % digest)
+        return digest
+
+    url = SOURCE_ARCHIVE_URL % tag_name
+    archive_name = url.rsplit('/', 1)[-1]
+    dest = _source_archive_path(version, archive_name)
+    expected_root = SOURCE_ROOT_PREFIX + version
+    if not _is_valid_source_archive(dest, expected_root):
+        # 只有确实要下载时才访问网络：没有远端 tag 就没有可算的源码归档
+        ls_remote = ['ls-remote', '--tags', 'origin', tag_name]
+        code, out = _git_read(ls_remote, args.retries, args.retry_delay)
+        if code is None or code != 0:
+            eprint(T('rel.flow_git_failed')
+                   % (format_command(['git'] + ls_remote), code))
+            return None
+        if not _remote_has_tag(out, tag_name):
+            eprint(T('rel.flow_recipe_tag_missing') % tag_name)
+            return None
+        print(T('rel.flow_recipe_download') % url)
+
+    archive = _download_resumable(url, dest, args.retries, args.retry_delay,
+                                  expected_root=expected_root)
+    if archive is None:
+        return None
+    digest = _sha512_of(archive)
+    print(T('rel.flow_recipe_sha') % digest)
+    return digest
+
+
+def _update_vcpkg_versions(args):
+    """versions/ 已与端口一致时跳过 vcpkg_versions.py --update（幂等）。"""
+    code, out = _git_read(['status', '--porcelain', '--untracked-files=no'])
+    if code is not None and code == 0:
+        changed = []
+        for line in out.splitlines():
+            if not line.strip():
+                continue
+            path = _porcelain_path(line).replace('\\', '/')
+            if path.startswith(VERSIONS_DIR):
+                changed.append(path)
+        # 工作区没有改动只说明“上次可能已生成过”，再用只读的 --check 复核一次，
+        # 否则第一次发版（versions 本来就干净）会被误判成“已更新”而跳过。
+        if not changed:
+            check_cmd = [sys.executable, VCPKG_VERSIONS_SCRIPT, '--check']
+            if _run_quiet(check_cmd) == 0:
+                print(T('rel.flow_recipe_versions_skip') % VERSIONS_DIR)
+                return True
+    cmd = [sys.executable, VCPKG_VERSIONS_SCRIPT, '--update']
+    code = _run_step(cmd, False)
+    if code != 0:
+        eprint(T('rel.flow_recipe_versions_failed') % code)
+        return False
+    return True
+
+
+def _ensure_branch(args, name):
+    """切到指定分支；已经在该分支时跳过。"""
+    code, out = run_git(['rev-parse', '--abbrev-ref', 'HEAD'])
+    if code == 0 and out.strip() == name:
+        print(T('rel.flow_git_branch_skip') % name)
+        return 0
+    return _git_apply(['switch', name], True, args.retries, args.retry_delay)
+
+
+def _ensure_commit(args, message):
+    """工作区无改动时跳过提交（重跑不会产生空提交）。"""
+    code, out = _git_read(['status', '--porcelain', '--untracked-files=no'])
+    if code is None or code != 0:
+        eprint(T('rel.flow_git_status_failed') % out)
+        return 1
+    dirty = [line for line in out.splitlines()
+             if line.strip() and not _is_ignored_path(_porcelain_path(line))]
+    if not dirty:
+        print(T('rel.flow_git_commit_skip'))
+        return 0
+    return _git_apply(['commit', '-a', '-m', message], True,
+                      args.retries, args.retry_delay)
+
+
+def _ensure_push(args, branch):
+    """本地分支与远端指向同一提交时跳过推送。"""
+    ls_remote = ['ls-remote', 'origin', 'refs/heads/%s' % branch]
+    code, out = _git_read(ls_remote, args.retries, args.retry_delay)
+    local_code, local = run_git(['rev-parse', branch])
+    parts = out.split()
+    if code == 0 and local_code == 0 and parts and parts[0] == local.strip():
+        print(T('rel.flow_git_push_skip') % branch)
+        return 0
+    return _git_apply(['push', 'origin', branch], True,
+                      args.retries, args.retry_delay)
+
+
+def _ensure_merge(args, branch):
+    """HEAD 已包含该分支时跳过合并。"""
+    code, _out = run_git(['merge-base', '--is-ancestor', branch, 'HEAD'])
+    if code == 0:
+        print(T('rel.flow_git_merge_skip') % branch)
+        return 0
+    return _git_apply(['merge', '--ff-only', branch], True,
+                      args.retries, args.retry_delay)
+
+
 def _flow_recipe(version, args):
-    """同步 vcpkg / conan 配方：算 SHA512、改版本、重算基线、提交并合并。"""
+    """同步 vcpkg / conan 配方：取 SHA512、改版本、重算基线、提交并合并。
+
+    每一步都是“确保状态”：已完成的部分直接跳过，任何一步失败后修好网络
+    重跑同一条命令即可从断点继续。
+    """
     tag_name = 'v' + version
     if not args.yes or args.dry_run:
         print(T('rel.flow_recipe_plan') % tag_name)
@@ -984,27 +1283,9 @@ def _flow_recipe(version, args):
             print(T('rel.flow_dry_run'))
         return 0
 
-    # 没有远端 tag 就没有可算的源码归档：停下等待 tag 推送
-    code, out = run_git(['ls-remote', '--tags', 'origin', tag_name])
-    if code is None or code != 0:
-        eprint(T('rel.flow_git_failed')
-               % (format_command(['git', 'ls-remote', '--tags', 'origin',
-                                  tag_name]), code))
+    digest = _resolve_recipe_sha512(version, tag_name, args)
+    if digest is None:
         return 1
-    if tag_name not in out:
-        eprint(T('rel.flow_recipe_tag_missing') % tag_name)
-        return 1
-
-    if args.sha512:
-        digest = args.sha512.strip().lower()
-        if not re.match(r'^[0-9a-f]{128}$', digest):
-            eprint(T('rel.flow_recipe_sha512_invalid') % args.sha512)
-            return 1
-        print(T('rel.flow_recipe_sha') % digest)
-    else:
-        digest = _source_archive_sha512(tag_name)
-        if digest is None:
-            return 1
 
     if not _update_portfile(digest):
         return 1
@@ -1012,21 +1293,22 @@ def _flow_recipe(version, args):
         return 1
     if not _update_conan_recipe(version):
         return 1
-
-    cmd = [sys.executable, VCPKG_VERSIONS_SCRIPT, '--update']
-    code = _run_step(cmd, False)
-    if code != 0:
-        eprint(T('rel.flow_recipe_versions_failed') % code)
+    if not _update_vcpkg_versions(args):
         return 1
 
-    for git_args in (['switch', 'develop'],
-                     ['commit', '-a', '-m',
-                      'feat(vcpkg): 配方同步到 %s' % tag_name],
-                     ['push', 'origin', 'develop'],
-                     ['switch', 'main'],
-                     ['merge', '--ff-only', 'develop'],
-                     ['push', 'origin', 'main']):
-        if _git_apply(git_args, True) != 0:
+    commit_message = RECIPE_COMMIT_PREFIX + tag_name
+    actions = (
+        (_ensure_branch, ('develop',), 'git switch develop'),
+        (_ensure_commit, (commit_message,),
+         'git commit -a -m "%s"' % commit_message),
+        (_ensure_push, ('develop',), 'git push origin develop'),
+        (_ensure_branch, ('main',), 'git switch main'),
+        (_ensure_merge, ('develop',), 'git merge --ff-only develop'),
+        (_ensure_push, ('main',), 'git push origin main'),
+    )
+    for step, step_args, manual in actions:
+        if step(args, *step_args) != 0:
+            _flow_resume_hint(manual)
             return 1
 
     if args.with_recipe_test:
@@ -1034,10 +1316,74 @@ def _flow_recipe(version, args):
     return 0
 
 
+def _flow_tag(version, args, apply):
+    """打 tag 并推送：本地已有且指向当前提交、远端已有时逐项跳过。"""
+    tag_name = 'v' + version
+    create_cmd = ['tag', '-a', tag_name, '-m', 'release %s' % version]
+    push_cmd = ['push', 'origin', tag_name]
+    manual = '%s && %s' % (format_command(['git'] + create_cmd),
+                           format_command(['git'] + push_cmd))
+    if not apply:
+        _git_apply(create_cmd, False)
+        _git_apply(push_cmd, False)
+        return 0
+
+    code, tag_hash = run_git(['rev-list', '-n1', tag_name])
+    tag_hash = tag_hash.strip() if code == 0 else ''
+    if not tag_hash:
+        if _git_apply(create_cmd, True, args.retries, args.retry_delay) != 0:
+            _flow_resume_hint(manual)
+            return 1
+    else:
+        head_code, head = run_git(['rev-parse', 'HEAD'])
+        head = head.strip() if head_code == 0 else ''
+        if head_code != 0 or not head:
+            eprint(T('rel.flow_rev_parse_failed') % (tag_hash[:12], head))
+            return 1
+        if tag_hash == head:
+            print(T('rel.flow_tag_skip_create') % tag_name)
+        else:
+            # 不自动删 tag：可能已经发布出去，必须由维护者确认
+            eprint(T('rel.flow_tag_other_commit')
+                   % (tag_name, tag_hash[:12], head[:12]))
+            eprint(T('rel.flow_tag_recreate_hint') % tag_name)
+            _flow_resume_hint(manual)
+            return 1
+
+    ls_remote = ['ls-remote', '--tags', 'origin', tag_name]
+    code, out = _git_read(ls_remote, args.retries, args.retry_delay)
+    if code is None or code != 0:
+        eprint(T('rel.flow_git_failed')
+               % (format_command(['git'] + ls_remote), code))
+        _flow_resume_hint(manual)
+        return 1
+    if _remote_has_tag(out, tag_name):
+        print(T('rel.flow_tag_push_skip') % tag_name)
+        return 0
+    if _git_apply(push_cmd, True, args.retries, args.retry_delay) != 0:
+        _flow_resume_hint(manual)
+        return 1
+    return 0
+
+
 def cmd_flow(args):
     version = pack.read_version()
     if version is None:
         return 1
+
+    # 本地源码归档与 SHA512 二选一；本地文件先体检，避免到第 6 步才失败
+    if args.source_archive and args.sha512:
+        eprint(T('rel.flow_source_archive_conflict'))
+        return 1
+    if args.source_archive:
+        if not os.path.isfile(args.source_archive):
+            eprint(T('rel.flow_source_archive_missing')
+                   % args.source_archive)
+            return 1
+        if not _is_valid_source_archive(args.source_archive):
+            eprint(T('rel.flow_source_archive_invalid')
+                   % args.source_archive)
+            return 1
 
     # 本子命令把 Windows 的发版主线串起来，其它平台仍按发布清单手工执行
     sys_tag, host_arch = pack.detect_platform_tag()
@@ -1058,7 +1404,7 @@ def cmd_flow(args):
 
     # 0. 前置校验：分支、同步状态与四项 check 校验
     _flow_stage(0, T('rel.flow_stage_check'))
-    if not _flow_precheck(version, args.dry_run):
+    if not _flow_precheck(version, args):
         return 1
 
     # 1. 构建
@@ -1095,15 +1441,12 @@ def cmd_flow(args):
         if code != 0:
             return _fail_step(T('rel.flow_stage_notes'), finalize_cmd, code)
 
-    # 5. 打 tag（写 git 需要 --yes）
+    # 5. 打 tag（写 git 需要 --yes；已存在且指向当前提交、远端已有都跳过）
     _flow_stage(5, T('rel.flow_stage_tag'))
     if not args.yes:
         print(T('rel.flow_needs_yes'))
-    tag_name = 'v' + version
-    for git_args in (['tag', '-a', tag_name, '-m', 'release %s' % version],
-                     ['push', 'origin', tag_name]):
-        if _git_apply(git_args, apply_git) != 0:
-            return 1
+    if _flow_tag(version, args, apply_git) != 0:
+        return 1
 
     # 6. 同步包管理器配方（需 --yes，且第 5 步的 tag 已在远端）
     _flow_stage(6, T('rel.flow_stage_recipe'))
@@ -1198,6 +1541,13 @@ def build_parser():
                       help=T('rel.help_with_recipe_test'))
     flow.add_argument('--sha512', default=None,
                       help=T('rel.help_sha512'))
+    flow.add_argument('--source-archive', default=None, metavar='PATH',
+                      help=T('rel.help_source_archive'))
+    flow.add_argument('--retries', type=int, default=DEFAULT_RETRIES,
+                      metavar='N', help=T('rel.help_retries'))
+    flow.add_argument('--retry-delay', type=int,
+                      default=DEFAULT_RETRY_DELAY, metavar='SEC',
+                      help=T('rel.help_retry_delay'))
     flow.set_defaults(func=cmd_flow)
 
     clean = sub.add_parser('clean', help=T('rel.help_clean'))

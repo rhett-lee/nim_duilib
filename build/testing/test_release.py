@@ -7,12 +7,14 @@
 
 覆盖：DLL 模式预判（包名是否追加 `-dll`）、出包命令的语言转发、
 输出目录里的归档筛选、`git status --porcelain` 的路径解析与 `dist/` 忽略规则、
-发布说明条目提取，以及 flow 子命令的前置校验与 dry-run 编排。
+发布说明条目提取、flow 子命令的前置校验与 dry-run 编排，以及 flow 的
+“确保状态”语义（tag 状态机、配方幂等、可续传下载、网络操作重试）。
 """
 import contextlib
 import io
 import os
 import sys
+import tarfile
 import tempfile
 import unittest
 from unittest import mock
@@ -217,6 +219,7 @@ class _FlowTest(unittest.TestCase):
     def setUp(self):
         self.git_calls = []
         self.commands = []
+        self.sleeps = []
         self.stdout = io.StringIO()
         self.stderr = io.StringIO()
         self.version = release.pack.read_version()
@@ -238,7 +241,7 @@ class _FlowTest(unittest.TestCase):
         self.commands.append([str(part) for part in cmd])
         return 0
 
-    def _run(self, extra, git=None, archives=None):
+    def _run(self, extra, git=None, archives=None, recipe=False):
         args = release.build_parser().parse_args(['flow'] + list(extra))
         with tempfile.TemporaryDirectory() as bin_dir, \
                 contextlib.ExitStack() as stack:
@@ -253,6 +256,13 @@ class _FlowTest(unittest.TestCase):
                                                   side_effect=self._command))
             stack.enter_context(mock.patch.object(release, '_finalize',
                                                   return_value=0))
+            # 重试退避不真的睡（默认 --retries 3）
+            stack.enter_context(mock.patch.object(release.time, 'sleep',
+                                                  side_effect=self.sleeps.append))
+            if recipe:
+                # --yes 时第 6 步会改真实配方文件，这里只验证编排
+                stack.enter_context(mock.patch.object(release, '_flow_recipe',
+                                                      return_value=0))
             if archives is not None:
                 stack.enter_context(mock.patch.object(release, '_find_archives',
                                                       return_value=archives))
@@ -371,6 +381,492 @@ class FlowWithoutYesTest(_FlowTest):
             self.assertNotEqual(call[:1], ['switch'])
             self.assertNotEqual(call[:1], ['merge'])
         self.assertIn(['tag', '--list', 'v*'], self.git_calls)
+
+
+class FlowTagStateTest(unittest.TestCase):
+    """第 5 步打 tag 是状态机：本地/远端已有就跳过，指向别处才失败。"""
+
+    TAG = 'v1.0.2026.1229'
+
+    def setUp(self):
+        self.commands = []
+        self.git_calls = []
+        self.stdout = io.StringIO()
+        self.stderr = io.StringIO()
+        self.args = release.build_parser().parse_args(['flow', '--yes'])
+
+    def _command(self, cmd):
+        self.commands.append([str(part) for part in cmd])
+        return 0
+
+    def _run(self, git):
+        with mock.patch.object(release, 'run_git', side_effect=git), \
+                mock.patch.object(release, '_run_command',
+                                  side_effect=self._command), \
+                mock.patch.object(release.time, 'sleep'), \
+                contextlib.redirect_stdout(self.stdout), \
+                contextlib.redirect_stderr(self.stderr):
+            return release._flow_tag('1.0.2026.1229', self.args, True)
+
+    def test_tag_at_head_is_not_recreated_but_still_pushed(self):
+        def git(args):
+            self.git_calls.append(list(args))
+            if args[0] == 'rev-list':
+                return 0, 'a' * 40
+            if args[:2] == ['rev-parse', 'HEAD']:
+                return 0, 'a' * 40
+            return 0, ''  # 远端还没有这个 tag
+
+        self.assertEqual(self._run(git), 0)
+        # 不执行 git tag，但仍 push
+        self.assertFalse([c for c in self.commands if c[1] == 'tag'])
+        self.assertIn(['git', 'push', 'origin', self.TAG], self.commands)
+        self.assertIn('跳过创建', self.stdout.getvalue())
+
+    def test_remote_tag_already_exists_skips_push(self):
+        def git(args):
+            self.git_calls.append(list(args))
+            if args[0] == 'rev-list':
+                return 0, 'a' * 40
+            if args[:2] == ['rev-parse', 'HEAD']:
+                return 0, 'a' * 40
+            if args[0] == 'ls-remote':
+                return 0, 'x\trefs/tags/%s' % self.TAG
+            return 0, ''
+
+        self.assertEqual(self._run(git), 0)
+        self.assertEqual(self.commands, [])
+        self.assertIn('跳过推送', self.stdout.getvalue())
+
+    def test_tag_on_other_commit_fails(self):
+        def git(args):
+            self.git_calls.append(list(args))
+            if args[0] == 'rev-list':
+                return 0, 'b' * 40
+            if args[:2] == ['rev-parse', 'HEAD']:
+                return 0, 'a' * 40
+            return 0, ''
+
+        self.assertEqual(self._run(git), 1)
+        stderr = self.stderr.getvalue()
+        self.assertIn('不能复用', stderr)
+        self.assertIn('git tag -d %s' % self.TAG, stderr)
+        # 不自动删除、也不推送
+        self.assertEqual(self.commands, [])
+
+    def test_plan_only_mode_executes_nothing(self):
+        with mock.patch.object(release, 'run_git', side_effect=self._fail_git), \
+                mock.patch.object(release, '_run_command',
+                                  side_effect=self._command), \
+                contextlib.redirect_stdout(self.stdout):
+            code = release._flow_tag('1.0.2026.1229', self.args, False)
+        self.assertEqual(code, 0)
+        self.assertEqual(self.commands, [])
+
+    def _fail_git(self, args):
+        raise AssertionError('dry-run 不应调用 git: %s' % (args,))
+
+
+class SourceArchiveTest(_TempDirTest):
+    """--source-archive：就地算 SHA512，不下载、不复制。"""
+
+    VERSION = '1.0.2026.1229'
+    ROOT = 'nim_duilib-1.0.2026.1229'
+
+    def _make_tgz(self, name='source.tar.gz', root=None, payload=b'duilib'):
+        path = os.path.join(self.temp_dir, name)
+        info = tarfile.TarInfo((root or self.ROOT) + '/README.md')
+        info.size = len(payload)
+        with tarfile.open(path, 'w:gz') as archive:
+            archive.addfile(info, io.BytesIO(payload))
+        return path
+
+    def test_sha512_comes_from_local_file_without_download(self):
+        path = self._make_tgz()
+        args = release.build_parser().parse_args(
+            ['flow', '--yes', '--source-archive', path])
+        with mock.patch.object(release, '_download_resumable') as download, \
+                mock.patch.object(release, '_git_read') as git_read, \
+                contextlib.redirect_stdout(io.StringIO()):
+            digest = release._resolve_recipe_sha512(
+                self.VERSION, 'v' + self.VERSION, args)
+        self.assertEqual(digest, release._sha512_of(path))
+        download.assert_not_called()
+        git_read.assert_not_called()
+
+    def test_conflicting_options_are_rejected(self):
+        path = self._make_tgz()
+        args = release.build_parser().parse_args(
+            ['flow', '--yes', '--source-archive', path, '--sha512', 'a' * 128])
+        stderr = io.StringIO()
+        with mock.patch.object(release.pack, 'read_version',
+                               return_value=self.VERSION), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(stderr):
+            code = release.cmd_flow(args)
+        self.assertEqual(code, 1)
+        self.assertIn('--source-archive', stderr.getvalue())
+
+    def test_missing_file_is_rejected(self):
+        args = release.build_parser().parse_args(
+            ['flow', '--yes', '--source-archive',
+             os.path.join(self.temp_dir, 'nope.tar.gz')])
+        stderr = io.StringIO()
+        with mock.patch.object(release.pack, 'read_version',
+                               return_value=self.VERSION), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(stderr):
+            code = release.cmd_flow(args)
+        self.assertEqual(code, 1)
+        self.assertIn('不存在', stderr.getvalue())
+
+    def test_non_gzip_file_is_rejected(self):
+        path = self._touch('source.tar.gz', b'not a gzip')
+        args = release.build_parser().parse_args(
+            ['flow', '--yes', '--source-archive', path])
+        stderr = io.StringIO()
+        with mock.patch.object(release.pack, 'read_version',
+                               return_value=self.VERSION), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(stderr):
+            code = release.cmd_flow(args)
+        self.assertEqual(code, 1)
+        self.assertIn('gzip', stderr.getvalue())
+
+
+class _FakeResponse:
+    """urllib.request.urlopen 的最小替身（只实现 copyfileobj 需要的接口）。"""
+
+    def __init__(self, payload, status):
+        self._stream = io.BytesIO(payload)
+        self.status = status
+
+    def read(self, size=-1):
+        return self._stream.read(size)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+class ResumableDownloadTest(_TempDirTest):
+    """可续传下载：缓存复用、Range 续传、200 回退、失败提示。"""
+
+    URL = 'https://example.invalid/nim_duilib/archive/v1.0.2026.1229.tar.gz'
+    ROOT = 'nim_duilib-1.0.2026.1229'
+
+    def _payload(self):
+        path = os.path.join(self.temp_dir, 'full.tar.gz')
+        info = tarfile.TarInfo(self.ROOT + '/README.md')
+        info.size = 6
+        with tarfile.open(path, 'w:gz') as archive:
+            archive.addfile(info, io.BytesIO(b'duilib'))
+        with open(path, 'rb') as handle:
+            return handle.read()
+
+    def _dest(self):
+        dest = os.path.join(self.temp_dir, 'src',
+                            'v1.0.2026.1229.tar.gz')
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        return dest
+
+    def test_part_file_is_resumed_with_range_header(self):
+        payload = self._payload()
+        dest = self._dest()
+        half = len(payload) // 2
+        with open(dest + '.part', 'wb') as handle:
+            handle.write(payload[:half])
+        requests = []
+
+        def fake_urlopen(request, timeout=None):
+            del timeout
+            requests.append(request)
+            return _FakeResponse(payload[half:], 206)
+
+        with mock.patch.object(release.urllib.request, 'urlopen',
+                               side_effect=fake_urlopen), \
+                contextlib.redirect_stdout(io.StringIO()):
+            got = release._download_resumable(self.URL, dest, retries=1,
+                                              expected_root=self.ROOT)
+        self.assertEqual(got, dest)
+        self.assertEqual(requests[0].get_header('Range'),
+                         'bytes=%d-' % half)
+        self.assertFalse(os.path.exists(dest + '.part'))
+        with open(dest, 'rb') as handle:
+            self.assertEqual(handle.read(), payload)
+
+    def test_server_ignoring_range_restarts_download(self):
+        payload = self._payload()
+        dest = self._dest()
+        with open(dest + '.part', 'wb') as handle:
+            handle.write(payload[:16])
+
+        def fake_urlopen(request, timeout=None):
+            del request, timeout
+            return _FakeResponse(payload, 200)
+
+        stdout = io.StringIO()
+        with mock.patch.object(release.urllib.request, 'urlopen',
+                               side_effect=fake_urlopen), \
+                contextlib.redirect_stdout(stdout):
+            got = release._download_resumable(self.URL, dest, retries=1,
+                                              expected_root=self.ROOT)
+        self.assertEqual(got, dest)
+        self.assertIn('服务端不支持范围请求', stdout.getvalue())
+        with open(dest, 'rb') as handle:
+            self.assertEqual(handle.read(), payload)
+
+    def test_existing_valid_archive_is_reused(self):
+        payload = self._payload()
+        dest = self._dest()
+        with open(dest, 'wb') as handle:
+            handle.write(payload)
+        stdout = io.StringIO()
+        with mock.patch.object(release.urllib.request, 'urlopen') as urlopen, \
+                contextlib.redirect_stdout(stdout):
+            got = release._download_resumable(self.URL, dest, retries=1,
+                                              expected_root=self.ROOT)
+        self.assertEqual(got, dest)
+        urlopen.assert_not_called()
+        self.assertIn('使用已下载的文件', stdout.getvalue())
+
+    def test_failure_prints_manual_steps(self):
+        dest = self._dest()
+
+        def fake_urlopen(request, timeout=None):
+            del request, timeout
+            raise OSError('network down')
+
+        stderr = io.StringIO()
+        with mock.patch.object(release.urllib.request, 'urlopen',
+                               side_effect=fake_urlopen), \
+                mock.patch.object(release.time, 'sleep'), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(stderr):
+            got = release._download_resumable(self.URL, dest, retries=2,
+                                              expected_root=self.ROOT)
+        self.assertIsNone(got)
+        text = stderr.getvalue()
+        # ① 可手工下载的 URL ② 目标路径 ③ 重跑命令 ④ --source-archive 用法
+        self.assertIn(self.URL, text)
+        self.assertIn(dest, text)
+        self.assertIn('build/release.py flow --yes', text)
+        self.assertIn('--source-archive', text)
+
+
+class GitRetryTest(unittest.TestCase):
+    """网络类 git 命令失败后重试，退避秒数按 --retry-delay 指数增长。"""
+
+    def test_push_is_retried_until_success(self):
+        codes = [1, 0]
+        calls = []
+
+        def command(cmd):
+            calls.append(list(cmd))
+            return codes.pop(0)
+
+        with mock.patch.object(release, '_run_command',
+                               side_effect=command), \
+                mock.patch.object(release.time, 'sleep') as sleep, \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            code = release._git_apply(['push', 'origin', 'main'], True,
+                                      retries=3, delay=5)
+        self.assertEqual(code, 0)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(sleep.call_count, 1)
+        self.assertEqual(sleep.call_args[0][0], 5)
+
+    def test_non_network_command_is_not_retried(self):
+        calls = []
+
+        def command(cmd):
+            calls.append(list(cmd))
+            return 1
+
+        with mock.patch.object(release, '_run_command',
+                               side_effect=command), \
+                mock.patch.object(release.time, 'sleep') as sleep, \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            code = release._git_apply(['switch', 'develop'], True)
+        self.assertEqual(code, 1)
+        self.assertEqual(len(calls), 1)
+        sleep.assert_not_called()
+
+
+class FlowPrecheckIdempotentTest(unittest.TestCase):
+    """前置校验放宽：tag 指向 HEAD、main 只领先配方提交时都放行。"""
+
+    def setUp(self):
+        self.stdout = io.StringIO()
+        self.stderr = io.StringIO()
+
+    def test_tag_pointing_at_head_is_allowed(self):
+        version = '1.0.2026.1229'
+        tag = 'v' + version
+
+        def git(args):
+            if args[0] == 'tag':
+                return 0, tag
+            if args[0] == 'rev-list':
+                return 0, 'a' * 40
+            if args[:2] == ['rev-parse', 'HEAD']:
+                return 0, 'a' * 40
+            return 0, ''
+
+        with mock.patch.object(release, 'run_git', side_effect=git), \
+                contextlib.redirect_stdout(self.stdout):
+            failures = release._check_tags(version, allow_existing_at_head=True)
+        self.assertEqual(failures, [])
+        self.assertIn('视为上次已打过 tag', self.stdout.getvalue())
+
+    def test_tag_checked_strictly_by_default(self):
+        version = '1.0.2026.1229'
+
+        def git(args):
+            if args[0] == 'tag':
+                return 0, 'v' + version
+            if args[0] == 'rev-list':
+                return 0, 'a' * 40
+            if args[:2] == ['rev-parse', 'HEAD']:
+                return 0, 'a' * 40
+            return 0, ''
+
+        with mock.patch.object(release, 'run_git', side_effect=git), \
+                contextlib.redirect_stdout(self.stdout):
+            failures = release._check_tags(version)
+        self.assertEqual(len(failures), 1)
+
+    def test_main_ahead_with_recipe_commits_passes(self):
+        args = release.build_parser().parse_args(['flow'])
+
+        def git(git_args):
+            if git_args[:2] == ['rev-parse', '--abbrev-ref']:
+                return 0, 'main'
+            if git_args[:2] == ['rev-parse', 'main']:
+                return 0, 'a' * 40
+            if git_args[:2] == ['rev-parse', 'origin/main']:
+                return 0, 'b' * 40
+            if git_args[0] == 'rev-list':
+                return 0, ''
+            if git_args[0] == 'log':
+                return 0, ('feat(vcpkg): 配方同步到 v1.0.2026.1229\n'
+                           'feat(vcpkg): 配方同步到 v1.0.2026.1229')
+            return 0, ''
+
+        with mock.patch.object(release, 'run_git', side_effect=git), \
+                mock.patch.object(release, '_run_checks', return_value=[]), \
+                contextlib.redirect_stdout(self.stdout), \
+                contextlib.redirect_stderr(self.stderr):
+            ok = release._flow_precheck('1.0.2026.1229', args)
+        self.assertTrue(ok)
+        self.assertIn('第 6 步会补推', self.stdout.getvalue())
+
+    def test_main_ahead_with_other_commits_fails(self):
+        args = release.build_parser().parse_args(['flow'])
+
+        def git(git_args):
+            if git_args[:2] == ['rev-parse', '--abbrev-ref']:
+                return 0, 'main'
+            if git_args[:2] == ['rev-parse', 'main']:
+                return 0, 'a' * 40
+            if git_args[:2] == ['rev-parse', 'origin/main']:
+                return 0, 'b' * 40
+            if git_args[0] == 'rev-list':
+                return 0, ''
+            if git_args[0] == 'log':
+                return 0, 'docs: 修改文档'
+            return 0, ''
+
+        with mock.patch.object(release, 'run_git', side_effect=git), \
+                contextlib.redirect_stdout(self.stdout), \
+                contextlib.redirect_stderr(self.stderr):
+            ok = release._flow_precheck('1.0.2026.1229', args)
+        self.assertFalse(ok)
+        self.assertIn('请先同步', self.stderr.getvalue())
+
+
+class FlowRecipeIdempotentTest(_TempDirTest):
+    """配方已同步时不再改写文件、不再产生提交。"""
+
+    VERSION = '1.0.2026.1229'
+    DIGEST = 'c' * 128
+    ROOT_HASH = 'a' * 40
+
+    def _write_recipe(self):
+        portfile = os.path.join(self.temp_dir, 'portfile.cmake')
+        manifest = os.path.join(self.temp_dir, 'vcpkg.json')
+        conan = os.path.join(self.temp_dir, 'conanfile.py')
+        self._write(portfile,
+                    'vcpkg_from_github(\n'
+                    '    REPO rhett-lee/nim_duilib\n'
+                    '    SHA512 %s\n)\n' % self.DIGEST)
+        self._write(manifest, '{\n  "name": "nim-duilib",\n'
+                              '  "version-string": "%s",\n'
+                              '  "port-version": 0\n}\n' % self.VERSION)
+        self._write(conan, 'class NimDuilibConan(ConanFile):\n'
+                           '    version = "%s"\n' % self.VERSION)
+        return portfile, manifest, conan
+
+    def _write(self, path, text):
+        with open(path, 'w', encoding='utf-8', newline='\n') as handle:
+            handle.write(text)
+
+    def _read(self, path):
+        with open(path, 'rb') as handle:
+            return handle.read()
+
+    def test_synced_recipe_is_not_rewritten_or_committed(self):
+        portfile, manifest, conan = self._write_recipe()
+        before = [self._read(path) for path in (portfile, manifest, conan)]
+        commands = []
+
+        def command(cmd):
+            commands.append([str(part) for part in cmd])
+            return 0
+
+        def git(git_args):
+            if git_args[:2] == ['rev-parse', '--abbrev-ref']:
+                return 0, 'main'
+            if git_args[0] == 'status':
+                return 0, ''
+            if git_args[0] == 'ls-remote':
+                return 0, '%s\t%s' % (self.ROOT_HASH, git_args[-1])
+            if git_args[0] == 'rev-parse':
+                return 0, self.ROOT_HASH
+            if git_args[0] == 'merge-base':
+                return 0, ''
+            return 0, ''
+
+        args = release.build_parser().parse_args(
+            ['flow', '--yes', '--sha512', self.DIGEST])
+        stdout = io.StringIO()
+        with mock.patch.object(release, 'REPO_ROOT', self.temp_dir), \
+                mock.patch.object(release, 'PORTFILE_PATH', portfile), \
+                mock.patch.object(release, 'PORT_MANIFEST_PATH', manifest), \
+                mock.patch.object(release, 'CONAN_RECIPE_PATH', conan), \
+                mock.patch.object(release, 'run_git', side_effect=git), \
+                mock.patch.object(release, '_run_command',
+                                  side_effect=command), \
+                mock.patch.object(release, '_run_quiet', return_value=0), \
+                mock.patch.object(release.time, 'sleep'), \
+                contextlib.redirect_stdout(stdout), \
+                contextlib.redirect_stderr(io.StringIO()):
+            code = release._flow_recipe(self.VERSION, args)
+
+        self.assertEqual(code, 0)
+        # 三处配方都没有被改写
+        self.assertEqual([self._read(path) for path in (portfile, manifest, conan)],
+                         before)
+        text = stdout.getvalue()
+        self.assertIn('已是目标值，跳过', text)
+        self.assertIn('跳过 vcpkg_versions.py --update', text)
+        self.assertIn('无待提交改动，跳过提交', text)
+        # 不重复提交、不重复推送（工作区与远端都一致）
+        self.assertFalse([c for c in commands if c[1] in ('commit', 'push')])
 
 
 if __name__ == '__main__':
