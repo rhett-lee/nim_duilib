@@ -30,6 +30,7 @@ commit / tag / push 只在检查结束后打印建议命令，由维护者手动
 
 import argparse
 import hashlib
+import http.client
 import os
 import re
 import shutil
@@ -81,6 +82,8 @@ DEFAULT_RETRIES = 0
 DEFAULT_RETRY_DELAY = 5
 # 退避上限：5/15/45/120/120…，避免无限重试时睡到几十分钟才再试一次
 MAX_RETRY_DELAY = 120
+# 下载后体检连续不通过且文件不再增长的次数上限（内容不对，重试无意义）
+MAX_STALLED_ATTEMPTS = 3
 # 网络类失败（值得一直重试）：连接不上、超时、TLS、断流、HTTP 5xx、代理等
 _GIT_TRANSIENT_HINTS = (
     'failed to connect', 'could not resolve host', 'could not resolve proxy',
@@ -235,6 +238,21 @@ def _changelog_headings(path):
 # check
 # --------------------------------------------------------------------------
 
+def _tracked_changes():
+    """已跟踪文件的未提交修改路径（dist/ 忽略）；git 不可用时返回 None。"""
+    code, out = run_git(['status', '--porcelain', '--untracked-files=no'])
+    if code is None or code != 0:
+        return None
+    paths = []
+    for line in out.splitlines():
+        if not line.strip():
+            continue
+        path = _porcelain_path(line)
+        if not _is_ignored_path(path):
+            paths.append(path)
+    return paths
+
+
 def _check_workspace():
     """工作区无已跟踪文件的未提交修改（dist/ 是产物目录，不参与检查）。"""
     code, out = run_git(['status', '--porcelain', '--untracked-files=no'])
@@ -269,6 +287,25 @@ def _tag_points_at_head(tag_name):
     return tag_hash == head
 
 
+def _tag_allows_resume(tag_name):
+    """已存在的 tag 能否视为“已完成”——flow 重跑时的放行判据。
+
+    两种状态都算完成：tag 指向 HEAD；或 tag 是 HEAD 的祖先且其后只有配方同步
+    提交（第 7 步把配方合并回 main 之后就是这个状态，此时 main 比 tag 多一个提交）。
+    """
+    if _tag_points_at_head(tag_name):
+        return True
+    code, _out = run_git(['merge-base', '--is-ancestor', tag_name, 'HEAD'])
+    if code != 0:
+        return False
+    log_code, subjects = run_git(['log', '--format=%s', '%s..HEAD' % tag_name])
+    if log_code != 0:
+        return False
+    commits = [line for line in subjects.splitlines() if line.strip()]
+    return bool(commits) and all(
+        item.startswith(RECIPE_COMMIT_PREFIX) for item in commits)
+
+
 def _check_tags(version, allow_existing_at_head=False):
     """当前版本 tag 不存在，且相对最近的 v* tag 严格递增。
 
@@ -289,8 +326,9 @@ def _check_tags(version, allow_existing_at_head=False):
         if match:
             parsed.append((tuple(int(x) for x in match.groups()), name.strip()))
     if current_tag in [name for _key, name in parsed]:
-        if allow_existing_at_head and _tag_points_at_head(current_tag):
-            print(T('rel.flow_tag_at_head') % current_tag)
+        if allow_existing_at_head and _tag_allows_resume(current_tag):
+            print(T('rel.flow_tag_at_head' if _tag_points_at_head(current_tag)
+                    else 'rel.flow_tag_resume') % current_tag)
         else:
             failures.append(T('rel.tag_exists') % current_tag)
             print(T('rel.tag_check_fail'))
@@ -861,6 +899,12 @@ def _is_permanent_download_error(exc):
     return isinstance(code, int) and code in _PERMANENT_HTTP_CODES
 
 
+def _download_error_code(exc):
+    """取 HTTP 状态码（非 HTTP 错误返回 None），用于 416 这类可自愈的错误。"""
+    code = getattr(exc, 'code', None)
+    return code if isinstance(code, int) else None
+
+
 def _warn_retry(target, attempt, total, code, wait):
     """打印重试提示；total 为 None 时说明会一直重试并提示可 Ctrl+C。"""
     if total is None:
@@ -963,6 +1007,19 @@ def _flow_resume_hint(manual_command):
     eprint('  ' + T('rel.flow_manual_command') % manual_command)
 
 
+def _flow_restore_main():
+    """第 7 步失败后切回 main：重跑时前置校验要求停在 main，否则会卡在分支检查。"""
+    code, out = run_git(['rev-parse', '--abbrev-ref', 'HEAD'])
+    if code == 0 and out.strip() == 'main':
+        return
+    code, out = run_git(['switch', 'main'])
+    if code == 0:
+        print(T('rel.flow_branch_restored') % 'main')
+    else:
+        # 工作区有未提交改动时 git 会拒绝切换，交给维护者处理
+        eprint(T('rel.flow_branch_restore_failed') % out)
+
+
 def _flow_sync_ok():
     """main 与 origin/main 的比较：一致，或只多出配方同步提交时通过。"""
     local_code, local = run_git(['rev-parse', 'main'])
@@ -992,6 +1049,36 @@ def _flow_sync_ok():
     return True
 
 
+def _flow_switch_to_main(branch, args):
+    """前置校验的分支要求：停在 develop 且工作区干净时切回 main，使流程可续跑。
+
+    第 7 步中途失败（或 Ctrl+C）会把仓库留在 develop；切成 main 后重跑才能继续。
+    """
+    if branch != 'develop':
+        eprint(T('rel.flow_branch_not_main') % branch)
+        return False
+    changes = _tracked_changes()
+    if changes:
+        eprint(T('rel.flow_branch_not_main') % branch)
+        eprint(T('rel.flow_branch_dirty_hint')
+               % '\n'.join('    ' + item for item in changes))
+        return False
+    switch_cmd = ['switch', 'main']
+    if args.dry_run:
+        eprint(T('rel.flow_branch_not_main') % branch)
+        print(T('rel.flow_git_plan') % format_command(['git'] + switch_cmd))
+        return False
+    if not args.yes:
+        eprint(T('rel.flow_branch_not_main') % branch)
+        eprint(T('rel.flow_branch_switch_hint'))
+        return False
+    if _git_apply(switch_cmd, True, args.retries, args.retry_delay) != 0:
+        eprint(T('rel.flow_branch_not_main') % branch)
+        return False
+    print(T('rel.flow_branch_switched') % 'main')
+    return True
+
+
 def _flow_precheck(version, args):
     """前置校验：main 分支、与远端同步、四项 check 校验。全部通过返回 True。"""
     code, out = run_git(['rev-parse', '--abbrev-ref', 'HEAD'])
@@ -1000,9 +1087,11 @@ def _flow_precheck(version, args):
         return False
     branch = out.strip()
     if branch != 'main':
-        eprint(T('rel.flow_branch_not_main') % branch)
-        return False
-    print(T('rel.flow_branch_ok') % branch)
+        if not _flow_switch_to_main(branch, args):
+            return False
+        print(T('rel.flow_branch_ok') % 'main')
+    else:
+        print(T('rel.flow_branch_ok') % branch)
 
     # fetch 只更新远端跟踪引用；dry-run 时连它也不执行，保证不碰仓库状态。
     fetch_cmd = ['git', 'fetch', 'origin', '--prune']
@@ -1056,10 +1145,13 @@ def _flow_pack(version, sys_tag, arch_tag, out_dir, args):
             archives.append(predicted)
             continue
         # 体检对象取“本次新增的归档”：实际包名可能与预测不同（DLL 模式、MinGW 变体）；
-        # 重跑时同名归档已存在（不算新增），按预测名补一次。
+        # 重跑时同名归档已存在（不算新增），按“本版本 + 同一变体”补选一次。
         produced = [path for path in _find_archives(out_dir) if path not in before]
         if not produced and os.path.isfile(predicted):
             produced = [predicted]
+        if not produced:
+            produced = _existing_variant_archives(out_dir, version,
+                                                 with_examples, archives)
         if not produced:
             eprint(T('rel.pack_output_missing')
                    % os.path.relpath(out_dir, REPO_ROOT))
@@ -1071,6 +1163,27 @@ def _flow_pack(version, sys_tag, arch_tag, out_dir, args):
                 return None
         archives.extend(produced)
     return archives
+
+
+def _existing_variant_archives(out_dir, version, with_examples, taken):
+    """重跑回退：挑出本版本、同一变体（是否 -examples）的 zip。
+
+    包名可能不是预测名（DLL 模式、MinGW 变体），所以按前缀与后缀判断。
+    """
+    prefix = 'nim_duilib-%s-' % version
+    result = []
+    for path in _find_archives(out_dir):
+        name = os.path.basename(path)
+        if path in taken or not name.lower().endswith('.zip'):
+            continue
+        if not name.startswith(prefix):
+            continue
+        stem = name[:-len('.zip')]
+        if stem.endswith('-debug'):
+            continue  # flow 只出 Release 包，手工打的 Debug 包不参与
+        if stem.endswith('-examples') == bool(with_examples):
+            result.append(path)
+    return result
 
 
 def _flow_verify(archives, scenarios, dry_run):
@@ -1179,12 +1292,12 @@ def _is_valid_source_archive(path, expected_root=None):
         if not os.path.isfile(path) or os.path.getsize(path) == 0:
             return False
         with tarfile.open(path, 'r:gz') as archive:
-            root = None
-            for member in archive:
-                root = member.name.replace('\\', '/').split('/', 1)[0]
-                break
-        if not root:
+            # 必须读完整个 gzip 流：只读第一个成员时，被截断的文件也会判为有效，
+            # 从而把错误的 SHA512 写进 portfile 并推到 main。
+            members = archive.getmembers()
+        if not members:
             return False
+        root = members[0].name.replace('\\', '/').split('/', 1)[0]
         return expected_root is None or root == expected_root
     except (tarfile.TarError, EOFError, OSError):
         return False
@@ -1228,22 +1341,38 @@ def _download_resumable(url, dest, retries=DEFAULT_RETRIES,
     total = _attempt_count(retries)
     attempt = 0
     last = None
+    # 体检连续不通过且文件不再增长的次数：说明下回来的不是目标内容（例如代理返回
+    # 错误页），继续重试无意义；仍是“越下越长”的截断则继续续传。
+    stalled = 0
+    last_size = -1
     while True:
         attempt += 1
         try:
             _fetch_into(url, part)
-        except OSError as exc:  # URLError / HTTPError 都是 OSError 的子类
+        except (OSError, http.client.HTTPException) as exc:
+            # HTTPException（如 IncompleteRead）：传输中途断开，按网络错误重试
             last = exc
             if _is_permanent_download_error(exc):
                 eprint(T('rel.flow_download_rejected') % (url, exc))
                 return None
+            if _download_error_code(exc) == 416 and os.path.isfile(part):
+                # .part 比远端文件还长：丢弃后续传（Range 起点非法，不处理会永远 416）
+                os.remove(part)
+                last_size = -1
         else:
             if _is_valid_source_archive(part, expected_root):
                 os.replace(part, dest)
                 print(T('rel.flow_download_done') % dest)
                 return dest
             last = None
+            size_now = os.path.getsize(part) if os.path.isfile(part) else 0
+            stalled = stalled + 1 if size_now <= last_size else 0
+            last_size = size_now
             eprint(T('rel.flow_download_invalid') % part)
+            if stalled >= MAX_STALLED_ATTEMPTS:
+                eprint(T('rel.flow_download_stalled')
+                       % (stalled, size_now, part))
+                return None
         if not _retry_allowed(attempt, total):
             break
         wait = _backoff_delay(delay, attempt)
@@ -1675,6 +1804,7 @@ def _flow_recipe(version, args):
     for step, step_args, manual in actions:
         if step(args, *step_args) != 0:
             _flow_resume_hint(manual)
+            _flow_restore_main()
             return 1
 
     if args.skip_recipe_test:
@@ -1709,6 +1839,9 @@ def _flow_tag(version, args, apply):
             return 1
         if tag_hash == head:
             print(T('rel.flow_tag_skip_create') % tag_name)
+        elif _tag_allows_resume(tag_name):
+            # 上次已完成第 7 步：main 比 tag 多出配方提交，tag 属于“已打过”
+            print(T('rel.flow_tag_resume_create') % tag_name)
         else:
             # 不自动删 tag：可能已经发布出去，必须由维护者确认
             eprint(T('rel.flow_tag_other_commit')

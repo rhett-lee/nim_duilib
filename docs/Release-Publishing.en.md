@@ -18,7 +18,7 @@ in which order to click through it**.
 | Tag | `v<version>`, matching `duilib/duilib_version.h` (currently `v1.0.2026.1229`) | `git tag` or created on the web page |
 | Title | `nim_duilib <version>`, with the date when helpful, for example `nim_duilib 1.0.2026.1229` | Manual |
 | Notes (Release Notes) | Overview + change categories + download and verification + platform verification scope + known limitations | `release.py finalize` generates the body, the summary is written by hand |
-| Assets | Demo package / SDK package / `SHA256SUMS.txt`, named as in section 2 | `release.py package` |
+| Assets | Demo package / SDK package / `SHA256SUMS.txt`, named as in section 2 | `release.py flow` (step 4 converts the zips to 7z) |
 
 Missing any one of the four leaves new users stuck: a Release without assets is
 just an announcement with a tag, and assets without a checksum file make users
@@ -252,10 +252,10 @@ If you do need to check the version number inside a historical tag, pick the
 command by the age of the tag:
 
 ```bash
-# 新代码（2026-12-10 之后）
-git show "2026-10-30(main):duilib/duilib_version.h" | grep DUILIB_VER
+# New code: the macros live in duilib/duilib_version.h
+git show "v1.0.2026.1225:duilib/duilib_version.h" | grep DUILIB_VER
 
-# 旧代码：版本宏在 msvc/dllRes/version.h
+# Old code: the macros live in msvc/dllRes/version.h
 git show "2026-10-30(main):msvc/dllRes/version.h" | grep DUILIB_VER
 ```
 
@@ -264,7 +264,7 @@ over):
 
 | Tag | Version macros inside the tag | Notes |
 | :--- | :--- | :--- |
-| `2026-10-30(main)` | `1.0.2026.0416` | Old format, `BUILD` with a leading zero |
+| `2026-10-30(main)` | `1.0.2026.0416` | Old format, `BUILD` with a leading zero, and no `duilib/duilib_version.h` |
 | `2026-06-08(main)` | Old format, older than what the CHANGELOG still keeps | Historical snapshot only |
 
 ---

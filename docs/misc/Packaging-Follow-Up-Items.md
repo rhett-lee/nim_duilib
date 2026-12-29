@@ -247,7 +247,7 @@
 - [x] 版本递增检查、CHANGELOG / Release Notes、git tag、产物归档。
 - [x] `dist/` 旧产物清理策略。
 - 现状：`build/release.py` 提供 check / package / finalize / clean；中英
-  `CHANGELOG.md` / `CHANGELOG.en.md` 与 `docs/misc/Release-Checklist.md` 已建立；
+  `CHANGELOG.md` / `CHANGELOG.en.md` 与 `docs/Release-Checklist.md` 已建立；
   包名追加 `-sdl/-cef/-cef109/-examples/-debug` 特性后缀，产物按 `dist/<版本>/` 归档。
 - 验收：按 checklist 可从干净工作区产出唯一版本包，步骤可复现。
 
@@ -428,7 +428,7 @@
 - [x] 安装、升级、迁移说明。
 - [x] 常见问题（运行期 DLL 缺失、资源目录、架构/配置不匹配、CEF 运行时）。
 - [x] 发布 checklist。
-- 现状：发布 checklist 见 [Release-Checklist.md](Release-Checklist.md)
+- 现状：发布 checklist 见 [Release-Checklist.md](../Release-Checklist.md)
   （版本递增、CHANGELOG、构建矩阵、出包与体检、归档与 tag 的勾选步骤）。
 - 实施（2026-10-29）：新增双语 `docs/Deployment.md` / `Deployment.en.md`
   （包内随文档，链接已按包布局改写并纳入 `Summary.md` 索引）：包目录结构与包名含义、

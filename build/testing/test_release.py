@@ -320,8 +320,10 @@ class FlowPrecheckTest(_FlowTest):
         code = self._run(['--dry-run'], git=git)
         self.assertEqual(code, 1)
         self.assertIn('只允许在 main 上执行', self.stderr.getvalue())
-        # 分支不对时不再继续，也不执行任何命令
-        self.assertEqual(self.git_calls, [['rev-parse', '--abbrev-ref', 'HEAD']])
+        # 分支不对时不再继续，也不执行任何命令；dry-run 只多查一次工作区是否干净
+        self.assertEqual(self.git_calls,
+                         [['rev-parse', '--abbrev-ref', 'HEAD'],
+                          ['status', '--porcelain', '--untracked-files=no']])
         self.assertEqual(self.commands, [])
 
     def test_dirty_workspace_stops_flow(self):
@@ -637,6 +639,60 @@ class ResumableDownloadTest(_TempDirTest):
         with open(dest, 'rb') as handle:
             self.assertEqual(handle.read(), payload)
 
+    def test_no_progress_stops_instead_of_retrying_forever(self):
+        """下回来的不是归档（长度也不再增长）：无限重试模式也必须放弃。"""
+        dest = self._dest()
+        page = b'<html>error page</html>'
+        attempts = []
+
+        def fake_urlopen(request, timeout=None):
+            del request, timeout
+            attempts.append(1)
+            return _FakeResponse(page, 200)
+
+        stderr = io.StringIO()
+        with mock.patch.object(release.urllib.request, 'urlopen',
+                               side_effect=fake_urlopen), \
+                mock.patch.object(release.time, 'sleep'), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(stderr):
+            got = release._download_resumable(self.URL, dest, retries=0,
+                                              expected_root=self.ROOT)
+        self.assertIsNone(got)
+        # 第 1 次下载算“有进展”，之后连续 MAX_STALLED_ATTEMPTS 次长度不变才放弃
+        self.assertEqual(len(attempts), release.MAX_STALLED_ATTEMPTS + 1)
+        self.assertIn('不再增长', stderr.getvalue())
+
+    def test_range_not_satisfiable_resets_part_and_retries(self):
+        """416（本地 .part 比远端长）：丢弃 .part 后从头下载，而不是一直撞 416。"""
+        payload = self._payload()
+        dest = self._dest()
+        with open(dest + '.part', 'wb') as handle:
+            handle.write(b'x' * (len(payload) + 100))
+        attempts = []
+
+        class _RangeNotSatisfiable(OSError):
+            code = 416
+
+        def fake_urlopen(request, timeout=None):
+            del request, timeout
+            attempts.append(1)
+            if len(attempts) == 1:
+                raise _RangeNotSatisfiable('HTTP Error 416: Range Not Satisfiable')
+            return _FakeResponse(payload, 200)
+
+        with mock.patch.object(release.urllib.request, 'urlopen',
+                               side_effect=fake_urlopen), \
+                mock.patch.object(release.time, 'sleep'), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            got = release._download_resumable(self.URL, dest, retries=0,
+                                              expected_root=self.ROOT)
+        self.assertEqual(got, dest)
+        self.assertEqual(len(attempts), 2)
+        with open(dest, 'rb') as handle:
+            self.assertEqual(handle.read(), payload)
+
     def test_existing_valid_archive_is_reused(self):
         payload = self._payload()
         dest = self._dest()
@@ -722,6 +778,104 @@ class ResumableDownloadTest(_TempDirTest):
         self.assertEqual(len(attempts), 1)
         sleep.assert_not_called()
         self.assertIn('无法下载', stderr.getvalue())
+
+
+class FlowBranchResumeTest(_TempDirTest):
+    """第 7 步中断后停在 develop：干净工作区自动切回 main，保证可续跑。"""
+
+    DIGEST = 'a' * 128
+
+    def _args(self, *extra):
+        argv = ['flow', '--sha512', self.DIGEST] + list(extra)
+        return release.build_parser().parse_args(argv)
+
+    def test_clean_develop_switches_back_to_main(self):
+        calls = []
+        with mock.patch.object(release, '_tracked_changes', return_value=[]), \
+                mock.patch.object(release, '_git_apply',
+                                  side_effect=lambda cmd, apply_, *rest:
+                                  calls.append(list(cmd)) or 0), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            ok = release._flow_switch_to_main('develop', self._args('--yes'))
+        self.assertTrue(ok)
+        self.assertEqual(calls, [['switch', 'main']])
+
+    def test_dirty_workspace_refuses_to_switch(self):
+        stderr = io.StringIO()
+        with mock.patch.object(release, '_tracked_changes',
+                               return_value=['build/release.py']), \
+                mock.patch.object(release, '_git_apply') as apply_, \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(stderr):
+            ok = release._flow_switch_to_main('develop', self._args('--yes'))
+        self.assertFalse(ok)
+        apply_.assert_not_called()
+        self.assertIn('未提交的修改', stderr.getvalue())
+
+    def test_without_yes_git_writes_are_not_allowed(self):
+        stderr = io.StringIO()
+        with mock.patch.object(release, '_tracked_changes', return_value=[]), \
+                mock.patch.object(release, '_git_apply') as apply_, \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(stderr):
+            ok = release._flow_switch_to_main('develop', self._args())
+        self.assertFalse(ok)
+        apply_.assert_not_called()
+        self.assertIn('git switch main', stderr.getvalue())
+
+
+class FlowTagResumeStateTest(_TempDirTest):
+    """tag 已存在但 main 多出配方提交（第 7 步之后）仍视为完成，重跑不得卡住。"""
+
+    TAG = 'v1.0.2026.1229'
+
+    def _run(self, subjects, ancestor=True):
+        def git(args, **_kwargs):
+            if args[:2] == ['rev-list', '-n1']:
+                return 0, 'old-hash'
+            if args[0] == 'rev-parse':
+                return 0, 'new-hash'
+            if args[:2] == ['merge-base', '--is-ancestor']:
+                return (0, '') if ancestor else (1, '')
+            if args[0] == 'log':
+                return 0, '\n'.join(subjects)
+            return 0, ''
+
+        with mock.patch.object(release, 'run_git', side_effect=git):
+            return release._tag_allows_resume(self.TAG)
+
+    def test_recipe_commits_after_tag_are_allowed(self):
+        self.assertTrue(self._run(['feat(vcpkg): 配方同步到 ' + self.TAG]))
+
+    def test_unrelated_commit_after_tag_is_rejected(self):
+        self.assertFalse(self._run(['fix: 其它改动']))
+
+    def test_tag_not_an_ancestor_is_rejected(self):
+        self.assertFalse(self._run([], ancestor=False))
+
+    def test_check_tags_reports_resume_state(self):
+        def git(args, **_kwargs):
+            if args[0] == 'tag':
+                return 0, self.TAG
+            if args[:2] == ['rev-list', '-n1']:
+                return 0, 'old-hash'
+            if args[0] == 'rev-parse':
+                return 0, 'new-hash'
+            if args[:2] == ['merge-base', '--is-ancestor']:
+                return 0, ''
+            if args[0] == 'log':
+                return 0, 'feat(vcpkg): 配方同步到 ' + self.TAG
+            return 0, ''
+
+        stdout = io.StringIO()
+        with mock.patch.object(release, 'run_git', side_effect=git), \
+                contextlib.redirect_stdout(stdout), \
+                contextlib.redirect_stderr(io.StringIO()):
+            failures = release._check_tags('1.0.2026.1229',
+                                          allow_existing_at_head=True)
+        self.assertEqual(failures, [])
+        self.assertIn('其后仅有配方同步提交', stdout.getvalue())
 
 
 class GitRetryTest(unittest.TestCase):
@@ -1221,6 +1375,41 @@ class FlowRecipeInstallTest(_TempDirTest):
         self.assertFalse(parser.parse_args(['flow']).skip_recipe_test)
         self.assertTrue(parser.parse_args(
             ['flow', '--skip-recipe-test']).skip_recipe_test)
+
+
+class VariantArchiveFallbackTest(_TempDirTest):
+    """打包重跑：包名不是预测名（DLL/MinGW 变体）时也能挑回本次变体的归档。"""
+
+    VERSION = '1.0.2026.1229'
+
+    def _touch(self, name):
+        path = os.path.join(self.temp_dir, name)
+        with open(path, 'wb') as handle:
+            handle.write(b'zip')
+        return path
+
+    def test_picks_the_same_variant_only(self):
+        sdk = self._touch('nim_duilib-%s-win-x64-dll.zip' % self.VERSION)
+        examples = self._touch(
+            'nim_duilib-%s-win-x64-dll-examples.zip' % self.VERSION)
+        self._touch('nim_duilib-1.0.2026.1020-win-x64.zip')
+        self._touch('nim_duilib-%s-win-x64-dll.7z' % self.VERSION)
+        # flow 只出 Release 包：手工打的 Debug 包不应被当成 flow 的产物
+        self._touch('nim_duilib-%s-win-x64-debug.zip' % self.VERSION)
+
+        self.assertEqual(
+            release._existing_variant_archives(self.temp_dir, self.VERSION,
+                                               False, []),
+            [sdk])
+        self.assertEqual(
+            release._existing_variant_archives(self.temp_dir, self.VERSION,
+                                               True, []),
+            [examples])
+        # 已经收集过的归档不再重复返回
+        self.assertEqual(
+            release._existing_variant_archives(self.temp_dir, self.VERSION,
+                                               False, [sdk]),
+            [])
 
 
 class SevenZipConvertTest(_TempDirTest):

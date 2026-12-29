@@ -391,7 +391,7 @@ python3 build/build.py pack --with-examples    # 包含示例程序
 python3 build/build.py pack --out-dir dist     # 指定输出目录（默认为 dist）
 ```
 
-- 产物：`dist/` 下的压缩包，文件名格式为 `nim_duilib-<版本>-<系统>-<架构>[-mingw-gcc|-mingw-llvm][-sdl][-cef|-cef109][-examples][-dll][-debug].zip`；通过 `build/release.py package` 发布时输出到 `dist/<版本>/`。
+- 产物：`dist/` 下的压缩包，文件名格式为 `nim_duilib-<版本>-<系统>-<架构>[-mingw-gcc|-mingw-llvm][-sdl][-cef|-cef109][-examples][-dll][-debug].zip`；通过 `build/release.py package` 发布时输出到 `dist/<版本>/`。正式发布资产是 `.7z` 固实压缩包（体积约为 zip 的一半）：`build/release.py flow` 会在校验后自动转换并删除 zip，`SHA256SUMS.txt` 也按 7z 生成。
 - 包内包含：`include/duilib/`、`lib/`（平面结构，架构与配置由包名区分）、`bin/`（运行期 DLL 与 `bin/resources/`）、`msvc/`（Windows MSVC 接入层）、`lib/cmake/nim_duilib/`、`docs/`、`LICENSES/`、`VERSION`、`MANIFEST.txt`、`SHA256SUMS`。分发 SDK 时必须保留 `LICENSES/` 与第三方声明。
 - 验证：解压后按 [Release-Deployment.md](docs/Release-Deployment.md) 编译一个最小工程并运行；带示例的包可直接运行 `bin/` 下的程序。
 - CEF：编译与打包必须使用同一 CEF 版本（默认 156，Windows 7 用 `--cef-version 109`）；只加 `--with-examples` 不加 `--with-cef` 时会自动跳过 CEF 示例。

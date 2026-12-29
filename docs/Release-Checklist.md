@@ -8,7 +8,9 @@
 
 > Windows 上若只想跑自动化主线，可用 `python3 build/release.py flow --yes` 替代第 4–9 节
 > （前置条件：在 `main` 上、工作区干净、已与 `origin/main` 同步；不加 `--yes` 时只打印
-> tag/push 命令，`--dry-run` 只打印全部计划命令）；其余平台仍按本清单逐节手工执行。
+> tag/push 命令，`--dry-run` 只打印全部计划命令）。注意 flow 只出 **Release** 的 SDK 包与
+> `--with-examples` 体验包，Debug 包以及 `--with-sdl`、`--with-cef`/`--cef109` 等特性包仍
+> 需按第 6、7 节手工打包与校验；其余平台仍按本清单逐节手工执行。
 
 整体顺序：先在 `develop` 上提交版本改动（第 2 节），合并到 `main`（第 3 节），
 再在 `main` 上预检、构建、打包与校验（第 4–7 节），然后在 `main` 上打 tag（第 8 节），
@@ -62,8 +64,8 @@ GitHub 网页侧的操作见 [GitHub Release 操作指导](Release-Publishing.md
       `version-string`、`portfile.cmake` 的 `REF`/`SHA512`、`packaging/conan/conanfile.py`
       的 `version` 都在打完 tag 之后才同步（见第 9 节），这里只确认它们仍指向上一版。
 - [ ] 在 `develop` 上提交并推送版本改动：`check` 要求工作区无未提交修改，所以提交
-      必须在预检之前完成；tag 留到第 8 节校验通过后再打。文件都已在版本库中，
-      不需要 `git add` 逐个列出：
+      必须在预检之前完成；tag 则要等到第 7 节校验通过之后，在第 8 节再打。文件都已在
+      版本库中，不需要 `git add` 逐个列出：
 
   ```
   git switch develop

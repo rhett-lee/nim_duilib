@@ -17,7 +17,7 @@
 | Tag | `v<版本号>`，与 `duilib/duilib_version.h` 一致（当前为 `v1.0.2026.1229`） | `git tag` 或网页新建 |
 | 标题 | `nim_duilib <版本号>`，必要时加日期，例如 `nim_duilib 1.0.2026.1229` | 手工 |
 | 说明（Release Notes） | 概览 + 变更分类 + 下载与校验 + 平台验证口径 + 已知限制 | `release.py finalize` 生成正文，手工加摘要 |
-| 资产（Assets） | 体验包 / SDK 包 / `SHA256SUMS.txt`，命名见第 2 节 | `release.py package` |
+| 资产（Assets） | 体验包 / SDK 包 / `SHA256SUMS.txt`，命名见第 2 节 | `release.py flow`（第 4 步把 zip 转成 7z） |
 
 四项缺任何一个都会让新用户卡住：没有资产的 Release 等于一个只有 tag 的公告，
 没有校验文件的资产等于让用户盲装。
@@ -227,8 +227,8 @@ git push origin v<版本>
 确需核对某个历史 tag 的版本号时，按 tag 的年代选命令：
 
 ```bash
-# 新代码（2026-12-10 之后）
-git show "2026-10-30(main):duilib/duilib_version.h" | grep DUILIB_VER
+# 新代码：版本宏在 duilib/duilib_version.h
+git show "v1.0.2026.1225:duilib/duilib_version.h" | grep DUILIB_VER
 
 # 旧代码：版本宏在 msvc/dllRes/version.h
 git show "2026-10-30(main):msvc/dllRes/version.h" | grep DUILIB_VER
@@ -238,7 +238,7 @@ git show "2026-10-30(main):msvc/dllRes/version.h" | grep DUILIB_VER
 
 | Tag | tag 内版本宏 | 说明 |
 | :--- | :--- | :--- |
-| `2026-10-30(main)` | `1.0.2026.0416` | 旧格式，`BUILD` 带前导零 |
+| `2026-10-30(main)` | `1.0.2026.0416` | 旧格式，`BUILD` 带前导零，且没有 `duilib/duilib_version.h` |
 | `2026-06-08(main)` | 旧格式，早于 CHANGELOG 当前保留范围 | 只作为历史快照 |
 
 ---

@@ -507,11 +507,15 @@ SDK 模式下被排除的是各示例的私有主题目录，共 22 个：
 ### `release.py flow`：Windows 一条命令发版
 
 Windows 上可用一条命令跑完 [发布 checklist](Release-Checklist.md) 第 4–9 节的主线
-（构建 → 打包×2 → 校验 → 生成说明 → 打 tag → 配方同步）：
+（构建 → 打包×2 → 校验 → 转 7z → 生成说明 → 打 tag → 配方同步）：
 
 ```
 python3 build/release.py flow --yes
 ```
+
+打包范围固定为 **Release** 的 SDK 包与 `--with-examples` 体验包；Debug 包、`--with-sdl`
+与 `--with-cef`/`--cef109` 等特性包不在 flow 内，仍需按 checklist 第 6、7 节手工打包
+与校验。
 
 顺序固定：预检（`check` 的四项校验）→ 构建 → 打包 ×2（SDK 包与 `--with-examples`
 体验包，逐个调用 `pack.verify_package`）→ 对每个归档跑

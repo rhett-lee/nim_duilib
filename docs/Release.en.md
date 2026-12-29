@@ -49,9 +49,7 @@ the install rules themselves live in `cmake/duilib_install.cmake`.
 Builds go through `python3 build/build.py` (the old `msvc_build.bat`,
 `linux_build.sh` and friends are gone), using the same form on Windows and Unix; for the
 Windows fallback when no `python3` command exists, see the build-entry section of the
-root [README.en.md](../README.en.md). `pack.py` reads only the single
-library directory selected by `--config`; it no longer merges candidate directories or
-guesses by priority.
+root [README.en.md](../README.en.md).
 
 The library layout is shared by both build systems — `build/*.sln` (MSBuild)
 and `build.py` (CMake):
@@ -592,11 +590,16 @@ Excluded in SDK mode are the 22 per-example private theme directories:
 
 On Windows a single command covers the main line of
 [the release checklist](Release-Checklist.en.md) sections 4-9 (build → package ×2 →
-verify → generate notes → tag → sync recipes):
+verify → convert to 7z → generate notes → tag → sync recipes):
 
 ```
 python3 build/release.py flow --yes
 ```
+
+The packaging scope is fixed: the **Release** SDK package and the `--with-examples`
+demo package. The Debug package and the feature packages (`--with-sdl`,
+`--with-cef`/`--cef109`) are not part of `flow` and still have to be packaged and
+verified by hand per sections 6 and 7 of the checklist.
 
 The order is fixed: pre-flight (the four `check` items) → build → package ×2 (the SDK
 package and the `--with-examples` package, each verified through
@@ -608,11 +611,13 @@ recipes and fast-forward them back into `main`.
 Preconditions: the current branch is `main`, the working tree is clean (`dist/` is
 ignored), and after `git fetch` `main` points at the same commit as `origin/main`
 (allowed to be ahead when the extra commits are recipe syncs only — step 7 pushes
-them). An existing `v<version>` tag that points at HEAD is treated as already
-tagged and accepted.
+them). An existing `v<version>` tag is accepted when it points at HEAD, or when it is
+an ancestor of HEAD and only recipe-sync commits follow it (the state after step 7).
 Without `--yes` the build, packaging and verification still run, while `tag` /
 `push` / branch switches / recipe commits are only printed. `--dry-run` prints the
-whole plan, `--skip-build` skips the build step.
+whole plan, `--skip-build` skips the build step, `--arch` selects the architecture and
+`--scenarios` is forwarded to the package test; `--skip-recipe-test` skips the recipe
+install verification and `--skip-7z` publishes the zips instead of converting them.
 
 **The release assets are solid 7z archives**: the zips exist only for verification
 (`pack.verify_package` and the SDK package test); each one is then unpacked and
@@ -671,7 +676,7 @@ Network failures are handled in two different ways:
 
 | Failure | Detected by | What flow does |
 | --- | --- | --- |
-| Network error | cannot connect, timeout, TLS, dropped connection, HTTP 5xx, proxy | **keeps retrying**, no attempt limit; backoff 5/15/45/120 s and then 120 s (`--retry-delay` changes the base), Ctrl+C interrupts |
+| Network error | cannot connect, timeout, TLS, dropped connection, HTTP 5xx, proxy | **keeps retrying**, no attempt limit; backoff 5/15/45/120 s and then 120 s (`--retry-delay` sets the base, `MAX_RETRY_DELAY` the cap), Ctrl+C interrupts |
 | Server refusal | protected branch (`GH006`/`branch protection`), rejected hook, missing write permission or invalid credentials (`Permission to … denied`, `Authentication failed`), non-fast-forward (`non-fast-forward`/`fetch first`), ref lock conflict | **stops immediately** with the reason and the usual fixes; retrying cannot help |
 
 The reason for the split: a flaky network recovers after a few retries, and giving up

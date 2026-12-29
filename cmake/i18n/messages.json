@@ -1748,6 +1748,26 @@
       "en": "[ERROR] cannot read the current branch: %s",
       "zh_CN": "[ERROR] 无法获取当前分支：%s"
     },
+    "rel.flow_branch_switched": {
+      "en": "[OK] switched to %s (rerun after an interrupted recipe sync)",
+      "zh_CN": "[OK] 已切换到 %s（上次配方同步中断后重跑）"
+    },
+    "rel.flow_branch_switch_hint": {
+      "en": "[HINT] switch to main manually and rerun: git switch main",
+      "zh_CN": "[提示] 请手工切到 main 后重跑：git switch main"
+    },
+    "rel.flow_branch_dirty_hint": {
+      "en": "[HINT] the working tree has uncommitted changes; commit or discard them before switching to main:\n%s",
+      "zh_CN": "[提示] 工作区有未提交的修改，先提交或丢弃再切到 main：\n%s"
+    },
+    "rel.flow_branch_restored": {
+      "en": "[HINT] switched back to %s so that a rerun passes the branch check",
+      "zh_CN": "[提示] 已切回 %s，重跑时可以继续通过分支校验"
+    },
+    "rel.flow_branch_restore_failed": {
+      "en": "[HINT] cannot switch back to main automatically; switch manually and rerun: %s",
+      "zh_CN": "[提示] 未能自动切回 main，请手工切换后重跑：%s"
+    },
     "rel.flow_fetch_failed": {
       "en": "[ERROR] git fetch origin failed: %s",
       "zh_CN": "[ERROR] 执行 git fetch origin 失败：%s"
@@ -1876,6 +1896,10 @@
       "en": "[WARN] the downloaded file failed verification (the .part file is kept for resuming): %s",
       "zh_CN": "[WARN] 下载结果校验未通过（保留 .part 以便续传）：%s"
     },
+    "rel.flow_download_stalled": {
+      "en": "[ERROR] the download made no progress for %d checks in a row and still fails verification (%d bytes); the server is probably not returning the archive: %s",
+      "zh_CN": "[ERROR] 连续 %d 次下载后校验仍不通过且文件长度不再增长（%d 字节），服务端返回的可能不是归档文件：%s"
+    },
     "rel.flow_download_help": {
       "en": "[ERROR] cannot download %s\n  1) download it manually (browser, download manager) and save it as: %s\n  2) then rerun: python3 build/release.py flow --yes\n  3) or point at the local file directly: python3 build/release.py flow --yes --source-archive <file>",
       "zh_CN": "[ERROR] 下载失败：%s\n  1) 可用浏览器/迅雷等手工下载后保存为：%s\n  2) 重跑：python3 build/release.py flow --yes\n  3) 或直接指定本地文件：python3 build/release.py flow --yes --source-archive <文件>"
@@ -1923,6 +1947,14 @@
     "rel.flow_tag_skip_create": {
       "en": "tag already exists and points at HEAD; skipping the creation: %s",
       "zh_CN": "tag 已存在且指向当前提交，跳过创建：%s"
+    },
+    "rel.flow_tag_resume": {
+      "en": "[OK] tag %s already exists and only recipe commits follow it; treated as tagged by a previous run",
+      "zh_CN": "[OK] tag %s 已存在且其后仅有配方同步提交，视为上次已完成发版"
+    },
+    "rel.flow_tag_resume_create": {
+      "en": "tag already exists and only recipe commits follow it; skipping the creation: %s",
+      "zh_CN": "tag 已存在且其后仅有配方同步提交，跳过创建：%s"
     },
     "rel.flow_tag_other_commit": {
       "en": "[ERROR] local tag %s points at %s (current commit %s); refusing to reuse it",

@@ -393,7 +393,7 @@ python3 build/build.py pack --with-examples    # include the example programs
 python3 build/build.py pack --out-dir dist     # custom output directory (defaults to dist)
 ```
 
-- Output: an archive under `dist/` named `nim_duilib-<version>-<system>-<arch>[-mingw-gcc|-mingw-llvm][-sdl][-cef|-cef109][-examples][-dll][-debug].zip`; publishing through `build/release.py package` writes to `dist/<version>/`.
+- Output: an archive under `dist/` named `nim_duilib-<version>-<system>-<arch>[-mingw-gcc|-mingw-llvm][-sdl][-cef|-cef109][-examples][-dll][-debug].zip`; publishing through `build/release.py package` writes to `dist/<version>/`. The released assets are solid `.7z` archives (roughly half the zip size): `build/release.py flow` converts them after verification, deletes the zips and generates `SHA256SUMS.txt` from the 7z files.
 - Package contents: `include/duilib/`, `lib/` (flat layout; architecture and configuration are encoded in the package name), `bin/` (runtime DLLs and `bin/resources/`), `msvc/` (Windows MSVC integration layer), `lib/cmake/nim_duilib/`, `docs/`, `LICENSES/`, `VERSION`, `MANIFEST.txt` and `SHA256SUMS`. When distributing the SDK, `LICENSES/` and the third-party notices must be kept.
 - Verification: unzip, build a minimal project as described in [Release-Deployment.en.md](docs/Release-Deployment.en.md), and run it; packages with examples can run the programs under `bin/` directly.
 - CEF: building and packaging must use the same CEF version (156 by default, `--cef-version 109` for Windows 7); `--with-examples` without `--with-cef` skips the CEF examples automatically.

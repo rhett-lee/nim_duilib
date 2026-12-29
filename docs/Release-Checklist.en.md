@@ -12,7 +12,11 @@ be delegated to `release.py flow --yes`).
 > `python3 build/release.py flow --yes`, which replaces sections 4-9
 > (preconditions: on `main`, clean working tree, in sync with `origin/main`;
 > without `--yes` it only prints the tag/push commands, and `--dry-run` prints the
-> whole plan). Other platforms still follow this checklist step by step.
+> whole plan). Note that `flow` only produces the **Release** SDK package and the
+> `--with-examples` demo package; the Debug package and the feature packages
+> (`--with-sdl`, `--with-cef`/`--cef109`, ...) still have to be packaged and
+> verified by hand per sections 6 and 7. Other platforms still follow this
+> checklist step by step.
 
 Overall order: commit the version changes on `develop` (section 2), merge into
 `main` (section 3), then run the pre-flight check, build, packaging and
