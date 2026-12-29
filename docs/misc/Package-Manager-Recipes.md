@@ -68,11 +68,11 @@ recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
 | 7 | ~~上游 `install()` 规则缺失~~ | 已解决 | 上游已补 `install()`/`install(EXPORT)`（见 `docs/misc/Install-Export-Assessment.md` S1–S4）；portfile 改用 `vcpkg_cmake_install()` + `vcpkg_cmake_config_fixup(PACKAGE_NAME nim_duilib)`，不再经 `pack.py` 中转 |
 | 8 | ~~运行库与 triplet 的匹配~~ | 已解决 | 按 `VCPKG_CRT_LINKAGE` 传 `DUILIB_MD`；库类型由 triplet 的 `BUILD_SHARED_LIBS` 驱动（上游 `DUILIB_DLL` 默认跟随它，仅 Windows MSVC 生效；非 Windows 始终静态），portfile 不再人工翻译；Skia 变体由 portfile 按 `VCPKG_CRT_LINKAGE` + 配置自行编译 |
 | 9 | ~~vcpkg post-build 检查 6 项告警~~ | 已解决 | 安装 `usage`、声明 `VCPKG_POLICY_DLLS_IN_STATIC_LIBRARY` / `MISMATCHED_NUMBER_OF_BINARIES`；CMake 配置改落 `share/nim_duilib`，`vcpkg_cmake_config_fixup` 可正常处理，不再需要跳过 `lib/cmake` 位置检查 |
-| 10 | **port 只能对上“含 install() 的发版”** | portfile 的 `REF` 是 `v${VERSION}`。已发布的 `v1.0.2026.1225` 早于 S1–S6，包内没有 `cmake/duilib_install.cmake`，`DUILIB_INSTALL` 不起作用，`vcpkg_cmake_install()` 会因 `install` 目标不存在而失败 | 提交 PR 前先发一个新 tag（内容需包含 S1–S6 的 install/export），随后更新 `vcpkg.json` 的 `version-string`、portfile 的 `SHA512` 与 `versions/` |
+| 10 | ~~port 只能对上“含 install() 的发版”~~ | 已解决 | 已发布 `v1.0.2026.1229`（含 S1–S6 的 install/export 与 `cmake/sdk_headers.json`），portfile 的 `REF "v${VERSION}"`、`SHA512`、`vcpkg.json` 的 `version-string` 与 `versions/` 基线均已同步到该 tag |
 
-状态汇总：1、2、6、7、8、9 已完成；3 按设计保留（单配置）；4（CEF）是有意限制；
+状态汇总：1、2、6、7、8、9、10 已完成；3 按设计保留（单配置）；4（CEF）是有意限制；
 5 已放开到 Linux 与 macOS（`x64-linux`、`x64-osx` 均于 2026-12-29 实测通过，arm64-osx
-为交叉编译通过）；10 是提交 PR 前唯一的发版前置。
+为交叉编译通过）。`v1.0.2026.1229` 起 port 直接引用远端 tag，不再需要 overlay 快照改造。
 
 ## 四、vcpkg 本地验证
 
@@ -115,6 +115,10 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
 把 `vcpkg_from_github(...)` 换成 `set(SOURCE_PATH "<工作区快照>")`（快照可用
 `git archive` 导出 HEAD），再以该副本作为 `--overlay-ports`；仓库内的 portfile
 保持干净，不保留任何本地旁路。
+
+`v1.0.2026.1229` 起该旁路不再需要：tag 内已含 `cmake/duilib_install.cmake` 与
+`cmake/sdk_headers.json`，直接 `vcpkg install --overlay-ports=...` 就是端到端验证
+（portfile 拉的就是该 tag）。改动 portfile 后仍按上面的快照方式验证。
 
 下游接入：
 

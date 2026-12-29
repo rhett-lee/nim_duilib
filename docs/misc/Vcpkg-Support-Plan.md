@@ -47,7 +47,7 @@ vcpkg 侧的准备（网络受限时的做法）：
 | 阶段 0 | port 草稿（`vcpkg.json` / `portfile.cmake` / `usage`）与说明文档 | `[x]` 完成 | 100% |
 | 阶段 1 | Windows x64 真实环境验证（4 种组合） | `[x]` 完成 | 100% |
 | 阶段 2 | 功能补齐（静态库 + `/MD`、`sdl3` 特性） | `[x]` 完成 | 100%（`/MD` 已通过；`supports` 为 `windows`；`sdl3` 以可选特性落地，2026-12-28 实测） |
-| 阶段 3 | 主仓库准入（Skia 依赖 port、`test_package`、`versions`） | `[~]` 仅剩发版前置 | 90%（Skia 已在 port 内自编译、`test_package` 与 `versions` 就绪；缺一个含 `install()` 的新 tag） |
+| 阶段 3 | 主仓库准入（Skia 依赖 port、`test_package`、`versions`） | `[x]` 完成 | 100%（Skia 已在 port 内自编译、`test_package` 与 `versions` 就绪；`v1.0.2026.1229` 已含 `install()`/`export()`，port 直接引用该 tag） |
 | 阶段 4 | 跨平台与架构（x86/arm64、Linux/macOS triplet） | `[~]` 架构与 Linux/macOS x64 完成、arm64 真机待补 | 92%（x86 安装 + 消费端运行、arm64 安装 + 消费端编译链接、Linux `x64-linux` 与 macOS `x64-osx` 的安装 + 消费端运行均已实测，2026-12-29；macOS arm64 为交叉编译通过，缺少 arm64 真机运行记录） |
 | 阶段 5 | 工程化（CI 守护、文档同步、Conan 同步） | `[x]` 完成（CI 不做） | 100%（Conan 已对齐走安装规则；本机一键校验 `build.py test` 已具备；CI 端到端按决定不做） |
 
@@ -641,14 +641,13 @@ fontconfig/freetype；消费端打印 `- nim_duilib 1.0.2026.1225 (macos-x64, Re
 
 > 只列**尚未完成**的项；已完成项见第五节的勾选状态。
 >
-> **发版节奏（2026-12-28）**：暂不发布新 tag。M3 的“只差发版”指功能侧已就绪，
-> 但发版还取决于其它未完成工作（`Build-Deps-Hardening-Plan.md` 的 S2）与测试缺口
-> （非 Windows triplet、Unix 安装树一致性、Release 全量回归）；下表第 1、2 项
-> 因此标为“后续”而非“阻塞”。
+> **发版节奏（2026-12-29 更新）**：`v1.0.2026.1229` 已发布，port 的 `version-string`、
+> `REF`、`SHA512` 与 `versions/` 基线已同步到该 tag，原“缺一个含 `install()` 的 tag”
+> 这一前置已关闭；剩余事项只有向 vcpkg 主仓库提交 PR（第 2 项）。
 
 | # | 事项 | 状态 | 前置 / 说明 |
 | :--- | :--- | :--- | :--- |
-| 1 | 发一个新 tag（内容含 S1–S6 的 `install()` / `export()`） | **后续（发版节奏未定）** | 由仓库维护者发版；发版前需先关闭未完成工作与测试缺口，发完同步 `SHA512`、`version-string` 与 `versions/` |
+| 1 | ~~发一个新 tag（内容含 S1–S6 的 `install()` / `export()`）~~ | **已完成**（2026-12-29） | `v1.0.2026.1229` 已打 tag 并推送；`SHA512`、`version-string`、`versions/` 均已同步 |
 | 2 | 把 `ports/nim-duilib` 与 `versions/` 提到 microsoft/vcpkg（fork 分支 + PR） | **后续** | 依赖第 1 项；需要 GitHub 账号权限 |
 | 3 | C-2 Linux 实测 / macOS triplet | 已完成 | Linux 已于 2026-12-29 实测通过（openEuler + gcc 12.3.1）；macOS `x64-osx` 同日实测通过（Intel + 虚拟机），`arm64-osx` 交叉编译通过、真机运行待补充（port-version 9） |
 | 4 | 二进制缓存命中时的包体积与还原耗时 | **已完成**（2026-12-28） | 见 `Vcpkg-Integration-Gaps.md` 第 6.1 节：x86 528 MB / zip 115.7 MB / 还原 9.9 s（源构建 13 min）；arm64 568 MB / 120.2 MB / 9.1 s（14 min）。体积主因是 duilib 静态库的 `/Z7` 调试信息 |

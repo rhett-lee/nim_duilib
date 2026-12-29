@@ -630,8 +630,8 @@ vcpkg 主仓库一一对应，`git-tree` 为内容哈希、与位置无关，可
 
 | # | 事项 | 状态 | 前置 / 说明 |
 | :--- | :--- | :--- | :--- |
-| 1 | 发一个含 `install()` 的新 tag | **后续（发版节奏未定）** | 已发布 `v1.0.2026.1225` 早于 S1–S6；需等未完成工作与测试缺口关闭 |
-| 2 | 更新 portfile `REF`/`SHA512` 与 `versions/` 并提 vcpkg PR | **后续** | 依赖第 1 项 |
+| 1 | ~~发一个含 `install()` 的新 tag~~ | **已完成**（2026-12-29） | `v1.0.2026.1229` 已发布，含 `cmake/duilib_install.cmake` 与 `cmake/sdk_headers.json` |
+| 2 | 更新 portfile `REF`/`SHA512` 与 `versions/` 并提 vcpkg PR | 配方已同步，PR 待提交 | `version-string`、`REF`、`SHA512`、`versions/` 已对齐 `v1.0.2026.1229`；剩 fork + PR |
 | 3 | Unix 安装树与 SDK 包 `lib/` 一致性复核 | 待验证 | 需 Linux 环境（SDL3 只在 Unix 参与安装） |
 | 4 | D-4 Unix 导出（`install(EXPORT)` 扩展到 Unix） | 未开始 | 需先解决 R-1（`$<LINK_ONLY>` 与绝对路径），需 Linux 环境 |
 | 5 | D-1 多配置生成器支持 `install()` | **不做（有意限制）** | Conan 侧已改用单配置生成器 Ninja 走上 `cmake.install()` |

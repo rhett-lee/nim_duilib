@@ -124,12 +124,13 @@ git push origin --tags
 本仓库自带 `packaging/vcpkg/ports/nim-duilib/` 与 `packaging/conan/conanfile.py`，
 它们的版本与 tag 绑定：**打了 `v<版本>` 之后不改，配方仍指向旧 tag**。
 
-- [ ] `packaging/vcpkg/ports/nim-duilib/vcpkg.json`：`version-string` 改为新版本，
+- [x] `packaging/vcpkg/ports/nim-duilib/vcpkg.json`：`version-string` 改为新版本，
       `port-version` 归 0（仅端口内容微调时递增）；
-- [ ] `packaging/vcpkg/ports/nim-duilib/portfile.cmake`：`REF` 与新 tag 一致，
-      `SHA512` 换成新 tag 归档的真实校验值（`sha512sum` 现算，不要沿用旧值）；
-- [ ] `packaging/conan/conanfile.py`：`version` 同步为新版本；
-- [ ] `python3 build/vcpkg_versions.py --update` 重算 `versions/` 与 `baseline.json`，
+- [x] `packaging/vcpkg/ports/nim-duilib/portfile.cmake`：`REF` 与新 tag 一致
+      （`REF "v${VERSION}"` 自动跟随），`SHA512` 换成新 tag 归档的真实校验值
+      （`sha512sum` 现算，不要沿用旧值）；
+- [x] `packaging/conan/conanfile.py`：`version` 同步为新版本；
+- [x] `python3 build/vcpkg_versions.py --update` 重算 `versions/` 与 `baseline.json`，
       再 `--check` 确认一致；
 - [ ] 用 `--overlay-ports` 重新安装一次并跑 `test_package`（步骤见
       [包管理器接入](Package-Manager-Recipes.md)）。

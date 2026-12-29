@@ -111,7 +111,7 @@ skia_use_expat=true + skia_use_system_expat=false
 | :--- | :--- | :--- |
 | 1 | ~~上游无 `install()` / `export()`~~ **已消解**（`Install-Export-Assessment.md` S1–S4） | 原本 grep 不到 `install(` / `export(`，portfile 只能手工 `file(INSTALL)` 并用 4 个 POLICY 跳过检查。现由 `cmake/duilib_install.cmake` 提供标准安装与导出目标（`nim_duilib::duilib`），portfile 改为 `vcpkg_cmake_install()` + `config_fixup`，两个 POLICY 已移除 |
 | 3 | ~~无 `versions` 基线~~ **已消解** | 已补 `packaging/vcpkg/versions/n-/nim-duilib.json` 与 `baseline.json`，由 `build/vcpkg_versions.py` 维护（`--check` / `--update`）；`git-tree` 已实测可被 vcpkg 从 git registry 解析 |
-| — | **已发布 tag 不含 `install()` 规则**（当前唯一前置） | `v1.0.2026.1225` 的 tarball 里没有 `cmake/duilib_install.cmake`，`DUILIB_INSTALL` 不生效、`install` 目标不存在（实测 `vcpkg_cmake_install()` 失败）。需先发一个含 S1–S6 的新 tag，再更新 `version-string` / `SHA512` / `versions` |
+| — | ~~已发布 tag 不含 `install()` 规则~~ **已消解**（2026-12-29） | `v1.0.2026.1229` 的 tarball 已含 `cmake/duilib_install.cmake` 与 `cmake/sdk_headers.json`；portfile 的 `REF "v${VERSION}"`、`SHA512`、`vcpkg.json` 的 `version-string` 与 `versions/` 均已同步到该 tag |
 
 ### 4.3 需 portfile 适配（可工作，但依赖现有绕行手段）
 
@@ -153,14 +153,9 @@ portfile 要承担 Skia 的编译。要真正成立，最小必要修改是：
 Windows 宿主可执行文件；Linux 改用本机 gn + vcpkg 的 ninja）。三个 Windows 架构、
 `x64-linux`、`x64-osx` 均已实测；`arm64-osx` 交叉编译通过，真机运行待补。
 
-提交主仓库前还剩两项前置（都不是 portfile 逻辑问题）：
+提交主仓库前只剩**推送与 PR**一项：
 
-1. **发版**：portfile 的 `REF` 是 `v${VERSION}`，已发布的 `v1.0.2026.1225` 不含
-   S1–S6 的 `cmake/duilib_install.cmake`，port 内 `DUILIB_INSTALL` 不生效、
-   `install` 目标不存在。需要先发一个包含 install/export 的新 tag，再更新
-   `version-string` 与 `SHA512`。
-2. **推送与 PR**：需要把 `ports/nim-duilib` 与 `versions/` 合入 microsoft/vcpkg
-   的 fork 分支并开 PR。
+1. 需要把 `ports/nim-duilib` 与 `versions/` 合入 microsoft/vcpkg 的 fork 分支并开 PR。
 
 另外两项已明确不排期：CI 端到端（vcpkg 三 triplet + `test_package`，2026-12-28 决定不做，
 四种 triplet 已本地实测）、Unix 导出（D-4，需要 Linux 环境）。
@@ -190,8 +185,10 @@ Windows 宿主可执行文件；Linux 改用本机 gn + vcpkg 的 ninja）。三
 
 后续补充验证（原“未验证”清单，其中 Linux/macOS x64 已转为实测）：
 
-- 上游发版后（含 `cmake/duilib_install.cmake`）用真实 tag 的端到端构建——本轮验证
-  用的是 `git archive HEAD` 导出的快照，因为已发布 tag 早于 install/export 改造。
+- 上游发版后（含 `cmake/duilib_install.cmake`）用真实 tag 的端到端构建：`v1.0.2026.1229`
+  已发布，port 的 `REF` 直接指向该 tag；本轮三平台验证仍是用 `git archive HEAD` 导出
+  的快照（因为当时已发布 tag 早于 install/export 改造），建议在正式提 PR 前用该 tag
+  再跑一次三平台安装 + `test_package`。
 - `x64-linux` 的安装与消费端运行：**已实测通过**（2026-12-29，openEuler + gcc 12.3.1，
   port-version 7；本机 `gn` + `vcpkg_find_acquire_program(NINJA)`、
   `<llvm|gcc>.<arch>.release` 变体、fontconfig + freetype 字体后端），命令与记录见
@@ -229,15 +226,14 @@ x86 包的体积构成（安装后，未压缩）：`duilib` 系列 5 个库 + `
 
 > 本文的分析与落地工作已全部结束，下表是仍需跟进的事项。
 >
-> **发版节奏（2026-12-28）**：暂不发布新 tag——还有未完成工作与测试缺口待关闭
-> （见 `Build-Deps-Hardening-Plan.md` 第 9 节与本文第 6 节“未验证”）。下表第 1–3 项
-> 因此都从“阻塞”改为“后续”，发版后再一次性推进。
+> **发版节奏（2026-12-29 更新）**：`v1.0.2026.1229` 已发布，port 与 `versions/`
+> 均已同步到该 tag；下表第 1、3 项关闭，只剩向 vcpkg 主仓库提 PR。
 
 | # | 事项 | 状态 | 前置 / 说明 |
 | :--- | :--- | :--- | :--- |
-| 1 | 发一个含 `install()` 的新 tag | **后续（发版节奏未定）** | `v1.0.2026.1225` 缺 `cmake/duilib_install.cmake`；发版后更新 `REF`/`SHA512`/`versions` |
-| 2 | 向 microsoft/vcpkg 提 PR（fork 分支 + `versions/`） | **后续** | 依赖第 1 项，需 GitHub 账号 |
-| 3 | 真实 tag 的端到端构建/消费验证 | **后续** | 依赖第 1 项；本轮用 HEAD 快照验证 |
+| 1 | ~~发一个含 `install()` 的新 tag~~ | **已完成**（2026-12-29） | `v1.0.2026.1229` 已打 tag 并推送，含 `cmake/duilib_install.cmake` 与 `cmake/sdk_headers.json` |
+| 2 | 向 microsoft/vcpkg 提 PR（fork 分支 + `versions/`） | **后续** | 需 GitHub 账号；提 PR 前建议用该 tag 跑一次三平台 `test_package` |
+| 3 | ~~真实 tag 的端到端构建/消费验证~~ | **待执行**（提 PR 前） | tag 已可用，验证动作从“等发版”变为“可直接跑” |
 | 4 | 二进制缓存命中时的包体积与还原耗时 | **已完成**（2026-12-28） | 见第 6.1 节：x86 528 MB / zip 115.7 MB / 还原 9.9 s（源构建 13 min）；arm64 568 MB / 120.2 MB / 9.1 s（14 min） |
 | 5 | CI 端到端（三 triplet + `test_package`） | **不做** | 2026-12-28 决定；六种 triplet 已本地实测 |
 | 6 | 平台扩展（Unix） | Linux 与 macOS x64 已完成、arm64 真机待补 | x86 / arm64 已于 2026-12-28 实测完成（见第 6 节）；Linux `x64-linux` 于 2026-12-29 在 openEuler + gcc 12.3.1 上实测通过；macOS `x64-osx` 同日实测通过（Intel + 虚拟机），`arm64-osx` 交叉编译通过、真机运行待补充（port-version 9） |

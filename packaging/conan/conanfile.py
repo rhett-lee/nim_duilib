@@ -32,7 +32,7 @@ required_conan_version = ">=2.0"
 
 class NIMDuilibConan(ConanFile):
     name = "nim-duilib"
-    version = "1.0.2026.1225"
+    version = "1.0.2026.1229"
     description = ("Cross-platform C++20 desktop UI library evolved from duilib: "
                    "XML layouts, Skia rendering, DPI awareness")
     license = "MIT"
