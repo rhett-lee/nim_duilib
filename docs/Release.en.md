@@ -17,7 +17,7 @@ operation:
 | Document | Role | Contents |
 | :--- | :--- | :--- |
 | This document (Release and Packaging) | Reference manual | Rules, criteria, package layout, platform differences; no step-by-step operations |
-| [Release checklist](Release-Checklist.en.md) | The single operations main line | Sections 1-10, an executable list from preparation to archiving |
+| [Release checklist](Release-Checklist.en.md) | The single operations main line | Sections 1-11, an executable list from preparation to archiving |
 | [Publishing guide](Release-Publishing.en.md) | Web-side operations | Release composition, asset and notes rules, click order, post-publish items |
 | [SDK guide](Release-Deployment.en.md) | Downstream usage | Integration notes shipped inside the release package |
 
@@ -75,7 +75,7 @@ collect files that have already been built and **do not trigger compilation**: i
 the libraries of the target configuration are missing, or the main library is
 absent, they fail with exit code 1 instead of producing a half-finished package.
 The matching platform and configuration must be built first; the complete order
-is in [Release checklist](Release-Checklist.en.md) sections 4-5.
+is in [Release checklist](Release-Checklist.en.md) sections 5-6.
 
 Options fall into three groups — configuration / architecture / features:
 `--config` selects Release or Debug (expressed by the directory only; library
@@ -635,7 +635,7 @@ version, and the relative links of the packaged documentation; any failing item
 ends the run with a non-zero exit code, and no release notes are generated.
 
 The step-by-step procedure and the checkboxes are in
-[Release checklist](Release-Checklist.en.md) section 6.
+[Release checklist](Release-Checklist.en.md) section 7.
 
 ## Reproducible builds
 
@@ -924,16 +924,17 @@ verifies the output and **never runs commit, tag or push**.
 
 | Order | Step | Where (release checklist) |
 | :--- | :--- | :--- |
-| 1 | Preparation: target platforms, dependency artifacts, library directories, license compliance | [§1](Release-Checklist.en.md) |
-| 2 | Update the version and the changelogs | [§2](Release-Checklist.en.md) |
-| 3 | Pre-flight check (`release.py check`) | [§3](Release-Checklist.en.md) |
-| 4 | Build | [§4](Release-Checklist.en.md) |
-| 5 | Package | [§5](Release-Checklist.en.md) |
-| 6 | Artifact verification (`release.py finalize`) | [§6](Release-Checklist.en.md) |
-| 7 | Commit and tag | [§7](Release-Checklist.en.md) |
-| 8 | Sync the package-manager recipes | [§8](Release-Checklist.en.md) |
-| 9 | Upload and publish (GitHub web page) | [§9](Release-Checklist.en.md) |
-| 10 | Archive and clean up | [§10](Release-Checklist.en.md) |
+| 1 | Preparation: target platforms, dependency artifacts, library directories, license compliance (`develop`) | [§1](Release-Checklist.en.md) |
+| 2 | Update the version and the changelogs (`develop`) | [§2](Release-Checklist.en.md) |
+| 3 | Merge into main | [§3](Release-Checklist.en.md) |
+| 4 | Pre-flight check (`release.py check`, on `main`) | [§4](Release-Checklist.en.md) |
+| 5 | Build (on `main`) | [§5](Release-Checklist.en.md) |
+| 6 | Package (on `main`) | [§6](Release-Checklist.en.md) |
+| 7 | Artifact verification (`release.py finalize`) | [§7](Release-Checklist.en.md) |
+| 8 | Tag (on `main`) | [§8](Release-Checklist.en.md) |
+| 9 | Sync the package-manager recipes (after tagging) | [§9](Release-Checklist.en.md) |
+| 10 | Upload and publish (GitHub web page) | [§10](Release-Checklist.en.md) |
+| 11 | Archive and clean up | [§11](Release-Checklist.en.md) |
 
 The GitHub web side (Release composition, asset and notes rules, click order) is
 in the [Publishing guide](Release-Publishing.en.md).

@@ -3,9 +3,18 @@ English | [简体中文](Release-Checklist.md)
 # Release checklist
 
 This checklist is the **single executable main line** for a release: working
-through sections 1 to 10 completes one release, without consulting any other
+through sections 1 to 11 completes one release, without consulting any other
 document. The automation lives in `build/release.py`; `git commit`, `tag` and
 `push` are always executed by the maintainer by hand.
+
+Overall order: commit the version changes on `develop` (section 2), merge into
+`main` (section 3), then run the pre-flight check, build, packaging and
+verification on `main` (sections 4-7), tag on `main` (section 8), and finally
+sync the package-manager recipes (section 9), upload and publish (section 10) and
+archive (section 11). Merging before packaging guarantees that the `dist/`
+artifacts and the commit the tag points at come from the same source by
+construction (`dist/` is ignored by `.gitignore`, so artifacts never land on any
+branch).
 
 The rules and criteria (why it is done this way, what the artifacts look like,
 platform differences) are in [Release and Packaging](Release.en.md); the GitHub
@@ -14,6 +23,9 @@ The Release-* and vcpkg documents under `docs/misc/` are development records onl
 and need not be read for a release.
 
 ## 1. Preparation
+
+Branch: `develop`. This section only confirms and registers; nothing is committed
+and no tag is created.
 
 - [ ] Confirm the target platforms and architectures: Windows `x64`/`x86`/`arm64`,
       Linux/macOS/FreeBSD `x64`/`arm64`; the supported range and known limitations
@@ -55,6 +67,9 @@ and need not be read for a release.
 
 ## 2. Update the version and the changelogs
 
+Branch: `develop`. Both the version header and the two CHANGELOGs are committed
+and pushed here.
+
 - [ ] Update the four numeric macros in `duilib/duilib_version.h`
       (`DUILIB_VER_MAJOR`, `DUILIB_VER_MINOR`, `DUILIB_VER_PATCH`,
       `DUILIB_VER_BUILD`); write `DUILIB_VER_BUILD` as `MMDD` with **no leading
@@ -67,12 +82,50 @@ and need not be read for a release.
       `version-string` in `packaging/vcpkg/ports/nim-duilib/vcpkg.json`,
       `REF`/`SHA512` in `portfile.cmake`, and `version` in
       `packaging/conan/conanfile.py` are synced only after tagging (see
-      section 8); here you only confirm that they still point at the previous
+      section 9); here you only confirm that they still point at the previous
       version.
-- [ ] Commit the changes above before running the pre-flight check (`check`
-      requires a working tree without uncommitted modifications).
+- [ ] Commit and push the version changes on `develop`: `check` requires a working
+      tree without uncommitted modifications, so the commit must happen before the
+      pre-flight check; the tag waits until section 7 passes. All files are already
+      tracked, so there is no need to list them one by one with `git add`:
 
-## 3. Pre-flight check
+  ```
+  git switch develop
+  git status                    # confirm only the version header and the two CHANGELOGs changed
+  git commit -a -m "release: <version>"
+  git push origin develop
+  ```
+
+## 3. Merge into main
+
+Branch: `develop` → `main`. This section merges the version changes on `develop`
+into `main`: it switches from `develop` to `main`, and from then on everything
+runs on `main` until section 9 returns to `develop` for the recipe sync.
+
+Fetch before merging, otherwise the push is rejected when the local `main` is
+behind the remote:
+
+```
+git fetch origin --prune
+git switch main
+git pull --ff-only                  # fast-forward to the remote when the local main is behind
+git merge --ff-only develop         # a failed fast-forward means the two sides diverged; resolve that first
+git push origin main
+git log --oneline -1 main           # only continue into section 4 once it matches origin/main
+```
+
+- [ ] `git rev-parse main origin/main` prints the same commit twice (the merge
+      result has been pushed);
+- [ ] The merge completed as a fast-forward (`--ff-only` reported no error); when
+      it cannot fast-forward, go back to `develop`, resolve the divergence and
+      retry — do not force the two sides together with `--no-ff` or a force push;
+- [ ] Note the short hash of the release commit (`git rev-parse --short HEAD`); it
+      is needed to verify the tag in section 8.
+
+## 4. Pre-flight check (on main)
+
+Branch: `main`. From this section on every command runs on `main`, and `main`
+must not be left with uncommitted changes.
 
 ```
 python3 build/release.py check
@@ -85,14 +138,21 @@ python3 build/release.py check
 - [ ] Both the Chinese and the English CHANGELOG contain an entry for the current
       version.
 
-If any item fails, fix it as the output suggests; do not skip it.
+If any item fails, fix it as the output suggests; do not skip it. Fixes are made
+on `develop` only: go back to `develop`, change the code, commit and push again,
+merge into `main` per section 3, then rerun the pre-flight check from this section
+(packaging and verification have to be redone as well). Do not edit code directly
+on `main` (online hotfixes are out of scope here).
 
-## 4. Build
+## 5. Build (on main)
+
+Branch: `main`. The sources are exactly the commit that will be tagged.
 
 Prerequisites: the dependencies are ready (Skia, plus SDL3/CEF when needed) and
 the library directory uses the layout confirmed in section 1. The packaging
 scripts do not trigger compilation, so with missing libraries `pack.py` fails
-with exit code 1.
+with exit code 1. The first build after switching to `main` recompiles because
+the sources changed; that is expected.
 
 - [ ] Windows (the configuration follows the packages to produce) and
       Linux / macOS / FreeBSD use the same entry point:
@@ -111,7 +171,10 @@ with exit code 1.
 - [ ] Confirm the artifacts land in `lib/<arch>/<Config>/` (Windows) or
       `lib/<Config>/` (Unix), and that the main `duilib` library is present.
 
-## 5. Packaging
+## 6. Packaging (on main)
+
+Branch: `main`. The artifacts go to `dist/<version>/` and never enter the
+repository.
 
 Use `--dry-run` first to review the command and the package name, then drop that
 flag to package for real; artifacts always go to `dist/<version>/`.
@@ -143,7 +206,10 @@ python3 build/release.py package --config Debug
 - [ ] Spot-check the warnings in the packaging output (missing Skia, missing CEF
       headers, ...) and confirm they are acceptable.
 
-## 6. Artifact verification
+## 7. Artifact verification
+
+Branch: `main`. This section produces no commit; it verifies the `dist/<version>/`
+artifacts packaged in section 6.
 
 ```
 python3 build/release.py finalize
@@ -162,23 +228,57 @@ This runs for every archive under `dist/<version>/`:
 - [ ] `dist/<version>/RELEASE-NOTES.md` and `RELEASE-NOTES.en.md` have been
       generated.
 
-If any item fails, the release notes are not generated; fix it as the output
-suggests and run the step again.
+If any item fails, the release notes are not generated. In that case **do not
+continue into section 8 and tag**: go back to `develop`, fix it, commit and push
+again, merge into `main` per section 3, then rerun the pre-flight check, the
+build, the packaging and the verification from section 4 (do not edit code
+directly on `main`; hotfixes are out of scope here).
 
-## 7. Commit and tag
+## 8. Tagging (on main)
+
+Branch: `main`, and only after section 7 has fully passed.
+**The tag must be placed on this verified commit**: `main` is the branch declared
+in the README and used by the GitHub Release Target, so tagging on `develop`
+would make the published sources differ from `main`; do not tag when verification
+failed.
+
+Record and check the commit before tagging:
 
 ```
-git add duilib/duilib_version.h CHANGELOG.md CHANGELOG.en.md
-git commit -m "release: <version>"
+git rev-parse --short HEAD          # record it in the release log; must match the hash noted in section 3
+git status                          # must be clean (no uncommitted changes)
+git log --oneline -1                # must match the tip commit of origin/main
+```
+
+Tag the latest commit on `main` and push it (the vcpkg portfile fetches its
+`v${VERSION}` sources from there):
+
+```
 git tag -a v<version> -m "release <version>"
-git push origin --tags
+git push origin v<version>
 ```
 
-- [ ] The commit and the tag have been pushed to the remote (the vcpkg portfile
-      fetches its `v${VERSION}` sources from there);
+- [ ] The commit hash is recorded in the release log, `git status` is clean and
+      `git log --oneline -1` matches `origin/main`;
+- [ ] The tag sits on the commit that passed the section 7 verification (no tag
+      was created when verification failed);
+- [ ] The tag sits on the latest commit of `main` and has been pushed to the
+      remote;
+- [ ] The tag contains `cmake/duilib_install.cmake` and
+      `cmake/sdk_headers.json`
+      (`git cat-file -e v<version>:cmake/duilib_install.cmake`; if it does not
+      exist, the tag was created too early);
 - [ ] The tag is named `v<version>` and matches the version in the package names.
 
-## 8. Sync the package-manager recipes
+## 9. Sync the package-manager recipes (after tagging)
+
+Branch: `develop` → `main`. This section first returns to `develop` to change and
+commit the recipes, then merges into `main`.
+The recipe sync **must happen after the tag of section 8** — `SHA512` in
+`portfile.cmake` is computed from the source archive of `v<version>`, and without
+the tag there is nothing to compute. At this point `main` is one commit ahead of
+the tag, which is expected and does not affect the tag (it still points at the
+verified commit from section 8).
 
 This repository ships `packaging/vcpkg/ports/nim-duilib/` and
 `packaging/conan/conanfile.py`, and their versions are tied to the tag: **tagging
@@ -302,14 +402,35 @@ All commands below run from the repository root.
   $HOME/consumer-build/test_package      # expect exit code 0
   ```
 
-## 9. Upload and publish
+- [ ] Commit the recipe changes on `develop`, then fast-forward them into `main`
+      (`main` therefore ends up one commit ahead of the tag):
+
+  ```
+  git switch develop
+  git status                    # confirm only the recipe files changed
+  git commit -a -m "build: sync the package-manager recipes for <version>"
+  git push origin develop
+  git fetch origin --prune
+  git switch main
+  git pull --ff-only
+  git merge --ff-only develop
+  git push origin main
+  ```
+
+## 10. Upload and publish
+
+Branch: GitHub web page. This section is independent of the local branch (the tag
+is already pushed, and the `dist/` artifacts come from section 6).
 
 - [ ] Create the Release on the web page as described in section 4 of the
       [Publishing guide](Release-Publishing.en.md), and upload every archive
       under `dist/<version>/` plus `SHA256SUMS.txt` (a Release must have assets;
       a Release without assets is just an announcement with a tag).
 
-## 10. Archiving and cleanup
+## 11. Archiving and cleanup
+
+Branch: local repository only, independent of any branch. `clean` only touches
+`dist/` and creates no commit.
 
 - [ ] List the historical artifacts:
 

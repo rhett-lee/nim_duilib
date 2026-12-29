@@ -22,7 +22,7 @@
 四项缺任何一个都会让新用户卡住：没有资产的 Release 等于一个只有 tag 的公告，
 没有校验文件的资产等于让用户盲装。
 
-本地构建、打包、校验与打 tag 的步骤见 [发布 checklist](Release-Checklist.md) 第 1–7 节；
+本地构建、打包、校验与打 tag 的步骤见 [发布 checklist](Release-Checklist.md) 第 1–8 节；
 本节之后只讲 GitHub 网页侧。
 
 ---
@@ -186,10 +186,9 @@ sha256sum -c SHA256SUMS.txt
 
 1. 打开 `https://github.com/rhett-lee/nim_duilib/releases/new`
 2. **Choose a tag** → 输入 `v<版本>` → 选择 `Create new tag: v<版本> on publish`
-3. **Target**：选 `main`（与 README 声明一致），即先把 `develop` 合并到 `main`
-   再发版。若本次来不及合并、需要直接从 `develop` 发布，则这里选 `develop`，
-   并在说明的“已知限制”里加一句：本版本对应 `develop` 上的 `v<版本>`，`main`
-   会在下一次合并时同步到同一提交（快进合并后 tag 仍然有效）
+3. **Target**：选 `main`。tag 必须打在 `main` 上：`main` 是 README 声明与 Release Target
+   使用的分支，这与 [发布 checklist](Release-Checklist.md) 第 3 节（合并到 main）与
+   第 8 节（在 `main` 上打 tag）完全一致，没有例外分支
 4. **Release title**：`nim_duilib <版本>`
 5. **Describe this release**：粘贴第 3 节模板并替换占位符
 6. **Attach binaries**：把 `dist/<版本>/` 下的压缩包与 `SHA256SUMS.txt` 拖进
@@ -253,8 +252,8 @@ git show "2026-10-30(main):msvc/dllRes/version.h" | grep DUILIB_VER
 - [ ] 把本次实际发布的包名与哈希贴进 Release 说明的“校验”段（或自己的发布记录），
       下次发版可直接对照
 - [ ] 同步包管理器配方（vcpkg port 与 Conan recipe 的版本与 tag 绑定）：
-      按 [发布 checklist](Release-Checklist.md) 第 8 节执行
-- [ ] 归档与清理本地产物：按 [发布 checklist](Release-Checklist.md) 第 10 节执行
+      按 [发布 checklist](Release-Checklist.md) 第 9 节执行
+- [ ] 归档与清理本地产物：按 [发布 checklist](Release-Checklist.md) 第 11 节执行
 
 ---
 

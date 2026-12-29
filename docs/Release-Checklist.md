@@ -2,15 +2,23 @@
 
 # 发布 checklist
 
-本清单是发版**唯一的可执行主线**：维护者从第 1 节做到第 10 节即可完成一次发布，
+本清单是发版**唯一的可执行主线**：维护者从第 1 节做到第 11 节即可完成一次发布，
 不需要再翻其他文档。自动化部分由 `build/release.py` 提供；`git commit`、`tag`、
 `push` 始终由维护者手动执行。
+
+整体顺序：先在 `develop` 上提交版本改动（第 2 节），合并到 `main`（第 3 节），
+再在 `main` 上预检、构建、打包与校验（第 4–7 节），然后在 `main` 上打 tag（第 8 节），
+最后同步包管理器配方（第 9 节）、上传发布（第 10 节）与归档（第 11 节）。
+先合并再打包，可以保证 `dist/` 产物与 tag 指向的提交天然同源（`dist/` 已被 `.gitignore`
+忽略，产物不落在任何分支上）。
 
 规则与判据（为什么这样做、产物长什么样、平台差异）见 [发布与打包](Release.md)；
 GitHub 网页侧的操作见 [GitHub Release 操作指导](Release-Publishing.md)。
 `docs/misc/` 下的 Release-* 与 vcpkg 文档只是开发过程记录，发版时不必阅读。
 
 ## 1. 准备
+
+本节在 `develop` 上执行：只确认与登记，不提交、不产生 tag。
 
 - [ ] 确认目标平台与架构：Windows `x64`/`x86`/`arm64`，Linux/macOS/FreeBSD `x64`/`arm64`；
       各平台的支持范围与已知限制见 [发布与打包](Release.md) 的“四平台差异”一节，
@@ -38,6 +46,8 @@ GitHub 网页侧的操作见 [GitHub Release 操作指导](Release-Publishing.md
 
 ## 2. 更新版本与变更记录
 
+本节在 `develop` 上执行：版本头与两份 CHANGELOG 的改动都在这里提交并推送。
+
 - [ ] 修改 `duilib/duilib_version.h` 的四个数字宏（`DUILIB_VER_MAJOR`、
       `DUILIB_VER_MINOR`、`DUILIB_VER_PATCH`、`DUILIB_VER_BUILD`）；
       `DUILIB_VER_BUILD` 按 `MMDD` 书写且**不补零**：1 月 5 日写 `105`，
@@ -46,10 +56,43 @@ GitHub 网页侧的操作见 [GitHub Release 操作指导](Release-Publishing.md
       （`## [<版本>] - <日期>`）并填写变更内容；两份文件的版本标题必须完全一致。
 - [ ] 包管理器配方的版本本节不动：`packaging/vcpkg/ports/nim-duilib/vcpkg.json` 的
       `version-string`、`portfile.cmake` 的 `REF`/`SHA512`、`packaging/conan/conanfile.py`
-      的 `version` 都在打完 tag 之后才同步（见第 8 节），这里只确认它们仍指向上一版。
-- [ ] 提交以上改动后再执行预检（`check` 要求工作区无未提交修改）。
+      的 `version` 都在打完 tag 之后才同步（见第 9 节），这里只确认它们仍指向上一版。
+- [ ] 在 `develop` 上提交并推送版本改动：`check` 要求工作区无未提交修改，所以提交
+      必须在预检之前完成；tag 留到第 8 节校验通过后再打。文件都已在版本库中，
+      不需要 `git add` 逐个列出：
 
-## 3. 预检
+  ```
+  git switch develop
+  git status                    # 确认只改了版本头与两份 CHANGELOG
+  git commit -a -m "release: <版本>"
+  git push origin develop
+  ```
+
+## 3. 合并到 main
+
+本节把 `develop` 上的版本改动合并到 `main`：本节从 `develop` 切到 `main`，
+正常情况下之后都在 `main` 上操作，直到第 9 节同步配方才回到 `develop`。
+
+合并前先 `fetch`，否则本地 `main` 落后于远端时推送会被拒绝：
+
+```
+git fetch origin --prune
+git switch main
+git pull --ff-only                  # 本地 main 落后时先快进到远端
+git merge --ff-only develop         # 不能快进说明两侧已分叉，先解决再继续
+git push origin main
+git log --oneline -1 main           # 与 origin/main 一致后再进入第 4 节
+```
+
+- [ ] `git rev-parse main origin/main` 两行一致（合并结果已推送）；
+- [ ] 合并是快进完成的（`--ff-only` 未报错）；不能快进时回到 `develop` 解决分叉后重试，
+      不要用 `--no-ff` 或强推把两侧硬合并；
+- [ ] 记下发版提交的短哈希（`git rev-parse --short HEAD`），第 8 节打 tag 前要用它核对。
+
+## 4. 预检（在 main 上）
+
+本节在 `main` 上执行。从本节起，所有命令都在 `main` 分支上执行；
+`main` 上不要留下未提交修改。
 
 ```
 python3 build/release.py check
@@ -60,12 +103,17 @@ python3 build/release.py check
 - [ ] 当前 `v<版本>` tag 不存在，且版本号相对最近的 `v*` tag 严格递增；
 - [ ] 中英 CHANGELOG 都包含当前版本条目。
 
-任一项失败时按输出修正，不要跳过。
+任一项失败时按输出修正，不要跳过。修正只在 `develop` 上做：回到 `develop` 改代码 →
+重新提交并推送 → 按第 3 节重新合并到 `main` → 再从本节重跑预检（后续打包与校验一并重做）。
+不要在 `main` 上直接改代码（线上 hotfix 另论，不在本文范围）。
 
-## 4. 构建
+## 5. 构建（在 main 上）
+
+本节在 `main` 上执行：源码就是即将打 tag 的那个提交。
 
 前置条件：依赖已就绪（Skia、需要时的 SDL3/CEF），库目录为第 1 节确认的布局。
 打包脚本不触发编译，缺库时 `pack.py` 直接以退出码 1 失败。
+首次切到 `main` 构建时，构建目录会因源码变化重新编译，属正常。
 
 - [ ] Windows（按本次要出的包决定配置）与 Linux / macOS / FreeBSD 使用同一入口：
 
@@ -81,7 +129,9 @@ python3 build/release.py check
 - [ ] 确认产物落在 `lib/<arch>/<Config>/`（Windows）或 `lib/<Config>/`（Unix），
       且主库 `duilib` 存在。
 
-## 5. 打包
+## 6. 打包（在 main 上）
+
+本节在 `main` 上执行：产物输出到 `dist/<版本>/`，不会进入版本库。
 
 先 `--dry-run` 核对命令与包名，再去掉该参数实际打包；产物统一输出到 `dist/<版本>/`。
 
@@ -110,7 +160,9 @@ python3 build/release.py package --config Debug
       同一版本的不同特性包不互相覆盖；MinGW 的 gcc / llvm 包必须分别产出。
 - [ ] 抽查打包输出中的告警（如缺少 Skia、CEF 头文件等），确认可接受。
 
-## 6. 产物校验
+## 7. 产物校验
+
+本节仍在 `main` 上执行，不产生提交；校验对象是第 6 节打出的 `dist/<版本>/` 产物。
 
 ```
 python3 build/release.py finalize
@@ -127,21 +179,45 @@ python3 build/release.py finalize
 - [ ] 已生成 `dist/<版本>/SHA256SUMS.txt`；
 - [ ] 已生成 `dist/<版本>/RELEASE-NOTES.md` 与 `RELEASE-NOTES.en.md`。
 
-任一项失败时不会生成发布说明，按输出修正后重跑。
+任一项失败时不会生成发布说明。此时**不要进入第 8 节打 tag**：回到 `develop` 修正
+→ 重新提交并推送 → 按第 3 节重新合并到 `main` → 从第 4 节重新预检、重新构建、
+重新打包与校验（不要在 `main` 上直接改代码，hotfix 另论，不在本文范围）。
 
-## 7. 提交与打 tag
+## 8. 打 tag（在 main 上）
+
+本节在 `main` 上执行，且只在第 7 节全部通过后执行。
+**tag 必须打在已校验的这个提交上**：`main` 是 README 声明与 GitHub Release Target
+使用的分支，在 `develop` 上打 tag 会让发布源码与 `main` 不一致；校验失败时不要打 tag。
+
+打 tag 前先记录并核对提交：
 
 ```
-git add duilib/duilib_version.h CHANGELOG.md CHANGELOG.en.md
-git commit -m "release: <版本>"
+git rev-parse --short HEAD          # 写入发布记录，与第 3 节记下的哈希一致
+git status                          # 应为干净（无未提交修改）
+git log --oneline -1                # 与 origin/main 的末端提交一致
+```
+
+在 `main` 的最新提交上打 tag 并推送（vcpkg portfile 从这里拉取 `v${VERSION}` 源码）：
+
+```
 git tag -a v<版本> -m "release <版本>"
-git push origin --tags
+git push origin v<版本>
 ```
 
-- [ ] commit 与 tag 已推送到远端（vcpkg portfile 从这里拉取 `v${VERSION}` 源码）；
+- [ ] 提交哈希已记入发布记录，且 `git status` 干净、`git log --oneline -1` 与
+      `origin/main` 一致；
+- [ ] tag 打在已通过第 7 节校验的提交上（校验未通过时没有打 tag）；
+- [ ] tag 打在 `main` 的最新提交上，已推送到远端；
+- [ ] tag 内含 `cmake/duilib_install.cmake` 与 `cmake/sdk_headers.json`
+      （`git cat-file -e v<版本>:cmake/duilib_install.cmake`，不存在说明 tag 打早了）；
 - [ ] tag 名为 `v<版本>`，与包名中的版本一致。
 
-## 8. 同步包管理器配方
+## 9. 同步包管理器配方（tag 之后）
+
+本节先回到 `develop` 改配方并提交，再合并到 `main`：
+配方同步**必须在第 8 节打 tag 之后**做——`portfile.cmake` 的 `SHA512` 要现算
+`v<版本>` 的源码归档，没有 tag 就没有可算的对象。此时 `main` 会比 tag 多一个提交，
+属正常，tag 不受影响（tag 仍指向第 8 节那个已校验的提交）。
 
 本仓库自带 `packaging/vcpkg/ports/nim-duilib/` 与 `packaging/conan/conanfile.py`，
 它们的版本与 tag 绑定：**只打了 `v<版本>` 而不同步，配方仍指向旧 tag**。
@@ -256,13 +332,31 @@ git push origin --tags
   $HOME/consumer-build/test_package      # 期望退出码 0
   ```
 
-## 9. 上传与发布
+- [ ] 配方的改动在 `develop` 上提交，再快进合并到 `main`（`main` 因此比 tag 多一个提交）：
+
+  ```
+  git switch develop
+  git status                    # 确认只改了配方相关文件
+  git commit -a -m "build: 同步 <版本> 的包管理器配方"
+  git push origin develop
+  git fetch origin --prune
+  git switch main
+  git pull --ff-only
+  git merge --ff-only develop
+  git push origin main
+  ```
+
+## 10. 上传与发布
+
+本节在 GitHub 网页上执行，与本地分支无关（远端已推好 tag，`dist/` 产物来自第 6 节）。
 
 - [ ] 按 [GitHub Release 操作指导](Release-Publishing.md) 第 4 节在网页上创建 Release，
       上传 `dist/<版本>/` 下的全部压缩包与 `SHA256SUMS.txt`（Release 必须有资产，
       没有资产的 Release 只是一个只有 tag 的公告）。
 
-## 10. 归档与清理
+## 11. 归档与清理
+
+本节只需本地仓库，与分支无关：`clean` 只操作 `dist/`，不产生提交。
 
 - [ ] 查看历史产物：
 

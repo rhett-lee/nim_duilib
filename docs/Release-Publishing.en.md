@@ -25,7 +25,7 @@ just an announcement with a tag, and assets without a checksum file make users
 install blind.
 
 The local build, packaging, verification and tagging steps are in the
-[release checklist](Release-Checklist.en.md) sections 1-7; everything that
+[release checklist](Release-Checklist.en.md) sections 1-8; everything that
 follows covers the GitHub web side only.
 
 ---
@@ -203,12 +203,11 @@ read the notes through before publishing and leave no placeholder behind.
 
 1. Open `https://github.com/rhett-lee/nim_duilib/releases/new`
 2. **Choose a tag** → type `v<version>` → select `Create new tag: v<version> on publish`
-3. **Target**: select `main` (which matches what the README states), that is, merge
-   `develop` into `main` first and release afterwards. If the merge cannot happen
-   in time and you have to release straight from `develop`, select `develop` here
-   and add a sentence to the "known limitations" of the notes: this version
-   corresponds to `v<version>` on `develop`, and `main` will be synced to the same
-   commit at the next merge (the tag remains valid after a fast-forward merge)
+3. **Target**: select `main`. The tag must be placed on `main`: it is the branch
+   declared in the README and used by the Release Target, which matches section 3
+   (merge into main) and section 8 (tag on `main`) of the
+   [release checklist](Release-Checklist.en.md) exactly — there is no exception
+   branch
 4. **Release title**: `nim_duilib <version>`
 5. **Describe this release**: paste the template from section 3 and replace the
    placeholders
@@ -283,9 +282,9 @@ over):
       "verify" section of the release notes (or into your own release record), so
       the next release can compare against them
 - [ ] Sync the package-manager recipes (the versions of the vcpkg port and the
-      Conan recipe are tied to the tag): follow section 8 of the
+      Conan recipe are tied to the tag): follow section 9 of the
       [release checklist](Release-Checklist.en.md)
-- [ ] Archive and clean up the local artifacts: follow section 10 of the
+- [ ] Archive and clean up the local artifacts: follow section 11 of the
       [release checklist](Release-Checklist.en.md)
 
 ---

@@ -12,7 +12,7 @@
 | 资料 | 定位 | 内容 |
 | :--- | :--- | :--- |
 | 本文档（发布与打包） | 参考手册 | 规则、判据、产物结构、平台差异；不写分步操作 |
-| [发布 checklist](Release-Checklist.md) | 唯一的操作主线 | 第 1–10 节，从准备到归档的可执行清单 |
+| [发布 checklist](Release-Checklist.md) | 唯一的操作主线 | 第 1–11 节，从准备到归档的可执行清单 |
 | [GitHub Release 操作指导](Release-Publishing.md) | 网页侧操作 | Release 的组成、资产与说明规范、网页点击顺序、发布后事项 |
 | [SDK 使用说明](Release-Deployment.md) | 下游使用 | 随发布包给使用者的接入说明 |
 
@@ -51,7 +51,7 @@ Windows 与 Unix 使用同一形式；Windows 上没有 `python3` 命令时，�
 打包脚本（`build/pack.py` 与 `build/release.py package`）只收集已构建好的文件，
 **不触发编译**：目标配置的库不存在或主库缺失时直接以退出码 1 失败，不会产出
 半成品包。每次打包前必须先完成对应平台与配置的编译，完整顺序见
-[发布 checklist](Release-Checklist.md) 第 4–5 节。
+[发布 checklist](Release-Checklist.md) 第 5–6 节。
 
 参数分“配置 / 架构 / 特性”三类：`--config` 选 Release 或 Debug（只由库目录表达，
 库名不再带 `_d`），架构决定 Windows 的库目录与所有平台的包名，`--with-sdl`、
@@ -540,7 +540,7 @@ SDK 模式下被排除的是各示例的私有主题目录，共 22 个：
 `include/duilib/duilib.h`）、`VERSION` 与当前版本的一致性，以及包内文档的
 相对链接；任一项不通过即以非零退出码结束，且不生成发布说明。
 
-逐项执行方式与勾选项见 [发布 checklist](Release-Checklist.md) 第 6 节。
+逐项执行方式与勾选项见 [发布 checklist](Release-Checklist.md) 第 7 节。
 
 ## 可复现构建
 
@@ -793,16 +793,17 @@ git tag 建议用 `v<版本号>` 格式，便于与包名对应。
 
 | 顺序 | 步骤 | 去向（发布 checklist） |
 | :--- | :--- | :--- |
-| 1 | 准备：目标平台、依赖产物、库目录、许可合规 | [§1](Release-Checklist.md) |
-| 2 | 更新版本与变更记录 | [§2](Release-Checklist.md) |
-| 3 | 预检（`release.py check`） | [§3](Release-Checklist.md) |
-| 4 | 构建 | [§4](Release-Checklist.md) |
-| 5 | 打包 | [§5](Release-Checklist.md) |
-| 6 | 产物校验（`release.py finalize`） | [§6](Release-Checklist.md) |
-| 7 | 提交与打 tag | [§7](Release-Checklist.md) |
-| 8 | 同步包管理器配方 | [§8](Release-Checklist.md) |
-| 9 | 上传与发布（GitHub 网页） | [§9](Release-Checklist.md) |
-| 10 | 归档与清理 | [§10](Release-Checklist.md) |
+| 1 | 准备：目标平台、依赖产物、库目录、许可合规（`develop`） | [§1](Release-Checklist.md) |
+| 2 | 更新版本与变更记录（`develop`） | [§2](Release-Checklist.md) |
+| 3 | 合并到 main | [§3](Release-Checklist.md) |
+| 4 | 预检（`release.py check`，在 `main` 上） | [§4](Release-Checklist.md) |
+| 5 | 构建（在 `main` 上） | [§5](Release-Checklist.md) |
+| 6 | 打包（在 `main` 上） | [§6](Release-Checklist.md) |
+| 7 | 产物校验（`release.py finalize`） | [§7](Release-Checklist.md) |
+| 8 | 打 tag（在 `main` 上） | [§8](Release-Checklist.md) |
+| 9 | 同步包管理器配方（tag 之后） | [§9](Release-Checklist.md) |
+| 10 | 上传与发布（GitHub 网页） | [§10](Release-Checklist.md) |
+| 11 | 归档与清理 | [§11](Release-Checklist.md) |
 
 GitHub 网页侧（Release 的组成、资产与说明规范、点击顺序）见
 [GitHub Release 操作指导](Release-Publishing.md)。
