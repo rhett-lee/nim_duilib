@@ -541,7 +541,7 @@ E:\develop\vcpkg\vcpkg.exe install skia:x64-windows-static-md `
 | :--- | :--- | :--- | :--- |
 | 1 | 发一个含 `install()` 的新 tag | **后续（发版节奏未定）** | 发版后按第八节约定同步 `SHA512`、`version-string` 与 `versions/` |
 | 2 | 向 microsoft/vcpkg 提 PR | **后续** | 依赖第 1 项；需 fork 与推送权限 |
-| 3 | 非 Windows triplet（Linux/macOS/FreeBSD）实测 | Linux 待实测、macOS 代码就绪待真机、FreeBSD 待跟进 | port 已放开为 `supports: windows \| linux`（x64/x86/arm64 Windows 均已实测）；Linux 需本机 `gn` + freetype/fontconfig 开发包；macOS 的 gn 参数走 CoreText、静态链路已就绪，验证通过后再放开 `osx` |
+| 3 | 非 Windows triplet（Linux/macOS/FreeBSD）实测 | Linux 已完成、macOS 代码就绪待真机、FreeBSD 待跟进 | port 已放开为 `supports: windows \| linux`（x64/x86/arm64 Windows 均已实测）；Linux `x64-linux` 已于 2026-12-29 在 openEuler + gcc 12.3.1 上实测通过（需本机 `gn` + freetype/fontconfig/X11 开发包）；macOS 的 gn 参数走 CoreText、静态链路已就绪，验证通过后再放开 `osx` |
 | 4 | `x86` / `arm64` Windows triplet | **已完成**（2026-12-28） | `x86-windows-static-rel` 安装 + 消费端运行 exit 0；`arm64-windows-static-rel` 安装 + 消费端编译链接（arm64 无真机，未运行）；`vcpkg.json` 的 `supports` 放开为 `windows`，`port-version` 升到 3 |
 | 5 | CEF 纳入 | **不做（有意限制）** | 需整包二进制发行版（约 300 MB），只建议随 SDK 发布包提供 |
 | 6 | Conan 侧改走 `DUILIB_INSTALL` + `cmake.install()` | **已完成**（2026-12-28） | 用单配置生成器 Ninja 绕开 D-1（与 `CMakePresets.json` 默认生成器一致），`package()` 只保留许可证复制；本地 `conan create` + `test_package` 已验证 |

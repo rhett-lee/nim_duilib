@@ -48,12 +48,13 @@ vcpkg 侧的准备（网络受限时的做法）：
 | 阶段 1 | Windows x64 真实环境验证（4 种组合） | `[x]` 完成 | 100% |
 | 阶段 2 | 功能补齐（静态库 + `/MD`、`sdl3` 特性） | `[x]` 完成 | 100%（`/MD` 已通过；`supports` 为 `windows`；`sdl3` 以可选特性落地，2026-12-28 实测） |
 | 阶段 3 | 主仓库准入（Skia 依赖 port、`test_package`、`versions`） | `[~]` 仅剩发版前置 | 90%（Skia 已在 port 内自编译、`test_package` 与 `versions` 就绪；缺一个含 `install()` 的新 tag） |
-| 阶段 4 | 跨平台与架构（x86/arm64、Linux/macOS triplet） | `[~]` 架构完成、Linux 已实现待实测、macOS 代码路径就绪 | 75%（x86 安装 + 消费端运行、arm64 安装 + 消费端编译链接已实测；Linux 的 portfile/CMake 分支已落地，等待用户在 Linux 上按第六节命令实测；macOS 的 gn 参数分支已就绪但 `supports` 未放开，需真机验证） |
+| 阶段 4 | 跨平台与架构（x86/arm64、Linux/macOS triplet） | `[~]` 架构与 Linux 完成、macOS 代码路径就绪 | 85%（x86 安装 + 消费端运行、arm64 安装 + 消费端编译链接、Linux `x64-linux` 安装 + 消费端运行已实测，2026-12-29；macOS 的 gn 参数分支已就绪但 `supports` 未放开，需真机验证） |
 | 阶段 5 | 工程化（CI 守护、文档同步、Conan 同步） | `[x]` 完成（CI 不做） | 100%（Conan 已对齐走安装规则；本机一键校验 `build.py test` 已具备；CI 端到端按决定不做） |
 
 总体完成度约 **88%**：自用可用与可分享两层目标都已达成（port 内自编译 Skia，
 不依赖任何本机绝对路径），六种 triplet 组合（x64 `/MT`、`/MD`、DLL、Debug-only，
-x86 `/MT`、arm64 `/MT`）实测通过；进入主仓库只剩“先发一个含 `install()` 的新 tag”这一步。
+x86 `/MT`、arm64 `/MT`）以及 Linux `x64-linux`（2026-12-29）实测通过；进入主仓库只剩
+“先发一个含 `install()` 的新 tag”这一步。
 
 ### 三补：逐项状态核对（2026-12-28）
 
@@ -262,7 +263,12 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
     “lib/libexpat.a … in conflict”。两者 API/ABI 兼容，删掉 Skia 的副本、让
     `-lexpat` 解析到 vcpkg 的那份即可；Windows 依赖树里没有 `expat` port，仍随包分发
     Skia 自带的 `expat.lib`。
-  验收：`x64-linux` 安装 + 消费端编译运行——**待用户在 Linux 上按第六节命令实测**；
+  - 消费端配置修正：与 `sdl3` port 共用前缀时改用 `SDL3::SDL3-static` 目标（否则裸链
+    `libSDL3.a` 会丢 `fribidi` 等传递依赖，链接报 `undefined reference to fribidi_*`）。
+  验收：`x64-linux` 安装 + 消费端编译运行——**已于 2026-12-29 实测通过**（openEuler +
+  gcc 12.3.1，自定义 release-only triplet `x64-linux-rel`，Skia 编译约 39 分钟、整包安装
+  8.8 分钟；消费端 `./test_package` 打印 `duilib version: 1.0.2026.1225`、
+  `GlobalManager address: 0x…`、`resources ok: …`）。
   `x64-osx` 的代码路径已就绪但 `supports` 暂未放开（无真机实测），需等 macOS 环境。
 - [x] **C-3 CI 守护**（`[AI]`，2026-12-28 关闭）
   轻量层已具备：`python build/build.py test` 一键跑完全部脚本单测（`test_build`、
@@ -465,6 +471,7 @@ cmake --build build
 | 现象 | 处理 |
 | :--- | :--- |
 | `未找到 gn` | 安装 `gn`（或 `generate-ninja`），确认 `which gn` 有输出 |
+| `undefined reference to fribidi_*`（下游链接 `libSDL3.a` 时） | 配置脚本已改为在“前缀里有 `share/sdl3/SDL3Config.cmake`”时使用 `SDL3::SDL3-static` 目标（port-version 7 之后）；旧包可直接覆盖安装树里的 `share/nim_duilib/nim_duilibConfig.cmake` |
 | `Use of Visual Studio's Developer Prompt is unsupported on non-Windows hosts` | overlay triplet 少了 `set(VCPKG_CMAKE_SYSTEM_NAME Linux)`（见第 3 步） |
 | `alsa currently requires ... autoconf automake libtoolize` 等宿主工具缺失 | 依赖链里的 port 走 autoreconf，装 `sudo apt install autoconf autoconf-archive automake libtool m4 bison` 后重跑 |
 | `pipewire … had an unexpected hash`（gitlab.freedesktop.org 归档被重打） | 本 port 已通过关闭 `sdl3` 默认特性规避；若被其他 port 触发，可 overlay 该 port 更新 SHA512，或把 `REF` 改成提交哈希 |
@@ -474,6 +481,13 @@ cmake --build build
 | 安装期报 Skia 库缺失 | `out/<variant>` 未产出 `.a`，看 `buildtrees/nim-duilib/` 下 `skia-gn-*` / `skia-build-*` 日志 |
 | `lib/libexpat.a ... in conflict with nim-duilib` | Skia 自带的 vendored expat 与 vcpkg 的 `expat` port 同名；本 port 已在非 Windows 删除该副本并声明 `expat` 依赖（port-version 7 起），重新安装即可 |
 | 消费端链接 undefined reference | 多为 SDL3/X11 的传递依赖，收集完整链接命令行与错误 |
+
+**实测记录（2026-12-29，openEuler + gcc 12.3.1，triplet `x64-linux-rel`、port-version 7）**：
+Skia 编译约 39 分钟、整包安装 8.8 分钟，`post-build validation` 通过；安装树里
+`libduilib.a`、4 个第三方静态库、Skia 全部 `.a`、`libSDL3.a`、`share/nim_duilib` 四件套
+齐全，`libexpat.a` 只有 vcpkg 的 expat 一份；消费端 `test_package` 配置/链接/运行全部
+通过，输出 `duilib version: 1.0.2026.1225`、`GlobalManager address: 0x…`、
+`resources ok: …`。
 
 ### 6.3 macOS（`x64-osx` / `arm64-osx`）手工验证
 
@@ -628,5 +642,5 @@ cmake --build build
 | :--- | :--- | :--- | :--- |
 | 1 | 发一个新 tag（内容含 S1–S6 的 `install()` / `export()`） | **后续（发版节奏未定）** | 由仓库维护者发版；发版前需先关闭未完成工作与测试缺口，发完同步 `SHA512`、`version-string` 与 `versions/` |
 | 2 | 把 `ports/nim-duilib` 与 `versions/` 提到 microsoft/vcpkg（fork 分支 + PR） | **后续** | 依赖第 1 项；需要 GitHub 账号权限 |
-| 3 | C-2 Linux 实测 / macOS triplet | Linux 待实测、macOS 代码就绪待真机 | Linux 侧代码已落地（port-version 6），按第六节 6.2 命令实测；macOS 按第六节 6.3 步骤试跑（临时放开 overlay port 的 `supports`），验证通过再正式加入 |
+| 3 | C-2 Linux 实测 / macOS triplet | Linux 已完成、macOS 代码就绪待真机 | Linux 已于 2026-12-29 实测通过（openEuler + gcc 12.3.1，port-version 7，安装 + 消费端运行）；macOS 按第六节 6.3 步骤试跑（临时放开 overlay port 的 `supports`），验证通过再正式加入 |
 | 4 | 二进制缓存命中时的包体积与还原耗时 | **已完成**（2026-12-28） | 见 `Vcpkg-Integration-Gaps.md` 第 6.1 节：x86 528 MB / zip 115.7 MB / 还原 9.9 s（源构建 13 min）；arm64 568 MB / 120.2 MB / 9.1 s（14 min）。体积主因是 duilib 静态库的 `/Z7` 调试信息 |
