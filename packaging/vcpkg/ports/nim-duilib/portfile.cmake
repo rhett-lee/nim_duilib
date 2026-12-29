@@ -15,10 +15,13 @@
 #   Linux（x64 为默认 triplet）：补丁归档没有 Unix 宿主工具，gn 必须用本机安装的，
 #     ninja 由 vcpkg 提供；Skia 只生成 release 变体（<llvm|gcc>.<arch>.release）。
 #     SDL3 在非 Windows 上是上游的强制依赖（cmake/duilib_root_options.cmake 强制
-#     开启），因此非 Windows 统一依赖 vcpkg 的 sdl3 port。
+#     开启），因此非 Windows 统一依赖 vcpkg 的 sdl3 port；Linux 只启用 x11 + wayland
+#     两个特性——duilib 不使用 SDL 的音频/手柄接口，关掉默认特性可以避开
+#     alsa/pulseaudio/pipewire/dbus/udev 这一整条重依赖（91 个包降到十几个）。
 #   macOS：静态链路与 Linux 相同（libduilib.a + Skia 的 .a），只有 gn 参数不同——
 #     字体后端用 Skia 原生的 CoreText，不设 fontconfig/freetype。vcpkg.json 的
-#     supports 暂未放开 osx（无真机实测），代码路径已就绪。
+#     supports 暂未放开 osx（无真机实测），代码路径已就绪。x11/wayland 特性带
+#     platform 限定，macOS 上只用 SDL3 的核心（Cocoa 后端）。
 #
 # SDL3 在 Windows 是可选特性 `sdl3`（默认关闭）：开启后依赖 vcpkg 的 sdl3 port，
 # 并把 <installed>/<triplet> 作为上游要求的“单前缀”传入（DUILIB_SDL_ROOT）。

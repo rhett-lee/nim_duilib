@@ -1801,6 +1801,21 @@ class VcpkgUnixTripletTests(unittest.TestCase):
         self.assertIn('find_package(SDL3 CONFIG QUIET)', self.config)
         self.assertIn('SDL3::SDL3-static', self.config)
 
+    def test_unix_sdl3_dependency_drops_audio_features(self):
+        # 非 Windows 的 sdl3 依赖只保留 x11 + wayland：duilib 不用 SDL 音频，
+        # 关掉默认特性可避开 alsa/pulseaudio/pipewire/dbus/udev 整条重依赖
+        deps = [d for d in self.manifest.get('dependencies', [])
+                if isinstance(d, dict) and d.get('name') == 'sdl3']
+        self.assertEqual(len(deps), 1)
+        dep = deps[0]
+        self.assertEqual(dep.get('platform'), '!windows')
+        self.assertFalse(dep.get('default-features', True),
+                         '非 Windows 的 sdl3 依赖必须关闭默认特性')
+        features = dep.get('features', [])
+        self.assertEqual([f.get('name') for f in features], ['x11', 'wayland'])
+        # 这两个特性只在 Linux 有效，macOS 上必须退化为 SDL3 核心（Cocoa）
+        self.assertEqual({f.get('platform') for f in features}, {'linux'})
+
 
 if __name__ == '__main__':
     unittest.main()

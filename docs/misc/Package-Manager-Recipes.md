@@ -349,7 +349,11 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
 - `sdl3` 在 Windows 是可选特性（默认关闭）：`nim-duilib[sdl3]` 会依赖 vcpkg 的
   `sdl3` port，portfile 把 `<installed>/<triplet>` 作为上游要求的单前缀传入，并关掉
   `DUILIB_SDL_INSTALL` 避免与 `sdl3` port 重复安装同一批文件；非 Windows 上上游强制
-  开启 SDL，`sdl3` 由 `vcpkg.json` 里带 `"platform": "!windows"` 的顶层依赖自动引入；
+  开启 SDL，`sdl3` 由 `vcpkg.json` 里带 `"platform": "!windows"` 的顶层依赖自动引入，
+  且关闭其默认特性、只启用 `x11` + `wayland`（Linux）——duilib 不使用 SDL 的音频/手柄
+  接口，这样可以避开 alsa/pulseaudio/pipewire/dbus/udev 整条重依赖；
+- `sdl3` 默认特性里的 `pipewire` 曾因 GitLab 归档被重打而哈希不符，这也是裁剪特性的
+  直接起因；
 - CEF 固定 `DUILIB_ENABLE_CEF=OFF`；
 - Linux（`x64-linux`）只支持静态 triplet：Skia 变体 `<llvm|gcc>.<arch>.release`，
   需要构建机自备 `gn`、`pkg-config`、freetype/fontconfig 开发包；

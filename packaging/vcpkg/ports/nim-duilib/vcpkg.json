@@ -1,7 +1,7 @@
 {
   "name": "nim-duilib",
   "version-string": "1.0.2026.1225",
-  "port-version": 5,
+  "port-version": 6,
   "description": "Cross-platform C++20 desktop UI library evolved from duilib: XML layouts, Skia rendering, DPI awareness.",
   "homepage": "https://github.com/rhett-lee/nim_duilib",
   "documentation": "https://rhett-lee.github.io/",
@@ -28,7 +28,18 @@
     },
     {
       "name": "sdl3",
-      "platform": "!windows"
+      "platform": "!windows",
+      "default-features": false,
+      "features": [
+        {
+          "name": "x11",
+          "platform": "linux"
+        },
+        {
+          "name": "wayland",
+          "platform": "linux"
+        }
+      ]
     }
   ]
 }

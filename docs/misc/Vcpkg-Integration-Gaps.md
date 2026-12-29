@@ -236,4 +236,4 @@ x86 包的体积构成（安装后，未压缩）：`duilib` 系列 5 个库 + `
 | 3 | 真实 tag 的端到端构建/消费验证 | **后续** | 依赖第 1 项；本轮用 HEAD 快照验证 |
 | 4 | 二进制缓存命中时的包体积与还原耗时 | **已完成**（2026-12-28） | 见第 6.1 节：x86 528 MB / zip 115.7 MB / 还原 9.9 s（源构建 13 min）；arm64 568 MB / 120.2 MB / 9.1 s（14 min） |
 | 5 | CI 端到端（三 triplet + `test_package`） | **不做** | 2026-12-28 决定；六种 triplet 已本地实测 |
-| 6 | 平台扩展（Unix） | Linux 待实测、macOS 代码就绪待真机 | x86 / arm64 已于 2026-12-28 实测完成（见第 6 节）；Linux 侧代码已落地（`supports: windows \| linux`、port-version 5）；macOS 的 gn 参数（CoreText）与静态链路已就绪，`supports` 等真机验证后再放开 |
+| 6 | 平台扩展（Unix） | Linux 待实测、macOS 代码就绪待真机 | x86 / arm64 已于 2026-12-28 实测完成（见第 6 节）；Linux 侧代码已落地（`supports: windows \| linux`、port-version 6，`sdl3` 只启用 x11 + wayland）；macOS 的 gn 参数（CoreText）与静态链路已就绪，`supports` 等真机验证后再放开 |

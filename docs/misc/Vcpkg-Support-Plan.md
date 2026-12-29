@@ -244,8 +244,13 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
     `cc/cxx` 之外不传 `skia_enable_fontmgr_fontconfig` / `skia_use_freetype`，
     `extra_cflags` 只有 `-DSK_DISABLE_LEGACY_PNG_WRITEBUFFER`。静态链路（`libduilib.a`
     + Skia 的 `.a` + 静态 SDL3）与 Linux 相同，无需额外改造。
-  - `vcpkg.json` 增加 `{"name": "sdl3", "platform": "!windows"}`：非 Windows 上游强制
-    开启 SDL；`sdl3` 特性仍只服务 Windows 的可选开启。
+  - `vcpkg.json` 增加 `{"name": "sdl3", "platform": "!windows", "default-features": false,
+    "features": [{"name": "x11", "platform": "linux"}, {"name": "wayland",
+    "platform": "linux"}]}`：非 Windows 上游强制开启 SDL；但 duilib 不使用 SDL 的
+    音频/手柄接口，关掉默认特性后只保留 x11 + wayland，依赖数从 91 降到十几个
+    （`alsa`/`pulseaudio`/`pipewire`/`dbus`/`udev`/`liburing` 全部不再构建）。
+    起因：`pipewire` 的 GitLab 归档被重打导致 SHA512 不符，且该站点在部分网络下
+    不可达。`sdl3` 特性仍只服务 Windows 的可选开启。
   - 上游 CMake 配套修正：安装规则在非 Windows 按 `*.a` 收集 Skia；非 Windows 的
     SDL3 单前缀接受 `libSDL3.a`（vcpkg 静态 triplet）；消费端 `nim_duilibConfig.cmake`
     在包内没有 SDL3 时回退到 `find_package(SDL3)` 的目标。
@@ -364,8 +369,9 @@ set(VCPKG_CMAKE_SYSTEM_NAME Linux)
 EOF
 ```
 
-4）安装（`sdl3` 由 `vcpkg.json` 的 `!windows` 依赖自动引入；vcpkg 会自动跑
-port 自带的 `test_package`）：
+4）安装（`sdl3` 由 `vcpkg.json` 的 `!windows` 依赖自动引入，且只启用 `x11` +
+`wayland` 两个特性——`sdl3` 的默认特性会拉入 alsa/pulseaudio/pipewire/dbus/udev，
+依赖数从十几个涨到 90+；vcpkg 会自动跑 port 自带的 `test_package`）：
 
 ```bash
 [ -d ~/vcpkg ] || git clone https://github.com/microsoft/vcpkg.git ~/vcpkg
@@ -412,6 +418,7 @@ cmake --build build
 | `未找到 gn` | 安装 `gn`（或 `generate-ninja`），确认 `which gn` 有输出 |
 | `Use of Visual Studio's Developer Prompt is unsupported on non-Windows hosts` | overlay triplet 少了 `set(VCPKG_CMAKE_SYSTEM_NAME Linux)`（见第 3 步） |
 | `alsa currently requires ... autoconf automake libtoolize` 等宿主工具缺失 | 依赖链里的 port 走 autoreconf，装 `sudo apt install autoconf autoconf-archive automake libtool m4 bison` 后重跑 |
+| `pipewire … had an unexpected hash`（gitlab.freedesktop.org 归档被重打） | 本 port 已通过关闭 `sdl3` 默认特性规避；若被其他 port 触发，可 overlay 该 port 更新 SHA512，或把 `REF` 改成提交哈希 |
 | `gn gen` 报 freetype/fontconfig | `pkg-config --exists freetype2 fontconfig; echo $?` 应为 0，补 `libfreetype-dev`、`libfontconfig1-dev` |
 | `unknown target CPU 'x86-64-v3'` | clang < 12 或 gcc < 11：升级编译器，或装上 clang 走 `llvm.x64.release` |
 | 配置期报 SDL3 前缀缺失 | 确认 `installed/x64-linux/include/SDL3/SDL.h` 与 `lib/libSDL3.a`（或 `.so`）存在 |
@@ -569,5 +576,5 @@ cmake --build build
 | :--- | :--- | :--- | :--- |
 | 1 | 发一个新 tag（内容含 S1–S6 的 `install()` / `export()`） | **后续（发版节奏未定）** | 由仓库维护者发版；发版前需先关闭未完成工作与测试缺口，发完同步 `SHA512`、`version-string` 与 `versions/` |
 | 2 | 把 `ports/nim-duilib` 与 `versions/` 提到 microsoft/vcpkg（fork 分支 + PR） | **后续** | 依赖第 1 项；需要 GitHub 账号权限 |
-| 3 | C-2 Linux 实测 / macOS triplet | Linux 待实测、macOS 代码就绪待真机 | Linux 侧代码已落地（port-version 5），按第六节 6.2 命令实测；macOS 按第六节 6.3 步骤试跑（临时放开 overlay port 的 `supports`），验证通过再正式加入 |
+| 3 | C-2 Linux 实测 / macOS triplet | Linux 待实测、macOS 代码就绪待真机 | Linux 侧代码已落地（port-version 6），按第六节 6.2 命令实测；macOS 按第六节 6.3 步骤试跑（临时放开 overlay port 的 `supports`），验证通过再正式加入 |
 | 4 | 二进制缓存命中时的包体积与还原耗时 | **已完成**（2026-12-28） | 见 `Vcpkg-Integration-Gaps.md` 第 6.1 节：x86 528 MB / zip 115.7 MB / 还原 9.9 s（源构建 13 min）；arm64 568 MB / 120.2 MB / 9.1 s（14 min）。体积主因是 duilib 静态库的 `/Z7` 调试信息 |
