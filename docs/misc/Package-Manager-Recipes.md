@@ -1,5 +1,8 @@
 # 包管理器 recipe 初稿（vcpkg / Conan）
 
+> 本文是开发过程文档（面向维护者，仅中文）。发版时的操作以
+> [发布与打包](../Release.md) 与 [发布 checklist](../Release-Checklist.md) 第 7 节为准。
+
 > 文档日期：2026-12-26
 > 关联文档：[GitHub 项目曝光与改进方案](GitHub-Project-Discovery-Plan.md)（4.4 生态分发）
 >

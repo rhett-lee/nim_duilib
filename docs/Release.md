@@ -6,13 +6,34 @@
 
 打包脚本为 `build/pack.py`，它**只收集已构建好的文件，不参与编译**。
 
+## 发布资料一览
+
+每次发版按这张表找文档。过程文档（设计与决策记录）在 `docs/misc/`，只作背景参考，
+不属于发版时的必读路径。
+
+| 阶段 | 必读 | 说明 |
+| :--- | :--- | :--- |
+| 准备与改版本 | [发布 checklist](Release-Checklist.md) §1–2 | 版本宏、双语 CHANGELOG、合规核对 |
+| 打包与校验 | [发布 checklist](Release-Checklist.md) §3–5、[编译参考手册](../build/docs/build-reference.md)、[产物目录结构](../build/docs/artifact-layout.md) | 编译、`pack.py` 参数、五段校验 |
+| 打 tag 与发布 | [发布操作指导](Release-Publishing.md) | `git tag` / `push`、GitHub 网页建 Release、上传产物 |
+| 配方同步 | [发布 checklist](Release-Checklist.md) §7 | vcpkg / Conan 的版本、`REF` 与 `SHA512` |
+| 下游使用 | [SDK 使用说明](Release-Deployment.md) | 随发布包给使用者的接入说明 |
+
+延伸阅读（开发过程文档，仅中文）：[发布打包工作记录](misc/Release-Packaging-Notes.md)、
+[发布流程闭环方案](misc/Release-Process-Closure-Plan.md)、[许可合规对照表](misc/License-Compliance.md)、
+[包管理器接入](misc/Package-Manager-Recipes.md)。
+
 ## 为什么不用 CPack
 
 本仓库的 SDK 不是普通的安装布局：除了库与头文件，还要带下游接入层
 （`msvc/*.props/.targets`、`lib/cmake/nim_duilib/`）、运行期 DLL、`bin/resources`、
 `LICENSES/` 与中英文两份 `THIRD-PARTY-NOTICES`，并按单架构、单配置命名。这些内容由
-`build/pack.py` 统一收集与校验，比在根工程里维护一套 `install()` 规则更可控。
-根工程因此**不提供** `install()`，SDK 只由 `pack.py` 产出。
+`build/pack.py` 统一收集与校验，比维护一套 CPack 规则更可控，也便于对产物做五段校验。
+
+根工程另有一套标准 `install()` 规则（`DUILIB_INSTALL=ON`），供包管理器（vcpkg / Conan）
+与 `cmake --install` 使用，布局与 SDK 包相容但不含文档、许可证与 `msvc/` 接入文件；
+两者关系见 [SDK 使用说明](Release-Deployment.md)（“安装树来源”一节）与
+[安装规则与导出目标评估](misc/Install-Export-Assessment.md)。
 
 构建统一走 `python3 build/build.py`（旧的 `msvc_build.bat`、`linux_build.sh` 等已废弃），
 Windows 与 Unix 使用同一形式；Windows 上没有 `python3` 命令时，见根 README 的
@@ -789,9 +810,9 @@ git tag 建议用 `v<版本号>` 格式，便于与包名对应。
 
 ## 发布流程
 
-完整的人工步骤见 [Release-Checklist.md](misc/Release-Checklist.md)（不随发布包分发），
+完整的人工步骤见 [Release-Checklist.md](Release-Checklist.md)（不随发布包分发），
 在 GitHub 网页上创建 Release 的内容要求与点击顺序见
-[GitHub Release 操作指导](misc/GitHub-Release-Guide.md)。
+[GitHub Release 操作指导](Release-Publishing.md)。
 自动化部分由 `build/release.py` 提供：它只调用 `pack.py` 并校验产物，
 **不执行 commit、tag、push**。
 
@@ -911,6 +932,6 @@ Windows 的 `.lib` 与 Unix 的 `.a` 均按目录白名单收集；Unix 的 `lib
 * [快速上手](Getting-Started.md)
 * [示例程序](Examples.md)
 * [CEF 控件](CEF.md)
-* [SDK 使用说明（安装、升级、迁移与常见问题）](Deployment.md)
+* [SDK 使用说明（安装、升级、迁移与常见问题）](Release-Deployment.md)
 * [包管理器接入（vcpkg / Conan）](misc/Package-Manager-Recipes.md)
 * [安装规则与导出目标评估（`DUILIB_INSTALL`）](misc/Install-Export-Assessment.md)

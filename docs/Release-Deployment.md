@@ -1,4 +1,4 @@
-简体中文 | [English](Deployment.en.md)
+简体中文 | [English](Release-Deployment.en.md)
 
 # SDK 使用说明：安装、升级、迁移与常见问题
 

@@ -572,7 +572,7 @@ Linux（X11）下没有系统阴影，duilib 的自绘阴影会使窗口成为 3
 
 - [构建与运行快速上手](https://github.com/rhett-lee/nim_duilib/blob/main/docs/Getting-Started.md)
 - [CMake 快速上手](https://github.com/rhett-lee/nim_duilib/blob/main/docs/Getting-Started-CMake.md)
-- [部署说明](https://github.com/rhett-lee/nim_duilib/blob/main/docs/Deployment.md)
+- [部署说明](https://github.com/rhett-lee/nim_duilib/blob/main/docs/Release-Deployment.md)
 - [示例程序说明](https://github.com/rhett-lee/nim_duilib/blob/main/docs/Examples.md)
 - [CMake 选项说明](https://github.com/rhett-lee/nim_duilib/blob/main/cmake/README.md)
 

@@ -571,6 +571,6 @@ Linux（X11）下没有系统阴影，duilib 的自绘阴影会使窗口成为 3
 
 - [构建与运行快速上手](Getting-Started.md)
 - [CMake 快速上手](Getting-Started-CMake.md)
-- [部署说明](Deployment.md)
+- [部署说明](Release-Deployment.md)
 - [示例程序说明](Examples.md)
 - [CMake 选项说明](../cmake/README.md)

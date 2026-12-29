@@ -1,9 +1,11 @@
+简体中文 | [English](Release-Checklist.en.md)
+
 # 发布 checklist
 
 本清单用于从干净工作区产出一个可复现的版本发布。自动化部分由
 `build/release.py` 提供；`git commit`、`tag`、`push` 始终由维护者手动执行。
 
-详细参数与接入说明见 [发布与打包](../Release.md)。
+详细参数与接入说明见 [发布与打包](Release.md)。
 
 ## 1. 准备
 
@@ -20,7 +22,7 @@
 - [ ] 确认库目录符合约定：Windows `lib/<arch>/<Config>/`，Unix `lib/<Config>/`。
 - [ ] 确认 `dist/` 不参与提交（已在 `.gitignore` 中）。
 - [ ] 若本次新增随包二进制组件或第三方资源（字体、图片、网页库），已按
-      [许可合规对照表](License-Compliance.md) 的登记流程处理：
+      [许可合规对照表](misc/License-Compliance.md) 的登记流程处理：
       - 以 `python3 build/pack.py --config <Config> --arch <arch> [特性开关] --list`
         的产物清单逐项对照表格，确认没有未登记项；
       - 在 `licenses/` 补充许可文本，并在中英文两份 `THIRD-PARTY-NOTICES`
@@ -31,7 +33,7 @@
       `tgfx.LICENSE.txt`），并确认未使用 lz4（GPLv2）与 Qt（GPLv3）。
 - [ ] （可选）需要对 CEF 覆盖 Chromium 组件声明时，已从与 CEF 主版本一致的
       Chrome/Chromium 复制 `LICENSES.chromium.html` 到包内 `LICENSES/CEF/` 并登记；
-      默认不做（理由与体积评估见 [许可合规对照表](License-Compliance.md)）。
+      默认不做（理由与体积评估见 [许可合规对照表](misc/License-Compliance.md)）。
 
 ## 2. 更新版本与变更记录
 
@@ -100,7 +102,7 @@ python3 build/release.py finalize
 - [ ] `VERSION` 内容与当前版本一致；
 - [ ] 包内文档相对链接无断链；
 - [ ] 包内 `licenses/` 覆盖所有随包组件（对照
-      [许可合规对照表](License-Compliance.md)），可选的 libpag/CEF 附加声明
+      [许可合规对照表](misc/License-Compliance.md)），可选的 libpag/CEF 附加声明
       按实际是否随包复核；
 - [ ] 生成 `dist/<版本>/SHA256SUMS.txt`；
 - [ ] 生成 `dist/<版本>/RELEASE-NOTES.md` 与 `RELEASE-NOTES.en.md`。
@@ -133,12 +135,12 @@ git push origin --tags
 - [x] `python3 build/vcpkg_versions.py --update` 重算 `versions/` 与 `baseline.json`，
       再 `--check` 确认一致；
 - [ ] 用 `--overlay-ports` 重新安装一次并跑 `test_package`（步骤见
-      [包管理器接入](Package-Manager-Recipes.md)）。
+      [包管理器接入](misc/Package-Manager-Recipes.md)）。
 
 ## 8. 归档与清理
 
 - [ ] 上传 `dist/<版本>/` 下的全部压缩包、`SHA256SUMS.txt` 与中英发布说明
-      （GitHub 网页上的填写内容与点击顺序见 [GitHub Release 操作指导](GitHub-Release-Guide.md)）。
+      （GitHub 网页上的填写内容与点击顺序见 [GitHub Release 操作指导](Release-Publishing.md)）。
 - [ ] 查看历史产物：
 
   ```

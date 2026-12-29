@@ -372,7 +372,7 @@ If the window is blank or fails to be created, check:
 
 The steps above link against the library built from the source repository and are intended for getting started. For production, use the SDK package:
 
-- Installation, upgrade, and migration: see [Deployment.en.md](Deployment.en.md);
+- Installation, upgrade, and migration: see [Release-Deployment.en.md](Release-Deployment.en.md);
 - `find_package(nim_duilib CONFIG REQUIRED)` plus `nim_duilib_copy_runtime()` packages the library, headers, and resources into the application directory.
 
 ## FAQ

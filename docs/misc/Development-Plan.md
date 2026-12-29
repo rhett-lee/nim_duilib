@@ -353,7 +353,7 @@ API 变动频率高 |
 - **已知缺口（已解决，2026-10-23）**：版本号已统一到 `duilib/duilib_version.h`；
   `msvc/dllRes/version.h` 改为 Windows 资源编译适配层，`VERSION.txt` 已删除。
   发布流程闭环（P0-5）已完成：`build/release.py`（check/package/finalize/clean）、
-  中英 CHANGELOG、`docs/misc/Release-Checklist.md` 与包名特性后缀均已就位。
+  中英 CHANGELOG、`docs/Release-Checklist.md` 与包名特性后缀均已就位。
 - **原计划中已放弃的子项**：NSIS/WiX（安装程序）与 DEB/dmg（系统包）不做——
   静态库 SDK 用 zip / tgz 足够，制作安装程序对当前阶段是过度设计。
 - **工作量**：4–6 天　**依赖**：无（可与 B 组并行）

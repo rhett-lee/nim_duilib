@@ -85,7 +85,7 @@
 **背景**：示例启动失败时（资源缺失、DLL 未复制）提示信息不够直观。
 **要做**：在示例公共初始化处补充资源目录与运行期依赖缺失的提示，说明如何修复。
 **验收**：删除 `bin/resources` 后启动能看到明确提示；不影响正常运行路径。
-**参考**：`examples/`、[docs/Deployment.md](../../docs/Deployment.md)
+**参考**：`examples/`、[docs/Release-Deployment.md](../../docs/Release-Deployment.md)
 
 ## 四、待维护者创建
 

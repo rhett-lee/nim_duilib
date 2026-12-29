@@ -23,9 +23,11 @@
 * [主题参考文档](Theme.md)
 * [主题颜色配置规范](ThemeColor.md)
 * [CEF控件](CEF.md)
-* [SDK 使用说明：安装、升级、迁移与常见问题](Deployment.md)
+* [SDK 使用说明：安装、升级、迁移与常见问题](Release-Deployment.md)
 * [与旧版 DuiLib 的差异](Differences.md)
 * [发布与打包](Release.md)
+* [发布 checklist](Release-Checklist.md)
+* [发布操作指导（GitHub Release）](Release-Publishing.md)
 
 ## 项目中主要类的简表
 各个类的详细接口说明请参考关联头文件，有较详细的注释。    

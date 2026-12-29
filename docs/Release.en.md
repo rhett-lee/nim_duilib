@@ -10,6 +10,25 @@ artifact, and covers versioning and signing during a release.
 The packaging script is `build/pack.py`. It **only collects files that have
 already been built; it does not trigger any compilation**.
 
+## Release documentation map
+
+Use this table to find the right document for each release. Design and decision
+records live under `docs/misc/`; they are background reading (Chinese only) and are
+not part of the release path.
+
+| Phase | Read | Purpose |
+| :--- | :--- | :--- |
+| Prepare and bump the version | [Release checklist](Release-Checklist.en.md) §1-2 | Version macros, bilingual CHANGELOG, license review |
+| Package and verify | [Release checklist](Release-Checklist.en.md) §3-5, [Build reference](../build/docs/build-reference.en.md), [Artifact layout](../build/docs/artifact-layout.en.md) | Build, `pack.py` options, the five verification passes |
+| Tag and publish | [Publishing guide](Release-Publishing.en.md) | `git tag` / `push`, creating the GitHub Release, uploading artifacts |
+| Sync package recipes | [Release checklist](Release-Checklist.en.md) §7 | vcpkg / Conan version, `REF` and `SHA512` |
+| Downstream usage | [SDK guide](Release-Deployment.en.md) | Integration notes shipped inside the release package |
+
+Background reading (process documents, Chinese): [packaging notes](misc/Release-Packaging-Notes.md),
+[release process closure plan](misc/Release-Process-Closure-Plan.md),
+[license compliance table](misc/License-Compliance.md),
+[package manager recipes](misc/Package-Manager-Recipes.md).
+
 ## Why not CPack
 
 The SDK is not a plain install layout: besides libraries and headers it must
@@ -18,9 +37,15 @@ carry the downstream integration layers (`msvc/*.props/.targets`,
 `THIRD-PARTY-NOTICES` pair (`.md` / `.en.md`), all named per single arch and single
 configuration.
 `build/pack.py` collects and validates these in one place, which is easier to
-control than maintaining a set of `install()` rules in the root project. The
-root project therefore provides **no** `install()`; the SDK is produced only by
-`pack.py`.
+control than maintaining a set of CPack rules, and it also makes the five
+verification passes on the artifacts straightforward.
+
+The root project additionally provides standard `install()` rules
+(`DUILIB_INSTALL=ON`) for package managers (vcpkg / Conan) and `cmake --install`.
+That layout is compatible with the SDK package but ships no docs, licenses or
+`msvc/` integration files; see the "install-tree source" section of the
+[SDK guide](Release-Deployment.en.md) and the
+[install rules assessment](misc/Install-Export-Assessment.md).
 
 Builds go through `python3 build/build.py` (the old `msvc_build.bat`,
 `linux_build.sh` and friends are gone), using the same form on Windows and Unix; for the
@@ -906,7 +931,7 @@ used directly as a package name or CPack version.
 
 ## Release process
 
-The complete manual steps are in [Release-Checklist.md](misc/Release-Checklist.md) (Chinese;
+The complete manual steps are in [Release-Checklist.md](Release-Checklist.md) (Chinese;
 not shipped in release packages). The automation lives in `build/release.py`:
 it only calls `pack.py` and verifies the output, and **never runs commit, tag or
 push**.
@@ -1040,6 +1065,6 @@ supported on FreeBSD and `--with-cef` fails fast (expected).
 * [Quick Start](Getting-Started.en.md)
 * [Example Programs](Examples.en.md)
 * [CEF Control](CEF.en.md)
-* [SDK Guide: Installation, Upgrade, Migration and FAQ](Deployment.en.md)
+* [SDK Guide: Installation, Upgrade, Migration and FAQ](Release-Deployment.en.md)
 * [Package manager recipes (vcpkg / Conan, Chinese)](misc/Package-Manager-Recipes.md)
 * [Install rules and export target assessment (`DUILIB_INSTALL`, Chinese)](misc/Install-Export-Assessment.md)

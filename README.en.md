@@ -308,7 +308,7 @@ Confirming up front what the library covers, and what still needs extra work, av
 ## Learning Path for Newcomers
 
 1. Follow [Quick Start](#quick-start) to run `basic`, confirming the toolchain, dependencies and resources work.
-2. Write your first window: Windows + VS users read [Getting-Started.en.md](docs/Getting-Started.en.md); CMake users (Windows/Linux/macOS/FreeBSD) read [Getting-Started-CMake.en.md](docs/Getting-Started-CMake.en.md) (SDK integration details are in [Deployment.en.md](docs/Deployment.en.md)).
+2. Write your first window: Windows + VS users read [Getting-Started.en.md](docs/Getting-Started.en.md); CMake users (Windows/Linux/macOS/FreeBSD) read [Getting-Started-CMake.en.md](docs/Getting-Started-CMake.en.md) (SDK integration details are in [Release-Deployment.en.md](docs/Release-Deployment.en.md)).
 3. Learn XML layouts and controls: [Windows](docs/Window.en.md), [containers/layouts](docs/Box.en.md), [controls](docs/Control.en.md), [events](docs/Events.en.md).
 4. Compare with [examples/](examples) for a similar scenario and adapt it to your UI.
 5. See [Packaging and Release](#packaging-and-release) when you are ready to ship.
@@ -325,7 +325,7 @@ Confirming up front what the library covers, and what still needs extra work, av
 **Path B: integrate into a real project (recommended)**
 
 1. Generate an SDK package: `python3 build/build.py pack --with-cef` (drop the option when CEF is not needed); the artifact lands under `dist/`.
-2. Install it as described in [Deployment.en.md](docs/Deployment.en.md):
+2. Install it as described in [Release-Deployment.en.md](docs/Release-Deployment.en.md):
    - CMake project: `find_package(nim_duilib CONFIG REQUIRED)` and link `nim_duilib::duilib`;
    - Windows + VS: import `<SDK root>\msvc\nim_duilib.targets` at the end of the `.vcxproj`.
 3. Minimal project structure:
@@ -338,7 +338,7 @@ Confirming up front what the library covers, and what still needs extra work, av
 | `resources/` | Skins, languages and images; start from the copy shipped with the SDK |
 | Runtime directory | Windows needs `resources/`, the CEF directory, `WebView2Loader.dll`, and `duilib*.dll` (DLL mode) |
 
-Minimal CMake snippet (full details in [Deployment.en.md](docs/Deployment.en.md)):
+Minimal CMake snippet (full details in [Release-Deployment.en.md](docs/Release-Deployment.en.md)):
 
 ```cmake
 find_package(nim_duilib CONFIG REQUIRED)
@@ -395,7 +395,7 @@ python3 build/build.py pack --out-dir dist     # custom output directory (defaul
 
 - Output: an archive under `dist/` named `nim_duilib-<version>-<system>-<arch>[-mingw-gcc|-mingw-llvm][-sdl][-cef|-cef109][-examples][-dll][-debug].zip`; publishing through `build/release.py package` writes to `dist/<version>/`.
 - Package contents: `include/duilib/`, `lib/` (flat layout; architecture and configuration are encoded in the package name), `bin/` (runtime DLLs and `bin/resources/`), `msvc/` (Windows MSVC integration layer), `lib/cmake/nim_duilib/`, `docs/`, `LICENSES/`, `VERSION`, `MANIFEST.txt` and `SHA256SUMS`. When distributing the SDK, `LICENSES/` and the third-party notices must be kept.
-- Verification: unzip, build a minimal project as described in [Deployment.en.md](docs/Deployment.en.md), and run it; packages with examples can run the programs under `bin/` directly.
+- Verification: unzip, build a minimal project as described in [Release-Deployment.en.md](docs/Release-Deployment.en.md), and run it; packages with examples can run the programs under `bin/` directly.
 - CEF: building and packaging must use the same CEF version (156 by default, `--cef-version 109` for Windows 7); `--with-examples` without `--with-cef` skips the CEF examples automatically.
 
 Runtime files required when shipping an application:
@@ -410,7 +410,7 @@ Runtime files required when shipping an application:
 | VC++ runtime | Not needed with the default static runtime (/MT); required when using `--md` |
 | Fonts | Linux uses system fonts; do not bundle |
 
-Full parameters, package structure and platform differences are in the "packaging" chapter of [build/docs/build-reference.en.md](build/docs/build-reference.en.md) and in [Deployment.en.md](docs/Deployment.en.md).
+Full parameters, package structure and platform differences are in the "packaging" chapter of [build/docs/build-reference.en.md](build/docs/build-reference.en.md) and in [Release-Deployment.en.md](docs/Release-Deployment.en.md).
 
 ## Advanced Usage
 
@@ -432,7 +432,7 @@ Browse by task:
 **Integration, build and release**
 
 - Full parameters in [build/docs/build-reference.en.md](build/docs/build-reference.en.md); dependency directories and release packaging in [build/README.en.md](build/README.en.md).
-- SDK integration: [Deployment.en.md](docs/Deployment.en.md), [cmake/README.en.md](cmake/README.en.md) (CMake package integration and troubleshooting).
+- SDK integration: [Release-Deployment.en.md](docs/Release-Deployment.en.md), [cmake/README.en.md](cmake/README.en.md) (CMake package integration and troubleshooting).
 - macOS App Bundle: [build/docs/macos-app-bundle.en.md](build/docs/macos-app-bundle.en.md).
 
 **Other**
@@ -457,7 +457,7 @@ The table lists the most common symptoms and their fixes; for anything else, the
 | CEF examples do not run | Check that the runtime directory exists: `bin/libcef_win/<arch>` on Windows (`bin/libcef_win_109/<arch>` for CEF 109), `bin/libcef_linux` on Linux, and the App Bundle on macOS (see [build/docs/macos-app-bundle.en.md](build/docs/macos-app-bundle.en.md)); package with `pack --with-cef`, and keep the CEF version used for building and packaging identical |
 | No text on Linux | Install fontconfig and a CJK font, see [build/docs/linux-dependencies.en.md](build/docs/linux-dependencies.en.md) |
 | WebView2 example fails to start | Check that `bin/WebView2Loader.dll` was generated; see the FAQ in [cmake/README.en.md](cmake/README.en.md) |
-| Don't know how to create your own project | See [Next Step: Create Your First Application](#next-step-create-your-first-application); for a real project integrate the SDK as described in [Deployment.en.md](docs/Deployment.en.md) |
+| Don't know how to create your own project | See [Next Step: Create Your First Application](#next-step-create-your-first-application); for a real project integrate the SDK as described in [Release-Deployment.en.md](docs/Release-Deployment.en.md) |
 | Unsure which files to ship after packaging | See the runtime file list in [Packaging and Release](#packaging-and-release) |
 | Other build problems | [build/docs/build-reference.en.md §10 Troubleshooting](build/docs/build-reference.en.md) |
 

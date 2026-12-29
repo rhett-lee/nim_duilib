@@ -1,5 +1,8 @@
 # vcpkg 支持工作计划
 
+> 本文是开发过程文档（面向维护者，仅中文）。发版时的操作以
+> [发布与打包](../Release.md) 与 [发布 checklist](../Release-Checklist.md) 第 7 节为准。
+
 > 文档日期：2026-12-27
 > 对象：`packaging/vcpkg/` 下的 `nim-duilib` port
 > 关联文档：[包管理器 recipe 说明与差距](Package-Manager-Recipes.md)、[GitHub 项目曝光与改进方案](GitHub-Project-Discovery-Plan.md)、[发布打包待办事项](Packaging-Follow-Up-Items.md)

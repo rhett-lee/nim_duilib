@@ -368,7 +368,7 @@ Debug 与 Release 的可执行文件同名，后编译的配置会覆盖 `bin` �
 
 上面的方式直接使用源码仓库中编译出的库，适合入门。正式项目推荐使用 SDK 包：
 
-- 安装、升级与迁移说明见 [Deployment.md](Deployment.md)；
+- 安装、升级与迁移说明见 [Release-Deployment.md](Release-Deployment.md)；
 - 使用 `find_package(nim_duilib CONFIG REQUIRED)` 和 `nim_duilib_copy_runtime()` 可以把库、头文件和资源一起打包到应用目录。
 
 ## 常见问题

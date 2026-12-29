@@ -1,4 +1,4 @@
-English | [简体中文](Deployment.md)
+English | [简体中文](Release-Deployment.md)
 
 # SDK Guide: Installation, Upgrade, Migration and FAQ
 

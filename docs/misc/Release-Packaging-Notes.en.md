@@ -1,5 +1,9 @@
 # Release Packaging Work Record (B-3)
 
+> Process document for maintainers. For the actual release steps, follow
+> [Release and packaging](../Release.en.md) and the
+> [release checklist](../Release-Checklist.en.md).
+
 This document is the **work record** for B-3 "Release and packaging process": it captures the delivered results, the technical decisions and their rationale, the pitfalls hit along the way, and the open items needed for follow-up.
 
 The user-facing operation guide lives in [Release and Packaging](../Release.en.md). This document does not repeat that content; it records **why things were done this way** and **what is still not finished**.

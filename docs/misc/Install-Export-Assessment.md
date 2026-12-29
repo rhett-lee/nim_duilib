@@ -1,5 +1,8 @@
 # 上游补标准 install() / export() 的评估
 
+> 本文是开发过程文档（面向维护者，仅中文）。发版时的操作以
+> [发布与打包](../Release.md) 与 [发布 checklist](../Release-Checklist.md) 为准。
+
 > 状态：评估记录（2026-12-27 初稿；2026-12-28 复核进展，补入 vcpkg 与 Conan 两条线的实测结论）
 > 实施状态：S1–S6、P1、Debug 回归、安装期 CRT 校验、port 内自编译 Skia、Conan recipe 对齐
 > **均已落地并实测**；剩余项都依赖外部条件（发新 tag / Linux 环境）

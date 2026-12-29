@@ -25,9 +25,11 @@ English | [简体中文](Summary.md)
 * [Theme Reference Document](Theme.en.md)
 * [Theme Color Configuration Specification](ThemeColor.en.md)
 * [CEF Control](CEF.en.md)
-* [SDK Guide: Installation, Upgrade, Migration and FAQ](Deployment.en.md)
+* [SDK Guide: Installation, Upgrade, Migration and FAQ](Release-Deployment.en.md)
 * [Differences from Legacy DuiLib](Differences.en.md)
 * [Release and Packaging](Release.en.md)
+* [Release checklist](Release-Checklist.en.md)
+* [Publishing guide (GitHub Release)](Release-Publishing.en.md)
 
 ## Brief Table of Main Classes in the Project
 For detailed interface descriptions of each class, please refer to the associated header file, which has detailed comments.    

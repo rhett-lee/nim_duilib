@@ -548,7 +548,7 @@ macOS x64 的 6 个包保留在仓库 `dist/`，包名与包测试结果见 5.2 
 | 完整构建回归 | Release / Debug 全量 `build.py build --no-deps` | Release 42/42 通过；Debug 23/23 通过；`bin/cef.exe`、`bin/CefBrowser.exe` 重新生成；日志无 warning；两个 CEF 示例启动后持续运行（冒烟正常） |
 | 单元测试与环境检查 | `build.py test` / `build.py doctor` | `test` 236 个用例通过（skipped=2）；`doctor` 显示 `cef default 156`、`cef runtime 156 ...bin\libcef_win\x64`，其余项 OK |
 
-辅助结果：版本清单、VS 工程文件列表、脚本默认版本提示（`pack.py` 的 arm64 文案、`sdk_package_test.py` 包名解析）与文档（README、`build/docs/build-reference.md`、`docs/CEF.md`、`docs/Deployment.md`、`docs/Differences.md`、`duilib/third_party/README.md`、CHANGELOG）已同步到 156；109 仍保留。
+辅助结果：版本清单、VS 工程文件列表、脚本默认版本提示（`pack.py` 的 arm64 文案、`sdk_package_test.py` 包名解析）与文档（README、`build/docs/build-reference.md`、`docs/CEF.md`、`docs/Release-Deployment.md`、`docs/Differences.md`、`duilib/third_party/README.md`、CHANGELOG）已同步到 156；109 仍保留。
 
 ### 2026-10-31 VS 2022 ↔ VS 2026 编译器切换（Windows 已验证）
 

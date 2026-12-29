@@ -306,7 +306,7 @@ python3 build/build.py --dll --config Release
 ## 新手学习路径
 
 1. 按[快速开始](#快速开始)跑通 `basic`，确认工具链、依赖与资源都正常。
-2. 写第一个窗口：Windows + VS 用户看 [Getting-Started.md](docs/Getting-Started.md)；使用 CMake 的用户（Windows/Linux/macOS/FreeBSD）看 [Getting-Started-CMake.md](docs/Getting-Started-CMake.md)（SDK 接入详见 [Deployment.md](docs/Deployment.md)）。
+2. 写第一个窗口：Windows + VS 用户看 [Getting-Started.md](docs/Getting-Started.md)；使用 CMake 的用户（Windows/Linux/macOS/FreeBSD）看 [Getting-Started-CMake.md](docs/Getting-Started-CMake.md)（SDK 接入详见 [Release-Deployment.md](docs/Release-Deployment.md)）。
 3. 学 XML 布局与控件：[窗口](docs/Window.md)、[容器/布局](docs/Box.md)、[控件](docs/Control.md)、[事件](docs/Events.md)。
 4. 对照 [examples/](examples) 找相近场景，改成自己的界面。
 5. 需要发布时看[打包与发布](#打包与发布)。
@@ -323,7 +323,7 @@ python3 build/build.py --dll --config Release
 **路径 B：正式项目接入（推荐）**
 
 1. 生成 SDK 包：`python3 build/build.py pack --with-cef`（不需要 CEF 时去掉该参数），产物在 `dist/` 下。
-2. 按 [Deployment.md](docs/Deployment.md) 安装：
+2. 按 [Release-Deployment.md](docs/Release-Deployment.md) 安装：
    - CMake 工程：`find_package(nim_duilib CONFIG REQUIRED)`，链接 `nim_duilib::duilib`；
    - Windows + VS：在 `.vcxproj` 末尾导入 `<SDK根>\msvc\nim_duilib.targets`。
 3. 最小工程结构：
@@ -336,7 +336,7 @@ python3 build/build.py --dll --config Release
 | `resources/` | 皮肤、语言、图片资源，可先用 SDK 自带的一份 |
 | 运行期目录 | Windows 需要 `resources/`、CEF 目录、`WebView2Loader.dll`、`duilib*.dll`（DLL 模式） |
 
-CMake 最小片段（完整说明见 [Deployment.md](docs/Deployment.md)）：
+CMake 最小片段（完整说明见 [Release-Deployment.md](docs/Release-Deployment.md)）：
 
 ```cmake
 find_package(nim_duilib CONFIG REQUIRED)
@@ -393,7 +393,7 @@ python3 build/build.py pack --out-dir dist     # 指定输出目录（默认为 
 
 - 产物：`dist/` 下的压缩包，文件名格式为 `nim_duilib-<版本>-<系统>-<架构>[-mingw-gcc|-mingw-llvm][-sdl][-cef|-cef109][-examples][-dll][-debug].zip`；通过 `build/release.py package` 发布时输出到 `dist/<版本>/`。
 - 包内包含：`include/duilib/`、`lib/`（平面结构，架构与配置由包名区分）、`bin/`（运行期 DLL 与 `bin/resources/`）、`msvc/`（Windows MSVC 接入层）、`lib/cmake/nim_duilib/`、`docs/`、`LICENSES/`、`VERSION`、`MANIFEST.txt`、`SHA256SUMS`。分发 SDK 时必须保留 `LICENSES/` 与第三方声明。
-- 验证：解压后按 [Deployment.md](docs/Deployment.md) 编译一个最小工程并运行；带示例的包可直接运行 `bin/` 下的程序。
+- 验证：解压后按 [Release-Deployment.md](docs/Release-Deployment.md) 编译一个最小工程并运行；带示例的包可直接运行 `bin/` 下的程序。
 - CEF：编译与打包必须使用同一 CEF 版本（默认 156，Windows 7 用 `--cef-version 109`）；只加 `--with-examples` 不加 `--with-cef` 时会自动跳过 CEF 示例。
 
 应用发布时的运行期文件清单：
@@ -408,7 +408,7 @@ python3 build/build.py pack --out-dir dist     # 指定输出目录（默认为 
 | VC++ 运行库 | 默认静态运行库（/MT）无需分发；改用 `--md` 时需要 |
 | 字体 | Linux 使用系统字体，不随包分发 |
 
-完整参数、包结构与各平台差异见 [build/docs/build-reference.md](build/docs/build-reference.md) 的「出包」章节与 [Deployment.md](docs/Deployment.md)。
+完整参数、包结构与各平台差异见 [build/docs/build-reference.md](build/docs/build-reference.md) 的「出包」章节与 [Release-Deployment.md](docs/Release-Deployment.md)。
 
 ## 进阶用法
 
@@ -430,7 +430,7 @@ python3 build/build.py pack --out-dir dist     # 指定输出目录（默认为 
 **接入、构建与发布**
 
 - 完整参数见 [build/docs/build-reference.md](build/docs/build-reference.md)，依赖目录与发布打包说明见 [build/README.md](build/README.md)。
-- SDK 接入：[Deployment.md](docs/Deployment.md)、[cmake/README.md](cmake/README.md)（CMake 包接入与排障，含英文版）。
+- SDK 接入：[Release-Deployment.md](docs/Release-Deployment.md)、[cmake/README.md](cmake/README.md)（CMake 包接入与排障，含英文版）。
 - macOS App Bundle：[build/docs/macos-app-bundle.md](build/docs/macos-app-bundle.md)。
 
 **其他**
@@ -455,7 +455,7 @@ python3 build/build.py pack --out-dir dist     # 指定输出目录（默认为 
 | CEF 示例无法运行 | 确认运行时目录存在：Windows 为 `bin/libcef_win/<arch>`（CEF 109 为 `bin/libcef_win_109/<arch>`），Linux 为 `bin/libcef_linux`，macOS 由 App Bundle 自动携带（见 [build/docs/macos-app-bundle.md](build/docs/macos-app-bundle.md)）；出包用 `pack --with-cef`，且编译与打包的 CEF 版本要一致 |
 | Linux 下界面文字不显示 | 安装 fontconfig 与中文字体，见 [build/docs/linux-dependencies.md](build/docs/linux-dependencies.md) |
 | WebView2 示例启动失败 | 确认 `bin/WebView2Loader.dll` 已生成，详见 [cmake/README.md](cmake/README.md) 的常见问题 |
-| 不知道如何创建自己的工程 | 见[下一步：创建你的第一个应用](#下一步创建你的第一个应用)；正式项目按 [Deployment.md](docs/Deployment.md) 接入 SDK |
+| 不知道如何创建自己的工程 | 见[下一步：创建你的第一个应用](#下一步创建你的第一个应用)；正式项目按 [Release-Deployment.md](docs/Release-Deployment.md) 接入 SDK |
 | 打包后不确定要带哪些文件 | 见[打包与发布](#打包与发布)中的运行期文件清单 |
 | 其他构建问题 | [build/docs/build-reference.md §10 排障](build/docs/build-reference.md) |
 

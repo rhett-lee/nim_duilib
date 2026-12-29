@@ -1,8 +1,10 @@
+简体中文 | [English](Release-Publishing.en.md)
+
 # GitHub Release 发布操作指导
 
 > 文档日期：2026-12-25
 > 适用对象：维护者手工在 GitHub 网页上创建 Release 并上传产物
-> 关联文档：[发布与打包](../Release.md)（打包参数与产物结构）、[发布 checklist](Release-Checklist.md)（本地打包步骤）、[GitHub 项目曝光方案](GitHub-Project-Discovery-Plan.md)（为什么要有 Release）
+> 关联文档：[发布与打包](Release.md)（打包参数与产物结构）、[发布 checklist](Release-Checklist.md)（本地打包步骤）、[GitHub 项目曝光方案](misc/GitHub-Project-Discovery-Plan.md)（为什么要有 Release）
 
 本文只讲**在 GitHub 上发一个 Release 需要准备什么、按什么顺序点**。打包本身由
 `build/release.py` 完成，不在这里重复。
@@ -101,14 +103,14 @@ CEF 相关包体积大（运行时数百 MB），首次发布可以只发前两�
 ## 下载 / Downloads
 
 - 轻量体验包：`nim_duilib-<版本>-win-x64-examples.zip`（不含 CEF，解压后运行 `bin/basic.exe`）
-- SDK 包：`nim_duilib-<版本>-win-x64.zip`（接入见 docs/Deployment.md）
+- SDK 包：`nim_duilib-<版本>-win-x64.zip`（接入见 docs/Release-Deployment.md）
 - 校验：`SHA256SUMS.txt`（`sha256sum -c SHA256SUMS.txt`）
 
 <details>
 <summary>English</summary>
 
 - Light demo package: `...-examples.zip` (no CEF; run `bin/basic.exe` after extracting)
-- SDK package: `....zip` (see docs/Deployment.en.md)
+- SDK package: `....zip` (see docs/Release-Deployment.en.md)
 - Verify: `SHA256SUMS.txt` (`sha256sum -c SHA256SUMS.txt`)
 
 </details>
@@ -133,7 +135,7 @@ CEF 相关包体积大（运行时数百 MB），首次发布可以只发前两�
   解压后运行 `bin\basic.exe`；其余示例见 `bin\` 目录
 - **SDK 包（Windows x64）**：`nim_duilib-<版本>-win-x64.zip`
   CMake：`find_package(nim_duilib CONFIG REQUIRED)`；VS：导入包内
-  `msvc\nim_duilib.targets`，详见 [Deployment](https://github.com/rhett-lee/nim_duilib/blob/main/docs/Deployment.md)
+  `msvc\nim_duilib.targets`，详见 [SDK 使用说明](https://github.com/rhett-lee/nim_duilib/blob/main/docs/Release-Deployment.md)
 - **从源码构建**：`git clone` → `python3 build/build.py`（首次需编译 Skia，
   建议 10 GB 磁盘 / 8 GB 内存）
 
@@ -178,7 +180,7 @@ sha256sum -c SHA256SUMS.txt
 ## Downloads
 
 - Light demo package: `nim_duilib-<version>-win-x64-examples.zip` — run `bin\basic.exe`
-- SDK (Windows x64): `nim_duilib-<version>-win-x64.zip` — see docs/Deployment.en.md
+- SDK (Windows x64): `nim_duilib-<version>-win-x64.zip` — see docs/Release-Deployment.en.md
 - Build from source: `python3 build/build.py` (first build compiles Skia)
 
 ## Platform verification
@@ -299,14 +301,14 @@ git show "2026-10-30(main):msvc/dllRes/version.h" | grep DUILIB_VER
       （官网是独立仓库 `rhett-lee.github.io`，当前只有仓库与文档链接，没有下载入口）
 - [ ] About 区的 Website 填写 `https://rhett-lee.github.io/`（若尚未填写）
 - [ ] 在 Discussions 的 Announcements 发布一条说明（若第 5.1 步没有自动创建）
-- [ ] 把本次实际发布的包名与哈希记到 `docs/misc/Release-Checklist.md` 的归档项，
+- [ ] 把本次实际发布的包名与哈希记到 `docs/Release-Checklist.md` 的归档项，
       下次发版可直接对照
 - [ ] 同步包管理器配方（本仓库自带 vcpkg port 与 Conan recipe，版本与 tag 绑定）：
       `packaging/vcpkg/ports/nim-duilib/` 的 `version-string` / `REF` / `SHA512`、
       `packaging/conan/conanfile.py` 的 `version`，再跑
       `python3 build/vcpkg_versions.py --update`；步骤见
       [发布 checklist](Release-Checklist.md) 第 7 节与
-      [包管理器接入](Package-Manager-Recipes.md)
+      [包管理器接入](misc/Package-Manager-Recipes.md)
 - [ ] 归档本地产物：`python3 build/release.py clean --list` 查看历史，
       确认无误后再决定是否清理（脚本拒绝删除当前版本）
 

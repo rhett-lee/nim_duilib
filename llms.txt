@@ -36,7 +36,7 @@ Not suitable for: projects avoiding a C++ toolchain, command-line tools, teams t
 - Documentation index (中文): https://github.com/rhett-lee/nim_duilib/blob/main/docs/Summary.md
 - Documentation index (English): https://github.com/rhett-lee/nim_duilib/blob/main/docs/Summary.en.md
 - Getting started with CMake: https://github.com/rhett-lee/nim_duilib/blob/main/docs/Getting-Started-CMake.en.md
-- SDK integration and deployment: https://github.com/rhett-lee/nim_duilib/blob/main/docs/Deployment.en.md
+- SDK integration and deployment: https://github.com/rhett-lee/nim_duilib/blob/main/docs/Release-Deployment.en.md
 - Window styles: https://github.com/rhett-lee/nim_duilib/blob/main/docs/Window.en.md
 - Layouts and containers: https://github.com/rhett-lee/nim_duilib/blob/main/docs/Box.en.md
 - Controls: https://github.com/rhett-lee/nim_duilib/blob/main/docs/Control.en.md

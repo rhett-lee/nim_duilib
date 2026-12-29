@@ -218,13 +218,19 @@ SDL_HEADER_FILES = tuple(_SDK_HEADERS['windowsNoSdlHeaderFiles'])
 
 # 随 SDK 打包的顶层文档：docs/ 下的一级文件，子目录（misc/、specs/）一律不打包。
 # 以下文件属于库自身的维护文档，不适合发给下游：
-# - Release.*：发布与打包流程（版本、签名、公证、构建脚本），面向维护者；
+# - Release.md / Release-Checklist.* / Release-Publishing.*：发布流程、发版清单与
+#   发布操作指导（版本、签名、公证、构建脚本），面向维护者；
+# - Release-Deployment.* 面向 SDK 使用者，**随包分发**，不在此列表；
 # - Getting-Started.* / Examples.*：库内部的快速上手与示例程序说明；
 # - 感谢名单.txt：项目致谢，不是 SDK 使用文档。
 # Summary.* 是文档索引，已移除指向包外目录的链接，随包提供。
 DOC_EXCLUDE_FILES = frozenset((
     'Release.md',
     'Release.en.md',
+    'Release-Checklist.md',
+    'Release-Checklist.en.md',
+    'Release-Publishing.md',
+    'Release-Publishing.en.md',
     'Getting-Started.md',
     'Getting-Started.en.md',
     'Examples.md',

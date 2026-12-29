@@ -1,5 +1,8 @@
 # 发布流程闭环方案（P0-5）
 
+> 本文是开发过程文档（面向维护者，仅中文）。发版时的操作以
+> [发布与打包](../Release.md) 与 [发布 checklist](../Release-Checklist.md) 为准。
+
 > 状态：**已实施**（2026-10-23）：`build/release.py`、中英 CHANGELOG、
 > 发布 checklist 与包名特性后缀均已完成。
 > 对应待办：[Packaging-Follow-Up-Items.md](Packaging-Follow-Up-Items.md) 的 P0-5。
@@ -119,7 +122,7 @@ nim_duilib-1.0.2026.1020-linux-x64.tar.gz
 
 ## 九、人工 checklist
 
-新增 `docs/misc/Release-Checklist.md`（不随包），覆盖：
+新增 `docs/Release-Checklist.md`（不随包），覆盖：
 
 1. 确认依赖产物（duilib、Skia、SDL、CEF）已按目标配置编译；
 2. 更新 `duilib/duilib_version.h`、中英 CHANGELOG；
@@ -140,7 +143,7 @@ nim_duilib-1.0.2026.1020-linux-x64.tar.gz
 | `msvc/dllRes/version.h` | 改为 Windows RC 适配层，引用新头文件，不再保存版本数字 |
 | `VERSION.txt` | 删除 |
 | `CHANGELOG.md`、`CHANGELOG.en.md` | 新增：Unreleased 与当前版本条目 |
-| `docs/misc/Release-Checklist.md` | 新增：人工发布 checklist |
+| `docs/Release-Checklist.md` | 新增：人工发布 checklist |
 | `docs/Release.md`、`docs/Release.en.md` | 更新版本号、包名后缀、发布流程命令 |
 | `docs/misc/Packaging-Follow-Up-Items.md` | P0-5 完成后更新状态与记录 |
 

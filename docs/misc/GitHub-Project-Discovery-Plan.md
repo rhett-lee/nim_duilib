@@ -301,7 +301,7 @@
 - [x] 完善 `.github/ISSUE_TEMPLATE/*`、`pull_request_template.md`、`config.yml`（2026-12-25）
 - [x] 编写 `.github/workflows/*.yml` 初版（轻量检查；可选构建矩阵）（2026-12-25：`ci.yml` 覆盖 ubuntu + windows 的脚本单测与属性别名检查，构建矩阵待评估）
 - [x] 生成 1280×640 Social preview / OG 封面图（2026-12-25：`docs/Images/social-preview.png`）
-- [x] 起草 Release Notes 模板、版本发布清单、回填现有 tag 的说明（2026-12-25：`docs/misc/GitHub-Release-Guide.md` 与 `build/release.py finalize` 已产出中英 `RELEASE-NOTES`）
+- [x] 起草 Release Notes 模板、版本发布清单、回填现有 tag 的说明（2026-12-25：`docs/Release-Publishing.md` 与 `build/release.py finalize` 已产出中英 `RELEASE-NOTES`）
 - [x] 起草 `llms.txt`、README AI 技能区块（2026-12-25）
 - [x] 整理 good first issue 清单与 Issue 文案（2026-12-25：`docs/misc/Good-First-Issues.md` 含 10 条可直接创建的文案，创建动作见 4.2.3 `[协作]`）
 - [x] 起草技术文章（中文 + 英文）、Awesome 条目文案、vcpkg/Conan recipe 初稿（2026-12-26：文章初稿见 `docs/misc/articles/`；Awesome 条目已提交 2 个 PR；recipe 初稿见 `packaging/vcpkg/`、`packaging/conan/`，说明与差距见 `docs/misc/Package-Manager-Recipes.md`）
