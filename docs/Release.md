@@ -523,8 +523,22 @@ python3 build/release.py flow --yes
 `v<版本>` tag 若恰好指向当前提交，视为上次已打过 tag 而放行。
 不加 `--yes` 时构建、打包与校验照做，`tag`/`push`/切分支/提交配方只打印不执行；
 `--dry-run` 只打印全部计划命令；`--skip-build` 跳过构建；`--arch` 选架构；
-`--scenarios` 透传给包测试；`--with-recipe-test` 追加 overlay 安装与
-`test_package`（耗时）。
+`--scenarios` 透传给包测试；`--skip-recipe-test` 跳过配方安装验证。
+
+**配方安装验证（第 6 步末尾，默认执行）**：配方同步并推送完成后，`flow` 会在
+`dist/<版本>/recipe-test/` 下依次做四件事，等价于清单第 9 节的安装与验证：
+
+| 顺序 | 动作 | 说明 |
+| --- | --- | --- |
+| ① | 选 triplet | `x64`/`x86`/`arm64` → `<arch>-windows-static`（flow 只出 Release 静态 `/MT` 包） |
+| ② | `vcpkg remove` 后 `vcpkg install --no-binarycaching` | 先卸载再装、并关掉二进制缓存，否则缓存命中时只解包、端口的 `test_package` 不会重跑；安装根用 `--x-install-root=dist/<版本>/recipe-test/installed`，不污染日常 vcpkg 环境 |
+| ③ | 独立消费端 | 用 vcpkg 工具链单独配置 `packaging/vcpkg/ports/nim-duilib/test_package`（传 `VCPKG_INSTALLED_DIR` 与 `VCPKG_TARGET_TRIPLET`），构建后运行，要求退出码 0 |
+| ④ | Conan | `conan create packaging/conan --version=<版本> -s build_type=Release -s arch=<映射值>`，同时跑 Conan 配方自带的 `test_package` |
+
+②③ 是硬性检查：缺 `vcpkg` 或 `cmake` 直接失败，提示加 `--skip-recipe-test`。④ 依赖
+用户自备的 `NIM_DUILIB_SKIA_ROOT` / `NIM_DUILIB_SKIA_VARIANT`、`ninja` 与 MSVC
+环境（`cl.exe` 在 PATH 中），条件不满足时打印 `[提示]` 跳过而不是失败。`vcpkg install`
+会重建 Skia，耗时较长，这也是该步骤默认放在流程最后的原因。
 
 **可重复执行（幂等）**：`flow` 每一步都是“确保状态”而不是“执行动作”，每次运行都会
 先探测当前状态，已完成的部分打印“已存在，跳过”。因此某个网络操作失败后，修好网络

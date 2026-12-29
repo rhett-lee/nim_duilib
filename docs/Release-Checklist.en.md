@@ -305,6 +305,14 @@ with a browser / download manager and point `--source-archive` at it
 (`python3 build/release.py flow --yes --source-archive <file>`) to avoid downloading
 it again.
 
+On Windows, after the recipe sync and its push, `flow` **runs the install
+verification of this section by default**: it picks `<arch>-windows-static` from
+`--arch`, runs `vcpkg remove` and then `vcpkg install --no-binarycaching` (install
+root `dist/<version>/recipe-test/installed`), configures and runs `test_package`
+standalone as the consumer check, and finally runs `conan create` (including its
+`test_package`) when the environment is available. Pass `--skip-recipe-test` to
+skip it; the manual commands below are then still required.
+
 - [ ] `packaging/vcpkg/ports/nim-duilib/vcpkg.json`: set `version-string` to the
       new version and reset `port-version` to 0 (bump it only when the port
       content changes without a version change).

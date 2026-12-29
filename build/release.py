@@ -63,6 +63,8 @@ FLOW_STEPS = 6
 RECIPE_COMMIT_PREFIX = 'feat(vcpkg): 配方同步到 '
 # vcpkg registry 的 versions 基线目录（相对仓库根）
 VERSIONS_DIR = 'packaging/vcpkg/versions/'
+# Conan 的 arch 设置与 vcpkg/flow 的 arch 参数之间的映射
+CONAN_ARCH = {'x64': 'x86_64', 'x86': 'x86', 'arm64': 'armv8'}
 # 网络类 git 子命令失败后按 --retries / --retry-delay 重试
 NETWORK_GIT_COMMANDS = ('push', 'fetch', 'ls-remote')
 # 0 表示“一直重试直到成功”（GitHub 网络经常长时间不通，按次数放弃没有意义）
@@ -1237,20 +1239,143 @@ def _find_vcpkg():
     return shutil.which('vcpkg')
 
 
-def _flow_recipe_test():
-    """overlay 安装一次并跑端口自带的 test_package（见发布清单第 9 节）。"""
+def _recipe_test_triplet(arch):
+    """Release SDK 包对应的 vcpkg triplet：flow 只出静态 `/MT` 包。"""
+    return '%s-windows-static' % arch
+
+
+def _recipe_test_dir(version):
+    """配方验证的工作目录（放在 dist/ 下，不进仓库、可随时删除）。"""
+    return os.path.join(DIST_DIR, version, 'recipe-test')
+
+
+def _find_built_exe(build_dir, name):
+    """在构建目录里找产物可执行文件（多配置生成器放在 Release/ 下）。"""
+    preferred = os.path.join(build_dir, 'Release', name)
+    if os.path.isfile(preferred):
+        return preferred
+    for root, _dirs, files in os.walk(build_dir):
+        if name in files:
+            return os.path.join(root, name)
+    return None
+
+
+def _verify_consumer(version, triplet, install_root, vcpkg):
+    """用 vcpkg 工具链单独配置 test_package，构建并运行一次消费端。
+
+    这一步与 vcpkg 安装过程中的 test_package 相互独立：安装过程可能因缓存命中
+    而跳过自测，这里总是重新配置、构建、运行，并检查退出码。
+    """
+    cmake = shutil.which('cmake')
+    if cmake is None:
+        eprint(T('rel.flow_recipe_test_no_cmake'))
+        return False
+    source = os.path.join(REPO_ROOT, 'packaging', 'vcpkg', 'ports',
+                          'nim-duilib', 'test_package')
+    build_dir = os.path.join(_recipe_test_dir(version), 'consumer')
+    toolchain = os.path.join(os.path.dirname(vcpkg), 'scripts', 'buildsystems',
+                             'vcpkg.cmake')
+    if not os.path.isfile(toolchain):
+        eprint(T('rel.flow_recipe_test_no_toolchain') % toolchain)
+        return False
+
+    print(T('rel.flow_recipe_test_consumer'))
+    configure = [cmake, '-S', source, '-B', build_dir,
+                 '-DCMAKE_BUILD_TYPE=Release',
+                 '-DCMAKE_TOOLCHAIN_FILE=' + toolchain,
+                 '-DVCPKG_INSTALLED_DIR=' + install_root,
+                 '-DVCPKG_TARGET_TRIPLET=' + triplet]
+    code = _run_step(configure, False)
+    if code != 0:
+        _fail_step(T('rel.flow_recipe_test_consumer'), configure, code)
+        return False
+    build = [cmake, '--build', build_dir, '--config', 'Release']
+    code = _run_step(build, False)
+    if code != 0:
+        _fail_step(T('rel.flow_recipe_test_consumer'), build, code)
+        return False
+
+    exe = _find_built_exe(build_dir, 'test_package.exe')
+    if exe is None:
+        eprint(T('rel.flow_recipe_test_exe_missing') % build_dir)
+        return False
+    print(T('rel.command') % format_command([exe]))
+    if _run_command([exe]) != 0:
+        eprint(T('rel.flow_recipe_test_consumer_failed') % exe)
+        return False
+    print(T('rel.flow_recipe_test_consumer_ok'))
+    return True
+
+
+def _flow_conan_test(version, arch):
+    """Conan 侧验证：conan create 会构建配方并运行 test_package。
+
+    Conan 依赖用户自备的 Skia 源码树与 MSVC 环境，条件不满足时跳过而不是失败，
+    避免没有配置 Conan 的机器无法发版。
+    """
+    conan = shutil.which('conan')
+    if conan is None:
+        print(T('rel.flow_conan_skip_no_conan'))
+        return 0
+    if not os.environ.get('NIM_DUILIB_SKIA_ROOT') or \
+            not os.environ.get('NIM_DUILIB_SKIA_VARIANT'):
+        print(T('rel.flow_conan_skip_no_skia'))
+        return 0
+    if shutil.which('ninja') is None:
+        print(T('rel.flow_conan_skip_no_ninja'))
+        return 0
+    if shutil.which('cl') is None:
+        print(T('rel.flow_conan_skip_no_cl'))
+        return 0
+
+    cmd = [conan, 'create', os.path.join(REPO_ROOT, 'packaging', 'conan'),
+           '--version=' + version,
+           '-s', 'build_type=Release',
+           '-s', 'arch=' + CONAN_ARCH.get(arch, 'x86_64')]
+    code = _run_step(cmd, False)
+    if code != 0:
+        return _fail_step(T('rel.flow_conan_test'), cmd, code)
+    print(T('rel.flow_conan_test_ok'))
+    return 0
+
+
+def _flow_recipe_test(version, arch):
+    """配方安装验证：overlay 安装（含端口 test_package）+ 消费端 + Conan。
+
+    ① triplet 跟随 --arch；② 先卸载再装，保证端口真的重建；③ 独立配置并运行
+    消费端；④ Conan 环境具备时执行 conan create（含其 test_package）。
+    """
+    triplet = _recipe_test_triplet(arch)
     vcpkg = _find_vcpkg()
     if vcpkg is None:
         eprint(T('rel.flow_recipe_test_no_vcpkg'))
         return 1
-    cmd = [vcpkg, 'install', 'nim-duilib',
-           '--overlay-ports=' + os.path.join(REPO_ROOT, 'packaging', 'vcpkg', 'ports'),
-           '--triplet', 'x64-windows-static']
-    code = _run_step(cmd, False)
+
+    work_dir = _recipe_test_dir(version)
+    install_root = os.path.join(work_dir, 'installed')
+    overlay = os.path.join(REPO_ROOT, 'packaging', 'vcpkg', 'ports')
+    print(T('rel.flow_recipe_test_triplet') % (triplet, install_root))
+
+    # 先卸载：端口已在安装树里时，install 会直接返回，test_package 不会重跑
+    remove_cmd = [vcpkg, 'remove', 'nim-duilib', '--triplet', triplet,
+                  '--x-install-root=' + install_root]
+    print(T('rel.command') % format_command(remove_cmd))
+    _run_command(remove_cmd)  # 未安装时同样返回非 0，不能当失败
+
+    # --no-binarycaching：命中缓存时 vcpkg 只解包、不重建，也就不会跑 test_package
+    install_cmd = [vcpkg, 'install', 'nim-duilib',
+                   '--overlay-ports=' + overlay,
+                   '--triplet', triplet,
+                   '--x-install-root=' + install_root,
+                   '--no-binarycaching']
+    code = _run_step(install_cmd, False)
     if code != 0:
-        return _fail_step(T('rel.flow_recipe_test'), cmd, code)
+        return _fail_step(T('rel.flow_recipe_test'), install_cmd, code)
+
+    if not _verify_consumer(version, triplet, install_root, vcpkg):
+        return 1
     print(T('rel.flow_recipe_test_ok'))
-    return 0
+    return _flow_conan_test(version, arch)
 
 
 def _recipe_plan_lines(version):
@@ -1416,6 +1541,12 @@ def _flow_recipe(version, args):
         print(T('rel.flow_recipe_plan') % tag_name)
         for line in _recipe_plan_lines(version):
             print('  ' + line)
+        if args.skip_recipe_test:
+            print('  ' + T('rel.flow_recipe_test_skipped'))
+        else:
+            print('  ' + T('rel.flow_plan_recipe_test')
+                  % _recipe_test_triplet(args.arch or
+                                         pack.detect_platform_tag()[1]))
         if args.dry_run:
             print(T('rel.flow_dry_run'))
         return 0
@@ -1448,9 +1579,10 @@ def _flow_recipe(version, args):
             _flow_resume_hint(manual)
             return 1
 
-    if args.with_recipe_test:
-        return _flow_recipe_test()
-    return 0
+    if args.skip_recipe_test:
+        print(T('rel.flow_recipe_test_skipped'))
+        return 0
+    return _flow_recipe_test(version, args.arch or pack.detect_platform_tag()[1])
 
 
 def _flow_tag(version, args, apply):
@@ -1674,8 +1806,8 @@ def build_parser():
     flow.add_argument('--scenarios', default='all',
                       metavar='all|P01,...',
                       help=T('rel.help_scenarios'))
-    flow.add_argument('--with-recipe-test', action='store_true',
-                      help=T('rel.help_with_recipe_test'))
+    flow.add_argument('--skip-recipe-test', action='store_true',
+                      help=T('rel.help_skip_recipe_test'))
     flow.add_argument('--sha512', default=None,
                       help=T('rel.help_sha512'))
     flow.add_argument('--source-archive', default=None, metavar='PATH',

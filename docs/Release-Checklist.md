@@ -236,6 +236,12 @@ git push origin v<版本>
 命令即可）；也可先用浏览器/迅雷等下载 tag 归档，再用 `--source-archive` 指定本地文件
 （`python3 build/release.py flow --yes --source-archive <文件>`），避免重新下载。
 
+Windows 上 `flow` 在配方同步与推送之后**默认执行本节的安装验证**：按 `--arch` 选
+`<arch>-windows-static`，先 `vcpkg remove` 再 `vcpkg install --no-binarycaching`
+（安装根在 `dist/<版本>/recipe-test/installed`），随后用 vcpkg 工具链单独配置并运行
+`test_package` 做消费端验证，最后在环境具备时执行 `conan create`（含其
+`test_package`）。不需要时用 `--skip-recipe-test` 跳过，本节的手工命令仍需照做。
+
 - [ ] `packaging/vcpkg/ports/nim-duilib/vcpkg.json`：`version-string` 改为新版本，
       `port-version` 归 0（仅端口内容微调、版本号不变时才递增）。
 - [ ] `packaging/vcpkg/ports/nim-duilib/portfile.cmake`：`REF` 用 `v${VERSION}`

@@ -1041,12 +1041,16 @@ class FlowRecipeIdempotentTest(_TempDirTest):
                 mock.patch.object(release, '_run_command',
                                   side_effect=command), \
                 mock.patch.object(release, '_run_quiet', return_value=0), \
+                mock.patch.object(release, '_flow_recipe_test',
+                                  return_value=0) as recipe_test, \
                 mock.patch.object(release.time, 'sleep'), \
                 contextlib.redirect_stdout(stdout), \
                 contextlib.redirect_stderr(io.StringIO()):
             code = release._flow_recipe(self.VERSION, args)
 
         self.assertEqual(code, 0)
+        # 配方同步后默认执行安装验证（triplet 跟随 --arch）
+        recipe_test.assert_called_once()
         # 三处配方都没有被改写
         self.assertEqual([self._read(path) for path in (portfile, manifest, conan)],
                          before)
@@ -1056,6 +1060,160 @@ class FlowRecipeIdempotentTest(_TempDirTest):
         self.assertIn('无待提交改动，跳过提交', text)
         # 不重复提交、不重复推送（工作区与远端都一致）
         self.assertFalse([c for c in commands if c[1] in ('commit', 'push')])
+
+
+class FlowRecipeInstallTest(_TempDirTest):
+    """配方安装验证：triplet 跟随 arch、先卸载再装、消费端与 Conan 验证。"""
+
+    # 固定夹具：只用于拼路径与断言，与 duilib_version.h 无关，发版时不要跟着改
+    VERSION = '1.0.2026.1229'
+
+    def setUp(self):
+        super().setUp()
+        self.commands = []
+        self.stdout = io.StringIO()
+        self.stderr = io.StringIO()
+
+    def _step(self, cmd, dry_run=False):
+        del dry_run
+        self.commands.append([str(part) for part in cmd])
+        return 0
+
+    def _call(self, cmd):
+        self.commands.append([str(part) for part in cmd])
+        return 0
+
+    def test_triplet_follows_arch(self):
+        self.assertEqual(release._recipe_test_triplet('x64'),
+                         'x64-windows-static')
+        self.assertEqual(release._recipe_test_triplet('x86'),
+                         'x86-windows-static')
+        self.assertEqual(release._recipe_test_triplet('arm64'),
+                         'arm64-windows-static')
+
+    def test_missing_vcpkg_fails_with_hint(self):
+        with mock.patch.object(release, 'DIST_DIR', self.temp_dir), \
+                mock.patch.object(release, '_find_vcpkg', return_value=None), \
+                contextlib.redirect_stdout(self.stdout), \
+                contextlib.redirect_stderr(self.stderr):
+            code = release._flow_recipe_test(self.VERSION, 'x64')
+        self.assertEqual(code, 1)
+        self.assertIn('--skip-recipe-test', self.stderr.getvalue())
+
+    def test_install_is_preceded_by_remove_into_private_root(self):
+        install_root = os.path.join(self.temp_dir, self.VERSION,
+                                    'recipe-test', 'installed')
+        with mock.patch.object(release, 'DIST_DIR', self.temp_dir), \
+                mock.patch.object(release, '_find_vcpkg',
+                                  return_value='C:/vcpkg/vcpkg.exe'), \
+                mock.patch.object(release, '_run_command',
+                                  side_effect=self._call), \
+                mock.patch.object(release, '_run_step', side_effect=self._step), \
+                mock.patch.object(release, '_verify_consumer',
+                                  return_value=True) as consumer, \
+                mock.patch.object(release, '_flow_conan_test',
+                                  return_value=0) as conan, \
+                contextlib.redirect_stdout(self.stdout), \
+                contextlib.redirect_stderr(self.stderr):
+            code = release._flow_recipe_test(self.VERSION, 'x86')
+
+        self.assertEqual(code, 0)
+        self.assertEqual(self.commands[0][1], 'remove')
+        self.assertIn('x86-windows-static', self.commands[0])
+        self.assertIn('--x-install-root=' + install_root, self.commands[0])
+        install = ' '.join(self.commands[1])
+        self.assertEqual(self.commands[1][1], 'install')
+        self.assertIn('nim-duilib', self.commands[1])
+        self.assertIn('--overlay-ports=', install)
+        self.assertIn('x86-windows-static', install)
+        self.assertIn('--x-install-root=' + install_root, install)
+        # 关掉二进制缓存，否则命中缓存时 test_package 不会重跑
+        self.assertIn('--no-binarycaching', install)
+        consumer.assert_called_once()
+        conan.assert_called_once()
+
+    def test_consumer_is_configured_built_and_run(self):
+        vcpkg_dir = os.path.join(self.temp_dir, 'vcpkg')
+        toolchain = os.path.join(vcpkg_dir, 'scripts', 'buildsystems',
+                                 'vcpkg.cmake')
+        os.makedirs(os.path.dirname(toolchain), exist_ok=True)
+        with open(toolchain, 'w', encoding='utf-8') as handle:
+            handle.write('')
+        vcpkg = os.path.join(vcpkg_dir, 'vcpkg.exe')
+
+        build_dir = os.path.join(self.temp_dir, self.VERSION,
+                                 'recipe-test', 'consumer')
+        exe = os.path.join(build_dir, 'Release', 'test_package.exe')
+        os.makedirs(os.path.dirname(exe), exist_ok=True)
+        with open(exe, 'wb') as handle:
+            handle.write(b'')
+
+        install_root = os.path.join(self.temp_dir, 'root')
+        with mock.patch.object(release, 'DIST_DIR', self.temp_dir), \
+                mock.patch.object(release.shutil, 'which',
+                                  return_value='C:/cmake/cmake.exe'), \
+                mock.patch.object(release, '_run_step', side_effect=self._step), \
+                mock.patch.object(release, '_run_command',
+                                  side_effect=self._call), \
+                contextlib.redirect_stdout(self.stdout), \
+                contextlib.redirect_stderr(self.stderr):
+            ok = release._verify_consumer(self.VERSION, 'x64-windows-static',
+                                          install_root, vcpkg)
+
+        self.assertTrue(ok)
+        configure = ' '.join(self.commands[0])
+        self.assertIn('-DCMAKE_TOOLCHAIN_FILE=' + toolchain, configure)
+        self.assertIn('-DVCPKG_INSTALLED_DIR=' + install_root, configure)
+        self.assertIn('-DVCPKG_TARGET_TRIPLET=x64-windows-static', configure)
+        self.assertIn('--build', self.commands[1])
+        self.assertIn('--config', self.commands[1])
+        # 消费端必须真的运行一次，并检查退出码
+        self.assertEqual(self.commands[2], [exe])
+
+    def test_conan_is_skipped_without_conan(self):
+        with mock.patch.object(release.shutil, 'which', return_value=None), \
+                contextlib.redirect_stdout(self.stdout):
+            code = release._flow_conan_test(self.VERSION, 'x64')
+        self.assertEqual(code, 0)
+        self.assertIn('conan', self.stdout.getvalue())
+
+    def test_conan_create_uses_mapped_arch(self):
+        def which(name):
+            return 'C:/tools/%s.exe' % name
+
+        env = {'NIM_DUILIB_SKIA_ROOT': 'C:/skia',
+               'NIM_DUILIB_SKIA_VARIANT': 'llvm.arm64.release'}
+        with mock.patch.object(release.shutil, 'which', side_effect=which), \
+                mock.patch.dict(os.environ, env), \
+                mock.patch.object(release, '_run_step', side_effect=self._step), \
+                contextlib.redirect_stdout(self.stdout):
+            code = release._flow_conan_test(self.VERSION, 'arm64')
+
+        self.assertEqual(code, 0)
+        cmd = ' '.join(self.commands[0])
+        self.assertIn('create', cmd)
+        self.assertIn('--version=' + self.VERSION, cmd)
+        self.assertIn('arch=armv8', cmd)
+        self.assertIn('build_type=Release', cmd)
+
+    def test_conan_is_skipped_without_skia_env(self):
+        def which(name):
+            return 'C:/tools/%s.exe' % name
+
+        with mock.patch.object(release.shutil, 'which', side_effect=which), \
+                mock.patch.dict(os.environ, {'NIM_DUILIB_SKIA_ROOT': '',
+                                             'NIM_DUILIB_SKIA_VARIANT': ''}), \
+                contextlib.redirect_stdout(self.stdout):
+            code = release._flow_conan_test(self.VERSION, 'x64')
+        self.assertEqual(code, 0)
+        self.assertEqual(self.commands, [])
+        self.assertIn('NIM_DUILIB_SKIA_ROOT', self.stdout.getvalue())
+
+    def test_skip_flag_defaults_off(self):
+        parser = release.build_parser()
+        self.assertFalse(parser.parse_args(['flow']).skip_recipe_test)
+        self.assertTrue(parser.parse_args(
+            ['flow', '--skip-recipe-test']).skip_recipe_test)
 
 
 if __name__ == '__main__':

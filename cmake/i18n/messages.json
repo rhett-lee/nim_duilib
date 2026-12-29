@@ -1941,16 +1941,76 @@
       "zh_CN": "[ERROR] vcpkg_versions.py --update 失败（退出码 %d）；若只是同版本内容变化，可用 --force 覆盖：python3 build/vcpkg_versions.py --update --force"
     },
     "rel.flow_recipe_test": {
-      "en": "overlay install + test_package",
-      "zh_CN": "overlay 安装 + test_package"
+      "en": "recipe install and consumer verification",
+      "zh_CN": "配方安装与消费端验证"
     },
     "rel.flow_recipe_test_no_vcpkg": {
-      "en": "[ERROR] vcpkg not found: set VCPKG_ROOT or add vcpkg to PATH; the commands are listed in docs/Release-Checklist.md section 9",
-      "zh_CN": "[ERROR] 未找到 vcpkg：请设置 VCPKG_ROOT 或把 vcpkg 加入 PATH；命令见 docs/Release-Checklist.md 第 9 节"
+      "en": "[ERROR] vcpkg not found: set VCPKG_ROOT or add vcpkg to PATH; the manual commands are in docs/Release-Checklist.md section 9. Pass --skip-recipe-test to skip this verification",
+      "zh_CN": "[ERROR] 未找到 vcpkg：请设置 VCPKG_ROOT 或把 vcpkg 加入 PATH；手工命令见 docs/Release-Checklist.md 第 9 节。确实不验证时加 --skip-recipe-test"
+    },
+    "rel.flow_recipe_test_triplet": {
+      "en": "[recipe] triplet %s, install root %s",
+      "zh_CN": "[配方] triplet %s，安装根 %s"
     },
     "rel.flow_recipe_test_ok": {
-      "en": "[OK] overlay install and test_package passed",
-      "zh_CN": "[OK] overlay 安装与 test_package 通过"
+      "en": "[OK] overlay install, port test_package and the consumer check passed",
+      "zh_CN": "[OK] overlay 安装、端口 test_package 与消费端验证通过"
+    },
+    "rel.flow_recipe_test_skipped": {
+      "en": "[HINT] recipe install verification skipped (--skip-recipe-test); run it manually with section 9 of docs/Release-Checklist.md",
+      "zh_CN": "[提示] 已按 --skip-recipe-test 跳过配方安装验证；需要验证时按 docs/Release-Checklist.md 第 9 节手工执行"
+    },
+    "rel.flow_plan_recipe_test": {
+      "en": "vcpkg overlay install + test_package + consumer check (triplet %s)",
+      "zh_CN": "vcpkg overlay 安装 + test_package + 消费端验证（triplet %s）"
+    },
+    "rel.flow_recipe_test_no_cmake": {
+      "en": "[ERROR] cmake not found in PATH; it is required to configure the consumer check",
+      "zh_CN": "[ERROR] PATH 中没有 cmake，无法做消费端验证"
+    },
+    "rel.flow_recipe_test_no_toolchain": {
+      "en": "[ERROR] vcpkg toolchain file not found: %s",
+      "zh_CN": "[ERROR] 未找到 vcpkg 工具链文件：%s"
+    },
+    "rel.flow_recipe_test_consumer": {
+      "en": "[recipe] configuring the consumer against the private install root",
+      "zh_CN": "[配方] 用私有安装根单独配置消费端"
+    },
+    "rel.flow_recipe_test_consumer_ok": {
+      "en": "[OK] the consumer built and ran (exit code 0)",
+      "zh_CN": "[OK] 消费端构建并运行通过（退出码 0）"
+    },
+    "rel.flow_recipe_test_consumer_failed": {
+      "en": "[ERROR] the consumer exited with a non-zero code: %s",
+      "zh_CN": "[ERROR] 消费端运行失败（退出码非 0）：%s"
+    },
+    "rel.flow_recipe_test_exe_missing": {
+      "en": "[ERROR] consumer executable not found under %s",
+      "zh_CN": "[ERROR] 消费端构建目录里没有可执行文件：%s"
+    },
+    "rel.flow_conan_test": {
+      "en": "conan create (builds the recipe and runs its test_package)",
+      "zh_CN": "Conan 配方验证（conan create）"
+    },
+    "rel.flow_conan_test_ok": {
+      "en": "[OK] conan create and its test_package passed",
+      "zh_CN": "[OK] conan create 与其 test_package 通过"
+    },
+    "rel.flow_conan_skip_no_conan": {
+      "en": "[HINT] conan not found in PATH; skipping the Conan verification",
+      "zh_CN": "[提示] PATH 中没有 conan，跳过 Conan 验证"
+    },
+    "rel.flow_conan_skip_no_skia": {
+      "en": "[HINT] NIM_DUILIB_SKIA_ROOT / NIM_DUILIB_SKIA_VARIANT not set; skipping the Conan verification",
+      "zh_CN": "[提示] 未设置 NIM_DUILIB_SKIA_ROOT / NIM_DUILIB_SKIA_VARIANT，跳过 Conan 验证"
+    },
+    "rel.flow_conan_skip_no_ninja": {
+      "en": "[HINT] ninja not found in PATH; skipping the Conan verification",
+      "zh_CN": "[提示] PATH 中没有 ninja，跳过 Conan 验证"
+    },
+    "rel.flow_conan_skip_no_cl": {
+      "en": "[HINT] cl.exe not found (run flow from a Visual Studio developer prompt); skipping the Conan verification",
+      "zh_CN": "[提示] PATH 中没有 cl.exe（请在 VS 开发者命令提示符下运行 flow），跳过 Conan 验证"
     },
     "rel.flow_done": {
       "en": "flow finished for %s",
@@ -1984,9 +2044,9 @@
       "en": "SDK package test scenarios forwarded to sdk_package_test.py (default: all)",
       "zh_CN": "SDK 包测试场景，透传给 sdk_package_test.py（默认 all）"
     },
-    "rel.help_with_recipe_test": {
-      "en": "after the recipe sync, also run the overlay install and test_package (slow)",
-      "zh_CN": "配方同步后额外执行 overlay 安装与 test_package（耗时）"
+    "rel.help_skip_recipe_test": {
+      "en": "skip the recipe install verification (vcpkg overlay install + test_package + consumer check + conan create); it runs by default after the recipe sync",
+      "zh_CN": "跳过配方安装验证（vcpkg overlay 安装 + test_package + 消费端验证 + conan create）；默认在配方同步后执行"
     },
     "rel.help_sha512": {
       "en": "source archive SHA512 of the tag; skips the download (used when it fails)",

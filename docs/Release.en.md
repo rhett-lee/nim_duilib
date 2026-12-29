@@ -613,6 +613,25 @@ Without `--yes` the build, packaging and verification still run, while `tag` /
 `push` / branch switches / recipe commits are only printed. `--dry-run` prints the
 whole plan, `--skip-build` skips the build step.
 
+**Recipe install verification (end of step 6, on by default)**: once the recipe
+sync has been pushed, `flow` performs four things under
+`dist/<version>/recipe-test/`, equivalent to the install and verification part of
+section 9 of the checklist:
+
+| Order | Action | Notes |
+| --- | --- | --- |
+| ① | choose the triplet | `x64`/`x86`/`arm64` → `<arch>-windows-static` (flow only ships the Release static `/MT` package) |
+| ② | `vcpkg remove`, then `vcpkg install --no-binarycaching` | uninstall first and disable binary caching, otherwise a cache hit only unpacks the archive and the port's `test_package` never reruns; the install root is `--x-install-root=dist/<version>/recipe-test/installed`, so the regular vcpkg setup is untouched |
+| ③ | independent consumer | configure `packaging/vcpkg/ports/nim-duilib/test_package` with the vcpkg toolchain (`VCPKG_INSTALLED_DIR` and `VCPKG_TARGET_TRIPLET`), build it, run it and require exit code 0 |
+| ④ | Conan | `conan create packaging/conan --version=<version> -s build_type=Release -s arch=<mapped>` which also runs the recipe's own `test_package` |
+
+② and ③ are mandatory: a missing `vcpkg` or `cmake` fails with a hint to pass
+`--skip-recipe-test`. ④ needs the user-provided `NIM_DUILIB_SKIA_ROOT` /
+`NIM_DUILIB_SKIA_VARIANT`, `ninja` and an MSVC environment (`cl.exe` in `PATH`);
+when a precondition is missing a `[HINT]` is printed and the step is skipped
+instead of failing. `vcpkg install` rebuilds Skia, so this step is slow — which is
+why it sits at the very end of the flow.
+
 **Repeatable (idempotent)**: every step of `flow` "ensures a state" instead of
 "performs an action"; each run probes the current state first and prints
 "already …, skipped" for the parts that are done. So when a network operation
