@@ -19,9 +19,9 @@
 #     两个特性——duilib 不使用 SDL 的音频/手柄接口，关掉默认特性可以避开
 #     alsa/pulseaudio/pipewire/dbus/udev 这一整条重依赖（91 个包降到十几个）。
 #   macOS：静态链路与 Linux 相同（libduilib.a + Skia 的 .a），只有 gn 参数不同——
-#     字体后端用 Skia 原生的 CoreText，不设 fontconfig/freetype。vcpkg.json 的
-#     supports 已放开 osx，但**尚未在真机上验证**（port-version 8），x11/wayland
-#     特性带 platform 限定，macOS 上只用 SDL3 的核心（Cocoa 后端）。
+#     字体后端用 Skia 原生的 CoreText，不设 fontconfig/freetype。x11/wayland 特性带
+#     platform 限定，macOS 上只用 SDL3 的核心（Cocoa 后端）。x64-osx 已实测（Intel +
+#     虚拟机，安装 + 消费端运行）；arm64-osx 为交叉编译通过，真机运行待补充。
 #
 # SDL3 在 Windows 是可选特性 `sdl3`（默认关闭）：开启后依赖 vcpkg 的 sdl3 port，
 # 并把 <installed>/<triplet> 作为上游要求的“单前缀”传入（DUILIB_SDL_ROOT）。

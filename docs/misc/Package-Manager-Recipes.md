@@ -71,8 +71,8 @@ recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
 | 10 | **port 只能对上“含 install() 的发版”** | portfile 的 `REF` 是 `v${VERSION}`。已发布的 `v1.0.2026.1225` 早于 S1–S6，包内没有 `cmake/duilib_install.cmake`，`DUILIB_INSTALL` 不起作用，`vcpkg_cmake_install()` 会因 `install` 目标不存在而失败 | 提交 PR 前先发一个新 tag（内容需包含 S1–S6 的 install/export），随后更新 `vcpkg.json` 的 `version-string`、portfile 的 `SHA512` 与 `versions/` |
 
 状态汇总：1、2、6、7、8、9 已完成；3 按设计保留（单配置）；4（CEF）是有意限制；
-5 已放开到 Linux（2026-12-29 实测通过），macOS 的 `supports` 已放开 `osx` 并标注
-“待真机验证”；10 是提交 PR 前唯一的发版前置。
+5 已放开到 Linux 与 macOS（`x64-linux`、`x64-osx` 均于 2026-12-29 实测通过，arm64-osx
+为交叉编译通过）；10 是提交 PR 前唯一的发版前置。
 
 ## 四、vcpkg 本地验证
 
@@ -366,9 +366,9 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
 ### 6.4 尚未覆盖的部分
 
 - CEF：portfile 固定关闭，接入方式见第三节差距表；
-- 非 Windows triplet：Linux 已实测通过（`supports: windows | linux`，2026-12-29）；
-  macOS 的 gn 参数（CoreText）与静态链路已就绪，`supports` 已放开 `osx` 但标注
-  “待真机验证”；FreeBSD 仍未支持（Windows 的 x64/x86/arm64 均已实测）；
+- 非 Windows triplet：Linux 与 macOS x64 均已实测通过（`supports: windows | linux | osx`，
+  2026-12-29）；macOS arm64 为交叉编译通过、真机运行待补充；FreeBSD 仍未支持
+  （Windows 的 x64/x86/arm64 均已实测）；
 - ~~`conan create` 未实跑~~ **已覆盖**（2026-12-28）：`packaging/conan` 的 recipe 已按
   `conan create` 全流程实跑，见第六节；`test_package` 也随 `conan create` 自动执行。
 
@@ -541,7 +541,7 @@ E:\develop\vcpkg\vcpkg.exe install skia:x64-windows-static-md `
 | :--- | :--- | :--- | :--- |
 | 1 | 发一个含 `install()` 的新 tag | **后续（发版节奏未定）** | 发版后按第八节约定同步 `SHA512`、`version-string` 与 `versions/` |
 | 2 | 向 microsoft/vcpkg 提 PR | **后续** | 依赖第 1 项；需 fork 与推送权限 |
-| 3 | 非 Windows triplet（Linux/macOS/FreeBSD）实测 | Linux 已完成、macOS 代码就绪待真机、FreeBSD 待跟进 | port 已放开为 `supports: windows \| linux`（x64/x86/arm64 Windows 均已实测）；Linux `x64-linux` 已于 2026-12-29 在 openEuler + gcc 12.3.1 上实测通过（需本机 `gn` + freetype/fontconfig/X11 开发包）；macOS 的 gn 参数走 CoreText、静态链路已就绪，验证通过后再放开 `osx` |
+| 3 | 非 Windows triplet（Linux/macOS/FreeBSD）实测 | Linux 与 macOS x64 已完成、arm64 真机待补、FreeBSD 待跟进 | port 已放开为 `supports: windows \| linux \| osx`（x64/x86/arm64 Windows 均已实测）；`x64-linux`（openEuler + gcc 12.3.1）与 `x64-osx`（Intel + 虚拟机）均于 2026-12-29 实测通过；macOS arm64 交叉编译通过，真机运行待补充 |
 | 4 | `x86` / `arm64` Windows triplet | **已完成**（2026-12-28） | `x86-windows-static-rel` 安装 + 消费端运行 exit 0；`arm64-windows-static-rel` 安装 + 消费端编译链接（arm64 无真机，未运行）；`vcpkg.json` 的 `supports` 放开为 `windows`，`port-version` 升到 3 |
 | 5 | CEF 纳入 | **不做（有意限制）** | 需整包二进制发行版（约 300 MB），只建议随 SDK 发布包提供 |
 | 6 | Conan 侧改走 `DUILIB_INSTALL` + `cmake.install()` | **已完成**（2026-12-28） | 用单配置生成器 Ninja 绕开 D-1（与 `CMakePresets.json` 默认生成器一致），`package()` 只保留许可证复制；本地 `conan create` + `test_package` 已验证 |

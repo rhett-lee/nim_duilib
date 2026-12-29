@@ -18,5 +18,5 @@ nim-duilib 以 CMake 包配置的形式提供，安装后可这样接入：
 - Linux 只支持静态 triplet，且要求系统提供 gn（构建期）以及 freetype/fontconfig/X11
   的开发包（下游 find_package(nim_duilib) 会 find_package 这些系统库）。macOS 同样是
   静态库、同样需要自备 gn（brew install gn），字体走 CoreText，不需要 freetype/
-  fontconfig；osx triplet 已纳入 supports，但尚未在真机上验证（待验证）。
+  fontconfig；x64-osx / arm64-osx 均已纳入 supports，x64 已实测（arm64 为交叉编译通过）。
 - 通过 vcpkg 安装时不会带上 CEF 支持（CEF 需要额外的二进制发行包）。

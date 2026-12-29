@@ -1747,8 +1747,8 @@ class VcpkgUnixTripletTests(unittest.TestCase):
             cls.config = fp.read()
 
     def test_manifest_supports_unix_targets(self):
-        # Linux 已实测通过；osx 已放开但标注“待真机验证”，这里守住宿主平台都在
-        # supports 内，避免回退（osx 的实测状态由文档记录）
+        # Linux 与 macOS x64 均已实测通过（2026-12-29），arm64-osx 为交叉编译通过；
+        # 这里守住宿主平台都在 supports 内，避免回退
         supports = self.manifest.get('supports', '')
         self.assertIn('linux', supports)
         self.assertIn('osx', supports)

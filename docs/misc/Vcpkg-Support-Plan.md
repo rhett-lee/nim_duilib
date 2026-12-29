@@ -48,7 +48,7 @@ vcpkg 侧的准备（网络受限时的做法）：
 | 阶段 1 | Windows x64 真实环境验证（4 种组合） | `[x]` 完成 | 100% |
 | 阶段 2 | 功能补齐（静态库 + `/MD`、`sdl3` 特性） | `[x]` 完成 | 100%（`/MD` 已通过；`supports` 为 `windows`；`sdl3` 以可选特性落地，2026-12-28 实测） |
 | 阶段 3 | 主仓库准入（Skia 依赖 port、`test_package`、`versions`） | `[~]` 仅剩发版前置 | 90%（Skia 已在 port 内自编译、`test_package` 与 `versions` 就绪；缺一个含 `install()` 的新 tag） |
-| 阶段 4 | 跨平台与架构（x86/arm64、Linux/macOS triplet） | `[~]` 架构与 Linux 完成、macOS 已放开待真机 | 85%（x86 安装 + 消费端运行、arm64 安装 + 消费端编译链接、Linux `x64-linux` 安装 + 消费端运行已实测，2026-12-29；macOS 的 gn 参数分支已就绪，`supports` 已放开 `osx` 但标注“待真机验证”，port-version 8） |
+| 阶段 4 | 跨平台与架构（x86/arm64、Linux/macOS triplet） | `[~]` 架构与 Linux/macOS x64 完成、arm64 真机待补 | 92%（x86 安装 + 消费端运行、arm64 安装 + 消费端编译链接、Linux `x64-linux` 与 macOS `x64-osx` 的安装 + 消费端运行均已实测，2026-12-29；macOS arm64 为交叉编译通过，缺少 arm64 真机运行记录） |
 | 阶段 5 | 工程化（CI 守护、文档同步、Conan 同步） | `[x]` 完成（CI 不做） | 100%（Conan 已对齐走安装规则；本机一键校验 `build.py test` 已具备；CI 端到端按决定不做） |
 
 总体完成度约 **88%**：自用可用与可分享两层目标都已达成（port 内自编译 Skia，
@@ -269,7 +269,10 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
   gcc 12.3.1，自定义 release-only triplet `x64-linux-rel`，Skia 编译约 39 分钟、整包安装
   8.8 分钟；消费端 `./test_package` 打印 `duilib version: 1.0.2026.1225`、
   `GlobalManager address: 0x…`、`resources ok: …`）。
-  `x64-osx` 的代码路径已就绪但 `supports` 暂未放开（无真机实测），需等 macOS 环境。
+  `x64-osx` ——**同日实测通过**（Intel + 虚拟机，triplet `x64-osx-rel`，安装 11 分钟；
+  macOS 特有的两处修正：配置脚本在未指定 `CMAKE_OSX_ARCHITECTURES` 时按主机架构判定、
+  探针用 `_NSGetExecutablePath` 取可执行文件目录）；`arm64-osx` 为交叉编译通过
+  （同机产出 `out/llvm.arm64.release` 与全部 `.a`），真机运行待补充。
 - [x] **C-3 CI 守护**（`[AI]`，2026-12-28 关闭）
   轻量层已具备：`python build/build.py test` 一键跑完全部脚本单测（`test_build`、
   `test_cmake_scripts`、`test_pack`、`test_docs`、`test_sdk_package` 等），
@@ -599,10 +602,17 @@ cmake --build build
 | 安装期报 Skia 库缺失 | 看 `buildtrees/nim-duilib/` 下 `skia-gn-*` / `skia-build-*` 日志 |
 | `VCPKG_OSX_ARCHITECTURES="arm64;x86_64"`（universal）失败 | 预期：port 只支持单架构 Skia，不做 universal |
 
-8）验证通过后：把本节实测结论（环境、耗时、安装树与消费端输出）回填到 C-2、第七节
-与 `Vcpkg-Integration-Gaps.md`，并去掉 `vcpkg.json` / `usage` / portfile 注释里的
-“待真机验证”字样（`supports` 已含 `osx`，只需递增 `port-version` 并重新生成
-`versions/`）。
+8）**实测记录（2026-12-29，macOS x64 + 虚拟机，triplet `x64-osx-rel`，port-version 9）**：
+已安装 `expat` / `sdl3` / `nim-duilib` 三包（`sdl3` 约 1.4 分钟，整包 11 分钟），
+`post-build validation` 通过；安装树只有 `.a`
+（无 `.dylib`），`libskia.a` 仅 `x86_64`，Skia 变体 `out/llvm.x64.release` 且 gn 参数无
+fontconfig/freetype；消费端打印 `- nim_duilib 1.0.2026.1225 (macos-x64, Release, llvm)` 与
+`duilib version` / `GlobalManager address` / `resources ok` 三行。同机用 `arm64-osx-rel`
+可交叉编译出 arm64 全部静态库（`out/llvm.arm64.release`），但没有 arm64 真机运行记录。
+
+验证过程中修掉的两个 macOS 特有问题（已随代码提交）：配置脚本在未指定
+`CMAKE_OSX_ARCHITECTURES` 时被 `CMAKE_SYSTEM_PROCESSOR` 误导而误报架构不匹配；探针
+`ExecutableDir()` 只认 `/proc/self/exe`，macOS 上资源校验找错目录。
 
 ## 七、已知限制与决策记录
 
@@ -610,7 +620,7 @@ cmake --build build
 | :--- | :--- | :--- |
 | `sdl3` 特性 | Windows 上可用（可选，默认关闭）；非 Windows 强制依赖 | 依赖 vcpkg 的 `sdl3` port；portfile 传单前缀 + `DUILIB_SDL_INSTALL=OFF`；上游在非 Windows 强制开启 SDL，故 `vcpkg.json` 用 `platform: "!windows"` 的顶层依赖引入 |
 | Linux | 已实测通过（2026-12-29，`x64-linux`） | 需要本机 `gn`（补丁归档只带 `bin/gn.exe`）+ freetype/fontconfig/X11 开发包；只支持静态 triplet（动态库模式仍限 Windows MSVC） |
-| macOS | `supports` 已放开 `osx`，标注“待真机验证”（port-version 8） | 静态链路与 Linux 相同（`libduilib.a` + Skia `.a`），gn 参数走 CoreText（不设 fontconfig/freetype）；需 `brew install gn`；按 6.3 步骤跑通后去掉标注 |
+| macOS | `x64-osx` 已实测通过（2026-12-29）；`arm64-osx` 仅交叉编译通过 | 静态链路与 Linux 相同（`libduilib.a` + Skia `.a`），gn 参数走 CoreText（不设 fontconfig/freetype）；需 `brew install gn`；配置脚本在未指定 `CMAKE_OSX_ARCHITECTURES` 时按主机架构判定，避免误报架构不匹配 |
 | CEF | 明确不做 | 体积、网络与版本矩阵成本过高 |
 | FreeBSD | 不在 `supports` 内 | vcpkg 官方不支持该 target |
 | 上游 `install()` 规则 | 保持现状（用 `pack.py` 绕行） | 给 5 个库补 `install()`/导出目标改动大，需单独评估 |
@@ -640,5 +650,5 @@ cmake --build build
 | :--- | :--- | :--- | :--- |
 | 1 | 发一个新 tag（内容含 S1–S6 的 `install()` / `export()`） | **后续（发版节奏未定）** | 由仓库维护者发版；发版前需先关闭未完成工作与测试缺口，发完同步 `SHA512`、`version-string` 与 `versions/` |
 | 2 | 把 `ports/nim-duilib` 与 `versions/` 提到 microsoft/vcpkg（fork 分支 + PR） | **后续** | 依赖第 1 项；需要 GitHub 账号权限 |
-| 3 | C-2 Linux 实测 / macOS triplet | Linux 已完成、macOS 已放开待真机 | Linux 已于 2026-12-29 实测通过（openEuler + gcc 12.3.1，port-version 7，安装 + 消费端运行）；macOS 的 `supports` 已放开 `osx`（port-version 8，标注待真机验证），按第六节 6.3 步骤跑通后去掉标注 |
+| 3 | C-2 Linux 实测 / macOS triplet | 已完成 | Linux 已于 2026-12-29 实测通过（openEuler + gcc 12.3.1）；macOS `x64-osx` 同日实测通过（Intel + 虚拟机），`arm64-osx` 交叉编译通过、真机运行待补充（port-version 9） |
 | 4 | 二进制缓存命中时的包体积与还原耗时 | **已完成**（2026-12-28） | 见 `Vcpkg-Integration-Gaps.md` 第 6.1 节：x86 528 MB / zip 115.7 MB / 还原 9.9 s（源构建 13 min）；arm64 568 MB / 120.2 MB / 9.1 s（14 min）。体积主因是 duilib 静态库的 `/Z7` 调试信息 |
