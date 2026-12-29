@@ -16,8 +16,8 @@ in which order to click through it**. Packaging itself is done by
 
 | Part | Required content | Produced by |
 | :--- | :--- | :--- |
-| Tag | `v<version>`, matching `duilib/duilib_version.h`, for example `v1.0.2026.1225` | `git tag` or created on the web page |
-| Title | `nim_duilib <version>`, with the date when helpful, for example `nim_duilib 1.0.2026.1225` | Manual |
+| Tag | `v<version>`, matching `duilib/duilib_version.h` (currently `v1.0.2026.1229`) | `git tag` or created on the web page |
+| Title | `nim_duilib <version>`, with the date when helpful, for example `nim_duilib 1.0.2026.1229` | Manual |
 | Notes (Release Notes) | Overview + change categories + download and verification + platform verification scope + known limitations | `release.py finalize` generates the body, the summary is written by hand |
 | Assets | Demo package / SDK package / `SHA256SUMS.txt`, named as in section 4 | `release.py package` |
 
@@ -72,7 +72,7 @@ Which packages actually appear depends on the `package` commands you ran; the
 name suffix is appended per feature enabled
 (`[-mingw-gcc|-mingw-llvm][-sdl][-cef|-cef109][-examples][-dll][-debug]`).
 
-### 2.3 Choosing assets: a first Release needs at least these two
+### 2.3 Choosing assets: at least these two
 
 | Asset | Command | For whom |
 | :--- | :--- | :--- |
@@ -82,9 +82,8 @@ name suffix is appended per feature enabled
 | SDK + CEF | `--with-cef` | People who need the CEF development files |
 | Debug package | `--config Debug` | Normally not published; on demand only |
 
-CEF packages are large (hundreds of MB of runtime), so the first release can ship
-only the first two and leave the CEF packages until they are needed, stating
-clearly that "that package is large".
+CEF packages are large (hundreds of MB of runtime), so upload them only when they
+are needed; when you do upload one, state in the notes that the package is large.
 
 ---
 
@@ -97,7 +96,8 @@ clearly that "that package is large".
    automatically from the matching section of `CHANGELOG.md`); do not rewrite it
    by hand, so the notes cannot drift away from the CHANGELOG
 3. **Download and installation**: which package is for whom, what to run right
-   after extracting, how to integrate the SDK (link to the Deployment document)
+   after extracting, how to integrate the SDK (link to the
+   [SDK guide](Release-Deployment.en.md))
 4. **Platform verification scope**: list only combinations that have evidence;
    state "not verified" explicitly for platforms that have none
 5. **Known limitations**: for example macOS arm64 unverified, Windows 7 needs
@@ -147,7 +147,7 @@ the same `<details>` block.
   解压后运行 `bin\basic.exe`；其余示例见 `bin\` 目录
 - **SDK 包（Windows x64）**：`nim_duilib-<版本>-win-x64.zip`
   CMake：`find_package(nim_duilib CONFIG REQUIRED)`；VS：导入包内
-  `msvc\nim_duilib.targets`，详见 [SDK guide](https://github.com/rhett-lee/nim_duilib/blob/main/docs/Release-Deployment.md)
+  `msvc\nim_duilib.targets`，详见 [SDK 使用说明](https://github.com/rhett-lee/nim_duilib/blob/main/docs/Release-Deployment.md)
 - **从源码构建**：`git clone` → `python3 build/build.py`（首次需编译 Skia，
   建议 10 GB 磁盘 / 8 GB 内存）
 
@@ -246,14 +246,14 @@ read the notes through before publishing and leave no placeholder behind.
 ### 5.1 A normal release (new tag)
 
 1. Open `https://github.com/rhett-lee/nim_duilib/releases/new`
-2. **Choose a tag** → type `v1.0.2026.1225` → select `Create new tag: v1.0.2026.1225 on publish`
-3. **Target**: prefer `main` (which matches what the README states), that is,
-   merge `develop` into `main` first and release afterwards. If the merge cannot
-   happen in time and you have to release straight from `develop`, pick `develop`
-   here and add a sentence to the "known limitations": this version corresponds to
-   `v<version>` on `develop`, and `main` will be synced to the same commit at the
-   next merge (the tag remains valid after a fast-forward merge)
-4. **Release title**: `nim_duilib 1.0.2026.1225`
+2. **Choose a tag** → type `v<version>` → select `Create new tag: v<version> on publish`
+3. **Target**: select `main` (which matches what the README states), that is, merge
+   `develop` into `main` first and release afterwards. If the merge cannot happen
+   in time and you have to release straight from `develop`, select `develop` here
+   and note it in the "known limitations" of the notes: this version corresponds
+   to `v<version>` on `develop`, and `main` will be synced to the same commit at
+   the next merge (the tag remains valid after a fast-forward merge)
+4. **Release title**: `nim_duilib <version>`
 5. **Describe this release**: paste the template from section 3 and replace the
    placeholders
 6. **Attach binaries**: drag the archives under `dist/<version>/` and
@@ -277,18 +277,24 @@ read the notes through before publishing and leave no placeholder behind.
 ### 5.2 Tagging locally first (equivalent flow)
 
 ```bash
-git tag -a v1.0.2026.1225 -m "release 1.0.2026.1225"
-git push origin v1.0.2026.1225
+git tag -a v<version> -m "release <version>"
+git push origin v<version>
 ```
 
 Then select that existing tag in `Choose a tag` on the web page (do not create it
 a second time); the remaining steps are the same.
 
-### 5.3 Back-filling a Release for a historical tag (optional, at most one is recommended)
+### 5.3 Historical tags get no Release
 
-The five tags currently in the repository are all date-formatted and contain
-parentheses; **do not rename or delete them**, and do not delete and re-tag them
-either. Before back-filling, check the version number inside that tag locally:
+Besides proper version tags such as `v1.0.2026.1229`, the repository still keeps
+five date-formatted historical tags (`2024-06-05`, `2025-11-06`,
+`2026-06-08(develop-cpp17)`, `2026-06-08(main)`, `2026-10-30(main)`). **Do not
+rename them, do not delete them and do not back-fill a Release for them**: their
+artifacts are not comparable with the current version, and attaching current
+archives to them would mislead users.
+
+If you do need to check the version number inside a historical tag, pick the
+command by the age of the tag:
 
 ```bash
 # 新代码（2026-12-10 之后）
@@ -298,45 +304,28 @@ git show "2026-10-30(main):duilib/duilib_version.h" | grep DUILIB_VER
 git show "2026-10-30(main):msvc/dllRes/version.h" | grep DUILIB_VER
 ```
 
-Measured results (for reference; they show that the CHANGELOG version numbers
-cannot simply be carried over):
+Known results (they show that the CHANGELOG version numbers cannot be carried
+over):
 
 | Tag | Version macros inside the tag | Notes |
 | :--- | :--- | :--- |
 | `2026-10-30(main)` | `1.0.2026.0416` | Old format, `BUILD` with a leading zero |
 | `2026-06-08(main)` | Old format, older than what the CHANGELOG still keeps | Historical snapshot only |
 
-Recommended approaches (pick one):
-
-- **Option A (recommended)**: back-fill only the newest `2026-10-30(main)`, title
-  it `Historical snapshot 2026-10-30`, and state in the notes that "this tag
-  predates the current version-numbering rules, ships no binary assets and is a
-  source archive only"; **upload no assets** (artifacts of an old tag are not
-  comparable with the current version, and uploading them would mislead users)
-- **Option B**: do not back-fill at all; start the Release habit right away with
-  `v1.0.2026.1225` and say in the README / on the website only that "downloads are
-  provided from this version on"
-
-Whichever you choose, never attach current-version archives to an old tag.
-
 ---
 
 ## 6. What to do after publishing
 
-- [ ] The README "download demo package / Releases" link is clickable and lands on
-      this Release (it points at the Releases list page now, which works
-      automatically after publishing; change it to `/releases/latest` to point at
-      the current version directly)
-- [ ] Add or update the "download demo package" button on the website home page so
-      that it points at this Release (the website is a separate repository,
-      `rhett-lee.github.io`, which currently only links to the repository and the
-      documentation and has no download entry)
-- [ ] Fill in `https://rhett-lee.github.io/` as the Website in the About section
-      (if that has not been done yet)
-- [ ] Post an announcement in Discussions → Announcements (if step 5.1 did not
-      create one automatically)
-- [ ] Record the package names and hashes actually published in the archiving item
-      of `docs/Release-Checklist.md`, so the next release can compare against them
+- [ ] Confirm the README "download demo package / Releases" link is clickable and
+      lands on this version (it points at the Releases list page, which works
+      automatically after publishing; change it to `/releases/latest` to jump
+      straight to the current version)
+- [ ] Post an announcement in Discussions → Announcements; if step 5.1 ticked
+      "Create a discussion for this release" it is created automatically and there
+      is no need to post again
+- [ ] Paste the package names and hashes that were actually published into the
+      "verify" section of the release notes (or into your own release record), so
+      the next release can compare against them
 - [ ] Sync the package-manager recipes (this repository ships a vcpkg port and a
       Conan recipe whose versions are tied to the tag): `version-string` / `REF` /
       `SHA512` in `packaging/vcpkg/ports/nim-duilib/` and `version` in
@@ -366,18 +355,15 @@ Whichever you choose, never attach current-version archives to an old tag.
 
 ---
 
-## 8. Decisions to confirm
+## 8. One-time repository settings (already done, not repeated per release)
 
-Settling the following before the first Release saves hesitation on every later
-release:
+The items below are already configured; a release only has to confirm that they
+have not changed. Adjusting them is unrelated to the release flow:
 
-1. **Which packages to upload first**: only "light demo package + SDK package", or
-   the CEF packages as well
-2. **Whether to back-fill historical tags**: option A or option B from section 5.3
-3. **Whether to create the Discussion announcement automatically**: once ticked,
-   every release creates one
-4. **The wording of the website download entry**: do it together with the website
-   redesign, or put up a button pointing at Releases first
-5. **Whether the release notes are always bilingual**: this guide assumes both
-   languages (English folded); if only Chinese is maintained, section 3's template
-   and the fate of `RELEASE-NOTES.en.md` have to be adjusted accordingly
+| Item | Current value / state |
+| :--- | :--- |
+| About → Website | `https://rhett-lee.github.io/` |
+| About → Description / Topics | Filled in (cross-platform C++20 UI library + 20 topics) |
+| Discussions | Enabled; a Release can tick the option that creates an Announcement |
+| Website download entry | The website is the separate repository `rhett-lee.github.io`; once a Release exists, `/releases/latest` is the entry |
+| Language of the release notes | Always bilingual (English folded); template in section 3 |

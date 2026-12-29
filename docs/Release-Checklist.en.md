@@ -12,16 +12,10 @@ Options and integration details are in
 ## 1. Preparation
 
 - [ ] Confirm the target platforms and architectures (Windows `x64`/`x86`/`arm64`;
-      Linux/macOS/FreeBSD `x64`/`arm64`).
-      In this round arm64 is verified on Windows only (no physical machines for
-      macOS / Linux / FreeBSD, so no testing is scheduled there); the Windows
-      Release/Debug builds and the no-CEF / CEF / CEF109 as well as DLL-mode
-      packages have all been produced and package-tested (re-run on 2026-12-03);
-      only the Windows on ARM run-time verification is still missing (no device).
-      All three platforms can ship CEF in the package (prebuilt `windowsarm64`
-      packages for CEF 156 and 109 on Windows, `linuxarm64` on Linux,
-      `macosarm64` on macOS); the steps and results are in
-      `build/testing/docs/arm64-test-plan.md`.
+      Linux/macOS/FreeBSD `x64`/`arm64`) and decide which packages this release
+      produces; the supported range and known limitations per platform are in the
+      "Platform differences" section of [Release and Packaging](Release.en.md), and
+      the verification records are in `build/testing/docs/arm64-test-plan.md`.
 - [ ] Confirm the dependency artifacts are fully built for the target configuration:
   - the five `duilib` libraries (`duilib`, `duilib-cximage`, `duilib-webp`,
     `duilib-png`, `duilib-zlib`);
@@ -155,15 +149,15 @@ This repository ships `packaging/vcpkg/ports/nim-duilib/` and
 `packaging/conan/conanfile.py`, and their versions are tied to the tag: **they
 keep pointing at the old tag until they are updated after `v<version>` exists**.
 
-- [x] `packaging/vcpkg/ports/nim-duilib/vcpkg.json`: set `version-string` to the
+- [ ] `packaging/vcpkg/ports/nim-duilib/vcpkg.json`: set `version-string` to the
       new version and reset `port-version` to 0 (bump it only for small
       port-content changes);
-- [x] `packaging/vcpkg/ports/nim-duilib/portfile.cmake`: make `REF` match the new
+- [ ] `packaging/vcpkg/ports/nim-duilib/portfile.cmake`: make `REF` match the new
       tag (`REF "v${VERSION}"` follows it automatically) and replace `SHA512` with
       the real checksum of the new tag archive (compute it with `sha512sum`, do
       not reuse the old value);
-- [x] `packaging/conan/conanfile.py`: keep `version` in sync with the new release;
-- [x] `python3 build/vcpkg_versions.py --update` recomputes `versions/` and
+- [ ] `packaging/conan/conanfile.py`: keep `version` in sync with the new release;
+- [ ] `python3 build/vcpkg_versions.py --update` recomputes `versions/` and
       `baseline.json`; then run `--check` and confirm they agree;
 - [ ] Reinstall once with `--overlay-ports` and run `test_package` (steps are in
       [Package manager recipes](misc/Package-Manager-Recipes.md), Chinese).

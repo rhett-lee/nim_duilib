@@ -9,12 +9,10 @@
 
 ## 1. 准备
 
-- [ ] 确认目标平台与架构（Windows `x64`/`x86`/`arm64`；Linux/macOS/FreeBSD `x64`/`arm64`）。
-      arm64 本轮只验证 Windows（macOS / Linux / FreeBSD 无真机，不安排测试）；
-      Windows Release/Debug 构建、无 CEF / CEF / CEF109 以及 DLL 模式的出包与包测试均已完成
-      （2026-12-03 复跑）；仅缺少 Windows on ARM 真机运行验证（无设备）。三平台均可随包
-      CEF（Windows CEF 156 与 109 的 `windowsarm64` 预编译包、Linux `linuxarm64`、
-      macOS `macosarm64`）；执行步骤与结果见 `build/testing/docs/arm64-test-plan.md`。
+- [ ] 确认目标平台与架构（Windows `x64`/`x86`/`arm64`；Linux/macOS/FreeBSD `x64`/`arm64`），
+      并据此确定本次要出的包；各平台的支持范围与已知限制见
+      [发布与打包](Release.md) 的“平台差异”一节，验证记录见
+      `build/testing/docs/arm64-test-plan.md`。
 - [ ] 确认依赖产物已按目标配置完整编译：
   - `duilib` 5 个库（`duilib`、`duilib-cximage`、`duilib-webp`、`duilib-png`、`duilib-zlib`）；
   - Skia 静态库目录；
@@ -126,13 +124,13 @@ git push origin --tags
 本仓库自带 `packaging/vcpkg/ports/nim-duilib/` 与 `packaging/conan/conanfile.py`，
 它们的版本与 tag 绑定：**打了 `v<版本>` 之后不改，配方仍指向旧 tag**。
 
-- [x] `packaging/vcpkg/ports/nim-duilib/vcpkg.json`：`version-string` 改为新版本，
+- [ ] `packaging/vcpkg/ports/nim-duilib/vcpkg.json`：`version-string` 改为新版本，
       `port-version` 归 0（仅端口内容微调时递增）；
-- [x] `packaging/vcpkg/ports/nim-duilib/portfile.cmake`：`REF` 与新 tag 一致
+- [ ] `packaging/vcpkg/ports/nim-duilib/portfile.cmake`：`REF` 与新 tag 一致
       （`REF "v${VERSION}"` 自动跟随），`SHA512` 换成新 tag 归档的真实校验值
       （`sha512sum` 现算，不要沿用旧值）；
-- [x] `packaging/conan/conanfile.py`：`version` 同步为新版本；
-- [x] `python3 build/vcpkg_versions.py --update` 重算 `versions/` 与 `baseline.json`，
+- [ ] `packaging/conan/conanfile.py`：`version` 同步为新版本；
+- [ ] `python3 build/vcpkg_versions.py --update` 重算 `versions/` 与 `baseline.json`，
       再 `--check` 确认一致；
 - [ ] 用 `--overlay-ports` 重新安装一次并跑 `test_package`（步骤见
       [包管理器接入](misc/Package-Manager-Recipes.md)）。

@@ -15,8 +15,8 @@
 
 | 组成 | 内容要求 | 谁产出 |
 | :--- | :--- | :--- |
-| Tag | `v<版本号>`，与 `duilib/duilib_version.h` 一致，例如 `v1.0.2026.1225` | `git tag` 或网页新建 |
-| 标题 | `nim_duilib <版本号>`，必要时加日期，例如 `nim_duilib 1.0.2026.1225` | 手工 |
+| Tag | `v<版本号>`，与 `duilib/duilib_version.h` 一致（当前为 `v1.0.2026.1229`） | `git tag` 或网页新建 |
+| 标题 | `nim_duilib <版本号>`，必要时加日期，例如 `nim_duilib 1.0.2026.1229` | 手工 |
 | 说明（Release Notes） | 概览 + 变更分类 + 下载与校验 + 平台验证口径 + 已知限制 | `release.py finalize` 生成正文，手工加摘要 |
 | 资产（Assets） | 体验包 / SDK 包 / `SHA256SUMS.txt`，命名见第 4 节 | `release.py package` |
 
@@ -67,7 +67,7 @@ RELEASE-NOTES.en.md                              # 英文发布说明正文
 具体产出哪些包由实际执行的 `package` 命令决定，包名后缀按实际特性追加
 （`[-mingw-gcc|-mingw-llvm][-sdl][-cef|-cef109][-examples][-dll][-debug]`）。
 
-### 2.3 资产选择：第一次发 Release 至少给这两个
+### 2.3 资产选择：至少给这两个
 
 | 资产 | 命令 | 给谁 |
 | :--- | :--- | :--- |
@@ -77,8 +77,7 @@ RELEASE-NOTES.en.md                              # 英文发布说明正文
 | SDK + CEF | `--with-cef` | 需要 CEF 开发文件的人 |
 | Debug 包 | `--config Debug` | 一般不发 Release，按需 |
 
-CEF 相关包体积大（运行时数百 MB），首次发布可以只发前两个，把 CEF 包留到
-需要时说清楚“该包体积较大”。
+CEF 相关包体积大（运行时数百 MB），按需上传；确需上传时在说明里写明“该包体积较大”。
 
 ---
 
@@ -89,7 +88,8 @@ CEF 相关包体积大（运行时数百 MB），首次发布可以只发前两�
 1. **一句话概览**：本次版本的重点，2 行以内
 2. **变更**：直接粘贴 `dist/<版本>/RELEASE-NOTES.md` 的正文（由 `CHANGELOG.md`
    对应版本段自动抽取），不要手工重写，避免与 CHANGELOG 漂移
-3. **下载与安装**：哪个包给谁、解压后先运行什么、SDK 如何接入（链接 Deployment 文档）
+3. **下载与安装**：哪个包给谁、解压后先运行什么、SDK 如何接入
+   （链接 [SDK 使用说明](Release-Deployment.md)）
 4. **平台验证口径**：只写有证据的组合，未验证平台明确写“未验证”
 5. **已知限制**：例如 macOS arm64 未验证、Windows 7 需 `--cef-version 109`、
    Linux 系统依赖、FreeBSD 不支持 CEF
@@ -227,12 +227,12 @@ sha256sum -c SHA256SUMS.txt
 ### 5.1 正常发版（新 tag）
 
 1. 打开 `https://github.com/rhett-lee/nim_duilib/releases/new`
-2. **Choose a tag** → 输入 `v1.0.2026.1225` → 选择 `Create new tag: v1.0.2026.1225 on publish`
-3. **Target**：优先选 `main`（与 README 声明一致），即先把 `develop` 合并到
-   `main` 再发版。若本次**来不及合并**、需要直接从 `develop` 发布，则这里选
-   `develop`，并在说明的“已知限制”里加一句：本版本对应 `develop` 上的
-   `v<版本>`，`main` 会在下一次合并时同步到同一提交（快进合并后 tag 仍然有效）
-4. **Release title**：`nim_duilib 1.0.2026.1225`
+2. **Choose a tag** → 输入 `v<版本>` → 选择 `Create new tag: v<版本> on publish`
+3. **Target**：选 `main`（与 README 声明一致），即先把 `develop` 合并到 `main`
+   再发版。若本次来不及合并、需要直接从 `develop` 发布，则这里选 `develop`，
+   并在说明的“已知限制”里加一句：本版本对应 `develop` 上的 `v<版本>`，`main`
+   会在下一次合并时同步到同一提交（快进合并后 tag 仍然有效）
+4. **Release title**：`nim_duilib <版本>`
 5. **Describe this release**：粘贴第 3 节模板并替换占位符
 6. **Attach binaries**：把 `dist/<版本>/` 下的压缩包与 `SHA256SUMS.txt` 拖进
    “Attach binaries by dropping them here”
@@ -254,16 +254,20 @@ sha256sum -c SHA256SUMS.txt
 ### 5.2 在本地先打好 tag 的流程（等价做法）
 
 ```bash
-git tag -a v1.0.2026.1225 -m "release 1.0.2026.1225"
-git push origin v1.0.2026.1225
+git tag -a v<版本> -m "release <版本>"
+git push origin v<版本>
 ```
 
 之后在网页上 `Choose a tag` 选这个已存在的 tag（不要重复新建），其余步骤同上。
 
-### 5.3 回填历史 tag 的 Release（可选，建议只做一个）
+### 5.3 历史 tag 不建 Release
 
-仓库现存 5 个 tag 都是日期格式且带括号，**不要重命名或删除**，也不要删了重打。
-回填前先在本地核对那个 tag 里的版本号：
+除 `v1.0.2026.1229` 这类规范版本 tag 外，仓库还留着 5 个日期格式的历史 tag
+（`2024-06-05`、`2025-11-06`、`2026-06-08(develop-cpp17)`、`2026-06-08(main)`、
+`2026-10-30(main)`）。这些 tag **不要重命名、不要删除、也不要为其补建 Release**：
+它们的产物格式与当前版本不可比，挂上当前压缩包会误导用户。
+
+确需核对某个历史 tag 的版本号时，按 tag 的年代选命令：
 
 ```bash
 # 新代码（2026-12-10 之后）
@@ -273,35 +277,22 @@ git show "2026-10-30(main):duilib/duilib_version.h" | grep DUILIB_VER
 git show "2026-10-30(main):msvc/dllRes/version.h" | grep DUILIB_VER
 ```
 
-实测结果（供参考，说明不能硬套 CHANGELOG 版本号）：
+已知结果（说明不能套用 CHANGELOG 版本号）：
 
 | Tag | tag 内版本宏 | 说明 |
 | :--- | :--- | :--- |
 | `2026-10-30(main)` | `1.0.2026.0416` | 旧格式，`BUILD` 带前导零 |
 | `2026-06-08(main)` | 旧格式，早于 CHANGELOG 当前保留范围 | 只作为历史快照 |
 
-推荐做法（二选一）：
-
-- **方案 A（推荐）**：只回填最新一个 `2026-10-30(main)`，标题写
-  `历史版本快照 2026-10-30`，说明里写明“该 tag 早于现行版本号规范，
-  不提供二进制资产，仅作源码存档”，**不上传资产**（旧 tag 的产物与当前
-  版本不可比，上传会误导）
-- **方案 B**：不回填，直接从 `v1.0.2026.1225` 开始建立 Release 习惯，
-  在 README/官网只说“从本版本起提供下载”
-
-无论选哪个，都不要给旧 tag 挂当前版本的压缩包。
-
 ---
 
 ## 6. 发布后要做的事
 
-- [ ] README 的“下载体验包 / Releases”链接可点且落到本次 Release（现在指向
-      Releases 列表页，发布后自然生效；若想直接指向当前版本可改成 `/releases/latest`）
-- [ ] 官网首页加/更新“下载体验包”按钮，指向本 Release
-      （官网是独立仓库 `rhett-lee.github.io`，当前只有仓库与文档链接，没有下载入口）
-- [ ] About 区的 Website 填写 `https://rhett-lee.github.io/`（若尚未填写）
-- [ ] 在 Discussions 的 Announcements 发布一条说明（若第 5.1 步没有自动创建）
-- [ ] 把本次实际发布的包名与哈希记到 `docs/Release-Checklist.md` 的归档项，
+- [ ] 确认 README 的“下载体验包 / Releases”链接可点且落到本版本
+      （现指向 Releases 列表页，发布后自然生效；如需直达当前版本可改成 `/releases/latest`）
+- [ ] 在 Discussions 的 Announcements 发一条说明；第 5.1 步勾选了
+      “Create a discussion for this release” 时会自动创建，无需重复发
+- [ ] 把本次实际发布的包名与哈希贴进 Release 说明的“校验”段（或自己的发布记录），
       下次发版可直接对照
 - [ ] 同步包管理器配方（本仓库自带 vcpkg port 与 Conan recipe，版本与 tag 绑定）：
       `packaging/vcpkg/ports/nim-duilib/` 的 `version-string` / `REF` / `SHA512`、
@@ -330,13 +321,14 @@ git show "2026-10-30(main):msvc/dllRes/version.h" | grep DUILIB_VER
 
 ---
 
-## 8. 待你确认的决策项
+## 8. 仓库的一次性配置（已完成，无需每次发版重做）
 
-发第一个 Release 前，把下面几项定下来可以让后续发版不再犹豫：
+下面几项已经配置好，发版时只需确认没有被改动；它们的调整与发版流程无关：
 
-1. **首批上传哪些包**：只发“轻量体验包 + SDK 包”，还是同时发 CEF 包
-2. **历史 tag 是否回填**：按第 5.3 节方案 A 还是方案 B
-3. **是否自动创建 Discussion 公告**：勾选后每次发版都会生成一条
-4. **官网下载入口的文案**：需要与官网改版一起做，还是先放一个指向 Releases 的按钮
-5. **Release 说明是否固定中英双语**：本指导默认双语（英文折叠），若只维护中文，
-   需要同步修改第 3 节模板与 `RELEASE-NOTES.en.md` 的去留
+| 项 | 当前值 / 状态 |
+| :--- | :--- |
+| About → Website | `https://rhett-lee.github.io/` |
+| About → Description / Topics | 已填写（跨平台 C++20 UI 库 + 20 个 topics） |
+| Discussions | 已开启，Release 可勾选生成 Announcement |
+| 官网下载入口 | 官网是独立仓库 `rhett-lee.github.io`；Release 建立后 `/releases/latest` 即为入口 |
+| Release 说明语言 | 固定中英双语（英文放折叠块），模板见第 3 节 |
