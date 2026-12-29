@@ -1264,11 +1264,15 @@ class DepsRootTests(_TempDirTest):
     def test_relative_root_is_cwd_relative(self):
         # 相对路径按当前工作目录解析（与 build.py --deps-root 相同）；在临时目录下
         # 运行才能证明不是“相对仓库根”，否则仓库根恰好等于 cwd 时两种实现都通过。
+        # 注意先取真实路径再 chdir：macOS 的 /var 是指向 /private/var 的符号链接，
+        # os.getcwd() 返回 /private/var/...，而 mkdtemp() 给的是 /var/...，直接比较
+        # 会差一个 /private 前缀（Windows 上也可能大小写/短名不一致）。
+        real_tmp = os.path.realpath(self.tmp)
         old_cwd = os.getcwd()
         self.addCleanup(os.chdir, old_cwd)
-        os.chdir(self.tmp)
+        os.chdir(real_tmp)
         self._apply('custom_deps')
-        expected = os.path.join(self.tmp, 'custom_deps')
+        expected = os.path.join(real_tmp, 'custom_deps')
         self.assertEqual(pack.SKIA_SRC_ROOT, os.path.join(expected, 'skia'))
         self.assertEqual(pack.SDL3_SRC_ROOT, os.path.join(expected, 'SDL3'))
 
