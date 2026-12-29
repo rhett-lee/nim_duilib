@@ -2,7 +2,7 @@
 
 # SDK 使用说明：安装、升级、迁移与常见问题
 
-本文面向**发布包（SDK）的使用者**：拿到 `nim_duilib-<版本>-<系统>-<架构>...zip/tar.gz`
+本文面向**发布包（SDK）的使用者**：拿到 `nim_duilib-<版本>-<系统>-<架构>...7z/zip/tar.gz`
 之后如何接入工程、部署运行期文件、升级到新版本，以及从旧做法迁移过来。
 
 > 包内自带 `MANIFEST.txt`，记录了该包的实际内容、链接列表、宏定义与运行期要求；
@@ -37,8 +37,8 @@
 ### 1. 解包与校验
 
 ```powershell
-# Windows（PowerShell）
-Expand-Archive nim_duilib-<版本>-win-x64-examples.zip -DestinationPath .
+# Windows（PowerShell，发布包为 7z 固实压缩；7z 命令来自 7-Zip）
+7z x nim_duilib-<版本>-win-x64-examples.7z
 ```
 
 ```bash

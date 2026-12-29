@@ -58,13 +58,22 @@ SOURCE_ARCHIVE_URL = 'https://github.com/rhett-lee/nim_duilib/archive/%s.tar.gz'
 # 源码归档的顶层目录名（与 GitHub tag 归档一致），用于下载后体检
 SOURCE_ROOT_PREFIX = 'nim_duilib-'
 # flow 的可执行步骤编号从 1 开始，前置校验记为 0
-FLOW_STEPS = 6
+FLOW_STEPS = 7
 # 配方同步提交的固定前缀：前置校验据此放行“上次没推上去的配方提交”
 RECIPE_COMMIT_PREFIX = 'feat(vcpkg): 配方同步到 '
 # vcpkg registry 的 versions 基线目录（相对仓库根）
 VERSIONS_DIR = 'packaging/vcpkg/versions/'
 # Conan 的 arch 设置与 vcpkg/flow 的 arch 参数之间的映射
 CONAN_ARCH = {'x64': 'x86_64', 'x86': 'x86', 'arm64': 'armv8'}
+# 发布资产的 7z 参数：lzma2 + 最高压缩 + 固实（与手工发布的历史产物一致）
+SEVEN_ZIP_PARAMS = ('-t7z', '-m0=lzma2', '-mx=9', '-ms=on')
+# 7z 可执行文件的常见安装位置（Windows 安装包默认路径）
+SEVEN_ZIP_CANDIDATES = (
+    os.path.join(os.environ.get('ProgramFiles', r'C:\Program Files'),
+                 '7-Zip', '7z.exe'),
+    os.path.join(os.environ.get('ProgramFiles(x86)', r'C:\Program Files (x86)'),
+                 '7-Zip', '7z.exe'),
+)
 # 网络类 git 子命令失败后按 --retries / --retry-delay 重试
 NETWORK_GIT_COMMANDS = ('push', 'fetch', 'ls-remote')
 # 0 表示“一直重试直到成功”（GitHub 网络经常长时间不通，按次数放弃没有意义）
@@ -143,7 +152,7 @@ def _requested_lang(argv):
 CHANGELOG_FILES = ('CHANGELOG.md', 'CHANGELOG.en.md')
 REQUIRED_PACKAGE_FILES = ('MANIFEST.txt', 'VERSION',
                           'include/duilib/duilib.h')
-_ARCHIVE_EXTS = ('.zip', '.tar.gz', '.tar.bz2')
+_ARCHIVE_EXTS = ('.zip', '.tar.gz', '.tar.bz2', '.7z')
 _VERSION_TAG_RE = re.compile(r'^v(\d+)\.(\d+)\.(\d+)\.(\d+)$')
 _CHANGELOG_HEADING_RE = re.compile(r'^##\s*\[([^\]]+)\]', re.M)
 _MD_LINK_RE = re.compile(r'\[[^\]]*\]\(([^)]+)\)')
@@ -501,6 +510,14 @@ def _extract_archive(archive, dest):
     if archive.lower().endswith('.zip'):
         with zipfile.ZipFile(archive) as zf:
             zf.extractall(dest)
+    elif archive.lower().endswith('.7z'):
+        seven = _find_7z()
+        if seven is None:
+            raise RuntimeError(T('rel.flow_7z_no_tool'))
+        code, out = _run_captured([seven, 'x', archive, '-o' + dest, '-y',
+                                   '-bso0', '-bsp0'])
+        if code != 0:
+            raise RuntimeError('7z x %s: %s' % (os.path.basename(archive), out))
     else:
         with tarfile.open(archive, 'r:*') as tf:
             try:
@@ -776,9 +793,9 @@ def _flow_stage(index, title):
     print(T('rel.flow_stage') % (index, FLOW_STEPS, title))
 
 
-def _run_command(cmd):
+def _run_command(cmd, cwd=None):
     """执行命令并继承控制台输出（推送进度、编译器告警直接可见）。"""
-    return subprocess.call(cmd, cwd=REPO_ROOT)
+    return subprocess.call(cmd, cwd=cwd or REPO_ROOT)
 
 
 def _run_step(cmd, dry_run):
@@ -964,7 +981,7 @@ def _flow_sync_ok():
     if behind.strip():
         eprint(T('rel.flow_out_of_sync') % (local[:12], remote[:12]))
         return False
-    # 本地领先：只有全部是配方同步提交（上次没推上去）才放行，第 6 步会补推
+    # 本地领先：只有全部是配方同步提交（上次没推上去）才放行，第 7 步会补推
     log_code, subjects = run_git(['log', '--format=%s', 'origin/main..main'])
     commits = [line for line in subjects.splitlines() if line.strip()]
     if log_code != 0 or not commits or not all(
@@ -1069,6 +1086,73 @@ def _flow_verify(archives, scenarios, dry_run):
         if code != 0:
             _fail_step(T('rel.flow_stage_verify'), cmd, code)
             return False
+    return True
+
+
+def _flow_7z(archives, dry_run):
+    """把 zip 归档转成固实 7z 发布资产；转换成功后删除对应的 zip。
+
+    7z 里保持与 zip 相同的单根目录结构；转换后跑一次 `7z t` 校验完整性，
+    内容层面的校验由随后的 finalize（解包 + 包内 SHA256SUMS）完成。
+    """
+    seven = _find_7z()
+    if seven is None:
+        eprint(T('rel.flow_7z_no_tool'))
+        return None
+    published = []
+    for archive in archives:
+        dest = os.path.splitext(archive)[0] + '.7z'
+        if not archive.lower().endswith('.zip'):
+            published.append(archive)
+            continue
+        if dry_run:
+            print(T('rel.command') % format_command(
+                [seven, 'a'] + list(SEVEN_ZIP_PARAMS) + [dest, '<根目录>']))
+            published.append(dest)
+            continue
+        if not os.path.isfile(archive):
+            # 上次已经转换并删掉了 zip：直接复用已有 7z
+            if os.path.isfile(dest):
+                print(T('rel.flow_7z_existing') % os.path.basename(dest))
+                published.append(dest)
+                continue
+            eprint(T('rel.archive_missing') % os.path.basename(archive))
+            return None
+        print(T('rel.flow_7z_convert') % os.path.basename(archive))
+        if not _convert_to_7z(seven, archive, dest):
+            return None
+        published.append(dest)
+    return published
+
+
+def _convert_to_7z(seven, archive, dest):
+    """解压 zip，用 7z 重新固实压缩，校验后删除 zip。失败返回 False。"""
+    temp_dir = tempfile.mkdtemp(prefix='nim_duilib_7z_')
+    try:
+        with zipfile.ZipFile(archive) as zf:
+            zf.extractall(temp_dir)
+        root = _package_root(temp_dir)
+        # 单根目录时把该目录放进 7z（与 zip 布局一致）；否则压全部顶层内容
+        target = '*' if root == temp_dir else os.path.basename(root)
+        if os.path.isfile(dest):
+            os.remove(dest)
+        cmd = [seven, 'a'] + list(SEVEN_ZIP_PARAMS) + [dest, target]
+        code = _run_command(cmd, temp_dir)
+        if code != 0:
+            _fail_step(T('rel.flow_7z_convert') % os.path.basename(archive),
+                       cmd, code)
+            return False
+    finally:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+
+    if _run_quiet([seven, 't', dest, '-bso0', '-bsp0']) != 0:
+        eprint(T('rel.flow_7z_verify_failed') % os.path.basename(dest))
+        return False
+    zip_size = os.path.getsize(archive) / 1048576.0
+    seven_size = os.path.getsize(dest) / 1048576.0
+    print(T('rel.flow_7z_done')
+          % (os.path.basename(dest), zip_size, seven_size))
+    os.remove(archive)
     return True
 
 
@@ -1237,6 +1321,20 @@ def _find_vcpkg():
             if os.path.isfile(path):
                 return path
     return shutil.which('vcpkg')
+
+
+def _find_7z():
+    """找 7z 可执行文件：7Z_PATH -> PATH -> Windows 常见安装位置。"""
+    env = os.environ.get('7Z_PATH')
+    if env and os.path.isfile(env):
+        return env
+    found = shutil.which('7z') or shutil.which('7z.exe')
+    if found:
+        return found
+    for path in SEVEN_ZIP_CANDIDATES:
+        if os.path.isfile(path):
+            return path
+    return None
 
 
 def _recipe_test_triplet(arch):
@@ -1640,7 +1738,7 @@ def cmd_flow(args):
     if version is None:
         return 1
 
-    # 本地源码归档与 SHA512 二选一；本地文件先体检，避免到第 6 步才失败
+    # 本地源码归档与 SHA512 二选一；本地文件先体检，避免到第 7 步才失败
     if args.source_archive and args.sha512:
         eprint(T('rel.flow_source_archive_conflict'))
         return 1
@@ -1699,8 +1797,15 @@ def cmd_flow(args):
     if not _flow_verify(archives, args.scenarios, args.dry_run):
         return 1
 
-    # 4. 生成发布说明（复用 finalize：SHA256SUMS.txt + 中英 RELEASE-NOTES）
-    _flow_stage(4, T('rel.flow_stage_notes'))
+    # 4. 转为 7z（固实压缩，发布资产；转换成功后删除 zip）
+    _flow_stage(4, T('rel.flow_stage_7z'))
+    if args.skip_7z:
+        print(T('rel.flow_7z_skipped'))
+    elif _flow_7z(archives, args.dry_run) is None:
+        return 1
+
+    # 5. 生成发布说明（复用 finalize：SHA256SUMS.txt + 中英 RELEASE-NOTES）
+    _flow_stage(5, T('rel.flow_stage_notes'))
     finalize_cmd = ['python3', 'build/release.py', 'finalize']
     print(T('rel.command') % format_command(finalize_cmd))
     if args.dry_run:
@@ -1710,15 +1815,15 @@ def cmd_flow(args):
         if code != 0:
             return _fail_step(T('rel.flow_stage_notes'), finalize_cmd, code)
 
-    # 5. 打 tag（写 git 需要 --yes；已存在且指向当前提交、远端已有都跳过）
-    _flow_stage(5, T('rel.flow_stage_tag'))
+    # 6. 打 tag（写 git 需要 --yes；已存在且指向当前提交、远端已有都跳过）
+    _flow_stage(6, T('rel.flow_stage_tag'))
     if not args.yes:
         print(T('rel.flow_needs_yes'))
     if _flow_tag(version, args, apply_git) != 0:
         return 1
 
-    # 6. 同步包管理器配方（需 --yes，且第 5 步的 tag 已在远端）
-    _flow_stage(6, T('rel.flow_stage_recipe'))
+    # 7. 同步包管理器配方（需 --yes，且第 6 步的 tag 已在远端）
+    _flow_stage(7, T('rel.flow_stage_recipe'))
     if _flow_recipe(version, args) != 0:
         return 1
 
@@ -1801,6 +1906,8 @@ def build_parser():
                       help=T('rel.help_flow_dry_run'))
     flow.add_argument('--skip-build', action='store_true',
                       help=T('rel.help_skip_build'))
+    flow.add_argument('--skip-7z', action='store_true',
+                      help=T('rel.help_skip_7z'))
     flow.add_argument('--arch', choices=('x64', 'x86', 'arm64'), default=None,
                       help=T('rel.help_arch'))
     flow.add_argument('--scenarios', default='all',

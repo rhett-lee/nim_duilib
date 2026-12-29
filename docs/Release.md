@@ -515,17 +515,27 @@ python3 build/release.py flow --yes
 
 顺序固定：预检（`check` 的四项校验）→ 构建 → 打包 ×2（SDK 包与 `--with-examples`
 体验包，逐个调用 `pack.verify_package`）→ 对每个归档跑
-`build/testing/sdk_package_test.py` → 生成 `SHA256SUMS.txt` 与中英 `RELEASE-NOTES`
-→ 打 tag 并推送 → 同步 vcpkg / conan 配方并快进合并回 `main`。
+`build/testing/sdk_package_test.py` → 转为 7z 固实压缩（发布资产）→ 生成
+`SHA256SUMS.txt` 与中英 `RELEASE-NOTES` → 打 tag 并推送 → 同步 vcpkg / conan 配方并
+快进合并回 `main`。
 
 前置条件：当前分支为 `main`、工作区干净（`dist/` 除外）、`git fetch` 后 `main` 与
-`origin/main` 指向同一提交（只多出配方同步提交时放行，第 6 步会补推）。已存在的
+`origin/main` 指向同一提交（只多出配方同步提交时放行，第 7 步会补推）。已存在的
 `v<版本>` tag 若恰好指向当前提交，视为上次已打过 tag 而放行。
 不加 `--yes` 时构建、打包与校验照做，`tag`/`push`/切分支/提交配方只打印不执行；
 `--dry-run` 只打印全部计划命令；`--skip-build` 跳过构建；`--arch` 选架构；
 `--scenarios` 透传给包测试；`--skip-recipe-test` 跳过配方安装验证。
 
-**配方安装验证（第 6 步末尾，默认执行）**：配方同步并推送完成后，`flow` 会在
+**发布资产是 7z 固实压缩**：打包出的 zip 只用于校验（`pack.verify_package` 与 SDK
+包测试），随后逐个解包、用 `7z a -t7z -m0=lzma2 -mx=9 -ms=on` 重新压缩成
+`dist/<版本>/<包名>.7z`，校验 `7z t` 通过后删除对应 zip；`SHA256SUMS.txt` 与上传都
+以 7z 为准（与历史发版一致，体积约为 zip 的一半）。7z 可执行文件按 `7Z_PATH` →
+`PATH` → `C:\Program Files\7-Zip\7z.exe` 的顺序查找，找不到时直接失败并提示安装
+7-Zip 或加 `--skip-7z`（改用 zip 发布）。重跑时 zip 已被删除而 7z 存在，则直接复用。
+后续 `finalize` 会解包每个 7z 并校验包内 `SHA256SUMS`，因此 7z 的内容完整性也在
+流程内被覆盖。
+
+**配方安装验证（第 7 步末尾，默认执行）**：配方同步并推送完成后，`flow` 会在
 `dist/<版本>/recipe-test/` 下依次做四件事，等价于清单第 9 节的安装与验证：
 
 | 顺序 | 动作 | 说明 |

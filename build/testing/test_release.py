@@ -17,6 +17,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import zipfile
 from unittest import mock
 
 TESTING_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -106,10 +107,12 @@ class FindArchivesTest(_TempDirTest):
         self._touch('a.zip')
         self._touch('b.tar.gz')
         self._touch('c.tar.bz2')
+        self._touch('d.7z')
         self._touch('SHA256SUMS.txt')
         self._touch('RELEASE-NOTES.md')
         found = [os.path.basename(path) for path in release._find_archives(self.temp_dir)]
-        self.assertEqual(found, ['a.zip', 'b.tar.gz', 'c.tar.bz2'])
+        # 7z 是发布资产，必须参与校验与 SHA256SUMS.txt 的生成
+        self.assertEqual(found, ['a.zip', 'b.tar.gz', 'c.tar.bz2', 'd.7z'])
 
     def test_empty_directory(self):
         self.assertEqual(release._find_archives(self.temp_dir), [])
@@ -261,6 +264,10 @@ class _FlowTest(unittest.TestCase):
                                                   side_effect=self._command))
             stack.enter_context(mock.patch.object(release, '_finalize',
                                                   return_value=0))
+            # 7z 转换由 SevenZipConvertTest 单独覆盖，这里只验证编排
+            stack.enter_context(mock.patch.object(
+                release, '_flow_7z',
+                side_effect=lambda archives_in, dry: archives_in))
             # 重试退避不真的睡（默认 --retries 3）
             stack.enter_context(mock.patch.object(release.time, 'sleep',
                                                   side_effect=self.sleeps.append))
@@ -951,7 +958,7 @@ class FlowPrecheckIdempotentTest(unittest.TestCase):
                 contextlib.redirect_stderr(self.stderr):
             ok = release._flow_precheck('1.0.2026.1229', args)
         self.assertTrue(ok)
-        self.assertIn('第 6 步会补推', self.stdout.getvalue())
+        self.assertIn('第 7 步会补推', self.stdout.getvalue())
 
     def test_main_ahead_with_other_commits_fails(self):
         args = release.build_parser().parse_args(['flow'])
@@ -1214,6 +1221,110 @@ class FlowRecipeInstallTest(_TempDirTest):
         self.assertFalse(parser.parse_args(['flow']).skip_recipe_test)
         self.assertTrue(parser.parse_args(
             ['flow', '--skip-recipe-test']).skip_recipe_test)
+
+
+class SevenZipConvertTest(_TempDirTest):
+    """zip → 固实 7z：参数、完整性校验、删除 zip、缺工具与复用已有 7z。"""
+
+    ROOT = 'nim_duilib-1.0.2026.1229-win-x64'
+
+    def _make_zip(self, name=None):
+        path = os.path.join(self.temp_dir, name or (self.ROOT + '.zip'))
+        with zipfile.ZipFile(path, 'w') as archive:
+            archive.writestr(self.ROOT + '/MANIFEST.txt', 'x')
+        return path
+
+    def test_find_7z_prefers_env_path(self):
+        tool = os.path.join(self.temp_dir, '7z.exe')
+        with open(tool, 'wb') as handle:
+            handle.write(b'')
+        with mock.patch.dict(os.environ, {'7Z_PATH': tool}):
+            self.assertEqual(release._find_7z(), tool)
+
+    def test_convert_uses_solid_params_and_removes_zip(self):
+        archive = self._make_zip()
+        dest = os.path.splitext(archive)[0] + '.7z'
+        commands = []
+
+        def command(cmd, cwd=None):
+            commands.append([str(part) for part in cmd])
+            # dest 在 `7z a <参数> <dest> <根目录>` 里是倒数第二个参数
+            with open(cmd[-2], 'wb') as handle:
+                handle.write(b'7z')
+            return 0
+
+        with mock.patch.object(release, '_run_command', side_effect=command), \
+                mock.patch.object(release, '_run_quiet', return_value=0), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            ok = release._convert_to_7z('7z.exe', archive, dest)
+
+        self.assertTrue(ok)
+        self.assertTrue(os.path.isfile(dest))
+        self.assertFalse(os.path.exists(archive))
+        joined = ' '.join(commands[0])
+        self.assertIn('-t7z', joined)
+        self.assertIn('-m0=lzma2', joined)
+        self.assertIn('-mx=9', joined)
+        self.assertIn('-ms=on', joined)
+        # 压缩的是解包后的根目录名，保持单根布局
+        self.assertEqual(commands[0][-1], self.ROOT)
+
+    def test_failed_integrity_check_keeps_zip(self):
+        archive = self._make_zip()
+        dest = os.path.splitext(archive)[0] + '.7z'
+
+        def command(cmd, cwd=None):
+            del cmd, cwd
+            return 0
+
+        with mock.patch.object(release, '_run_command', side_effect=command), \
+                mock.patch.object(release, '_run_quiet', return_value=1), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            ok = release._convert_to_7z('7z.exe', archive, dest)
+
+        self.assertFalse(ok)
+        self.assertTrue(os.path.exists(archive))
+
+    def test_missing_7z_tool_fails_with_hint(self):
+        archive = self._make_zip()
+        stderr = io.StringIO()
+        with mock.patch.object(release, '_find_7z', return_value=None), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(stderr):
+            result = release._flow_7z([archive], False)
+        self.assertIsNone(result)
+        self.assertIn('--skip-7z', stderr.getvalue())
+
+    def test_existing_7z_is_reused_when_zip_is_gone(self):
+        archive = self._make_zip()
+        dest = os.path.splitext(archive)[0] + '.7z'
+        os.remove(archive)
+        with open(dest, 'wb') as handle:
+            handle.write(b'7z')
+        stdout = io.StringIO()
+        with mock.patch.object(release, '_find_7z',
+                               return_value='C:/7-Zip/7z.exe'), \
+                contextlib.redirect_stdout(stdout), \
+                contextlib.redirect_stderr(io.StringIO()):
+            result = release._flow_7z([archive], False)
+        self.assertEqual(result, [dest])
+        self.assertIn('复用已转换的 7z', stdout.getvalue())
+
+    def test_dry_run_only_prints_the_command(self):
+        archive = self._make_zip()
+        stdout = io.StringIO()
+        with mock.patch.object(release, '_find_7z',
+                               return_value='C:/7-Zip/7z.exe'), \
+                mock.patch.object(release, '_run_command') as command, \
+                contextlib.redirect_stdout(stdout), \
+                contextlib.redirect_stderr(io.StringIO()):
+            result = release._flow_7z([archive], True)
+        command.assert_not_called()
+        self.assertEqual(result, [os.path.splitext(archive)[0] + '.7z'])
+        self.assertIn('-t7z', stdout.getvalue())
+        self.assertTrue(os.path.exists(archive))
 
 
 if __name__ == '__main__':

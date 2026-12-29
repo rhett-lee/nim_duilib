@@ -215,6 +215,18 @@ python3 build/release.py package --config Debug
       MinGW gcc and llvm packages must both be produced.
 - [ ] Spot-check the warnings in the packaging output (missing Skia, missing CEF
       headers, ...) and confirm they are acceptable.
+- [ ] Convert the zips to solid 7z (the release assets): `flow` does this
+      automatically (and deletes the zips); when running by hand, convert each one
+      before section 7 (`finalize` unpacks and verifies the 7z files and builds
+      `SHA256SUMS.txt` from them):
+
+  ```powershell
+  7z a -t7z -m0=lzma2 -mx=9 -ms=on nim_duilib-<version>-win-x64.7z nim_duilib-<version>-win-x64
+  ```
+
+  Unpack the zip into a temporary directory first and pass the unpacked root
+  directory name as the second argument of `7z a` (keeps the single-root layout);
+  run `7z t <archive>` afterwards and delete the zip only when it passes.
 
 ## 7. Artifact verification
 

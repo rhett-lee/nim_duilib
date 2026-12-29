@@ -165,6 +165,16 @@ python3 build/release.py package --config Debug
       `[-mingw-gcc|-mingw-llvm][-sdl][-cef|-cef109][-examples][-dll][-debug]`，
       同一版本的不同特性包不互相覆盖；MinGW 的 gcc / llvm 包必须分别产出。
 - [ ] 抽查打包输出中的告警（如缺少 Skia、CEF 头文件等），确认可接受。
+- [ ] 把 zip 转成 7z 固实压缩（发布资产）：`flow` 会自动做这一步（转换后删除 zip），
+      手工执行时逐个转换，再进入第 7 节（`finalize` 会解包校验 7z 并按 7z 生成
+      `SHA256SUMS.txt`）：
+
+  ```powershell
+  7z a -t7z -m0=lzma2 -mx=9 -ms=on nim_duilib-<版本>-win-x64.7z nim_duilib-<版本>-win-x64
+  ```
+
+  转换前先在临时目录解包 zip，`7z a` 的第二个参数用解包出的根目录名（保持单根布局）；
+  转换后 `7z t <包>` 校验一次，通过再删掉对应 zip。
 
 ## 7. 产物校验
 

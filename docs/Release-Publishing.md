@@ -74,15 +74,15 @@ CEF 相关包体积大（运行时数百 MB），按需上传；确需上传时�
 ```markdown
 ## 下载 / Downloads
 
-- 轻量体验包：`nim_duilib-<版本>-win-x64-examples.zip`（不含 CEF，解压后运行 `bin/basic.exe`）
-- SDK 包：`nim_duilib-<版本>-win-x64.zip`（接入见 docs/Release-Deployment.md）
+- 轻量体验包：`nim_duilib-<版本>-win-x64-examples.7z`（不含 CEF，解压后运行 `bin/basic.exe`）
+- SDK 包：`nim_duilib-<版本>-win-x64.7z`（接入见 docs/Release-Deployment.md）
 - 校验：`SHA256SUMS.txt`（`sha256sum -c SHA256SUMS.txt`）
 
 <details>
 <summary>English</summary>
 
-- Light demo package: `...-examples.zip` (no CEF; run `bin/basic.exe` after extracting)
-- SDK package: `....zip` (see docs/Release-Deployment.en.md)
+- Light demo package: `...-examples.7z` (no CEF; run `bin/basic.exe` after extracting)
+- SDK package: `....7z` (see docs/Release-Deployment.en.md)
 - Verify: `SHA256SUMS.txt` (`sha256sum -c SHA256SUMS.txt`)
 
 </details>
@@ -103,9 +103,9 @@ CEF 相关包体积大（运行时数百 MB），按需上传；确需上传时�
 
 ## 下载与安装
 
-- **Windows 轻量体验包**：`nim_duilib-<版本>-win-x64-examples.zip`
+- **Windows 轻量体验包**：`nim_duilib-<版本>-win-x64-examples.7z`
   解压后运行 `bin\basic.exe`；其余示例见 `bin\` 目录
-- **SDK 包（Windows x64）**：`nim_duilib-<版本>-win-x64.zip`
+- **SDK 包（Windows x64）**：`nim_duilib-<版本>-win-x64.7z`
   CMake：`find_package(nim_duilib CONFIG REQUIRED)`；VS：导入包内
   `msvc\nim_duilib.targets`，详见 [SDK 使用说明](https://github.com/rhett-lee/nim_duilib/blob/main/docs/Release-Deployment.md)
 - **从源码构建**：`git clone` → `python3 build/build.py`（首次需编译 Skia，
@@ -151,8 +151,8 @@ sha256sum -c SHA256SUMS.txt
 
 ## Downloads
 
-- Light demo package: `nim_duilib-<version>-win-x64-examples.zip` — run `bin\basic.exe`
-- SDK (Windows x64): `nim_duilib-<version>-win-x64.zip` — see docs/Release-Deployment.en.md
+- Light demo package: `nim_duilib-<version>-win-x64-examples.7z` — run `bin\basic.exe`
+- SDK (Windows x64): `nim_duilib-<version>-win-x64.7z` — see docs/Release-Deployment.en.md
 - Build from source: `python3 build/build.py` (first build compiles Skia)
 
 ## Platform verification

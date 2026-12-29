@@ -601,19 +601,32 @@ python3 build/release.py flow --yes
 The order is fixed: pre-flight (the four `check` items) → build → package ×2 (the SDK
 package and the `--with-examples` package, each verified through
 `pack.verify_package`) → `build/testing/sdk_package_test.py` for every archive →
-generate `SHA256SUMS.txt` and the bilingual `RELEASE-NOTES` → create and push the tag
-→ sync the vcpkg / conan recipes and fast-forward them back into `main`.
+convert to solid 7z (the release assets) → generate `SHA256SUMS.txt` and the
+bilingual `RELEASE-NOTES` → create and push the tag → sync the vcpkg / conan
+recipes and fast-forward them back into `main`.
 
 Preconditions: the current branch is `main`, the working tree is clean (`dist/` is
 ignored), and after `git fetch` `main` points at the same commit as `origin/main`
-(allowed to be ahead when the extra commits are recipe syncs only — step 6 pushes
+(allowed to be ahead when the extra commits are recipe syncs only — step 7 pushes
 them). An existing `v<version>` tag that points at HEAD is treated as already
 tagged and accepted.
 Without `--yes` the build, packaging and verification still run, while `tag` /
 `push` / branch switches / recipe commits are only printed. `--dry-run` prints the
 whole plan, `--skip-build` skips the build step.
 
-**Recipe install verification (end of step 6, on by default)**: once the recipe
+**The release assets are solid 7z archives**: the zips exist only for verification
+(`pack.verify_package` and the SDK package test); each one is then unpacked and
+recompressed with `7z a -t7z -m0=lzma2 -mx=9 -ms=on` into
+`dist/<version>/<package>.7z`, and the zip is deleted once `7z t` passes.
+`SHA256SUMS.txt` and the upload use the 7z files (consistent with previous
+releases, roughly half the zip size). The 7z executable is looked up through
+`7Z_PATH` → `PATH` → `C:\Program Files\7-Zip\7z.exe`; when it is missing the flow
+fails and asks to install 7-Zip or to pass `--skip-7z` (publish the zips instead).
+On a rerun where the zip is already gone but the 7z exists, the 7z is reused.
+`finalize` then unpacks every 7z and verifies the in-package `SHA256SUMS`, so the
+content of the 7z files is covered by the flow as well.
+
+**Recipe install verification (end of step 7, on by default)**: once the recipe
 sync has been pushed, `flow` performs four things under
 `dist/<version>/recipe-test/`, equivalent to the install and verification part of
 section 9 of the checklist:

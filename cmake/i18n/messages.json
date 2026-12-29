@@ -1684,6 +1684,10 @@
       "en": "Verify packages",
       "zh_CN": "产物校验"
     },
+    "rel.flow_stage_7z": {
+      "en": "Convert to solid 7z",
+      "zh_CN": "转为 7z 固实压缩"
+    },
     "rel.flow_stage_notes": {
       "en": "Release notes",
       "zh_CN": "生成发布说明"
@@ -1699,6 +1703,30 @@
     "rel.flow_windows_only": {
       "en": "[ERROR] the flow subcommand supports Windows hosts only (current: %s)",
       "zh_CN": "[ERROR] flow 子命令只支持 Windows 主机（当前：%s）"
+    },
+    "rel.flow_7z_no_tool": {
+      "en": "[ERROR] 7z.exe not found: install 7-Zip, add it to PATH or set 7Z_PATH; pass --skip-7z to publish the zip archives instead",
+      "zh_CN": "[ERROR] 未找到 7z.exe：请安装 7-Zip、把它加入 PATH 或设置 7Z_PATH；确实要发布 zip 时加 --skip-7z"
+    },
+    "rel.flow_7z_convert": {
+      "en": "converting to solid 7z: %s",
+      "zh_CN": "转为 7z 固实压缩：%s"
+    },
+    "rel.flow_7z_done": {
+      "en": "[OK] %s (%.2f MiB -> %.2f MiB), the zip has been removed",
+      "zh_CN": "[OK] %s（%.2f MiB -> %.2f MiB），对应的 zip 已删除"
+    },
+    "rel.flow_7z_verify_failed": {
+      "en": "[ERROR] 7z integrity check failed: %s (the zip is kept)",
+      "zh_CN": "[ERROR] 7z 完整性校验失败：%s（zip 已保留）"
+    },
+    "rel.flow_7z_existing": {
+      "en": "reusing the existing 7z archive: %s",
+      "zh_CN": "复用已转换的 7z：%s"
+    },
+    "rel.flow_7z_skipped": {
+      "en": "[HINT] --skip-7z: the zip archives are published as they are",
+      "zh_CN": "[提示] 已按 --skip-7z 跳过 7z 转换，直接发布 zip 归档"
     },
     "rel.flow_dry_run": {
       "en": "(dry-run: not executed)",
@@ -1885,8 +1913,8 @@
       "zh_CN": "该步骤的手工等价命令：%s"
     },
     "rel.flow_pending_recipe_commits": {
-      "en": "[OK] %d recipe commit(s) are not pushed yet; step 6 pushes them",
-      "zh_CN": "[OK] 有 %d 个待推送的配方提交，第 6 步会补推"
+      "en": "[OK] %d recipe commit(s) are not pushed yet; step 7 pushes them",
+      "zh_CN": "[OK] 有 %d 个待推送的配方提交，第 7 步会补推"
     },
     "rel.flow_tag_at_head": {
       "en": "[OK] tag %s already points at HEAD; treated as tagged by a previous run",
@@ -2025,8 +2053,8 @@
       "zh_CN": "归档清理：python3 build/release.py clean --list"
     },
     "rel.help_flow": {
-      "en": "Windows one-command release: build, package twice, verify, notes, tag, recipe sync",
-      "zh_CN": "Windows 一条命令发版：构建、打包×2、校验、生成说明、打 tag、配方同步"
+      "en": "Windows one-command release: build, package twice, verify, convert to 7z, notes, tag, recipe sync",
+      "zh_CN": "Windows 一条命令发版：构建、打包×2、校验、转 7z、生成说明、打 tag、配方同步"
     },
     "rel.help_flow_yes": {
       "en": "allow git writes (tag, push, switch branch, commit recipes); without it these commands are printed only",
@@ -2039,6 +2067,10 @@
     "rel.help_skip_build": {
       "en": "skip the build step (the library is already built)",
       "zh_CN": "跳过构建步骤（库已编好时用）"
+    },
+    "rel.help_skip_7z": {
+      "en": "keep the zip archives instead of converting them to solid 7z (the release assets are 7z by default)",
+      "zh_CN": "不转换成 7z 固实压缩，直接保留 zip（默认发布资产为 7z）"
     },
     "rel.help_scenarios": {
       "en": "SDK package test scenarios forwarded to sdk_package_test.py (default: all)",

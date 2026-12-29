@@ -3,7 +3,7 @@ English | [简体中文](Release-Deployment.md)
 # SDK Guide: Installation, Upgrade, Migration and FAQ
 
 This document is for **consumers of the release package (SDK)**: how to integrate
-`nim_duilib-<version>-<system>-<arch>...zip/tar.gz` into a project, deploy the
+`nim_duilib-<version>-<system>-<arch>...7z/zip/tar.gz` into a project, deploy the
 runtime files, upgrade to a newer package, and migrate from the old layout.
 
 > Every package ships a `MANIFEST.txt` that describes its actual contents, link
@@ -41,8 +41,8 @@ fast). Everything else matches the Linux package layout.
 ### 2.1 Unpack and verify
 
 ```powershell
-# Windows (PowerShell)
-Expand-Archive nim_duilib-<version>-win-x64-examples.zip -DestinationPath .
+# Windows (PowerShell; the release package is a solid 7z, extracted with 7-Zip)
+7z x nim_duilib-<version>-win-x64-examples.7z
 ```
 
 ```bash
