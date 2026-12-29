@@ -6,6 +6,86 @@
 版本号由 `duilib/duilib_version.h` 统一维护，格式为
 `MAJOR.MINOR.PATCH.BUILD`，其中 `BUILD` 按 `MMDD` 书写且不补零。
 
+## [1.0.2026.1229] - 2026-12-29
+
+> 本次版本以“可分发的构建与包管理器接入”为主：新增可搬运的安装前缀与导出目标，
+> 提供 vcpkg port 与 Conan recipe，并补齐 macOS / Linux 的构建路径。
+> 库的公开 API 无破坏性变更。
+
+### 新增
+
+- 可搬运的安装规则与导出目标（S1–S6）：`-DDUILIB_INSTALL=ON` 后用
+  `cmake --install build --prefix <前缀>` 产出 `include/`、`lib/`、`bin/resources/`
+  与 `share/nim_duilib/`（`nim_duilibConfig.cmake` 等四件套），并导出
+  `nim_duilib::duilib`；`find_package(nim_duilib CONFIG REQUIRED)` 同时探测
+  `lib/cmake/nim_duilib` 与 `share/nim_duilib` 两种落位，前缀可整体搬迁。
+  仅支持单配置生成器，多配置生成器与 CEF 在配置期直接报错；非 Windows 只产出
+  静态库，且不进入 `install(EXPORT)`。
+- 安装相关选项与校验：`DUILIB_SDL_INSTALL` 控制 SDL3 是否随包安装；安装期校验
+  Skia 各库的 CRT 与本次构建一致，不一致直接失败。
+- vcpkg port（`packaging/vcpkg/`）：`vcpkg.json`、`portfile.cmake`、`usage` 与
+  `test_package`；port 内用归档自带的 gn/ninja（Unix 用系统 `gn` + vcpkg 的
+  `ninja`）自行编译 Skia，不再依赖任何预置路径。已实测 Windows `x86`/`x64`/`arm64`
+  （静态与动态、MT/MD）、Linux `x64-linux`、macOS `x64-osx`，`arm64-osx` 交叉编译通过。
+- vcpkg 版本基线与维护脚本：`packaging/vcpkg/versions/` 与
+  `build/vcpkg_versions.py`（`--check` 校验 git-tree，`--update` 重算）。
+- Conan recipe（`packaging/conan/`）：复用同一套安装规则
+  （`DUILIB_INSTALL` + `cmake.install()`），含 `test_package`
+  （`find_package` + 链接 + 版本宏 + 资源检查）。
+- 头文件清单收敛为单一数据源 `cmake/sdk_headers.json`：发布包（`build/pack.py`）、
+  安装树与 Conan 共用一份，内部实现头、图片解码实现头与平台目录的取舍不再两处维护。
+- 依赖准备与自检增强：版本清单支持 `patchZipSha256`，使用补丁归档前先校验其
+  SHA-256，再校验 `SHA1.txt`；`build.py doctor` 增加 Skia 仓库可达性（单次 HEAD，
+  5 秒超时）与依赖目录剩余空间检查，并在 `--offline` 下跳过联网探测。
+- CI：`.github/workflows/ci.yml` 在 ubuntu 与 windows 上运行 XML 属性别名检查
+  （`build/check_attr_aliases.py --check`）与五个单测模块
+  （docs / build / pack / release / cmake_scripts）。
+- 测试补充：vcpkg 与 Conan、`sdk_headers.json` 的三方一致性，CMake 侧补丁 sha256
+  负向校验，doctor 探测耗时，macOS 架构兜底与 SDL3 单前缀等用例。
+- 社区与文档：中英双语的 `CONTRIBUTING`、`CODE_OF_CONDUCT`、`SECURITY` 与
+  issue/PR 模板；技术文章迁入 `docs/misc/articles/`（Windows 快速上手、CEF 接入、
+  代码深度分析等，中英成对）。
+
+### 变更
+
+- `DUILIB_DLL` 默认值改为跟随 `BUILD_SHARED_LIBS`（仅 Windows MSVC 生效），
+  显式 `-DDUILIB_DLL=ON` 在非 Windows 仍报错；`duilib` 目标的非 Windows 与静态
+  分支显式声明 `STATIC`，避免全局开关在不支持的平台产出未验证的动态库。
+- CMake 包配置随安装规则改落 `share/nim_duilib`
+  （`vcpkg_cmake_config_fixup(PACKAGE_NAME nim_duilib)`），并保留
+  `lib/cmake/nim_duilib` 的探测兼容。
+- macOS 字体后端改为 CoreText：Skia 的 gn 参数按平台分支，Linux 保留
+  fontconfig/freetype，macOS 不再需要 fontconfig/freetype 开发包。
+- 非 Windows 平台固定使用 SDL3，且 vcpkg 的 `sdl3` 依赖裁剪为 `x11` + `wayland`
+  （不再拉取 alsa/pipewire 等音频后端）；经典模式安装命令需显式写
+  `sdl3[core,x11,wayland]`。
+- Skia 变体目录随 triplet 的配置与 CRT 自动选择；单配置 Debug 包改用
+  `llvm.<arch>.debug` 变体并修正库目录。
+- 清理 Skia gn 参数中重复的 `skia_use_expat` 开关（后者已生效，行为不变）。
+- README / README.en 首屏截图改用 840px WebP，体积减少约 92%。
+- 文档：`docs/Release.md`、`docs/Deployment.md` 补安装树来源与发版时同步
+  vcpkg/Conan 配方的步骤；`build/docs/build-reference.md` 补 doctor 的新能力与
+  补丁的两级校验说明。
+
+### 修复
+
+- vcpkg 安装后的 post-build 检查告警清零（补 `usage`、声明 `VCPKG_POLICY_*`、
+  配置文件落位到可被 `config_fixup` 处理的位置）。
+- 非 Windows 改用 vcpkg 的 `expat`，并在安装后删除 Skia 自带的 `libexpat.a`，
+  修复装入时的文件冲突。
+- 与 vcpkg 的 `sdl3` 共用前缀时改用 `SDL3::SDL3-static` 目标，修复消费端
+  `undefined reference to fribidi_*`。
+- `vcpkg_versions.py --update` 不再无条件重写文件，修复 CI 上 `--update` 非幂等。
+- macOS 在未指定 `CMAKE_OSX_ARCHITECTURES` 时按主机架构判定目标架构，
+  修复消费端误报“架构不匹配”。
+- `test_package` 按可执行文件所在目录查找 `resources`：macOS 改用
+  `_NSGetExecutablePath`，修复探针在 macOS 上误报资源缺失。
+- 修复依赖根目录相对路径单测在 macOS 上的失败（`/var` 是 `/private/var` 的
+  符号链接，`mkdtemp` 与 `getcwd` 前缀不一致）。
+- 修复 `BUILD_SHARED_LIBS=ON` 在 Linux/macOS 误触发 DLL 模式报错（Unix 只支持
+  静态库）。
+- CI 首次运行的配置错误、Node 20 弃用告警与跨平台测试差异。
+
 ## [1.0.2026.1225] - 2026-12-25
 
 ### 新增

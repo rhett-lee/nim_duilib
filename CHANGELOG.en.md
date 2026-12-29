@@ -6,6 +6,104 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Version numbers are maintained in `duilib/duilib_version.h` in
 `MAJOR.MINOR.PATCH.BUILD` form; `BUILD` uses `MMDD` without a leading zero.
 
+## [1.0.2026.1229] - 2026-12-29
+
+> This release focuses on distributable builds and package-manager integration:
+> a relocatable install prefix with exported targets, a vcpkg port and a Conan
+> recipe, plus the macOS / Linux build paths. There are no breaking changes to
+> the public API.
+
+### Added
+
+- Relocatable install rules and exported target (S1-S6): with `-DDUILIB_INSTALL=ON`,
+  `cmake --install build --prefix <prefix>` produces `include/`, `lib/`,
+  `bin/resources/` and `share/nim_duilib/` (the four CMake integration files) and
+  exports `nim_duilib::duilib`; `find_package(nim_duilib CONFIG REQUIRED)` probes
+  both `lib/cmake/nim_duilib` and `share/nim_duilib`, so the prefix can be moved
+  as a whole. Single-config generators only: multi-config generators and CEF fail
+  at configure time; non-Windows platforms produce static libraries only and keep
+  them out of `install(EXPORT)`.
+- Install-related switches and checks: `DUILIB_SDL_INSTALL` decides whether SDL3 is
+  installed with the package; installation verifies that the CRT of every Skia
+  library matches the current build and fails on mismatch.
+- vcpkg port (`packaging/vcpkg/`): `vcpkg.json`, `portfile.cmake`, `usage` and
+  `test_package`; the port builds Skia itself with the gn/ninja shipped in the patch
+  archive (system `gn` plus vcpkg's `ninja` on Unix) and no longer needs any preset
+  path. Verified on Windows `x86`/`x64`/`arm64` (static and shared, MT/MD),
+  Linux `x64-linux` and macOS `x64-osx`; `arm64-osx` cross-compiles successfully.
+- vcpkg version baseline and maintenance script: `packaging/vcpkg/versions/` and
+  `build/vcpkg_versions.py` (`--check` validates the git-tree, `--update` recomputes it).
+- Conan recipe (`packaging/conan/`): reuses the same install rules
+  (`DUILIB_INSTALL` + `cmake.install()`) and ships `test_package`
+  (`find_package` + link + version macros + resource check).
+- The header list now has a single source of truth, `cmake/sdk_headers.json`, shared
+  by the release package (`build/pack.py`), the install tree and Conan, so internal
+  implementation headers, image decoder implementation headers and platform
+  directories are no longer maintained in two places.
+- Stronger dependency preparation and self-check: the version manifest supports
+  `patchZipSha256`, so the patch archive's SHA-256 is verified before use and then
+  `SHA1.txt` is checked; `build.py doctor` now also probes Skia repository
+  reachability (a single HEAD request with a 5 s timeout) and free space in the
+  dependency directory, and skips network probes under `--offline`.
+- CI: `.github/workflows/ci.yml` runs the XML attribute alias check
+  (`build/check_attr_aliases.py --check`) and five test modules
+  (docs / build / pack / release / cmake_scripts) on ubuntu and windows.
+- New tests: three-way consistency across vcpkg, Conan and `sdk_headers.json`;
+  negative sha256 checks on the CMake side; `doctor` probe timing; the macOS
+  architecture fallback and the single-prefix SDL3 case.
+- Community and docs: bilingual `CONTRIBUTING`, `CODE_OF_CONDUCT`, `SECURITY` and
+  issue/PR templates; technical articles moved to `docs/misc/articles/` (Windows
+  quick start, CEF integration, code deep dive; Chinese and English pairs).
+
+### Changed
+
+- `DUILIB_DLL` now defaults to following `BUILD_SHARED_LIBS` (Windows MSVC only);
+  an explicit `-DDUILIB_DLL=ON` still fails on non-Windows. The `duilib` target
+  declares `STATIC` explicitly on non-Windows and in the static branch, so a global
+  switch can no longer produce an unverified shared library on unsupported platforms.
+- Following the install rules, the CMake package configuration now lands in
+  `share/nim_duilib` (`vcpkg_cmake_config_fixup(PACKAGE_NAME nim_duilib)`) while
+  `lib/cmake/nim_duilib` remains discoverable.
+- The macOS font backend is now CoreText: the Skia gn arguments branch per platform,
+  Linux keeps fontconfig/freetype, and macOS no longer needs the
+  fontconfig/freetype development packages.
+- Non-Windows platforms always use SDL3, and the vcpkg `sdl3` dependency is trimmed
+  to `x11` + `wayland` (no alsa/pipewire audio backends); in classic mode the
+  install command must spell out `sdl3[core,x11,wayland]`.
+- The Skia variant directory follows the triplet's configuration and CRT
+  automatically; single-config Debug packages use the `llvm.<arch>.debug` variant
+  and the corrected library directory.
+- Removed the duplicated `skia_use_expat` switch from the Skia gn arguments (the
+  latter assignment was already in effect, so behaviour is unchanged).
+- The hero screenshots in README / README.en are now 840px WebP, about 92% smaller.
+- Docs: `docs/Release.md` and `docs/Deployment.md` gained the install-tree source and
+  the post-release vcpkg/Conan sync steps; `build/docs/build-reference.md` documents
+  the new `doctor` capabilities and the two-stage patch verification.
+
+### Fixed
+
+- Cleared the post-build check warnings after a vcpkg install (added `usage`,
+  declared `VCPKG_POLICY_*`, moved the configuration to a location
+  `config_fixup` handles).
+- Non-Windows builds use vcpkg's `expat` and delete Skia's own `libexpat.a` after
+  install, fixing the file conflict.
+- When sharing the prefix with vcpkg's `sdl3`, the config now uses the
+  `SDL3::SDL3-static` target, fixing `undefined reference to fribidi_*` on the
+  consumer side.
+- `vcpkg_versions.py --update` no longer rewrites files unconditionally, fixing
+  non-idempotent `--update` runs on CI.
+- macOS target architecture now falls back to the host architecture when
+  `CMAKE_OSX_ARCHITECTURES` is unset, fixing the consumer-side "architecture
+  mismatch" false alarm.
+- `test_package` locates `resources` next to the executable: macOS uses
+  `_NSGetExecutablePath`, fixing the probe's "resources missing" false alarm.
+- Fixed the dependency-root relative-path unit test on macOS (`/var` is a symlink to
+  `/private/var`, so `mkdtemp` and `getcwd` prefixes differed).
+- Fixed `BUILD_SHARED_LIBS=ON` wrongly triggering the DLL-mode error on Linux/macOS
+  (Unix supports static libraries only).
+- Fixed the first CI run's configuration errors, the Node 20 deprecation warning and
+  cross-platform test differences.
+
 ## [1.0.2026.1225] - 2026-12-25
 
 ### Added
