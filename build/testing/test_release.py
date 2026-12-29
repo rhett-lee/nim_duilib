@@ -7,7 +7,7 @@
 
 覆盖：DLL 模式预判（包名是否追加 `-dll`）、出包命令的语言转发、
 输出目录里的归档筛选、`git status --porcelain` 的路径解析与 `dist/` 忽略规则、
-发布说明条目提取。
+发布说明条目提取，以及 flow 子命令的前置校验与 dry-run 编排。
 """
 import contextlib
 import io
@@ -194,6 +194,183 @@ class PackageLanguageTest(unittest.TestCase):
             release.MESSAGES = old
         self.assertEqual(code, 0)
         self.assertIn('--lang en', output.getvalue())
+
+
+class FlowPlatformTest(unittest.TestCase):
+    """flow 只支持 Windows 主机，其它平台直接失败。"""
+
+    def test_non_windows_host_is_rejected(self):
+        args = release.build_parser().parse_args(['flow', '--dry-run'])
+        stderr = io.StringIO()
+        with mock.patch.object(release.pack, 'detect_platform_tag',
+                               return_value=('linux', 'x64')), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(stderr):
+            code = release.cmd_flow(args)
+        self.assertEqual(code, 1)
+        self.assertIn('只支持 Windows', stderr.getvalue())
+
+
+class _FlowTest(unittest.TestCase):
+    """flow 的编排逻辑：git 只走 mock，命令行只记录不执行。"""
+
+    def setUp(self):
+        self.git_calls = []
+        self.commands = []
+        self.stdout = io.StringIO()
+        self.stderr = io.StringIO()
+        self.version = release.pack.read_version()
+        self.assertIsNotNone(self.version)
+
+    def _git(self, args):
+        """只读 git 的默认应答：main 分支、干净工作区、无 tag、与远端一致。"""
+        self.git_calls.append(list(args))
+        if args[:2] == ['rev-parse', '--abbrev-ref']:
+            return 0, 'main'
+        if args[:2] == ['rev-parse', 'main']:
+            return 0, 'a' * 40
+        if args[:2] == ['rev-parse', 'origin/main']:
+            return 0, 'a' * 40
+        return 0, ''
+
+    def _command(self, cmd, cwd=None):
+        del cwd
+        self.commands.append([str(part) for part in cmd])
+        return 0
+
+    def _run(self, extra, git=None, archives=None):
+        args = release.build_parser().parse_args(['flow'] + list(extra))
+        with tempfile.TemporaryDirectory() as bin_dir, \
+                contextlib.ExitStack() as stack:
+            # 空的 bin/ 与不存在的库目录：包名不追加 -dll / -mingw-*
+            stack.enter_context(mock.patch.object(release.pack, 'BIN_DIR', bin_dir))
+            stack.enter_context(mock.patch.object(
+                release.pack, 'resolve_lib_dir',
+                side_effect=release.pack.PackageError('lib 目录不存在')))
+            stack.enter_context(mock.patch.object(release, 'run_git',
+                                                  side_effect=git or self._git))
+            stack.enter_context(mock.patch.object(release.subprocess, 'call',
+                                                  side_effect=self._command))
+            stack.enter_context(mock.patch.object(release, '_finalize',
+                                                  return_value=0))
+            if archives is not None:
+                stack.enter_context(mock.patch.object(release, '_find_archives',
+                                                      return_value=archives))
+                stack.enter_context(mock.patch.object(release.pack,
+                                                      'verify_package',
+                                                      return_value=True))
+            stack.enter_context(contextlib.redirect_stdout(self.stdout))
+            stack.enter_context(contextlib.redirect_stderr(self.stderr))
+            return release.cmd_flow(args)
+
+
+class FlowDryRunTest(_FlowTest):
+    """--dry-run：只打印计划命令，不执行任何步骤、不写任何 git 状态。"""
+
+    def test_dry_run_prints_plan_without_executing(self):
+        code = self._run(['--dry-run'])
+        self.assertEqual(code, 0)
+        out = self.stdout.getvalue()
+        # 两个变体各一条 pack 命令、各一条 SDK 包测试命令
+        self.assertEqual(out.count('pack.py'), 2)
+        self.assertEqual(out.count('sdk_package_test.py'), 2)
+        self.assertEqual(out.count('build.py'), 1)
+        # 一条命令都没有真的执行（构建、打包、校验全部只打印）
+        self.assertEqual(self.commands, [])
+        # 只读 git：分支、工作区、tag 列表；fetch 也只打印
+        self.assertEqual(self.git_calls, [
+            ['rev-parse', '--abbrev-ref', 'HEAD'],
+            ['status', '--porcelain', '--untracked-files=no'],
+            ['tag', '--list', 'v*'],
+        ])
+
+
+class FlowPrecheckTest(_FlowTest):
+    """前置校验：分支、同步状态、工作区与 tag。任一不满足就停止。"""
+
+    def test_branch_must_be_main(self):
+        def git(args):
+            self.git_calls.append(list(args))
+            if args[:2] == ['rev-parse', '--abbrev-ref']:
+                return 0, 'develop'
+            return 0, ''
+
+        code = self._run(['--dry-run'], git=git)
+        self.assertEqual(code, 1)
+        self.assertIn('只允许在 main 上执行', self.stderr.getvalue())
+        # 分支不对时不再继续，也不执行任何命令
+        self.assertEqual(self.git_calls, [['rev-parse', '--abbrev-ref', 'HEAD']])
+        self.assertEqual(self.commands, [])
+
+    def test_dirty_workspace_stops_flow(self):
+        def git(args):
+            self.git_calls.append(list(args))
+            if args[:2] == ['rev-parse', '--abbrev-ref']:
+                return 0, 'main'
+            if args[0] == 'status':
+                return 0, ' M docs/Release.md'
+            return 0, ''
+
+        code = self._run(['--dry-run'], git=git)
+        self.assertEqual(code, 1)
+        self.assertIn('工作区有已跟踪文件的未提交修改', self.stderr.getvalue())
+        self.assertEqual(self.commands, [])
+
+    def test_existing_tag_stops_flow(self):
+        def git(args):
+            self.git_calls.append(list(args))
+            if args[:2] == ['rev-parse', '--abbrev-ref']:
+                return 0, 'main'
+            if args[0] == 'tag':
+                return 0, 'v' + self.version
+            return 0, ''
+
+        code = self._run(['--dry-run'], git=git)
+        self.assertEqual(code, 1)
+        self.assertIn('已存在，不能重复发布', self.stderr.getvalue())
+        self.assertEqual(self.commands, [])
+
+    def test_main_must_match_origin(self):
+        def git(args):
+            self.git_calls.append(list(args))
+            if args[:2] == ['rev-parse', '--abbrev-ref']:
+                return 0, 'main'
+            if args[:2] == ['rev-parse', 'main']:
+                return 0, 'a' * 40
+            if args[:2] == ['rev-parse', 'origin/main']:
+                return 0, 'b' * 40
+            return 0, ''
+
+        # 非 dry-run 才会真的 fetch 并比较 main / origin/main
+        code = self._run([], git=git)
+        self.assertEqual(code, 1)
+        self.assertIn('请先同步', self.stderr.getvalue())
+        self.assertEqual(self.commands, [])
+
+
+class FlowWithoutYesTest(_FlowTest):
+    """不加 --yes：构建、打包、校验照做，tag / push 只打印。"""
+
+    def test_tag_and_push_are_only_planned(self):
+        archive = os.path.join(release.DIST_DIR, self.version,
+                               'nim_duilib-%s-win-x64.zip' % self.version)
+        code = self._run([], archives=[archive])
+        self.assertEqual(code, 0)
+        out = self.stdout.getvalue()
+        tag_name = 'v' + self.version
+        self.assertIn('git tag -a %s' % tag_name, out)
+        self.assertIn('git push origin %s' % tag_name, out)
+        # 没有执行任何 git 命令（构建与打包走的是 subprocess.call）
+        self.assertTrue(self.commands)
+        for command in self.commands:
+            self.assertNotEqual(command[0], 'git')
+        for call in self.git_calls:
+            self.assertNotEqual(call[:2], ['tag', '-a'])
+            self.assertNotEqual(call[:1], ['push'])
+            self.assertNotEqual(call[:1], ['commit'])
+            self.assertNotEqual(call[:1], ['switch'])
+            self.assertNotEqual(call[:1], ['merge'])
+        self.assertIn(['tag', '--list', 'v*'], self.git_calls)
 
 
 if __name__ == '__main__':

@@ -504,6 +504,26 @@ SDK 模式下被排除的是各示例的私有主题目录，共 22 个：
 | `--verify <包路径>` | 只校验已有包：单根目录、`MANIFEST.txt`/`SHA256SUMS` 存在性、头文件与静态库布局、全部 SHA256、SDK 文档相对链接；通过返回 0，出错返回 1 |
 | `--lang auto\|zh_CN\|en` | 提示语言，默认 `auto`（按 `DUILIB_LANG` → `LC_ALL`/`LC_MESSAGES`/`LANG` → 系统区域 → 英文的顺序判定，重复给出时以最后一个为准）；`release.py` 各子命令同样支持，写在子命令之后也生效，并会把它转发给调用的 `pack.py`。全部文案见 [cmake/i18n/messages.json](../cmake/i18n/messages.json) |
 
+### `release.py flow`：Windows 一条命令发版
+
+Windows 上可用一条命令跑完 [发布 checklist](Release-Checklist.md) 第 4–9 节的主线
+（构建 → 打包×2 → 校验 → 生成说明 → 打 tag → 配方同步）：
+
+```
+python3 build/release.py flow --yes
+```
+
+顺序固定：预检（`check` 的四项校验）→ 构建 → 打包 ×2（SDK 包与 `--with-examples`
+体验包，逐个调用 `pack.verify_package`）→ 对每个归档跑
+`build/testing/sdk_package_test.py` → 生成 `SHA256SUMS.txt` 与中英 `RELEASE-NOTES`
+→ 打 tag 并推送 → 同步 vcpkg / conan 配方并快进合并回 `main`。
+
+前置条件：当前分支为 `main`、工作区干净（`dist/` 除外）、`git fetch` 后 `main` 与
+`origin/main` 指向同一提交。不加 `--yes` 时构建、打包与校验照做，`tag`/`push`/切分支/
+提交配方只打印不执行；`--dry-run` 只打印全部计划命令；`--skip-build` 跳过构建；
+`--arch` 选架构；`--scenarios` 透传给包测试；`--with-recipe-test` 追加 overlay 安装与
+`test_package`（耗时）；`--sha512 <值>` 用于下载失败时直接给出源码归档校验值。
+
 ## Debug 包
 
 配置只由目录决定（`lib/<arch>/Debug` 或 `lib/Debug`），不再靠 `_d` 后缀判断。

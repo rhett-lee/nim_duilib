@@ -1585,8 +1585,8 @@
       "zh_CN": "配置只能是 Release 或 Debug：%r"
     },
     "rel.help_description": {
-      "en": "nim_duilib release orchestration (never writes to git)",
-      "zh_CN": "nim_duilib 发布流程编排（不执行 git 写操作）"
+      "en": "nim_duilib release orchestration (writes to git only with flow --yes)",
+      "zh_CN": "nim_duilib 发布流程编排（仅 flow --yes 会写 git）"
     },
     "rel.help_check": {
       "en": "check version, workspace, tags and CHANGELOGs",
@@ -1663,6 +1663,222 @@
     "rel.interrupted": {
       "en": "[ERROR] interrupted",
       "zh_CN": "[ERROR] 已中断"
+    },
+    "rel.flow_stage": {
+      "en": "[%d/%d] %s",
+      "zh_CN": "[%d/%d] %s"
+    },
+    "rel.flow_stage_check": {
+      "en": "Pre-flight checks",
+      "zh_CN": "前置校验"
+    },
+    "rel.flow_stage_build": {
+      "en": "Build (Release)",
+      "zh_CN": "构建（Release）"
+    },
+    "rel.flow_stage_pack": {
+      "en": "Package (SDK + demo)",
+      "zh_CN": "打包（SDK 包 + 体验包）"
+    },
+    "rel.flow_stage_verify": {
+      "en": "Verify packages",
+      "zh_CN": "产物校验"
+    },
+    "rel.flow_stage_notes": {
+      "en": "Release notes",
+      "zh_CN": "生成发布说明"
+    },
+    "rel.flow_stage_tag": {
+      "en": "Create and push tag",
+      "zh_CN": "打 tag"
+    },
+    "rel.flow_stage_recipe": {
+      "en": "Sync package manager recipes",
+      "zh_CN": "同步包管理器配方"
+    },
+    "rel.flow_windows_only": {
+      "en": "[ERROR] the flow subcommand supports Windows hosts only (current: %s)",
+      "zh_CN": "[ERROR] flow 子命令只支持 Windows 主机（当前：%s）"
+    },
+    "rel.flow_dry_run": {
+      "en": "(dry-run: not executed)",
+      "zh_CN": "（--dry-run：未执行）"
+    },
+    "rel.flow_dry_run_banner": {
+      "en": "--dry-run: only planned commands are printed; nothing is built, packaged or written to git",
+      "zh_CN": "--dry-run：只打印计划命令，不构建、不打包、不写 git"
+    },
+    "rel.flow_branch_ok": {
+      "en": "[OK] current branch: %s",
+      "zh_CN": "[OK] 当前分支：%s"
+    },
+    "rel.flow_branch_not_main": {
+      "en": "[ERROR] current branch is %s; flow must run on main (switch to main and retry)",
+      "zh_CN": "[ERROR] 当前分支是 %s，flow 只允许在 main 上执行（请切到 main 后重试）"
+    },
+    "rel.flow_branch_failed": {
+      "en": "[ERROR] cannot read the current branch: %s",
+      "zh_CN": "[ERROR] 无法获取当前分支：%s"
+    },
+    "rel.flow_fetch_failed": {
+      "en": "[ERROR] git fetch origin failed: %s",
+      "zh_CN": "[ERROR] 执行 git fetch origin 失败：%s"
+    },
+    "rel.flow_rev_parse_failed": {
+      "en": "[ERROR] cannot resolve main / origin/main: %s / %s",
+      "zh_CN": "[ERROR] 无法解析 main / origin/main：%s / %s"
+    },
+    "rel.flow_out_of_sync": {
+      "en": "[ERROR] main and origin/main point to different commits (local %s / remote %s); sync them first",
+      "zh_CN": "[ERROR] main 与 origin/main 指向不同提交（本地 %s / 远端 %s），请先同步后再执行"
+    },
+    "rel.flow_in_sync": {
+      "en": "[OK] main is in sync with origin/main: %s",
+      "zh_CN": "[OK] main 与 origin/main 一致：%s"
+    },
+    "rel.flow_precheck_failed": {
+      "en": "[ERROR] pre-flight checks failed; flow stopped",
+      "zh_CN": "[ERROR] 前置校验未通过，已停止"
+    },
+    "rel.flow_git_plan": {
+      "en": "  [plan] %s (not executed)",
+      "zh_CN": "  [计划] %s（未执行）"
+    },
+    "rel.flow_git_failed": {
+      "en": "[ERROR] %s failed (exit code %s)",
+      "zh_CN": "[ERROR] %s 执行失败（退出码 %s）"
+    },
+    "rel.flow_step_failed": {
+      "en": "[ERROR] step [%s] failed: %s (exit code %d)",
+      "zh_CN": "[ERROR] 步骤「%s」失败：%s（退出码 %d）"
+    },
+    "rel.flow_build_skipped": {
+      "en": "--skip-build: build skipped, existing artifacts are used",
+      "zh_CN": "--skip-build：跳过构建，使用已有产物"
+    },
+    "rel.flow_variant": {
+      "en": "Variant     : %s",
+      "zh_CN": "包变体    : %s"
+    },
+    "rel.flow_variant_sdk": {
+      "en": "SDK package",
+      "zh_CN": "SDK 包"
+    },
+    "rel.flow_variant_examples": {
+      "en": "demo package (--with-examples)",
+      "zh_CN": "体验包（--with-examples）"
+    },
+    "rel.flow_sdk_all_skip": {
+      "en": "[ERROR] every scenario was skipped (exit code 2); treated as a failure: %s",
+      "zh_CN": "[ERROR] 全部场景被 SKIP（退出码 2），视为失败：%s"
+    },
+    "rel.flow_needs_yes": {
+      "en": "no --yes: git commands are printed only and no git state is written",
+      "zh_CN": "未给 --yes：只打印 git 命令，不写入任何 git 状态"
+    },
+    "rel.flow_recipe_tag_missing": {
+      "en": "[ERROR] tag %s does not exist on origin; push the tag first, then sync the recipes",
+      "zh_CN": "[ERROR] 远端还没有 tag %s，请先推送 tag 再同步配方"
+    },
+    "rel.flow_recipe_plan": {
+      "en": "syncing the recipes for %s requires --yes; planned steps:",
+      "zh_CN": "同步 %s 的配方需要 --yes；计划步骤："
+    },
+    "rel.flow_recipe_plan_sha": {
+      "en": "download https://github.com/rhett-lee/nim_duilib/archive/%s.tar.gz, compute its SHA512 and write it into %s",
+      "zh_CN": "下载 https://github.com/rhett-lee/nim_duilib/archive/%s.tar.gz，现算 SHA512 并写入 %s"
+    },
+    "rel.flow_recipe_download": {
+      "en": "Download    : %s",
+      "zh_CN": "下载      : %s"
+    },
+    "rel.flow_recipe_retry": {
+      "en": "[WARN] download attempt %d/%d failed: %s",
+      "zh_CN": "[WARN] 第 %d/%d 次下载失败：%s"
+    },
+    "rel.flow_recipe_download_failed": {
+      "en": "[ERROR] cannot download %s: %s; download it manually and rerun with --sha512 <value>",
+      "zh_CN": "[ERROR] 下载失败：%s（%s）；可手工下载后带 --sha512 <值> 重跑"
+    },
+    "rel.flow_recipe_sha": {
+      "en": "SHA512      : %s",
+      "zh_CN": "SHA512    : %s"
+    },
+    "rel.flow_recipe_sha_same": {
+      "en": "[OK] SHA512 is already the current value: %s",
+      "zh_CN": "[OK] SHA512 已是本次值：%s"
+    },
+    "rel.flow_recipe_updated": {
+      "en": "Updated     : %s",
+      "zh_CN": "已更新    : %s"
+    },
+    "rel.flow_recipe_unchanged": {
+      "en": "Unchanged   : %s",
+      "zh_CN": "无需修改  : %s"
+    },
+    "rel.flow_recipe_portfile_invalid": {
+      "en": "[ERROR] cannot find the nim_duilib SHA512 line in %s",
+      "zh_CN": "[ERROR] 在 %s 里找不到 nim_duilib 的 SHA512 行"
+    },
+    "rel.flow_recipe_sha512_invalid": {
+      "en": "[ERROR] --sha512 expects 128 hexadecimal characters: %s",
+      "zh_CN": "[ERROR] --sha512 需要 128 位十六进制：%s"
+    },
+    "rel.flow_recipe_versions_failed": {
+      "en": "[ERROR] vcpkg_versions.py --update failed (exit code %d); if only the content of the same version changed, rerun with: python3 build/vcpkg_versions.py --update --force",
+      "zh_CN": "[ERROR] vcpkg_versions.py --update 失败（退出码 %d）；若只是同版本内容变化，可用 --force 覆盖：python3 build/vcpkg_versions.py --update --force"
+    },
+    "rel.flow_recipe_test": {
+      "en": "overlay install + test_package",
+      "zh_CN": "overlay 安装 + test_package"
+    },
+    "rel.flow_recipe_test_no_vcpkg": {
+      "en": "[ERROR] vcpkg not found: set VCPKG_ROOT or add vcpkg to PATH; the commands are listed in docs/Release-Checklist.md section 9",
+      "zh_CN": "[ERROR] 未找到 vcpkg：请设置 VCPKG_ROOT 或把 vcpkg 加入 PATH；命令见 docs/Release-Checklist.md 第 9 节"
+    },
+    "rel.flow_recipe_test_ok": {
+      "en": "[OK] overlay install and test_package passed",
+      "zh_CN": "[OK] overlay 安装与 test_package 通过"
+    },
+    "rel.flow_done": {
+      "en": "flow finished for %s",
+      "zh_CN": "%s 的 flow 已完成"
+    },
+    "rel.flow_next_publish": {
+      "en": "Next (manual): create the GitHub Release and upload the archives under %s plus SHA256SUMS.txt (docs/Release-Publishing.md section 4)",
+      "zh_CN": "下一步（人工）：在 GitHub 网页创建 Release，上传 %s 下的压缩包与 SHA256SUMS.txt（见 docs/Release-Publishing.md 第 4 节）"
+    },
+    "rel.flow_next_clean": {
+      "en": "Archives cleanup: python3 build/release.py clean --list",
+      "zh_CN": "归档清理：python3 build/release.py clean --list"
+    },
+    "rel.help_flow": {
+      "en": "Windows one-command release: build, package twice, verify, notes, tag, recipe sync",
+      "zh_CN": "Windows 一条命令发版：构建、打包×2、校验、生成说明、打 tag、配方同步"
+    },
+    "rel.help_flow_yes": {
+      "en": "allow git writes (tag, push, switch branch, commit recipes); without it these commands are printed only",
+      "zh_CN": "允许执行 git 写操作（tag、push、切分支、提交配方）；不加时只打印这些命令"
+    },
+    "rel.help_flow_dry_run": {
+      "en": "print every planned command and execute nothing (build and packaging included)",
+      "zh_CN": "只打印全部计划命令，不执行任何步骤（含构建与打包）"
+    },
+    "rel.help_skip_build": {
+      "en": "skip the build step (the library is already built)",
+      "zh_CN": "跳过构建步骤（库已编好时用）"
+    },
+    "rel.help_scenarios": {
+      "en": "SDK package test scenarios forwarded to sdk_package_test.py (default: all)",
+      "zh_CN": "SDK 包测试场景，透传给 sdk_package_test.py（默认 all）"
+    },
+    "rel.help_with_recipe_test": {
+      "en": "after the recipe sync, also run the overlay install and test_package (slow)",
+      "zh_CN": "配方同步后额外执行 overlay 安装与 test_package（耗时）"
+    },
+    "rel.help_sha512": {
+      "en": "source archive SHA512 of the tag; skips the download (used when it fails)",
+      "zh_CN": "tag 源码归档的 SHA512；给出时跳过下载（下载失败时使用）"
     },
     "auto.preset_unit_desc": {
       "en": "run test_pack.py and test_autotest.py",

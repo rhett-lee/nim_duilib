@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """nim_duilib 发布流程编排脚本。
 
-本脚本只做编排与校验，不替代 build/pack.py，也不执行任何 git 写操作：
+本脚本只做编排与校验，不替代 build/pack.py。除 flow 子命令在显式给出 --yes 时
+执行 tag / push / 切分支 / 提交配方外，其余子命令都不执行 git 写操作：
 commit / tag / push 只在检查结束后打印建议命令，由维护者手动执行。
 
 子命令：
@@ -9,6 +10,8 @@ commit / tag / push 只在检查结束后打印建议命令，由维护者手动
     package    调用 pack.py 打包到 dist/<版本>/
     finalize   校验 dist/<版本>/ 下压缩包的 SHA256、必备文件与文档链接，
                生成压缩包级 SHA256SUMS.txt 与中英 RELEASE-NOTES
+    flow       Windows 一条命令发版：构建 → 打包×2 → 校验 → 生成说明 →
+               打 tag → 同步包管理器配方（Git 写操作需要 --yes）
     clean      列出或手动删除 dist/<版本>/，默认不删除任何内容
 
 用法：
@@ -16,6 +19,8 @@ commit / tag / push 只在检查结束后打印建议命令，由维护者手动
     python3 build/release.py package --config Release --arch x64 --with-cef --dry-run
     python3 build/release.py package --config Release --arch x64 --with-cef
     python3 build/release.py finalize
+    python3 build/release.py flow --dry-run
+    python3 build/release.py flow --yes
     python3 build/release.py clean --list
     python3 build/release.py clean --version 1.0.2026.1015 --yes
 
@@ -32,12 +37,24 @@ import sys
 import tarfile
 import tempfile
 import urllib.parse
+import urllib.request
 import zipfile
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.dirname(SCRIPT_DIR)
 DIST_DIR = os.path.join(REPO_ROOT, 'dist')
 PACK_SCRIPT = os.path.join(SCRIPT_DIR, 'pack.py')
+BUILD_SCRIPT = os.path.join(SCRIPT_DIR, 'build.py')
+SDK_TEST_SCRIPT = os.path.join(SCRIPT_DIR, 'testing', 'sdk_package_test.py')
+VCPKG_VERSIONS_SCRIPT = os.path.join(SCRIPT_DIR, 'vcpkg_versions.py')
+PORT_DIR = os.path.join(REPO_ROOT, 'packaging', 'vcpkg', 'ports', 'nim-duilib')
+PORTFILE_PATH = os.path.join(PORT_DIR, 'portfile.cmake')
+PORT_MANIFEST_PATH = os.path.join(PORT_DIR, 'vcpkg.json')
+CONAN_RECIPE_PATH = os.path.join(REPO_ROOT, 'packaging', 'conan', 'conanfile.py')
+# vcpkg portfile 从这里拉取源码归档，SHA512 必须与 tag 归档逐字节一致
+SOURCE_ARCHIVE_URL = 'https://github.com/rhett-lee/nim_duilib/archive/%s.tar.gz'
+# flow 的可执行步骤编号从 1 开始，前置校验记为 0
+FLOW_STEPS = 6
 
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
@@ -78,6 +95,11 @@ _ARCHIVE_EXTS = ('.zip', '.tar.gz', '.tar.bz2')
 _VERSION_TAG_RE = re.compile(r'^v(\d+)\.(\d+)\.(\d+)\.(\d+)$')
 _CHANGELOG_HEADING_RE = re.compile(r'^##\s*\[([^\]]+)\]', re.M)
 _MD_LINK_RE = re.compile(r'\[[^\]]*\]\(([^)]+)\)')
+# portfile 里有两段 vcpkg_from_github（duilib 与 Skia），只替换 duilib 那一份
+_PORT_SHA512_RE = re.compile(r'SHA512\s+([0-9a-fA-F]{128})')
+_VERSION_STRING_RE = re.compile(r'("version-string"\s*:\s*")[^"]*(")')
+_PORT_VERSION_RE = re.compile(r'("port-version"\s*:\s*)\d+')
+_CONAN_VERSION_RE = re.compile(r'^(\s*version\s*=\s*")[^"]*(")', re.M)
 
 
 def eprint(*args):
@@ -143,17 +165,10 @@ def _changelog_headings(path):
 # check
 # --------------------------------------------------------------------------
 
-def cmd_check(args):
-    del args
-    version = pack.read_version()
-    if version is None:
-        return 1
-
-    print(T('rel.version') % version)
-    failures = []
-
-    # 1. 工作区无已跟踪文件的未提交修改。dist/ 是产物目录，不参与检查。
+def _check_workspace():
+    """工作区无已跟踪文件的未提交修改（dist/ 是产物目录，不参与检查）。"""
     code, out = run_git(['status', '--porcelain', '--untracked-files=no'])
+    failures = []
     dirty = []
     workspace_ok = True
     if code is None or code != 0:
@@ -171,55 +186,79 @@ def cmd_check(args):
             failures.append(T('rel.workspace_dirty') +
                             '\n'.join('    ' + item for item in dirty))
     print(T('rel.workspace_check') % ('OK' if workspace_ok else 'FAIL'))
+    return failures
 
-    # 2. 版本号解析（read_version 已校验缺失、重复与范围）。
-    print(T('rel.version_parsed') % version)
 
-    # 3. 当前版本 tag 不存在，且相对最近的 v* tag 严格递增。
+def _check_tags(version):
+    """当前版本 tag 不存在，且相对最近的 v* tag 严格递增。"""
     code, out = run_git(['tag', '--list', 'v*'])
+    failures = []
     if code is None or code != 0:
         failures.append(T('rel.git_tag_failed') % out)
         print(T('rel.tag_check_fail'))
-    else:
-        current_tag = 'v' + version
-        parsed = []
-        for name in out.splitlines():
-            match = _VERSION_TAG_RE.match(name.strip())
-            if match:
-                parsed.append((tuple(int(x) for x in match.groups()), name.strip()))
-        if current_tag in [name for _key, name in parsed]:
-            failures.append(T('rel.tag_exists') % current_tag)
-            print(T('rel.tag_check_fail'))
-        elif parsed:
-            latest_key, latest_name = max(parsed, key=lambda kv: kv[0])
-            if _version_tuple(version) <= latest_key:
-                failures.append(T('rel.version_not_increased')
-                                % (version, latest_name))
-                print(T('rel.tag_check_fail'))
-            else:
-                print(T('rel.tag_check_ok') % latest_name)
-        else:
-            print(T('rel.tag_check_empty'))
+        return failures
 
-    # 4. 中英 CHANGELOG 都包含当前版本条目，且版本标题一致。
-    changelog_failures = []
+    current_tag = 'v' + version
+    parsed = []
+    for name in out.splitlines():
+        match = _VERSION_TAG_RE.match(name.strip())
+        if match:
+            parsed.append((tuple(int(x) for x in match.groups()), name.strip()))
+    if current_tag in [name for _key, name in parsed]:
+        failures.append(T('rel.tag_exists') % current_tag)
+        print(T('rel.tag_check_fail'))
+    elif parsed:
+        latest_key, latest_name = max(parsed, key=lambda kv: kv[0])
+        if _version_tuple(version) <= latest_key:
+            failures.append(T('rel.version_not_increased')
+                            % (version, latest_name))
+            print(T('rel.tag_check_fail'))
+        else:
+            print(T('rel.tag_check_ok') % latest_name)
+    else:
+        print(T('rel.tag_check_empty'))
+    return failures
+
+
+def _check_changelogs(version):
+    """中英 CHANGELOG 都包含当前版本条目，且版本标题一致。"""
+    failures = []
     changelog_sets = {}
     for name in CHANGELOG_FILES:
         path = os.path.join(REPO_ROOT, name)
         headings = _changelog_headings(path)
         if headings is None:
-            changelog_failures.append(T('rel.changelog_missing') % name)
+            failures.append(T('rel.changelog_missing') % name)
             continue
         changelog_sets[name] = set(h for h in headings if h.lower() != 'unreleased')
         if version not in headings:
-            changelog_failures.append(T('rel.changelog_no_entry')
-                                      % (name, version))
+            failures.append(T('rel.changelog_no_entry') % (name, version))
     if len(changelog_sets) == len(CHANGELOG_FILES):
         if changelog_sets[CHANGELOG_FILES[0]] != changelog_sets[CHANGELOG_FILES[1]]:
-            changelog_failures.append(T('rel.changelog_heading_mismatch')
-                                      % (CHANGELOG_FILES[0], CHANGELOG_FILES[1]))
-    failures.extend(changelog_failures)
-    print(T('rel.changelog_check') % ('OK' if not changelog_failures else 'FAIL'))
+            failures.append(T('rel.changelog_heading_mismatch')
+                            % (CHANGELOG_FILES[0], CHANGELOG_FILES[1]))
+    print(T('rel.changelog_check') % ('OK' if not failures else 'FAIL'))
+    return failures
+
+
+def _run_checks(version):
+    """四项校验（工作区、版本号、tag、中英 CHANGELOG），返回失败信息列表。"""
+    failures = _check_workspace()
+    # 版本号解析（read_version 已校验缺失、重复与范围）。
+    print(T('rel.version_parsed') % version)
+    failures.extend(_check_tags(version))
+    failures.extend(_check_changelogs(version))
+    return failures
+
+
+def cmd_check(args):
+    del args
+    version = pack.read_version()
+    if version is None:
+        return 1
+
+    print(T('rel.version') % version)
+    failures = _run_checks(version)
 
     if failures:
         print('')
@@ -258,6 +297,43 @@ def _expected_runtime_dll(sys_tag, arch_tag, config):
     return path if os.path.isfile(path) else None
 
 
+def _detect_mingw_variant(sys_tag, arch_tag, config, requested):
+    """按库目录探测 MinGW 变体；非 Windows 或探测失败时返回 None。
+
+    dry-run 时库可能尚未构建，探测失败按无后缀包名展示。
+    """
+    if sys_tag != 'win':
+        return None
+    if requested != 'auto':
+        return requested
+    try:
+        lib_dir = pack.resolve_lib_dir(None, config, arch_tag)
+        if pack.detect_windows_toolchain(lib_dir) == 'mingw':
+            return pack.resolve_mingw_variant(lib_dir, 'auto')
+    except pack.PackageError:
+        return None
+    return None
+
+
+def _predict_package_path(version, sys_tag, arch_tag, config, with_sdl=False,
+                          with_cef=False, cef_version='latest',
+                          with_examples=False, mingw_variant=None, fmt=None):
+    """按 pack.py 的命名规则预测归档路径（只用于展示与 dry-run）。
+
+    DLL 模式与静态库模式的包名不同（pack.py 按包内实际收集的 bin/duilib*.dll
+    决定是否追加 -dll）；这里用同一份按架构/配置取运行期 DLL 的规则预先算出，
+    否则 dry-run 显示的包名与实际产物不一致。
+    """
+    is_dll = _expected_runtime_dll(sys_tag, arch_tag, config) is not None
+    fmt = fmt or ('zip' if sys_tag == 'win' else 'tgz')
+    ext = {'zip': '.zip', 'tgz': '.tar.gz', 'tarbz2': '.tar.bz2'}[fmt]
+    pkg_name = pack.build_package_name(
+        version, sys_tag, arch_tag, config,
+        with_sdl, with_cef, cef_version, with_examples,
+        mingw_variant=mingw_variant, is_dll=is_dll)
+    return os.path.join(DIST_DIR, version, pkg_name + ext)
+
+
 def cmd_package(args):
     version = pack.read_version()
     if version is None:
@@ -287,31 +363,13 @@ def cmd_package(args):
     # 系统区域判定，中文系统上 `release.py --lang en` 会混出中文提示。
     cmd.extend(['--lang', MESSAGES.language])
 
-    mingw_variant = None
-    if sys_tag == 'win':
-        if args.mingw_variant != 'auto':
-            mingw_variant = args.mingw_variant
-        else:
-            # dry-run 时库可能尚未构建，探测失败则按无后缀包名展示
-            try:
-                lib_dir = pack.resolve_lib_dir(None, args.config, arch_tag)
-                if pack.detect_windows_toolchain(lib_dir) == 'mingw':
-                    mingw_variant = pack.resolve_mingw_variant(lib_dir, 'auto')
-            except pack.PackageError:
-                mingw_variant = None
-
-    # DLL 模式与静态库模式的包名不同（pack.py 按包内实际收集的 bin/duilib*.dll
-    # 决定是否追加 -dll）；这里用同一份按架构/配置取运行期 DLL 的规则预先算出，
-    # 否则 dry-run 显示的包名与实际产物不一致。
-    is_dll = _expected_runtime_dll(sys_tag, arch_tag, args.config) is not None
-
-    fmt = args.format or ('zip' if sys_tag == 'win' else 'tgz')
-    ext = {'zip': '.zip', 'tgz': '.tar.gz', 'tarbz2': '.tar.bz2'}[fmt]
-    pkg_name = pack.build_package_name(
+    mingw_variant = _detect_mingw_variant(sys_tag, arch_tag, args.config,
+                                          args.mingw_variant)
+    out_path = _predict_package_path(
         version, sys_tag, arch_tag, args.config,
-        args.with_sdl, args.with_cef, args.cef_version, args.with_examples,
-        mingw_variant=mingw_variant, is_dll=is_dll)
-    out_path = os.path.join(out_dir, pkg_name + ext)
+        with_sdl=args.with_sdl, with_cef=args.with_cef,
+        cef_version=args.cef_version, with_examples=args.with_examples,
+        mingw_variant=mingw_variant, fmt=args.format)
 
     print(T('rel.version') % version)
     print(T('rel.platform') % (sys_tag, arch_tag))
@@ -484,7 +542,11 @@ def cmd_finalize(args):
     version = pack.read_version()
     if version is None:
         return 1
+    return _finalize(version)
 
+
+def _finalize(version):
+    """校验 dist/<版本>/ 下的压缩包，生成 SHA256SUMS.txt 与中英发布说明。"""
     out_dir = os.path.join(DIST_DIR, version)
     if not os.path.isdir(out_dir):
         eprint(T('rel.dir_missing') % os.path.relpath(out_dir, REPO_ROOT))
@@ -628,6 +690,434 @@ def cmd_clean(args):
 
 
 # --------------------------------------------------------------------------
+# flow：Windows 一条命令发版
+# --------------------------------------------------------------------------
+
+def _flow_stage(index, title):
+    print('')
+    print(T('rel.flow_stage') % (index, FLOW_STEPS, title))
+
+
+def _run_command(cmd):
+    """执行命令并继承控制台输出（推送进度、编译器告警直接可见）。"""
+    return subprocess.call(cmd, cwd=REPO_ROOT)
+
+
+def _run_step(cmd, dry_run):
+    """打印并执行一步命令；dry-run 只打印。返回退出码。"""
+    print(T('rel.command') % format_command(cmd))
+    if dry_run:
+        print(T('rel.flow_dry_run'))
+        return 0
+    return _run_command(cmd)
+
+
+def _fail_step(title, cmd, code):
+    """统一的步骤失败输出：阶段名、命令与退出码。"""
+    eprint(T('rel.flow_step_failed') % (title, format_command(cmd), code))
+    return 1
+
+
+def _git_apply(args, apply):
+    """执行 git 写操作；apply 为 False 时只打印命令，不写入任何 git 状态。"""
+    command = ['git'] + args
+    if not apply:
+        print(T('rel.flow_git_plan') % format_command(command))
+        return 0
+    print(T('rel.command') % format_command(command))
+    code = _run_command(command)
+    if code != 0:
+        eprint(T('rel.flow_git_failed') % (format_command(command), code))
+        return 1
+    return 0
+
+
+def _flow_precheck(version, dry_run):
+    """前置校验：main 分支、与远端同步、四项 check 校验。全部通过返回 True。"""
+    code, out = run_git(['rev-parse', '--abbrev-ref', 'HEAD'])
+    if code is None or code != 0:
+        eprint(T('rel.flow_branch_failed') % out)
+        return False
+    branch = out.strip()
+    if branch != 'main':
+        eprint(T('rel.flow_branch_not_main') % branch)
+        return False
+    print(T('rel.flow_branch_ok') % branch)
+
+    # fetch 只更新远端跟踪引用；dry-run 时连它也不执行，保证不碰仓库状态。
+    fetch_cmd = ['git', 'fetch', 'origin', '--prune']
+    if dry_run:
+        print(T('rel.flow_git_plan') % format_command(fetch_cmd))
+    else:
+        code, out = run_git(['fetch', 'origin', '--prune'])
+        if code is None or code != 0:
+            eprint(T('rel.flow_fetch_failed') % out)
+            return False
+        local_code, local = run_git(['rev-parse', 'main'])
+        remote_code, remote = run_git(['rev-parse', 'origin/main'])
+        local, remote = local.strip(), remote.strip()
+        if local_code != 0 or remote_code != 0:
+            eprint(T('rel.flow_rev_parse_failed') % (local, remote))
+            return False
+        if local != remote:
+            eprint(T('rel.flow_out_of_sync') % (local[:12], remote[:12]))
+            return False
+        print(T('rel.flow_in_sync') % local[:12])
+
+    failures = _run_checks(version)
+    if failures:
+        eprint(T('rel.flow_precheck_failed'))
+        for item in failures:
+            eprint('  - %s' % item)
+        return False
+    return True
+
+
+def _flow_pack(version, sys_tag, arch_tag, out_dir, args):
+    """出两个包（SDK 包与体验包）并逐个体检，返回归档列表。"""
+    archives = []
+    mingw_variant = _detect_mingw_variant(sys_tag, arch_tag, 'Release', 'auto')
+    for with_examples in (False, True):
+        cmd = [sys.executable, PACK_SCRIPT, '--config', 'Release',
+               '--arch', arch_tag, '--out-dir', out_dir,
+               '--lang', MESSAGES.language]
+        if with_examples:
+            cmd.append('--with-examples')
+        print(T('rel.flow_variant')
+              % (T('rel.flow_variant_examples') if with_examples
+                 else T('rel.flow_variant_sdk')))
+        predicted = _predict_package_path(
+            version, sys_tag, arch_tag, 'Release',
+            with_examples=with_examples, mingw_variant=mingw_variant,
+            fmt='zip')
+        before = set(_find_archives(out_dir)) if os.path.isdir(out_dir) else set()
+        code = _run_step(cmd, args.dry_run)
+        if code != 0:
+            _fail_step(T('rel.flow_stage_pack'), cmd, code)
+            return None
+        if args.dry_run:
+            print(T('rel.expected_artifact')
+                  % os.path.relpath(predicted, REPO_ROOT))
+            archives.append(predicted)
+            continue
+        # 体检对象取“本次新增的归档”：实际包名可能与预测不同（DLL 模式、MinGW 变体）；
+        # 重跑时同名归档已存在（不算新增），按预测名补一次。
+        produced = [path for path in _find_archives(out_dir) if path not in before]
+        if not produced and os.path.isfile(predicted):
+            produced = [predicted]
+        if not produced:
+            eprint(T('rel.pack_output_missing')
+                   % os.path.relpath(out_dir, REPO_ROOT))
+            return None
+        for archive in produced:
+            if not pack.verify_package(archive):
+                eprint(T('rel.pack_check_failed')
+                       % os.path.relpath(archive, REPO_ROOT))
+                return None
+        archives.extend(produced)
+    return archives
+
+
+def _flow_verify(archives, scenarios, dry_run):
+    """对每个归档执行 SDK 包测试；退出码 2（全部 SKIP）按失败处理。"""
+    for archive in archives:
+        cmd = [sys.executable, SDK_TEST_SCRIPT, '--package', archive,
+               '--scenarios', scenarios, '--lang', MESSAGES.language]
+        code = _run_step(cmd, dry_run)
+        if code == 2:
+            eprint(T('rel.flow_sdk_all_skip')
+                   % os.path.relpath(archive, REPO_ROOT))
+            return False
+        if code != 0:
+            _fail_step(T('rel.flow_stage_verify'), cmd, code)
+            return False
+    return True
+
+
+def _sha512_of(path):
+    digest = hashlib.sha512()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _download(url, dest, timeout=60, retries=3):
+    """带超时与重试的下载；全部失败时抛出最后一次异常。"""
+    last = None
+    for attempt in range(1, retries + 1):
+        try:
+            with urllib.request.urlopen(url, timeout=timeout) as response, \
+                    open(dest, 'wb') as handle:
+                shutil.copyfileobj(response, handle)
+            return
+        except OSError as exc:  # URLError 也是 OSError 的子类
+            last = exc
+            eprint(T('rel.flow_recipe_retry') % (attempt, retries, exc))
+    raise last
+
+
+def _source_archive_sha512(tag_name):
+    """下载 tag 对应的源码归档并现算 SHA512；失败返回 None。"""
+    url = SOURCE_ARCHIVE_URL % tag_name
+    print(T('rel.flow_recipe_download') % url)
+    temp_dir = tempfile.mkdtemp(prefix='nim_duilib_src_')
+    archive = os.path.join(temp_dir, 'source.tar.gz')
+    try:
+        _download(url, archive)
+        digest = _sha512_of(archive)
+        print(T('rel.flow_recipe_sha') % digest)
+        return digest
+    except OSError as exc:
+        eprint(T('rel.flow_recipe_download_failed') % (url, exc))
+        return None
+    finally:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+
+
+def _write_text(path, text):
+    """按 UTF-8（无 BOM）与 LF 写回：vcpkg/conan 配方在仓库里统一用 LF。"""
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(text)
+
+
+def _update_portfile(digest):
+    """把 portfile.cmake 里 nim_duilib 源码归档的 SHA512 换成现算值。"""
+    rel = os.path.relpath(PORTFILE_PATH, REPO_ROOT)
+    text = read_text(PORTFILE_PATH)
+    anchor = text.find('rhett-lee/nim_duilib')
+    # portfile 里有两段 vcpkg_from_github（duilib 与 Skia），只认 duilib 那一份
+    match = _PORT_SHA512_RE.search(text, anchor) if anchor >= 0 else None
+    if match is None:
+        eprint(T('rel.flow_recipe_portfile_invalid') % rel)
+        return False
+    if match.group(1).lower() == digest:
+        print(T('rel.flow_recipe_sha_same') % rel)
+        return True
+    _write_text(PORTFILE_PATH,
+                text[:match.start(1)] + digest + text[match.end(1):])
+    print(T('rel.flow_recipe_updated') % rel)
+    return True
+
+
+def _update_port_manifest(version):
+    """更新 vcpkg.json 的 version-string，并把 port-version 归 0。"""
+    rel = os.path.relpath(PORT_MANIFEST_PATH, REPO_ROOT)
+    text = read_text(PORT_MANIFEST_PATH)
+    updated = _VERSION_STRING_RE.sub(
+        lambda m: m.group(1) + version + m.group(2), text, count=1)
+    updated = _PORT_VERSION_RE.sub(lambda m: m.group(1) + '0', updated, count=1)
+    if updated == text:
+        print(T('rel.flow_recipe_unchanged') % rel)
+        return True
+    _write_text(PORT_MANIFEST_PATH, updated)
+    print(T('rel.flow_recipe_updated') % rel)
+    return True
+
+
+def _update_conan_recipe(version):
+    """更新 packaging/conan/conanfile.py 的 version。"""
+    rel = os.path.relpath(CONAN_RECIPE_PATH, REPO_ROOT)
+    text = read_text(CONAN_RECIPE_PATH)
+    updated = _CONAN_VERSION_RE.sub(
+        lambda m: m.group(1) + version + m.group(2), text, count=1)
+    if updated == text:
+        print(T('rel.flow_recipe_unchanged') % rel)
+        return True
+    _write_text(CONAN_RECIPE_PATH, updated)
+    print(T('rel.flow_recipe_updated') % rel)
+    return True
+
+
+def _find_vcpkg():
+    """找 vcpkg 可执行文件：优先 VCPKG_ROOT，其次 PATH。"""
+    root = os.environ.get('VCPKG_ROOT')
+    if root:
+        for name in ('vcpkg.exe', 'vcpkg'):
+            path = os.path.join(root, name)
+            if os.path.isfile(path):
+                return path
+    return shutil.which('vcpkg')
+
+
+def _flow_recipe_test():
+    """overlay 安装一次并跑端口自带的 test_package（见发布清单第 9 节）。"""
+    vcpkg = _find_vcpkg()
+    if vcpkg is None:
+        eprint(T('rel.flow_recipe_test_no_vcpkg'))
+        return 1
+    cmd = [vcpkg, 'install', 'nim-duilib',
+           '--overlay-ports=' + os.path.join(REPO_ROOT, 'packaging', 'vcpkg', 'ports'),
+           '--triplet', 'x64-windows-static']
+    code = _run_step(cmd, False)
+    if code != 0:
+        return _fail_step(T('rel.flow_recipe_test'), cmd, code)
+    print(T('rel.flow_recipe_test_ok'))
+    return 0
+
+
+def _recipe_plan_lines(version):
+    """配方同步的人工执行清单（未给 --yes 或 dry-run 时打印）。"""
+    tag_name = 'v' + version
+    return [
+        T('rel.flow_recipe_plan_sha')
+        % (tag_name, os.path.relpath(PORTFILE_PATH, REPO_ROOT)),
+        format_command([sys.executable, VCPKG_VERSIONS_SCRIPT, '--update']),
+        format_command(['git', 'switch', 'develop']),
+        format_command(['git', 'commit', '-a', '-m',
+                        'feat(vcpkg): 配方同步到 %s' % tag_name]),
+        format_command(['git', 'push', 'origin', 'develop']),
+        format_command(['git', 'switch', 'main']),
+        format_command(['git', 'merge', '--ff-only', 'develop']),
+        format_command(['git', 'push', 'origin', 'main']),
+    ]
+
+
+def _flow_recipe(version, args):
+    """同步 vcpkg / conan 配方：算 SHA512、改版本、重算基线、提交并合并。"""
+    tag_name = 'v' + version
+    if not args.yes or args.dry_run:
+        print(T('rel.flow_recipe_plan') % tag_name)
+        for line in _recipe_plan_lines(version):
+            print('  ' + line)
+        if args.dry_run:
+            print(T('rel.flow_dry_run'))
+        return 0
+
+    # 没有远端 tag 就没有可算的源码归档：停下等待 tag 推送
+    code, out = run_git(['ls-remote', '--tags', 'origin', tag_name])
+    if code is None or code != 0:
+        eprint(T('rel.flow_git_failed')
+               % (format_command(['git', 'ls-remote', '--tags', 'origin',
+                                  tag_name]), code))
+        return 1
+    if tag_name not in out:
+        eprint(T('rel.flow_recipe_tag_missing') % tag_name)
+        return 1
+
+    if args.sha512:
+        digest = args.sha512.strip().lower()
+        if not re.match(r'^[0-9a-f]{128}$', digest):
+            eprint(T('rel.flow_recipe_sha512_invalid') % args.sha512)
+            return 1
+        print(T('rel.flow_recipe_sha') % digest)
+    else:
+        digest = _source_archive_sha512(tag_name)
+        if digest is None:
+            return 1
+
+    if not _update_portfile(digest):
+        return 1
+    if not _update_port_manifest(version):
+        return 1
+    if not _update_conan_recipe(version):
+        return 1
+
+    cmd = [sys.executable, VCPKG_VERSIONS_SCRIPT, '--update']
+    code = _run_step(cmd, False)
+    if code != 0:
+        eprint(T('rel.flow_recipe_versions_failed') % code)
+        return 1
+
+    for git_args in (['switch', 'develop'],
+                     ['commit', '-a', '-m',
+                      'feat(vcpkg): 配方同步到 %s' % tag_name],
+                     ['push', 'origin', 'develop'],
+                     ['switch', 'main'],
+                     ['merge', '--ff-only', 'develop'],
+                     ['push', 'origin', 'main']):
+        if _git_apply(git_args, True) != 0:
+            return 1
+
+    if args.with_recipe_test:
+        return _flow_recipe_test()
+    return 0
+
+
+def cmd_flow(args):
+    version = pack.read_version()
+    if version is None:
+        return 1
+
+    # 本子命令把 Windows 的发版主线串起来，其它平台仍按发布清单手工执行
+    sys_tag, host_arch = pack.detect_platform_tag()
+    if sys_tag != 'win':
+        eprint(T('rel.flow_windows_only') % sys_tag)
+        return 1
+
+    arch_tag = args.arch or host_arch
+    out_dir = os.path.join(DIST_DIR, version)
+    apply_git = args.yes and not args.dry_run
+
+    print(T('rel.version') % version)
+    print(T('rel.platform') % (sys_tag, arch_tag))
+    print(T('rel.config') % 'Release')
+    print(T('rel.output_dir') % os.path.relpath(out_dir, REPO_ROOT))
+    if args.dry_run:
+        print(T('rel.flow_dry_run_banner'))
+
+    # 0. 前置校验：分支、同步状态与四项 check 校验
+    _flow_stage(0, T('rel.flow_stage_check'))
+    if not _flow_precheck(version, args.dry_run):
+        return 1
+
+    # 1. 构建
+    _flow_stage(1, T('rel.flow_stage_build'))
+    if args.skip_build:
+        print(T('rel.flow_build_skipped'))
+    else:
+        build_cmd = [sys.executable, BUILD_SCRIPT, 'build',
+                     '--config', 'Release', '--arch', arch_tag,
+                     '--lang', MESSAGES.language]
+        code = _run_step(build_cmd, args.dry_run)
+        if code != 0:
+            return _fail_step(T('rel.flow_stage_build'), build_cmd, code)
+
+    # 2. 打包：只出 SDK 包与体验包两个变体
+    _flow_stage(2, T('rel.flow_stage_pack'))
+    archives = _flow_pack(version, sys_tag, arch_tag, out_dir, args)
+    if archives is None:
+        return 1
+
+    # 3. 产物校验
+    _flow_stage(3, T('rel.flow_stage_verify'))
+    if not _flow_verify(archives, args.scenarios, args.dry_run):
+        return 1
+
+    # 4. 生成发布说明（复用 finalize：SHA256SUMS.txt + 中英 RELEASE-NOTES）
+    _flow_stage(4, T('rel.flow_stage_notes'))
+    finalize_cmd = ['python3', 'build/release.py', 'finalize']
+    print(T('rel.command') % format_command(finalize_cmd))
+    if args.dry_run:
+        print(T('rel.flow_dry_run'))
+    else:
+        code = _finalize(version)
+        if code != 0:
+            return _fail_step(T('rel.flow_stage_notes'), finalize_cmd, code)
+
+    # 5. 打 tag（写 git 需要 --yes）
+    _flow_stage(5, T('rel.flow_stage_tag'))
+    if not args.yes:
+        print(T('rel.flow_needs_yes'))
+    tag_name = 'v' + version
+    for git_args in (['tag', '-a', tag_name, '-m', 'release %s' % version],
+                     ['push', 'origin', tag_name]):
+        if _git_apply(git_args, apply_git) != 0:
+            return 1
+
+    # 6. 同步包管理器配方（需 --yes，且第 5 步的 tag 已在远端）
+    _flow_stage(6, T('rel.flow_stage_recipe'))
+    if _flow_recipe(version, args) != 0:
+        return 1
+
+    print('')
+    print(T('rel.flow_done') % version)
+    print(T('rel.flow_next_publish') % os.path.relpath(out_dir, REPO_ROOT))
+    print(T('rel.flow_next_clean'))
+    return 0
+
+
+# --------------------------------------------------------------------------
 # 命令行
 # --------------------------------------------------------------------------
 
@@ -690,6 +1180,25 @@ def build_parser():
     finalize = sub.add_parser('finalize', help=T('rel.help_verify'))
     _add_lang_option(finalize, suppress_default=True)
     finalize.set_defaults(func=cmd_finalize)
+
+    flow = sub.add_parser('flow', help=T('rel.help_flow'))
+    _add_lang_option(flow, suppress_default=True)
+    flow.add_argument('--yes', action='store_true',
+                      help=T('rel.help_flow_yes'))
+    flow.add_argument('--dry-run', action='store_true',
+                      help=T('rel.help_flow_dry_run'))
+    flow.add_argument('--skip-build', action='store_true',
+                      help=T('rel.help_skip_build'))
+    flow.add_argument('--arch', choices=('x64', 'x86', 'arm64'), default=None,
+                      help=T('rel.help_arch'))
+    flow.add_argument('--scenarios', default='all',
+                      metavar='all|P01,...',
+                      help=T('rel.help_scenarios'))
+    flow.add_argument('--with-recipe-test', action='store_true',
+                      help=T('rel.help_with_recipe_test'))
+    flow.add_argument('--sha512', default=None,
+                      help=T('rel.help_sha512'))
+    flow.set_defaults(func=cmd_flow)
 
     clean = sub.add_parser('clean', help=T('rel.help_clean'))
     _add_lang_option(clean, suppress_default=True)

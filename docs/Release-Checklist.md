@@ -4,7 +4,11 @@
 
 本清单是发版**唯一的可执行主线**：维护者从第 1 节做到第 11 节即可完成一次发布，
 不需要再翻其他文档。自动化部分由 `build/release.py` 提供；`git commit`、`tag`、
-`push` 始终由维护者手动执行。
+`push` 默认由维护者手动执行（Windows 上也可交给 `release.py flow --yes` 代劳）。
+
+> Windows 上若只想跑自动化主线，可用 `python3 build/release.py flow --yes` 替代第 4–9 节
+> （前置条件：在 `main` 上、工作区干净、已与 `origin/main` 同步；不加 `--yes` 时只打印
+> tag/push 命令，`--dry-run` 只打印全部计划命令）；其余平台仍按本清单逐节手工执行。
 
 整体顺序：先在 `develop` 上提交版本改动（第 2 节），合并到 `main`（第 3 节），
 再在 `main` 上预检、构建、打包与校验（第 4–7 节），然后在 `main` 上打 tag（第 8 节），

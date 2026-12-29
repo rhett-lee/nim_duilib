@@ -5,7 +5,14 @@ English | [简体中文](Release-Checklist.md)
 This checklist is the **single executable main line** for a release: working
 through sections 1 to 11 completes one release, without consulting any other
 document. The automation lives in `build/release.py`; `git commit`, `tag` and
-`push` are always executed by the maintainer by hand.
+`push` are executed by the maintainer by hand by default (on Windows they can also
+be delegated to `release.py flow --yes`).
+
+> On Windows the automated main line is available as
+> `python3 build/release.py flow --yes`, which replaces sections 4-9
+> (preconditions: on `main`, clean working tree, in sync with `origin/main`;
+> without `--yes` it only prints the tag/push commands, and `--dry-run` prints the
+> whole plan). Other platforms still follow this checklist step by step.
 
 Overall order: commit the version changes on `develop` (section 2), merge into
 `main` (section 3), then run the pre-flight check, build, packaging and

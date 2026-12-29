@@ -588,6 +588,28 @@ Excluded in SDK mode are the 22 per-example private theme directories:
 | `--verify <package>` | Only verify an existing package: single root directory, presence of `MANIFEST.txt`/`SHA256SUMS`, header and static-library layout, every SHA256, and relative links in SDK docs; returns 0 on success, 1 on errors |
 | `--lang auto\|zh_CN\|en` | Message language, default `auto` (`DUILIB_LANG` → `LC_ALL`/`LC_MESSAGES`/`LANG` → system locale → English; a repeated option uses the last value); every `release.py` subcommand accepts it too, including after the subcommand name, and it is forwarded to the `pack.py` it spawns. All messages live in [cmake/i18n/messages.json](../cmake/i18n/messages.json) |
 
+### `release.py flow`: one-command release on Windows
+
+On Windows a single command covers the main line of
+[the release checklist](Release-Checklist.en.md) sections 4-9 (build → package ×2 →
+verify → generate notes → tag → sync recipes):
+
+```
+python3 build/release.py flow --yes
+```
+
+The order is fixed: pre-flight (the four `check` items) → build → package ×2 (the SDK
+package and the `--with-examples` package, each verified through
+`pack.verify_package`) → `build/testing/sdk_package_test.py` for every archive →
+generate `SHA256SUMS.txt` and the bilingual `RELEASE-NOTES` → create and push the tag
+→ sync the vcpkg / conan recipes and fast-forward them back into `main`.
+
+Preconditions: the current branch is `main`, the working tree is clean (`dist/` is
+ignored), and `main` points at the same commit as `origin/main` after `git fetch`.
+Without `--yes` the build, packaging and verification still run, while `tag` / `push` /
+branch switches / recipe commits are only printed. `--dry-run` prints the whole plan,
+`--skip-build` skips the build step.
+
 ## Debug packages
 
 Configuration is determined solely by the directory (`lib/<arch>/Debug` or
