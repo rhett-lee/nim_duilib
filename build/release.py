@@ -581,6 +581,7 @@ def _verify_sha256sums(pkg_root):
     if not os.path.isfile(sums_path):
         return [T('rel.sums_missing')]
     failures = []
+    listed = set()
     with open(sums_path, 'r', encoding='utf-8') as f:
         for lineno, line in enumerate(f, 1):
             line = line.rstrip('\r\n')
@@ -591,11 +592,25 @@ def _verify_sha256sums(pkg_root):
                 failures.append(T('rel.sums_line_invalid') % lineno)
                 continue
             digest, rel = parts
+            rel = rel.replace('\\', '/')
+            listed.add(rel)
             path = os.path.join(pkg_root, rel.replace('/', os.sep))
             if not os.path.isfile(path):
                 failures.append(T('rel.sums_file_absent') % rel)
             elif sha256_of(path).lower() != digest.lower():
                 failures.append(T('rel.sha_mismatch') % rel)
+    # 与 pack.py --verify 保持一致：除 MANIFEST.txt、VERSION 与符号链接外，
+    # 包内每个普通文件都必须列入 SHA256SUMS，避免混入未校验收据的文件。
+    for current, _dirs, files in os.walk(pkg_root):
+        for name in files:
+            full = os.path.join(current, name)
+            if os.path.islink(full):
+                continue
+            rel = os.path.relpath(full, pkg_root).replace(os.sep, '/')
+            if rel in ('SHA256SUMS', 'MANIFEST.txt', 'VERSION'):
+                continue
+            if rel not in listed:
+                failures.append(T('rel.sums_not_listed') % rel)
     return failures
 
 

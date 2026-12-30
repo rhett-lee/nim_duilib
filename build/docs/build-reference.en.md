@@ -343,7 +343,9 @@ verification, signing and packaging details.
 
 ## 7. Packaging
 
-SDKs are produced only by `pack.py`; the root CMake project has no `install()` target.
+Complete SDKs are produced by `pack.py`. The root CMake project generates `install()`
+rules only when `-DDUILIB_INSTALL=ON` (a relocatable install prefix for vcpkg/Conan and
+`cmake --install`; it does not replace `pack.py`).
 
 ```bash
 python3 build/build.py pack                    # Release SDK

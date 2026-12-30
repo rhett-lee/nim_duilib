@@ -71,7 +71,7 @@ build/
 | `build.py` | **唯一命令行入口**：生成依赖、编译、测试、出包、清理 |
 | `i18n.py` | 构建入口共用的语言解析与消息目录（唯一维护点 `cmake/i18n/messages.json`，判定顺序与 `cmake/duilib_i18n.cmake` 一致） |
 | `pack.py` | 生成 SDK 包（只收集已构建产物，不参与编译） |
-| `release.py` | 发布流程编排：预检、打包、校验（不做 commit/tag/push） |
+| `release.py` | 发布流程编排：预检、打包、校验；`flow --yes` 会打 tag/push 并同步包管理器配方 |
 | `docs/` | 面向用户的构建文档：环境准备、编译参考、macOS App Bundle、编译产物目录 |
 | `testing/docs/` | 库内部回归测试文档：测试矩阵、SDK 包测试、arm64 测试计划（不随用户文档发布） |
 | `testing/` | 单元测试、自动化与 SDK 包测试脚本，以及 CMake 夹具 `testing/tests/` |
@@ -163,8 +163,10 @@ python3 build/build.py clean --deps   # 同时清理依赖构建产物
 
 ## 发布打包
 
-SDK 只由 `pack.py` 生成，根 CMake 工程不提供 `install()` 目标。正式发布用
-`release.py` 编排：它调用 `pack.py` 并做版本与产物校验，但不执行 commit/tag/push。
+完整 SDK 由 `pack.py` 生成（根 CMake 工程默认不生成 `install()` 规则，`-DDUILIB_INSTALL=ON`
+时仅为 vcpkg/Conan 与 `cmake --install` 提供安装前缀）。正式发布用 `release.py` 编排：
+`check/package/finalize` 只做校验与打包；`flow --yes` 会创建并 push tag、同步配方
+并提交（仍不自动 commit 源码改动，版本与 CHANGELOG 需先手工提交）。
 
 ```bash
 # 只打 SDK（默认 Release）

@@ -267,6 +267,15 @@ class _FlowTest(unittest.TestCase):
             # 固定按 Windows 平台跑编排：flow 本身是 Windows 专用，但编排逻辑与
             # 宿主平台无关，这样 CI 的 Linux runner 上也能覆盖
             stack.enter_context(_win_platform())
+            # 隔离真实 dist/：已存在同版本产物时，_flow_pack 会把它们当作
+            # “已存在归档”而误判本次未产出；测试不应依赖当前工作区是否出过包。
+            # 临时目录放在仓库同盘（优先 dist/ 内，已被 .gitignore 忽略），
+            # 避免 Windows 上跨盘 relpath 报错。
+            dist_parent = (release.DIST_DIR if os.path.isdir(release.DIST_DIR)
+                           else release.REPO_ROOT)
+            dist_dir = stack.enter_context(tempfile.TemporaryDirectory(
+                prefix='.test-dist-', dir=dist_parent))
+            stack.enter_context(mock.patch.object(release, 'DIST_DIR', dist_dir))
             # 空的 bin/ 与不存在的库目录：包名不追加 -dll / -mingw-*
             stack.enter_context(mock.patch.object(release.pack, 'BIN_DIR', bin_dir))
             stack.enter_context(mock.patch.object(

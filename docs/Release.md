@@ -132,7 +132,8 @@ dist/<版本>/nim_duilib-<版本>-win-x64-cef109-examples-debug.zip
 nim_duilib-<版本>-<系统>-<架构>[-特性]/
   VERSION               版本号，来自 duilib/duilib_version.h
   MANIFEST.txt          包内容说明与注意事项
-  SHA256SUMS            每个文件的 SHA256，校验方式见“校验发布包”
+  SHA256SUMS            包内普通文件的 SHA256（MANIFEST.txt、VERSION 与符号链接除外），
+                        校验方式见“校验发布包”
   LICENSE               主许可证
   include/duilib/       对外头文件（使用 SDL 时含 include/SDL3/）
   lib/                  静态库（duilib 5 个库 + Skia 全部库 + 第三方链接库）
@@ -628,15 +629,16 @@ python3 build/release.py flow --yes --sha512 <128 位十六进制>
 - 符号链接：zip 写成 `S_IFLNK` 条目（内容为链接目标），tar 写成 `SYMTYPE`，
   解包后还原 `libSDL3.so -> libSDL3.so.0 -> libSDL3.so.0.5.0` 这类链接链；
   目录型链接（如 macOS Framework 的 `Versions/Current`）也会保留。
-- `SHA256SUMS` 只覆盖普通文件，符号链接不计入，避免 `sha256sum -c` 跟随链接后
-  校验失败。
+- `SHA256SUMS` 覆盖除 `MANIFEST.txt`、`VERSION` 与符号链接外的普通文件；符号链接
+  不计入，避免 `sha256sum -c` 跟随链接后校验失败。
 
 ## 校验发布包
 
 发布包的校验分两层，判据都是“全量、可复算”：
 
-- 包内 `SHA256SUMS` 覆盖除符号链接外的**每个文件**（符号链接不计入，避免
-  `sha256sum -c` 跟随链接后校验失败），解压后在包根目录逐文件复算必须全部一致；
+- 包内 `SHA256SUMS` 覆盖除 `MANIFEST.txt`、`VERSION` 与符号链接外的**每个普通文件**
+  （后两者由打包脚本单独生成/校验，符号链接不计入以避免 `sha256sum -c` 跟随链接后
+  校验失败），解压后在包根目录逐文件复算必须全部一致；
 - 压缩包级 `SHA256SUMS.txt` 由 `release.py finalize` 生成在 `dist/<版本>/`，
   格式与包内相同，覆盖该目录下的每个压缩包。
 
@@ -670,7 +672,7 @@ SOURCE_DATE_EPOCH=1700000000 python3 build/release.py package --config Release -
 CEF 开发文件（头文件、`libcef.lib`/wrapper）仅在 `--with-cef` 时随包；
 `--cef-version 109` 仅适用于 Windows。同一开关还会收集 CEF 运行时：
 
-- Windows：从仓库 `bin/libcef_win[/_109]/{x64,Win32}/` 收集
+- Windows：从仓库 `bin/libcef_win[/_109]/{x64,Win32,arm64}/` 收集
   `libcef.dll`、`*.pak`、`icudtl.dat`、`v8_context_snapshot.bin`、`locales/` 等，
   包内保持 `bin/libcef_win[/_109]/<架构>/` 相对结构；
 - Linux：从 `bin/libcef_linux/` 收集全部运行期文件（`libcef.so`、`*.pak`、
@@ -918,8 +920,9 @@ git tag 建议用 `v<版本号>` 格式，便于与包名对应。
 
 一次发版按下表的顺序推进，维护者全程只跟 [发布 checklist](Release-Checklist.md)；
 本表只用于定位“某一步该看哪一节”，不重复其中的命令。自动化部分由
-`build/release.py` 提供：它只调用 `pack.py` 并校验产物，
-**不执行 commit、tag、push**。
+`build/release.py` 提供：`check/package/finalize` 只做预检、打包与产物校验；
+`flow --yes` 还会创建并 push tag、同步包管理器配方并提交配方变更（仍不会自动
+commit 源码改动，版本号与 CHANGELOG 需先手工提交）。
 
 | 顺序 | 步骤 | 去向（发布 checklist） |
 | :--- | :--- | :--- |
@@ -944,17 +947,18 @@ GitHub 网页侧（Release 的组成、资产与说明规范、点击顺序）�
 
 ### Windows
 
-只有 exe 与 dll 能签名，静态库 `.lib` 不需要。本项目产出的是纯静态库
-（`duilib/CMakeLists.txt` 中 `add_library` 未指定 `SHARED`，
-`msvc/dllRes/dllmain.cpp` 只在 `.vcxproj` 中参与编译），
-因此 SDK 包本身无需签名。
-
-若发布含示例程序的包，建议对 exe 做 Authenticode 签名：
+只有 exe 与 dll 能签名，静态库 `.lib` 不需要。静态库模式的 SDK 包（仅 `.lib`）本身
+无需签名；DLL 模式（`--dll`）会随包提供 `bin/duilib*.dll`（以及运行期
+`SDL3.dll`、`turbojpeg.dll`、`WebView2Loader.dll` 等），若发布 DLL 包，请对
+`bin\*.dll` 一并签名。示例程序的 exe 同样可签名：
 
 ```
 signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 ^
-    /f <证书文件>.pfx /p <密码> dist\extracted\bin\*.exe
+    /f <证书文件>.pfx /p <密码> dist\extracted\bin\*.exe dist\extracted\bin\*.dll
 ```
+
+注：静态库模式的示例程序包只有 exe；DLL 模式包请确认 `bin\*.dll` 与 exe 使用同一
+证书签名。
 
 ### macOS
 
@@ -971,7 +975,7 @@ xcrun stapler staple <产物.zip>
 通常不做签名。若需 GPG 签名：
 
 ```
-gpg --detach-sign --armor dist/<版本>/nim_duilib-<版本>-<系统>-<架构>[-特性].tar.gz
+gpg --detach-sign --armor dist/<版本>/nim_duilib-<版本>-<系统>-<架构>[-特性].tgz
 ```
 
 发布后可用 `gpg --verify` 校验。

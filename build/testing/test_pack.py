@@ -529,7 +529,8 @@ class Arm64SupportTest(_TempDirTest):
             virtual_files={}, msvc_runtime='MT', package_time=0)
         self.assertIn('平台      : win-arm64', text)
         self.assertIn('arm64 说明', text)
-        self.assertIn('未在 arm64 真机上做编译、打包、运行验证', text)
+        self.assertIn('构建与出包已用 VS 交叉工具链验证', text)
+        self.assertIn('未做启动验证', text)
         self.assertIn('CEF 上游提供 Windows arm64 预编译包（%s 与 109）'
                       % pack.cef_default_version(), text)
         self.assertIn('需要 CEF 时加 --with-cef 重新出包', text)

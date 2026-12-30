@@ -6,9 +6,10 @@
 
 设计约束（改动前务必先读）：
 
-1. 根 CMake 工程存在但没有 install()：SDK 还需带上游接入层、运行期 DLL、
-   资源与合规文件，并按单架构、单配置命名，统一由本脚本收集与校验。
-   因此这里不走 CPack，也不要试图"补 install() 规则"来替代本脚本。
+1. 根 CMake 工程仅在 `DUILIB_INSTALL=ON` 时生成 `install()` 规则（供
+   vcpkg/Conan 与 `cmake --install` 使用，默认关闭）；完整 SDK 还需带上游
+   接入层、运行期 DLL、资源与合规文件，并按单架构、单配置命名，统一由本脚本
+   收集与校验。因此这里不走 CPack，也不要用 install() 规则替代本脚本。
 
 2. 库目录只有一套布局（CM-5 D-2 方案 B），配置由目录表达，不再靠 `_d`
    后缀或多目录合并猜测：
@@ -2369,7 +2370,8 @@ def write_manifest(collector, pkg_root_name, version, sys_tag, arch_tag,
     if is_windows and arch_tag == 'arm64':
         lines.append('')
         lines.append('  arm64 说明：manifest / props / CMake config 等接入文件与包结构')
-        lines.append('  已就绪，但未在 arm64 真机上做编译、打包、运行验证。')
+        lines.append('  已就绪；构建与出包已用 VS 交叉工具链验证，但无 arm64 真机，')
+        lines.append('  未做启动验证。')
         lines.append('  CEF 上游提供 Windows arm64 预编译包（%s 与 109）：'
                      % cef_default_version())
         if with_cef:
@@ -2510,7 +2512,8 @@ def write_manifest(collector, pkg_root_name, version, sys_tag, arch_tag,
         lines.append('  global.xml；各示例的私有主题目录未包含。')
 
     section('校验')
-    lines.append('  SHA256SUMS 覆盖包内全部普通文件（符号链接不计入，解包时按链接还原）。')
+    lines.append('  SHA256SUMS 覆盖包内普通文件（MANIFEST.txt、VERSION 与符号链接不计入；')
+    lines.append('  符号链接在解包时按链接还原）。')
     lines.append('  Unix 包保留源文件权限与 .so 链接链；Windows 包条目权限无实际作用。')
     lines.append('  Unix/macOS：在包根目录执行 sha256sum -c SHA256SUMS')
     lines.append('  Windows PowerShell（在包根目录执行，全部通过输出 OK，否则列出失败项）：')

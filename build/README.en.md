@@ -72,7 +72,7 @@ Entries in detail:
 | `build.py` | **the single command-line entry**: deps, build, test, pack, clean |
 | `i18n.py` | shared language resolution and message catalog for the build entry points (single source: `cmake/i18n/messages.json`, same order as `cmake/duilib_i18n.cmake`) |
 | `pack.py` | produces SDK packages (collects existing artifacts, never builds) |
-| `release.py` | release orchestration: checks, packaging, verification (no commit/tag/push) |
+| `release.py` | release orchestration: checks, packaging and verification; `flow --yes` tags/pushes and syncs package-manager recipes |
 | `docs/` | user-facing build documentation: environment setup, build manual, macOS App Bundle, artifact layout |
 | `testing/docs/` | internal regression documents: test matrix, SDK package test, arm64 test plan (not shipped as user docs) |
 | `testing/` | unit tests, automation and SDK package test scripts, plus the CMake fixture in `testing/tests/` |
@@ -169,9 +169,11 @@ python3 build/build.py clean --deps   # also remove dependency artifacts
 
 ## Packaging
 
-SDKs are produced only by `pack.py`; the root CMake project has no `install()` target.
-`release.py` orchestrates official releases: it calls `pack.py` and verifies versions
-and artifacts, but never commits, tags or pushes.
+Complete SDKs are produced by `pack.py` (the root CMake project generates `install()`
+rules only when `-DDUILIB_INSTALL=ON`, for vcpkg/Conan and `cmake --install`).
+`release.py` orchestrates official releases: `check/package/finalize` validate and
+package; `flow --yes` creates and pushes the tag, syncs package-manager recipes and
+commits them (it still does not commit source changes such as version/CHANGELOG updates).
 
 ```bash
 python3 build/pack.py                    # Release SDK

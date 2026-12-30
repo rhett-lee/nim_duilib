@@ -341,7 +341,7 @@ nim_duilib_copy_runtime(my_app RESOURCES)
 
 ## 打包与发布
 
-`pack` 用于生成可分发的 SDK 包（根 CMake 工程不提供 `install()`）：
+`pack` 用于生成可分发的完整 SDK 包（根 CMake 工程默认关闭 `install()`，仅在 `-DDUILIB_INSTALL=ON` 时为 vcpkg/Conan 与 `cmake --install` 生成安装规则）：
 
 ```bash
 python3 build/build.py pack                    # Release SDK

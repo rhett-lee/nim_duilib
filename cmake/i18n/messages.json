@@ -1532,6 +1532,10 @@
       "en": "SHA256SUMS references a file that does not exist: %s",
       "zh_CN": "SHA256SUMS 引用的文件不存在：%s"
     },
+    "rel.sums_not_listed": {
+      "en": "file is not listed in SHA256SUMS: %s",
+      "zh_CN": "文件未列入 SHA256SUMS：%s"
+    },
     "rel.sha_mismatch": {
       "en": "SHA256 mismatch: %s",
       "zh_CN": "SHA256 不匹配：%s"
