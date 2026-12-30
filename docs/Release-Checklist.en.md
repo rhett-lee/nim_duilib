@@ -431,43 +431,68 @@ skip it; the manual commands below are then still required.
 
 - [ ] Conan (Linux / macOS, manual verification): by design the recipe takes
       caller-provided Skia and SDL3 prefixes, so it is independent of vcpkg and
-      needs no vcpkg installation:
+      needs no vcpkg installation. The whole flow has been verified on Linux x64
+      (gcc 12); run the steps in order — **a missing prerequisite breaks every
+      later step**.
 
   ```bash
-  # 1) Conan 2 + Ninja
-  python3 -m pip install conan ninja
+  # 1) Toolchain: a user-level pip install puts the entry points in ~/.local/bin
+  python3 -m pip install --user conan ninja
+  export PATH="$HOME/.local/bin:$PATH"
+  conan --version && ninja --version && cmake --version
 
-  # 2) Prepare Skia and SDL3 (defaults: ../skia and ../SDL3 next to the repo)
-  python3 build/build.py deps --config Release          # add --arch for cross builds
+  # 2) System development packages (Ubuntu 22.04 names; see the macOS note below)
+  sudo apt install build-essential cmake pkg-config generate-ninja \
+       libfreetype-dev libfontconfig1-dev libx11-dev libwayland-dev
 
-  # 3) Point the recipe at those dependencies
-  export NIM_DUILIB_SKIA_ROOT=$(pwd)/../skia
-  export NIM_DUILIB_SKIA_VARIANT=llvm.x64.release        # llvm.arm64.release on macOS arm64
-  export NIM_DUILIB_SDL_ROOT=$(pwd)/../SDL3              # must contain include/SDL3/SDL.h and the lib (libSDL3.a, or lib64/libSDL3.so)
+  # 3) Dependencies: Skia and SDL3 go next to the repo (the deps root is the parent dir)
+  python3 build/build.py deps --config Release      # add --arch for cross builds
+  ls ../skia/out                                    # expect llvm.x64.release (llvm.arm64.release on macOS arm64)
+  ls ../SDL3/include/SDL3/SDL.h
+  ls ../SDL3/lib64/libSDL3.so ../SDL3/lib/libSDL3.so 2>/dev/null   # shared SDL3 outside Windows
 
-  # 4) Detect a profile and run the recipe (test_package runs with it)
+  # 4) Point the recipe at those prefixes (env vars live only in this shell)
+  export NIM_DUILIB_SKIA_ROOT=$(cd .. && pwd)/skia
+  export NIM_DUILIB_SKIA_VARIANT=llvm.x64.release   # llvm.arm64.release on macOS arm64
+  export NIM_DUILIB_SDL_ROOT=$(cd .. && pwd)/SDL3
+
+  # 5) Detect a profile and run the recipe (builds and runs packaging/conan/test_package)
   conan profile detect --force
   conan create packaging/conan --build=missing -s build_type=Release -s compiler.cppstd=20
+
+  # 6) Inspect the result: the package must carry the libs, SDL3 and CMake files
+  conan list "nim-duilib/*"                       # confirm the version matches the CHANGELOG
+  PKG=$(conan cache path nim-duilib/1.0.2026.1230)
+  ls "$PKG/lib" | head        # libduilib.a plus libSDL3.so (shared) or libSDL3.a
+  ls "$PKG/share/nim_duilib"  # nim_duilibConfig.cmake and friends
   ```
 
   - SDL3 is forced on outside Windows, and the recipe only honours
     `DUILIB_SDL_ROOT` (no `find_package`): `NIM_DUILIB_SDL_ROOT` must point at a
     prefix containing `include/SDL3/SDL.h`
   - Outside Windows the deps step builds **shared** SDL3 (`SDL_SHARED=ON`), so the
-    prefix usually holds `lib64/libSDL3.so`; the install rule ships it with its
-    symlinks (static `libSDL3.a` triplets work too) and the executable's rpath
-    resolves it at runtime
-  - `compiler.cppstd=20` is required: upstream needs C++20 and the detected
-    Conan profile defaults lower
-  - macOS: `brew install gn` first; Linux gn/ninja and the graphics/font
-    development packages are listed in
-    [Linux dependencies](../build/docs/linux-dependencies.md) (the Ubuntu gn package
-    is `generate-ninja`)
-  - Expected output: `duilib version: <version>`, `GlobalManager address: 0x...`,
-    `resources ok: ...`, exit code 0
-  - `Invalid: 请先设置 NIM_DUILIB_SDL_ROOT...` or `...NIM_DUILIB_SKIA_ROOT...`
-    means that prefix is not exported or points at the wrong place; `需要 Ninja`
-    means step 1 did not install ninja
+    prefix usually holds `lib64/libSDL3.so` (Fedora-like) or `lib/libSDL3.so`
+    (Debian-like); the install rule ships the real file plus its symlinks (static
+    `libSDL3.a` triplets work too) and the executable's rpath resolves it at runtime
+  - `compiler.cppstd=20` is required: upstream needs C++20 and the detected Conan
+    profile defaults lower; `compiler.runtime` is Windows-only (`/MT`) and not needed here
+  - macOS: `brew install cmake ninja gn pkg-config`; fonts go through CoreText, so
+    freetype/fontconfig are not needed
+  - Expected output (test_package is built and run by `conan create`):
+    `duilib version: <version>`, `GlobalManager address: 0x...`, `resources ok: ...`,
+    exit code 0
+  - `conan create` rebuilds duilib from source every time (about 7–10 min on Linux x64)
+
+  | Symptom | Cause | Fix |
+  | :--- | :--- | :--- |
+  | `conan: command not found` | user-level pip install; entry point is in `~/.local/bin` | run the `export PATH=...` from step 1, or add it to `~/.bashrc` |
+  | `Invalid: 请先设置 NIM_DUILIB_SDL_ROOT...` / `...NIM_DUILIB_SKIA_ROOT...` | that prefix is not exported or points elsewhere | redo step 4 (a new shell loses the env vars) |
+  | `需要 Ninja` | step 1 did not install ninja | `python3 -m pip install --user ninja` |
+  | `gn: command not found` (building Skia) | gn missing | Ubuntu: `generate-ninja`; macOS: `brew install gn` |
+  | `Library 'SDL3' not found in package` | no `libSDL3.so`/`libSDL3.a` in the prefix, or the tree predates shared-library support in the install rule | recheck steps 3–4 (`ls ../SDL3/lib*/libSDL3.*`) and rerun |
+  | `undefined reference to 'wl_compositor_interface'` (any `wl_*`) | the build machine had wayland-client, so `libduilib.a` references `wl_*`, but the consumer lacks the dev package | install `libwayland-dev` (keep it consistent with the build machine) |
+  | `undefined reference to` X11/freetype/fontconfig symbols | matching dev package missing | install `libx11-dev`, `libfreetype-dev`, `libfontconfig1-dev` |
+  | runtime `libSDL3.so.0: cannot open shared object file` | shared SDL3 not found at runtime | `LD_LIBRARY_PATH="$PKG/lib" ./test_package`, or use a static SDL3 prefix |
 
 - [ ] Self-check the installation: `test_package` prints
       `duilib version: <version>`, `GlobalManager address: 0x...` and

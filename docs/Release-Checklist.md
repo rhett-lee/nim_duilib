@@ -347,37 +347,64 @@ Windows 上 `flow` 在配方同步与推送之后**默认执行本节的安装�
   ```
 
 - [ ] Conan（Linux / macOS，手动验证）：recipe 按设计由调用方预置 Skia 与 SDL3 前缀，
-      与 vcpkg 完全独立，不需要 vcpkg 环境：
+      与 vcpkg 完全独立，不需要 vcpkg 环境。整条流程已在 Linux x64（gcc 12）上跑通，
+      下面按顺序执行；**任一步的前置没满足，后面都会失败**。
 
   ```bash
-  # 1) Conan 2 + Ninja
-  python3 -m pip install conan ninja
+  # 1) 工具链：pip 的用户级安装会把入口放在 ~/.local/bin，默认不在 PATH
+  python3 -m pip install --user conan ninja
+  export PATH="$HOME/.local/bin:$PATH"
+  conan --version && ninja --version && cmake --version
 
-  # 2) 准备 Skia 与 SDL3（默认落在仓库同级的 ../skia、../SDL3）
-  python3 build/build.py deps --config Release          # 交叉/多架构时加 --arch
+  # 2) 系统开发包（Ubuntu 22.04 包名；macOS 见下方说明）
+  sudo apt install build-essential cmake pkg-config generate-ninja \
+       libfreetype-dev libfontconfig1-dev libx11-dev libwayland-dev
 
-  # 3) 把依赖位置告诉 recipe
-  export NIM_DUILIB_SKIA_ROOT=$(pwd)/../skia
-  export NIM_DUILIB_SKIA_VARIANT=llvm.x64.release        # macOS arm64 为 llvm.arm64.release
-  export NIM_DUILIB_SDL_ROOT=$(pwd)/../SDL3              # 需含 include/SDL3/SDL.h 与库（libSDL3.a 或 lib64/libSDL3.so）
+  # 3) 依赖：Skia 与 SDL3 装到仓库同级（deps 根默认就是仓库的上级目录）
+  python3 build/build.py deps --config Release      # 交叉/多架构时加 --arch
+  ls ../skia/out                                    # 期望 llvm.x64.release（macOS arm64 为 llvm.arm64.release）
+  ls ../SDL3/include/SDL3/SDL.h
+  ls ../SDL3/lib64/libSDL3.so ../SDL3/lib/libSDL3.so 2>/dev/null   # 非 Windows 默认共享库
 
-  # 4) 建 profile 并跑 recipe（连带执行 packaging/conan/test_package）
+  # 4) 把依赖位置告诉 recipe（环境变量只在当前 shell 有效，换终端要重新 export）
+  export NIM_DUILIB_SKIA_ROOT=$(cd .. && pwd)/skia
+  export NIM_DUILIB_SKIA_VARIANT=llvm.x64.release   # macOS arm64 用 llvm.arm64.release
+  export NIM_DUILIB_SDL_ROOT=$(cd .. && pwd)/SDL3
+
+  # 5) 建 profile 并跑 recipe（连带构建并运行 packaging/conan/test_package）
   conan profile detect --force
   conan create packaging/conan --build=missing -s build_type=Release -s compiler.cppstd=20
+
+  # 6) 结果自检：包内必须有库、SDL3 与 CMake 接入文件
+  conan list "nim-duilib/*"                       # 确认版本号（与 CHANGELOG 当前版本一致）
+  PKG=$(conan cache path nim-duilib/1.0.2026.1230)
+  ls "$PKG/lib" | head        # libduilib.a，以及 libSDL3.so（共享）或 libSDL3.a
+  ls "$PKG/share/nim_duilib"  # nim_duilibConfig.cmake 等接入文件
   ```
 
   - 非 Windows 平台上游强制开启 SDL3，配方只认 `DUILIB_SDL_ROOT`（不走 `find_package`），
     `NIM_DUILIB_SDL_ROOT` 必须指向带 `include/SDL3/SDL.h` 的前缀
   - 非 Windows 上 deps 构建的是**共享** SDL3（`SDL_SHARED=ON`），前缀里一般是
-    `lib64/libSDL3.so`；安装规则会把它和符号链接一起装进包（静态 triplet 用
-    `libSDL3.a`，同样支持），共享库运行时由可执行文件的 rpath 找到
-  - `compiler.cppstd=20` 必须给：上游要求 C++20，Conan 默认档位更低
-  - macOS 先 `brew install gn`；Linux 的 gn/ninja 与图形、字体开发包见
-    [Linux 依赖](../build/docs/linux-dependencies.md)（Ubuntu 系的 gn 包名是 `generate-ninja`）
-  - 期望输出：`duilib version: <版本>`、`GlobalManager address: 0x…`、`resources ok: …`，
-    退出码 0
-  - 报 `Invalid: 请先设置 NIM_DUILIB_SDL_ROOT…` 或 `…NIM_DUILIB_SKIA_ROOT…`，说明对应前缀
-    没导出或路径不对；报 `需要 Ninja` 表示第 1 步没装 ninja
+    `lib64/libSDL3.so`（Fedora 系）或 `lib/libSDL3.so`（Debian 系）；安装规则会把实体文件
+    与符号链接一起装进包（vcpkg 那种静态 triplet 的 `libSDL3.a` 同样支持），运行期由
+    可执行文件的 rpath 找到
+  - `compiler.cppstd=20` 必须给：上游要求 C++20，Conan 默认档位更低；Linux/macOS 不需要
+    `compiler.runtime`（那是 Windows 的 `/MT` 口径）
+  - macOS：`brew install cmake ninja gn pkg-config`；字体走 CoreText，不需要 freetype/fontconfig
+  - 期望输出（`test_package` 由 `conan create` 自动构建并运行）：
+    `duilib version: <版本>`、`GlobalManager address: 0x…`、`resources ok: …`，退出码 0
+  - `conan create` 每次都从源码重建 duilib（Linux x64 约 7–10 分钟），失败重跑不会复用构建目录
+
+  | 现象 | 原因 | 处理 |
+  | :--- | :--- | :--- |
+  | `conan: command not found` | pip 用户级安装，入口在 `~/.local/bin`，不在 PATH | 执行第 1 步的 `export PATH=...`，或写进 `~/.bashrc` |
+  | `Invalid: 请先设置 NIM_DUILIB_SDL_ROOT…` / `…NIM_DUILIB_SKIA_ROOT…` | 对应前缀没导出或路径不对 | 重新执行第 4 步（新终端会丢环境变量） |
+  | `需要 Ninja` | 第 1 步没装 ninja | `python3 -m pip install --user ninja` |
+  | `gn: command not found`（构建 Skia） | 缺 gn | Ubuntu：`generate-ninja`；macOS：`brew install gn` |
+  | `Library 'SDL3' not found in package` | 前缀里没有 `libSDL3.so`/`libSDL3.a`，或仓库版本旧、安装规则还没支持共享库 | 校验第 3、4 步；确认 `ls ../SDL3/lib*/libSDL3.*` 有输出后重跑 |
+  | `undefined reference to 'wl_compositor_interface'` 等 `wl_*` | 构建机装了 wayland-client，`libduilib.a` 里有 `wl_*` 直接引用，消费端缺开发包 | 装 `libwayland-dev`（与构建机保持一致） |
+  | `undefined reference to` X11/freetype/fontconfig 符号 | 缺对应开发包 | 装 `libx11-dev`、`libfreetype-dev`、`libfontconfig1-dev` |
+  | 运行期 `libSDL3.so.0: cannot open shared object file` | 共享 SDL3 未被运行期找到 | `LD_LIBRARY_PATH="$PKG/lib" ./test_package`，或改用静态 SDL3 前缀 |
 
 - [ ] 安装结果自检：`test_package` 打印 `duilib version: <版本>`、
       `GlobalManager address: 0x...`、`resources ok: ...`，安装树里有
