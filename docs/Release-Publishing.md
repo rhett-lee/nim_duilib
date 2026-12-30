@@ -14,8 +14,8 @@
 
 | 组成 | 内容要求 | 谁产出 |
 | :--- | :--- | :--- |
-| Tag | `v<版本号>`，与 `duilib/duilib_version.h` 一致（当前为 `v1.0.2026.1229`） | `git tag` 或网页新建 |
-| 标题 | `nim_duilib <版本号>`，必要时加日期，例如 `nim_duilib 1.0.2026.1229` | 手工 |
+| Tag | `v<版本号>`，与 `duilib/duilib_version.h` 一致（当前为 `v1.0.2026.1230`） | `git tag` 或网页新建 |
+| 标题 | `nim_duilib <版本号>`，必要时加日期，例如 `nim_duilib 1.0.2026.1230` | 手工 |
 | 说明（Release Notes） | 概览 + 变更分类 + 下载与校验 + 平台验证口径 + 已知限制 | `release.py finalize` 生成正文，手工加摘要 |
 | 资产（Assets） | 体验包 / SDK 包 / `SHA256SUMS.txt`，命名见第 2 节 | `release.py flow`（第 4 步把 zip 转成 7z） |
 

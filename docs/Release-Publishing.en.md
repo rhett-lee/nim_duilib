@@ -15,8 +15,8 @@ in which order to click through it**.
 
 | Part | Required content | Produced by |
 | :--- | :--- | :--- |
-| Tag | `v<version>`, matching `duilib/duilib_version.h` (currently `v1.0.2026.1229`) | `git tag` or created on the web page |
-| Title | `nim_duilib <version>`, with the date when helpful, for example `nim_duilib 1.0.2026.1229` | Manual |
+| Tag | `v<version>`, matching `duilib/duilib_version.h` (currently `v1.0.2026.1230`) | `git tag` or created on the web page |
+| Title | `nim_duilib <version>`, with the date when helpful, for example `nim_duilib 1.0.2026.1230` | Manual |
 | Notes (Release Notes) | Overview + change categories + download and verification + platform verification scope + known limitations | `release.py finalize` generates the body, the summary is written by hand |
 | Assets | Demo package / SDK package / `SHA256SUMS.txt`, named as in section 2 | `release.py flow` (step 4 converts the zips to 7z) |
 

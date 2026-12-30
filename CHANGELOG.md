@@ -6,11 +6,12 @@
 版本号由 `duilib/duilib_version.h` 统一维护，格式为
 `MAJOR.MINOR.PATCH.BUILD`，其中 `BUILD` 按 `MMDD` 书写且不补零。
 
-## [1.0.2026.1229] - 2026-12-29
+## [1.0.2026.1230] - 2026-12-30
 
 > 本次版本以“可分发的构建与包管理器接入”为主：新增可搬运的安装前缀与导出目标，
-> 提供 vcpkg port 与 Conan recipe，并补齐 macOS / Linux 的构建路径。
-> 库的公开 API 无破坏性变更。
+> 提供 vcpkg port 与 Conan recipe，并补齐 macOS / Linux 的构建路径；
+> 发布侧新增 `build/release.py flow`，一条命令完成构建、打包、转 7z、打 tag 与
+> 配方同步。库的公开 API 无破坏性变更。
 
 ### 新增
 
@@ -37,9 +38,18 @@
 - 依赖准备与自检增强：版本清单支持 `patchZipSha256`，使用补丁归档前先校验其
   SHA-256，再校验 `SHA1.txt`；`build.py doctor` 增加 Skia 仓库可达性（单次 HEAD，
   5 秒超时）与依赖目录剩余空间检查，并在 `--offline` 下跳过联网探测。
+- 发布流程编排 `build/release.py`：`check`、`package`、`finalize`、`flow`、`clean`
+  五个子命令；`flow` 在 Windows 上一条命令完成前置校验 → 构建 → 出包 ×2 →
+  产物校验 → 转 7z → 生成说明与校验和 → 打 tag → 同步包管理器配方，并支持断点续跑
+  （tag / 分支 / 配方 / 推送各自幂等）与网络失败无限重试（服务器拒绝立即终止）。
+- 发布资产改为 7z 固实压缩：`flow` 在打包校验后把 zip 解包重压为
+  `-m0=lzma2 -mx=9 -ms=on`，`7z t` 通过才删除 zip，体积约为 zip 的一半；
+  `SHA256SUMS.txt` 与 `RELEASE-NOTES` 按 7z 生成，`--skip-7z` 可退回 zip。
+- 配方同步后的安装验证：`flow` 默认在 Windows 上跑 triplet 安装、独立消费端
+  CMake 配置/运行与 Conan `conan create`，验证 vcpkg / Conan 配方可用。
 - CI：`.github/workflows/ci.yml` 在 ubuntu 与 windows 上运行 XML 属性别名检查
-  （`build/check_attr_aliases.py --check`）与五个单测模块
-  （docs / build / pack / release / cmake_scripts）。
+  （`build/check_attr_aliases.py --check`）与 `build/testing/` 下全部单测模块
+  （按目录发现，当前 7 个）。
 - 测试补充：vcpkg 与 Conan、`sdk_headers.json` 的三方一致性，CMake 侧补丁 sha256
   负向校验，doctor 探测耗时，macOS 架构兜底与 SDL3 单前缀等用例。
 - 社区与文档：中英双语的 `CONTRIBUTING`、`CODE_OF_CONDUCT`、`SECURITY` 与
@@ -66,6 +76,10 @@
 - 文档：`docs/Release.md`、`docs/Deployment.md` 补安装树来源与发版时同步
   vcpkg/Conan 配方的步骤；`build/docs/build-reference.md` 补 doctor 的新能力与
   补丁的两级校验说明。
+- 发布资料按职责拆为三份并中英成对：`Release.md`（规则与判据参考手册）、
+  `Release-Checklist.md`（唯一可执行主线）、`Release-Publishing.md`（网页侧操作），
+  流程改为“先合并 main，再在 main 上打包并打 tag”。
+- GitHub Release 的资产由 zip 改为 7z（`flow` 第 4 步产出），解包命令同步为 `7z x`。
 
 ### 修复
 
@@ -84,6 +98,13 @@
   符号链接，`mkdtemp` 与 `getcwd` 前缀不一致）。
 - 修复 `BUILD_SHARED_LIBS=ON` 在 Linux/macOS 误触发 DLL 模式报错（Unix 只支持
   静态库）。
+- 发布脚本修复：下载器在服务端返回错误页时不再无限重下（连续 3 次无进展即停止），
+  HTTP 416 时重置 `.part` 后重下；源码归档体检读完整个 gzip 流，截断文件不再被判为
+  有效；SHA256SUMS.txt 只统计本次发布的归档；子进程输出固定按 UTF-8 解码，
+  非本机编码输出不再抛 `UnicodeDecodeError`。
+- flow 修复：本地无 tag 而远端已有时先取回再比较；tag 指向 HEAD 或其后仅有配方同步
+  提交时视为已完成（断点续跑）；复用已有 7z 前先做完整性校验；同版本重发时
+  port-version 递增而不是无条件归 0。
 - CI 首次运行的配置错误、Node 20 弃用告警与跨平台测试差异。
 
 ## [1.0.2026.1225] - 2026-12-25

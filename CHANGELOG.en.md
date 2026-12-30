@@ -6,12 +6,14 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Version numbers are maintained in `duilib/duilib_version.h` in
 `MAJOR.MINOR.PATCH.BUILD` form; `BUILD` uses `MMDD` without a leading zero.
 
-## [1.0.2026.1229] - 2026-12-29
+## [1.0.2026.1230] - 2026-12-30
 
 > This release focuses on distributable builds and package-manager integration:
 > a relocatable install prefix with exported targets, a vcpkg port and a Conan
-> recipe, plus the macOS / Linux build paths. There are no breaking changes to
-> the public API.
+> recipe, plus the macOS / Linux build paths. On the release side,
+> `build/release.py flow` now does the whole release in one command: build,
+> package, convert to 7z, tag and sync the package-manager recipes. There are no
+> breaking changes to the public API.
 
 ### Added
 
@@ -45,9 +47,22 @@ Version numbers are maintained in `duilib/duilib_version.h` in
   `SHA1.txt` is checked; `build.py doctor` now also probes Skia repository
   reachability (a single HEAD request with a 5 s timeout) and free space in the
   dependency directory, and skips network probes under `--offline`.
+- Release orchestration `build/release.py` with five subcommands: `check`,
+  `package`, `finalize`, `flow` and `clean`. On Windows, `flow` runs prechecks,
+  build, two packages, artifact verification, zip-to-7z conversion, release notes
+  and checksums, the tag, and the package-manager recipe sync in one command; it
+  is resumable (tag / branch / recipe / push are each idempotent) and retries
+  network failures forever while stopping immediately on server rejections.
+- Release assets are now 7z solid archives: after package verification `flow`
+  unpacks each zip and recompresses it with `-m0=lzma2 -mx=9 -ms=on`, deletes the
+  zip only after `7z t` passes (roughly half the size of the zip), and generates
+  `SHA256SUMS.txt` and `RELEASE-NOTES` for the 7z files; `--skip-7z` keeps zips.
+- Install verification after the recipe sync: `flow` installs the Windows
+  triplet, configures and runs an independent consumer CMake project, and runs
+  `conan create` to prove both recipes work.
 - CI: `.github/workflows/ci.yml` runs the XML attribute alias check
-  (`build/check_attr_aliases.py --check`) and five test modules
-  (docs / build / pack / release / cmake_scripts) on ubuntu and windows.
+  (`build/check_attr_aliases.py --check`) and every test module under
+  `build/testing/` (discovered from the directory, 7 today) on ubuntu and windows.
 - New tests: three-way consistency across vcpkg, Conan and `sdk_headers.json`;
   negative sha256 checks on the CMake side; `doctor` probe timing; the macOS
   architecture fallback and the single-prefix SDL3 case.
@@ -79,6 +94,12 @@ Version numbers are maintained in `duilib/duilib_version.h` in
 - Docs: `docs/Release.md` and `docs/Deployment.md` gained the install-tree source and
   the post-release vcpkg/Conan sync steps; `build/docs/build-reference.md` documents
   the new `doctor` capabilities and the two-stage patch verification.
+- The release docs are now three bilingual documents with distinct roles:
+  `Release.md` (rules and criteria reference), `Release-Checklist.md` (the only
+  executable path) and `Release-Publishing.md` (web-side steps); the flow is
+  "merge to main first, then package and tag on main".
+- GitHub Release assets are now 7z archives (produced by step 4 of `flow`), and the
+  extraction commands use `7z x`.
 
 ### Fixed
 
@@ -103,6 +124,16 @@ Version numbers are maintained in `duilib/duilib_version.h` in
   (Unix supports static libraries only).
 - Fixed the first CI run's configuration errors, the Node 20 deprecation warning and
   cross-platform test differences.
+- Release script fixes: the downloader no longer loops forever when the server returns
+  an error page (it stops after 3 rounds without progress) and resets `.part` on
+  HTTP 416; the source-archive check reads the whole gzip stream, so truncated files
+  are no longer accepted; `SHA256SUMS.txt` covers only this release's archives;
+  subprocess output is decoded as UTF-8, so non-native encodings no longer raise
+  `UnicodeDecodeError`.
+- `flow` fixes: fetch a remote-only tag before comparing; treat a tag pointing at HEAD
+  (or followed only by the recipe-sync commit) as already done so the flow can resume;
+  verify an existing 7z with `7z t` before reusing it; bump `port-version` instead of
+  resetting it when re-releasing the same version.
 
 ## [1.0.2026.1225] - 2026-12-25
 
