@@ -172,31 +172,38 @@ registry 模式，需把 `ports/nim-duilib` 与 `versions/` 镜像到一个 git 
 
 ## 六、Conan 本地验证
 
-```powershell
-$env:NIM_DUILIB_SKIA_ROOT = "E:\develop\skia"
-$env:NIM_DUILIB_SKIA_VARIANT = "llvm.x64.release"
-# 运行库要与 Skia 变体一致：llvm.x64.release 是 /MT，对应 compiler.runtime=static
-conan create packaging/conan --build=missing `
-  -s build_type=Release -s compiler.runtime=static -s compiler.cppstd=20
+一条命令即可，依赖由配方自动准备（没有任何手工编译步骤）：
+
+```bash
+python3 -m pip install --user conan ninja      # ~/.local/bin 记得在 PATH 里
+conan create packaging/conan -s build_type=Release -s compiler.cppstd=20
 ```
+
+Windows 上运行库要与 Skia 变体一致（`llvm.x64.release` 是 `/MT`），再补一个设置：
+
+```powershell
+conan create packaging/conan -s build_type=Release -s compiler.runtime=static -s compiler.cppstd=20
+```
+
+依赖根的选择顺序（`recipe` 的 `_deps_root`）：`NIM_DUILIB_DEPS_ROOT` → `~/.nim_duilib/deps`
+（跨多次 `conan create` 复用，避免重复构建 Skia）。复用本地检出里已准备好的 `../skia`
+与 `../SDL3` 时，加 `export NIM_DUILIB_DEPS_ROOT=$(cd .. && pwd)`。
+
+`build()` 的两步与 `build.py deps` → `build.py build` 等价，但复用同一个 Ninja 构建树：
+先用上游 `DUILIB_DEPS_MODE=prepare` 配置（此时只生成 `duilib_deps` 目标），构建该目标
+把 Skia 与 SDL3 装到依赖根，再用 `DUILIB_DEPS_MODE=off` 重新配置并正式构建。
 
 recipe 使用单配置生成器 Ninja，需要 `ninja` 在 `PATH` 中（`pip install ninja`，或把
 Visual Studio 自带的 `.../Common7/IDE/CommonExtensions/Microsoft/CMake/Ninja` 加入
 `PATH`）；缺少时 `validate()` 会直接给出提示，而不是在 configure 阶段报 `CMAKE_MAKE_PROGRAM`。
 
-非 Windows 平台（Linux / macOS）还要给出 SDL3 前缀：上游在这两个平台强制开启 SDL3
-（`cmake/duilib_root_options.cmake`），且配置只认 `DUILIB_SDL_ROOT`，不走 `find_package`：
+仍可显式指定依赖（复用已准备好的产物、跳过自动准备）：设置 `NIM_DUILIB_SKIA_ROOT` +
+`NIM_DUILIB_SKIA_VARIANT`（非 Windows 还要 `NIM_DUILIB_SDL_ROOT`）后，recipe 进入显式
+模式，只校验这些路径、不触发依赖构建。SDL3 前缀含 `include/SDL3/SDL.h` 与库即可：
+静态 `libSDL3.a`，或非 Windows 默认的共享 `libSDL3.so`。
 
-```bash
-export NIM_DUILIB_SKIA_ROOT=/path/to/skia
-export NIM_DUILIB_SKIA_VARIANT=llvm.x64.release   # Linux 用 <llvm|gcc>.<arch>.release
-export NIM_DUILIB_SDL_ROOT=/path/to/sdl3-prefix   # 含 include/SDL3/SDL.h 与库：静态 libSDL3.a，或非 Windows 默认的共享 libSDL3.so
-conan create packaging/conan --build=missing -s build_type=Release -s compiler.cppstd=20
-```
-
-recipe 把 `NIM_DUILIB_SDL_ROOT` 透传为 `DUILIB_SDL_ROOT`，上游 install 规则会把 SDL3
-头文件与静态库一并装进本包，下游不需要再单独找 SDL3。Windows 上 SDL3 是可选特性
-（`-o sdl3=True`），同样需要该前缀。
+上游 install 规则会把 SDL3 头文件与库一并装进本包，下游不需要再单独找 SDL3。Windows 上
+SDL3 是可选特性（`-o sdl3=True`）。
 
 Conan 平台支持与实跑状态（2026-12-30）：
 
@@ -204,13 +211,12 @@ Conan 平台支持与实跑状态（2026-12-30）：
 | :--- | :--- | :--- |
 | Windows x64 / MSVC（静态 `/MT`） | 是，需 `-s compiler.runtime=static -s compiler.cppstd=20` | **已实测**：`conan create` + `test_package` 通过 |
 | Windows x86 / arm64 | 是（arch 映射 `x86` / `armv8`） | 未实测 |
-| Linux x64 | 是（需 `NIM_DUILIB_SDL_ROOT` 与 gcc 系 Skia 变体） | 未实测：本机 WSL 磁盘不足，只验证了 `validate()` 的拦截行为 |
-| macOS x64 / arm64 | 是（frameworks + `NIM_DUILIB_SDL_ROOT`） | 未实测 |
+| Linux x64 | 是（自动准备共享 SDL3；gcc 12 / Ninja / gn 齐备） | **已实测**：`conan create` + `test_package` 通过（含 `wl_*` 链接） |
+| macOS x64 / arm64 | 是（frameworks，`brew install gn`） | 未实测 |
 | FreeBSD | 否（`validate()` 直接抛 `ConanInvalidConfiguration`） | — |
 
-与 vcpkg port 的差异：vcpkg port 在 port 内自编译 Skia，覆盖到 `x64-linux`、`x64-osx`
-等；Conan recipe 按设计由调用方预置 Skia（与 SDL3）源码/产物前缀，所以每个平台都要
-先准备好对应变体，跨平台验证成本明显更高。
+与 vcpkg port 的关系：两者都从源码构建依赖（vcpkg 用 port 依赖，Conan 用上游
+`duilib_deps` 目标），下游拿到的包布局与链接项一致。
 
 `conan create` 会连带跑 `packaging/conan/test_package/`：`find_package(nim_duilib)`、
 链接 `nim_duilib::duilib`、读取版本宏、检查 `resources/themes/default/global.xml`。
