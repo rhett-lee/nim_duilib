@@ -226,7 +226,8 @@ if(DUILIB_ENABLE_SDL)
     else()
         set(_duilib_sdl_lib "")
         if(NOT "${DUILIB_SDL_PREFIX}" STREQUAL "")
-            duilib_sdl_lib_names("${DUILIB_MINGW}" _duilib_sdl_lib_names)
+            duilib_sdl_lib_names("${DUILIB_MINGW}" _duilib_sdl_lib_names
+                                 "${_duilib_sdl_platform}")
             duilib_sdl_lib_dir("${DUILIB_SDL_PREFIX}" "${_duilib_sdl_platform}"
                                _duilib_sdl_lib_dir)
             foreach(_duilib_sdl_name IN LISTS _duilib_sdl_lib_names)
