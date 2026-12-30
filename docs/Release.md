@@ -105,12 +105,12 @@ DLL 模式的下游程序依赖 MSVC 动态运行库（`msvcp140.dll`、`vcrunti
 同一版本的不同特性包可共存：
 
 ```
-dist/1.0.2026.1210/nim_duilib-1.0.2026.1210-win-x64.zip
-dist/1.0.2026.1210/nim_duilib-1.0.2026.1210-win-x64-debug.zip
-dist/1.0.2026.1210/nim_duilib-1.0.2026.1210-win-x64-dll.zip
-dist/1.0.2026.1210/nim_duilib-1.0.2026.1210-win-x64-mingw-gcc.zip
-dist/1.0.2026.1210/nim_duilib-1.0.2026.1210-win-x64-mingw-llvm.zip
-dist/1.0.2026.1210/nim_duilib-1.0.2026.1210-win-x64-cef109-examples-debug.zip
+dist/<版本>/nim_duilib-<版本>-win-x64.zip
+dist/<版本>/nim_duilib-<版本>-win-x64-debug.zip
+dist/<版本>/nim_duilib-<版本>-win-x64-dll.zip
+dist/<版本>/nim_duilib-<版本>-win-x64-mingw-gcc.zip
+dist/<版本>/nim_duilib-<版本>-win-x64-mingw-llvm.zip
+dist/<版本>/nim_duilib-<版本>-win-x64-cef109-examples-debug.zip
 ```
 
 - `-mingw-gcc` / `-mingw-llvm`：库目录为 MinGW 产物时自动追加（也可用
@@ -199,7 +199,7 @@ SDL/WebView2/JPEG/CEF、MSVC 运行库、运行期 DLL），无需手工抄写�
 **最简接入**：在 `.vcxproj` 末尾（`Microsoft.Cpp.targets` 之前）导入一次：
 
 ```xml
-<Import Project="C:\SDK\nim_duilib-1.0.2026.1210-win-x64-debug\msvc\nim_duilib.targets" />
+<Import Project="<SDK 解压目录>\msvc\nim_duilib.targets" />
 ```
 
 属性表会自动完成：
@@ -219,7 +219,7 @@ SDL/WebView2/JPEG/CEF、MSVC 运行库、运行期 DLL），无需手工抄写�
 
 ```xml
 <PropertyGroup>
-  <NimDuilibDir>C:\SDK\nim_duilib-1.0.2026.1210-win-x64-debug\</NimDuilibDir>
+  <NimDuilibDir><SDK 解压目录>\</NimDuilibDir>
   <NimDuilibCopyResources>1</NimDuilibCopyResources>
 </PropertyGroup>
 <Import Project="$(NimDuilibDir)msvc\nim_duilib.targets" />
@@ -242,7 +242,7 @@ SDL/WebView2/JPEG/CEF、MSVC 运行库、运行期 DLL），无需手工抄写�
 
   <!-- nim_duilib 接入：放在 Microsoft.Cpp.targets 之前 -->
   <PropertyGroup>
-    <NimDuilibDir>C:\SDK\nim_duilib-1.0.2026.1210-win-x64-debug\</NimDuilibDir>
+    <NimDuilibDir><SDK 解压目录>\</NimDuilibDir>
   </PropertyGroup>
   <Import Project="$(NimDuilibDir)msvc\nim_duilib.targets" />
 
@@ -297,11 +297,11 @@ SDL/WebView2/JPEG/CEF、MSVC 运行库、运行期 DLL），无需手工抄写�
 **最简 CMakeLists.txt**：
 
 ```cmake
-cmake_minimum_required(VERSION 3.18)
+cmake_minimum_required(VERSION 3.24)
 project(my_app LANGUAGES CXX)
 
 # SDK 解压目录（包根，不是 lib/cmake 子目录）
-list(APPEND CMAKE_PREFIX_PATH "C:/SDK/nim_duilib-1.0.2026.1210-win-x64-debug")
+list(APPEND CMAKE_PREFIX_PATH "<SDK 解压目录>")
 find_package(nim_duilib CONFIG REQUIRED)
 
 add_executable(my_app main.cpp)
@@ -315,7 +315,7 @@ nim_duilib_copy_runtime(my_app)
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug ^
-      -DCMAKE_PREFIX_PATH=C:/SDK/nim_duilib-1.0.2026.1210-win-x64-debug
+      -DCMAKE_PREFIX_PATH=<SDK 解压目录>
 cmake --build build
 ```
 

@@ -7,7 +7,10 @@
 > 关联文档：[SDK 使用说明](Release-Deployment.md)（直接解压 SDK 包）、[配方维护与验证](misc/Package-Manager-Recipes.md)（改配方、升版本、跑验证时看这份）
 
 本文只讲**使用者**要做的事：怎么装、怎么在 CMake 里接、有哪些硬约束。
-配方本身的实现、版本基线与验证流程见 [配方维护与验证](misc/Package-Manager-Recipes.md)。
+下文命令按顺序复制即可执行，需要替换的只有两处占位符：
+
+- `<nim_duilib 仓库>`：本仓库在你机器上的路径（例如克隆下来的目录）
+- `<vcpkg 安装路径>`：vcpkg 的根目录（含 `vcpkg.exe` 与 `scripts/`）
 
 ---
 
@@ -32,64 +35,124 @@
    `/MT`，否则链接阶段报 `LNK2038: RuntimeLibrary 不匹配`。vcpkg 用静态 triplet、
    Conan 用 `-s compiler.runtime=static` 就是为对齐这一条。
 3. **运行期资源**：`bin/resources/`（主题、图片、字体）必须随可执行文件分发；Windows 上
-   还需要 `WebView2Loader.dll`。两个包管理器都提供复制 helper（见下文）。
+   还需要 `WebView2Loader.dll`。两个包管理器都提供复制 helper（见 3.2）。
 4. **CEF 不随包提供**：需要网页控件时用 SDK 的 `-cef` 包，或按
    [CEF 文档](CEF.md) 自行接入。
 5. **Debug/Release 分开发包**：Windows 的 Debug 与 Release 是不同二进制，分别安装。
+6. **建议单配置生成器**（Ninja / Unix Makefiles）：本库的 CMake 包配置按单配置安装，
+   多配置生成器（VS 解决方案）会在配置阶段给出「单配置包」警告，链接可能混用运行库。
 
 ---
 
-## 3. vcpkg
+## 3. 写一个最小可运行工程（两种方式通用）
 
-### 3.1 一次性：把 overlay 指到本仓库
+在任意空目录里建下面三个文件，后面 vcpkg / Conan 都用它。
 
-因为目前没有提交到 vcpkg 的官方 registry，必须让 vcpkg 从本仓库的 `packaging/vcpkg/ports` 读配方。
-在**你的工程根目录**新建（或合并进已有的）`vcpkg-configuration.json`：
+### 3.1 `CMakeLists.txt`
+
+```cmake
+cmake_minimum_required(VERSION 3.24)
+project(myapp CXX)
+
+find_package(nim_duilib CONFIG REQUIRED)
+add_executable(myapp main.cpp)
+target_link_libraries(myapp PRIVATE nim_duilib::duilib)
+target_compile_features(myapp PRIVATE cxx_std_20)
+
+# 运行期资源（主题/图片/字体，Windows 还有 WebView2Loader.dll）复制到可执行文件旁
+include("${nim_duilib_DIR}/nim_duilibHelpers.cmake")
+nim_duilib_copy_runtime(myapp RESOURCES)
+```
+
+### 3.2 `main.cpp`
+
+```cpp
+#include "duilib/duilib.h"
+#include "duilib/duilib_version.h"
+#include "duilib/Core/GlobalManager.h"
+
+#include <cstdio>
+
+int main()
+{
+    std::printf("duilib version: %d.%d.%d.%d\n",
+                DUILIB_VER_MAJOR, DUILIB_VER_MINOR, DUILIB_VER_PATCH, DUILIB_VER_BUILD);
+    ui::GlobalManager& manager = ui::GlobalManager::Instance();
+    std::printf("GlobalManager address: %p\n", static_cast<const void*>(&manager));
+    return 0;
+}
+```
+
+### 3.3 期望输出
+
+```
+duilib version: <版本>
+GlobalManager address: 0x...
+```
+
+能打印出这两行，说明头文件、静态库、链接依赖（Skia / SDL3 / 系统库）都通了；
+资源是否就位可用 `nim_duilib_copy_runtime` 复制后的 `resources/` 目录验证。
+
+---
+
+## 4. vcpkg
+
+### 4.1 一次性：把 overlay 指到本仓库
+
+目前没有提交到 vcpkg 官方 registry，必须让 vcpkg 从本仓库的 `packaging/vcpkg/ports` 读配方。
+在**工程根目录**新建（或合并进已有的）`vcpkg-configuration.json`：
 
 ```json
 {
   "overlay-ports": [
-    "E:/develop/nim_duilib/packaging/vcpkg/ports"
+    "<nim_duilib 仓库>/packaging/vcpkg/ports"
   ]
 }
 ```
 
-`overlay-ports` 里填本仓库的绝对路径（或相对你的工程、能解析到的路径）。
+> 这里写绝对路径最稳妥；如果你的工程与本仓库是兄弟目录，也可以写相对路径
+> （如 `../nim_duilib/packaging/vcpkg/ports`），但要注意相对的是该配置文件所在目录。
 
-### 3.2 声明依赖
+### 4.2 声明依赖
 
-manifest 模式（推荐）——在你的 `vcpkg.json` 里加：
+manifest 模式（推荐）——`vcpkg.json`：
 
 ```json
 {
   "name": "myapp",
   "version": "0.1.0",
   "dependencies": [
-    { "name": "nim-duilib", "version>=": "1.0.2026.1230" }
+    "nim-duilib"
   ]
 }
 ```
 
-然后安装（**必须是静态 triplet**）：
+overlay port 直接提供仓库内的版本；需要 SDL 特性时写成 `"nim-duilib[sdl3]"`
+（Windows 上默认关闭，非 Windows 由包的依赖自动引入）。
+
+### 4.3 安装依赖
 
 ```bash
 vcpkg install --triplet x64-windows-static
 ```
 
-需要 SDL 特性时用 `nim-duilib[sdl3]`（Windows 上默认关闭；非 Windows 由包的依赖自动引入）。
+- 必须用**静态 triplet**（与 `/MT` 对齐）；`x64-windows` 会在链接阶段报 `LNK2038`
+- 首次会编译 Skia，约 30–60 分钟；之后再装其他工程直接命中二进制缓存
 
-### 3.3 CMake 接入
+### 4.4 配置并构建本工程
 
-```cmake
-find_package(nim_duilib CONFIG REQUIRED)
-target_link_libraries(myapp PRIVATE nim_duilib::duilib)
-
-# 把 bin/resources（Windows 还有 WebView2Loader.dll）复制到可执行文件旁边
-include("${nim_duilib_DIR}/nim_duilibHelpers.cmake")
-nim_duilib_copy_runtime(myapp RESOURCES)
+```bash
+cmake -S . -B build -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_TOOLCHAIN_FILE=<vcpkg 安装路径>/scripts/buildsystems/vcpkg.cmake \
+  -DVCPKG_TARGET_TRIPLET=x64-windows-static
+cmake --build build
+./build/myapp          # Windows: .\build\myapp.exe
 ```
 
-### 3.4 平台与 triplet
+Windows 上从「x64 Native Tools」或 VS 开发者命令提示符执行，保证 `cl.exe` 可用。
+
+### 4.5 平台与 triplet
 
 | 平台 | triplet | 说明 |
 | :--- | :--- | :--- |
@@ -99,39 +162,40 @@ nim_duilib_copy_runtime(myapp RESOURCES)
 | Linux | `x64-linux` 等静态 triplet | 仅静态；构建期需要 `gn`，消费端需要 freetype/fontconfig/X11 开发包 |
 | macOS | `x64-osx` / `arm64-osx` 静态 | 构建期需要 `brew install gn`；字体走 CoreText |
 
-完整实测矩阵与 overlay triplet 的写法见 [配方维护与验证](misc/Package-Manager-Recipes.md)。
+完整实测矩阵与 overlay triplet 写法见 [配方维护与验证](misc/Package-Manager-Recipes.md)。
 
 ---
 
-## 4. Conan 2
+## 5. Conan 2
 
-### 4.1 一次性：在本机建包
+### 5.1 一次性：在本机建包
 
 ```bash
 # 工具链（pip 用户级安装的入口在 ~/.local/bin）
 python3 -m pip install --user conan ninja
 export PATH="$HOME/.local/bin:$PATH"
 
-# 建包：Skia 与 SDL3 由配方自动准备，首次约 30–60 分钟，之后复用
-conan create <仓库路径>/packaging/conan -s build_type=Release -s compiler.cppstd=20
+# 建包：Skia（非 Windows 还有 SDL3）由配方自动准备，首次约 30–60 分钟，之后复用
+conan create "<nim_duilib 仓库>/packaging/conan" \
+  -s build_type=Release -s compiler.cppstd=20
 ```
 
-Windows 上再补一个运行库设置（与 `/MT` 对齐）：
+Windows 上补运行库设置（与 `/MT` 对齐），并在 VS 开发者命令提示符里执行：
 
 ```powershell
-conan create <仓库路径>\packaging\conan -s build_type=Release `
+conan create "<nim_duilib 仓库>\packaging\conan" -s build_type=Release `
   -s compiler.runtime=static -s compiler.cppstd=20
 ```
 
 依赖缓存在 `~/.nim_duilib/deps`（可用 `NIM_DUILIB_DEPS_ROOT` 改），不会每次重建 Skia。
 
-### 4.2 消费端声明
+### 5.2 声明依赖
 
-在你的工程里放 `conanfile.txt`：
+工程根目录的 `conanfile.txt`：
 
 ```
 [requires]
-nim-duilib/1.0.2026.1230
+nim-duilib/<版本>
 
 [generators]
 CMakeDeps
@@ -141,34 +205,41 @@ CMakeToolchain
 cmake_layout
 ```
 
-安装：
+> `<版本>` 填你本机建出的那个：`conan list "nim-duilib/*"` 可查（与
+> `duilib/duilib_version.h` 里的版本号一致）。
+
+### 5.3 安装依赖
 
 ```bash
+# Linux / macOS
 conan install . --build=missing -s build_type=Release -s compiler.cppstd=20
+
+# Windows 追加运行库设置
+conan install . --build=missing -s build_type=Release `
+  -s compiler.runtime=static -s compiler.cppstd=20
 ```
 
-### 4.3 CMake 接入
+### 5.4 配置并构建本工程
 
-与 vcpkg 完全一致（同一个 CMake 包名与 helper）：
+`CMakeToolchain` 会生成 CMake preset，直接用：
 
-```cmake
-find_package(nim_duilib CONFIG REQUIRED)
-target_link_libraries(myapp PRIVATE nim_duilib::duilib)
-include("${nim_duilib_DIR}/nim_duilibHelpers.cmake")
-nim_duilib_copy_runtime(myapp RESOURCES)
+```bash
+cmake --preset conan-release
+cmake --build --preset conan-release
+./build/Release/myapp      # 生成器不同则路径略有差异，可在 build/ 下找
 ```
 
-### 4.4 多机 / CI
+### 5.5 多机 / CI
 
-目前没有公共 Conan remote，包只存在于**建包那台机器**的本地缓存。要在其他机器或 CI 复用：
+目前没有公共 Conan remote，包只存在于**建包那台机器**的本地缓存。其他机器或 CI 复用：
 
 - 每台机器 `conan create` 一次（Skia 缓存后约 7–10 分钟），或
-- `conan upload nim-duilib/1.0.2026.1230 -r <你的 remote>` 推到你自己的 Artifactory /
-  conan_server，之后消费端直接 `conan install --requires=nim-duilib/1.0.2026.1230`
+- `conan upload nim-duilib/<版本> -r <你的 remote>` 推到你自己的 Artifactory /
+  conan_server，之后消费端直接 `conan install --requires=nim-duilib/<版本>`
 
 ---
 
-## 5. 两种方式对照
+## 6. 两种方式对照
 
 | 项 | vcpkg | Conan |
 | :--- | :--- | :--- |
@@ -181,22 +252,23 @@ nim_duilib_copy_runtime(myapp RESOURCES)
 
 ---
 
-## 6. 常见问题
+## 7. 常见问题
 
 | 现象 | 原因 | 处理 |
 | :--- | :--- | :--- |
-| `vcpkg install nim-duilib` 报找不到 port | 未提交官方 registry | 按 3.1 配 `overlay-ports` |
+| `vcpkg install nim-duilib` 报找不到 port | 未提交官方 registry | 按 4.1 配 `overlay-ports` |
 | `LNK2038: RuntimeLibrary 不匹配` | 消费端用了动态 CRT | vcpkg 换静态 triplet；Conan 加 `-s compiler.runtime=static` |
-| `Unknown requirement nim-duilib/...`（Conan） | 本机没有建过包，也没有配置 remote | 先按 4.1 `conan create`，或配置自建 remote |
-| 程序启动找不到资源 / 无主题 | 没复制 `bin/resources` | 调用 `nim_duilib_copy_runtime(myapp RESOURCES)` |
+| `Unknown requirement nim-duilib/...`（Conan） | 本机没建过包，也没配置 remote | 先按 5.1 `conan create`，或配置自建 remote |
+| CMake 报 `Could not find a package configuration file provided by "nim_duilib"` | 没带 vcpkg toolchain，或没跑 `conan install` | vcpkg：加 `-DCMAKE_TOOLCHAIN_FILE=...`；Conan：先 `conan install` 再用 `--preset conan-release` |
+| 程序启动找不到资源 / 无主题 | 没复制 `bin/resources` | 确认 `CMakeLists.txt` 里有 `nim_duilib_copy_runtime(myapp RESOURCES)` |
 | 界面能起但没文字（Linux） | 缺 fontconfig 或中文字体 | 见 [Linux 依赖](../build/docs/linux-dependencies.md) |
-| 找不到 `WebView2Loader.dll`（Windows） | 运行时资源没复制 | 同资源复制那条；或用不带 WebView2 的构建 |
+| 找不到 `WebView2Loader.dll`（Windows） | 运行时文件没复制 | 同资源复制那条；或用不带 WebView2 的构建 |
 | 想用网页控件 | 包不含 CEF | 用 SDK 的 `-cef` 包，见 [CEF](CEF.md) |
 | `conan: command not found` | pip 用户级安装，入口不在 PATH | `export PATH="$HOME/.local/bin:$PATH"` |
 
 ---
 
-## 7. 相关文档
+## 8. 相关文档
 
 - [SDK 使用说明](Release-Deployment.md)：解压即用的接入方式（推荐给初次使用者）
 - [配方维护与验证](misc/Package-Manager-Recipes.md)：改配方、升版本、跑 vcpkg/Conan 验证

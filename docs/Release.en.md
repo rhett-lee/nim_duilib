@@ -140,12 +140,12 @@ Package names have the form
 so feature packages of the same version can coexist:
 
 ```
-dist/1.0.2026.1210/nim_duilib-1.0.2026.1210-win-x64.zip
-dist/1.0.2026.1210/nim_duilib-1.0.2026.1210-win-x64-debug.zip
-dist/1.0.2026.1210/nim_duilib-1.0.2026.1210-win-x64-dll.zip
-dist/1.0.2026.1210/nim_duilib-1.0.2026.1210-win-x64-mingw-gcc.zip
-dist/1.0.2026.1210/nim_duilib-1.0.2026.1210-win-x64-mingw-llvm.zip
-dist/1.0.2026.1210/nim_duilib-1.0.2026.1210-win-x64-cef109-examples-debug.zip
+dist/<version>/nim_duilib-<version>-win-x64.zip
+dist/<version>/nim_duilib-<version>-win-x64-debug.zip
+dist/<version>/nim_duilib-<version>-win-x64-dll.zip
+dist/<version>/nim_duilib-<version>-win-x64-mingw-gcc.zip
+dist/<version>/nim_duilib-<version>-win-x64-mingw-llvm.zip
+dist/<version>/nim_duilib-<version>-win-x64-cef109-examples-debug.zip
 ```
 
 - `-mingw-gcc` / `-mingw-llvm`: added automatically when the library directory
@@ -254,7 +254,7 @@ build must use the `-debug` package and a Release build the normal package.
 `Microsoft.Cpp.targets`):
 
 ```xml
-<Import Project="C:\SDK\nim_duilib-1.0.2026.1210-win-x64-debug\msvc\nim_duilib.targets" />
+<Import Project="<extracted SDK root>\msvc\nim_duilib.targets" />
 ```
 
 The property sheets handle:
@@ -276,7 +276,7 @@ The property sheets handle:
 
 ```xml
 <PropertyGroup>
-  <NimDuilibDir>C:\SDK\nim_duilib-1.0.2026.1210-win-x64-debug\</NimDuilibDir>
+  <NimDuilibDir><extracted SDK root>\</NimDuilibDir>
   <NimDuilibCopyResources>1</NimDuilibCopyResources>
 </PropertyGroup>
 <Import Project="$(NimDuilibDir)msvc\nim_duilib.targets" />
@@ -300,7 +300,7 @@ The property sheets handle:
 
   <!-- nim_duilib integration: before Microsoft.Cpp.targets -->
   <PropertyGroup>
-    <NimDuilibDir>C:\SDK\nim_duilib-1.0.2026.1210-win-x64-debug\</NimDuilibDir>
+    <NimDuilibDir><extracted SDK root>\</NimDuilibDir>
   </PropertyGroup>
   <Import Project="$(NimDuilibDir)msvc\nim_duilib.targets" />
 
@@ -358,11 +358,11 @@ Common errors:
 **Minimal CMakeLists.txt**:
 
 ```cmake
-cmake_minimum_required(VERSION 3.18)
+cmake_minimum_required(VERSION 3.24)
 project(my_app LANGUAGES CXX)
 
 # Extracted SDK root (not the lib/cmake subdirectory)
-list(APPEND CMAKE_PREFIX_PATH "C:/SDK/nim_duilib-1.0.2026.1210-win-x64-debug")
+list(APPEND CMAKE_PREFIX_PATH "<extracted SDK root>")
 find_package(nim_duilib CONFIG REQUIRED)
 
 add_executable(my_app main.cpp)
@@ -376,7 +376,7 @@ nim_duilib_copy_runtime(my_app)
 
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug ^
-      -DCMAKE_PREFIX_PATH=C:/SDK/nim_duilib-1.0.2026.1210-win-x64-debug
+      -DCMAKE_PREFIX_PATH=<extracted SDK root>
 cmake --build build
 ```
 

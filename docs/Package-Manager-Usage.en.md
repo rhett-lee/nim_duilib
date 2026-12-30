@@ -9,8 +9,11 @@
 > versions, running the verification)
 
 This page is the **consumer** view: how to install, how to wire it into CMake, and
-which constraints are non-negotiable. Recipe internals, version baselines and the
-verification flow live in [recipe maintenance](misc/Package-Manager-Recipes.md).
+which constraints are non-negotiable. The commands below can be copied in order; only
+two placeholders need replacing:
+
+- `<nim_duilib repo>`: the path of this repository on your machine
+- `<vcpkg root>`: your vcpkg directory (the one containing `vcpkg.exe` and `scripts/`)
 
 ---
 
@@ -38,16 +41,71 @@ follow this page; neither applies -> do not add vcpkg/Conan just for this librar
    `-s compiler.runtime=static` is how you align this.
 3. **Runtime resources**: `bin/resources/` (themes, images, fonts) must be shipped next to
    the executable; Windows also needs `WebView2Loader.dll`. Both package managers provide
-   a copy helper (see below).
+   a copy helper (see 3.1).
 4. **CEF is not shipped**: for web controls use the SDK `-cef` package, or wire CEF up
    yourself as described in [CEF](CEF.en.md).
 5. **Debug and Release are separate packages** on Windows.
+6. **Prefer a single-config generator** (Ninja / Unix Makefiles): the CMake package is
+   installed single-config, so multi-config generators (Visual Studio solutions) emit a
+   "single-config package" warning and may mix runtime libraries.
 
 ---
 
-## 3. vcpkg
+## 3. A minimal runnable project (used by both paths)
 
-### 3.1 One-time: point the overlay at this repository
+Create these two files in an empty directory; both vcpkg and Conan build the same project.
+
+### 3.1 `CMakeLists.txt`
+
+```cmake
+cmake_minimum_required(VERSION 3.24)
+project(myapp CXX)
+
+find_package(nim_duilib CONFIG REQUIRED)
+add_executable(myapp main.cpp)
+target_link_libraries(myapp PRIVATE nim_duilib::duilib)
+target_compile_features(myapp PRIVATE cxx_std_20)
+
+# Copies runtime resources (themes/images/fonts, plus WebView2Loader.dll on Windows)
+include("${nim_duilib_DIR}/nim_duilibHelpers.cmake")
+nim_duilib_copy_runtime(myapp RESOURCES)
+```
+
+### 3.2 `main.cpp`
+
+```cpp
+#include "duilib/duilib.h"
+#include "duilib/duilib_version.h"
+#include "duilib/Core/GlobalManager.h"
+
+#include <cstdio>
+
+int main()
+{
+    std::printf("duilib version: %d.%d.%d.%d\n",
+                DUILIB_VER_MAJOR, DUILIB_VER_MINOR, DUILIB_VER_PATCH, DUILIB_VER_BUILD);
+    ui::GlobalManager& manager = ui::GlobalManager::Instance();
+    std::printf("GlobalManager address: %p\n", static_cast<const void*>(&manager));
+    return 0;
+}
+```
+
+### 3.3 Expected output
+
+```
+duilib version: <version>
+GlobalManager address: 0x...
+```
+
+Those two lines mean headers, the static library and every link dependency
+(Skia / SDL3 / system libs) resolved. Resource placement can be checked in the
+`resources/` folder created by `nim_duilib_copy_runtime`.
+
+---
+
+## 4. vcpkg
+
+### 4.1 One-time: point the overlay at this repository
 
 The recipe is not in the official registry yet, so vcpkg must read it from
 `packaging/vcpkg/ports` in this repository. Create (or merge into) a
@@ -56,48 +114,57 @@ The recipe is not in the official registry yet, so vcpkg must read it from
 ```json
 {
   "overlay-ports": [
-    "E:/develop/nim_duilib/packaging/vcpkg/ports"
+    "<nim_duilib repo>/packaging/vcpkg/ports"
   ]
 }
 ```
 
-Use the absolute path of your checkout (or any path that resolves from your project).
+> An absolute path is the safest choice; if your project and this repository are
+> siblings, a relative path such as `../nim_duilib/packaging/vcpkg/ports` also works —
+> relative paths resolve against the directory holding this configuration file.
 
-### 3.2 Declare the dependency
+### 4.2 Declare the dependency
 
-Manifest mode (recommended) — add to your `vcpkg.json`:
+Manifest mode (recommended) — `vcpkg.json`:
 
 ```json
 {
   "name": "myapp",
   "version": "0.1.0",
   "dependencies": [
-    { "name": "nim-duilib", "version>=": "1.0.2026.1230" }
+    "nim-duilib"
   ]
 }
 ```
 
-Then install (**a static triplet is required**):
+The overlay port supplies the version from this repository; for the SDL feature write
+`"nim-duilib[sdl3]"` (off by default on Windows, pulled in automatically elsewhere).
+
+### 4.3 Install the dependency
 
 ```bash
 vcpkg install --triplet x64-windows-static
 ```
 
-For the SDL feature use `nim-duilib[sdl3]` (off by default on Windows; pulled in
-automatically outside Windows).
+- A **static triplet** is required (matches `/MT`); `x64-windows` fails at link time
+  with `LNK2038`
+- The first run compiles Skia (about 30-60 min); later projects hit the binary cache
 
-### 3.3 CMake wiring
+### 4.4 Configure and build
 
-```cmake
-find_package(nim_duilib CONFIG REQUIRED)
-target_link_libraries(myapp PRIVATE nim_duilib::duilib)
-
-# Copies bin/resources (plus WebView2Loader.dll on Windows) next to the executable
-include("${nim_duilib_DIR}/nim_duilibHelpers.cmake")
-nim_duilib_copy_runtime(myapp RESOURCES)
+```bash
+cmake -S . -B build -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_TOOLCHAIN_FILE=<vcpkg root>/scripts/buildsystems/vcpkg.cmake \
+  -DVCPKG_TARGET_TRIPLET=x64-windows-static
+cmake --build build
+./build/myapp          # Windows: .\build\myapp.exe
 ```
 
-### 3.4 Platforms and triplets
+On Windows run this from an "x64 Native Tools" or Visual Studio developer prompt so
+`cl.exe` is available.
+
+### 4.5 Platforms and triplets
 
 | Platform | Triplet | Notes |
 | :--- | :--- | :--- |
@@ -112,37 +179,39 @@ The full verification matrix and the overlay triplet details are in
 
 ---
 
-## 4. Conan 2
+## 5. Conan 2
 
-### 4.1 One-time: build the package locally
+### 5.1 One-time: build the package locally
 
 ```bash
 # Toolchain (user-level pip installs land in ~/.local/bin)
 python3 -m pip install --user conan ninja
 export PATH="$HOME/.local/bin:$PATH"
 
-# Builds the package; Skia and SDL3 are prepared automatically
+# Builds the package; Skia (plus SDL3 outside Windows) is prepared automatically
 # (30-60 min the first time, reused afterwards)
-conan create <repo>/packaging/conan -s build_type=Release -s compiler.cppstd=20
+conan create "<nim_duilib repo>/packaging/conan" \
+  -s build_type=Release -s compiler.cppstd=20
 ```
 
-On Windows add the runtime setting that matches `/MT`:
+On Windows add the runtime setting that matches `/MT` and run it from a Visual Studio
+developer prompt:
 
 ```powershell
-conan create <repo>\packaging\conan -s build_type=Release `
+conan create "<nim_duilib repo>\packaging\conan" -s build_type=Release `
   -s compiler.runtime=static -s compiler.cppstd=20
 ```
 
 Dependencies are cached in `~/.nim_duilib/deps` (override with
 `NIM_DUILIB_DEPS_ROOT`), so Skia is not rebuilt on every create.
 
-### 4.2 Consumer declaration
+### 5.2 Declare the dependency
 
-Add a `conanfile.txt` to your project:
+`conanfile.txt` in your project root:
 
 ```
 [requires]
-nim-duilib/1.0.2026.1230
+nim-duilib/<version>
 
 [generators]
 CMakeDeps
@@ -152,35 +221,42 @@ CMakeToolchain
 cmake_layout
 ```
 
-Install:
+> Replace `<version>` with the one built on your machine: check
+> `conan list "nim-duilib/*"` (it matches `duilib/duilib_version.h`).
+
+### 5.3 Install the dependency
 
 ```bash
+# Linux / macOS
 conan install . --build=missing -s build_type=Release -s compiler.cppstd=20
+
+# Windows: add the runtime setting
+conan install . --build=missing -s build_type=Release `
+  -s compiler.runtime=static -s compiler.cppstd=20
 ```
 
-### 4.3 CMake wiring
+### 5.4 Configure and build
 
-Identical to vcpkg (same CMake package name and helper):
+`CMakeToolchain` generates CMake presets, so just use them:
 
-```cmake
-find_package(nim_duilib CONFIG REQUIRED)
-target_link_libraries(myapp PRIVATE nim_duilib::duilib)
-include("${nim_duilib_DIR}/nim_duilibHelpers.cmake")
-nim_duilib_copy_runtime(myapp RESOURCES)
+```bash
+cmake --preset conan-release
+cmake --build --preset conan-release
+./build/Release/myapp      # generator dependent; look under build/ if unsure
 ```
 
-### 4.4 Multiple machines / CI
+### 5.5 Multiple machines / CI
 
 There is no public Conan remote, so the package only exists in the local cache of the
 machine that created it. To reuse it elsewhere:
 
 - run `conan create` once per machine (7-10 min once Skia is cached), or
-- `conan upload nim-duilib/1.0.2026.1230 -r <your-remote>` to your own Artifactory /
-  conan_server, then let consumers use `conan install --requires=nim-duilib/1.0.2026.1230`
+- `conan upload nim-duilib/<version> -r <your-remote>` to your own Artifactory /
+  conan_server, then let consumers use `conan install --requires=nim-duilib/<version>`
 
 ---
 
-## 5. Side-by-side comparison
+## 6. Side-by-side comparison
 
 | Item | vcpkg | Conan |
 | :--- | :--- | :--- |
@@ -193,14 +269,15 @@ machine that created it. To reuse it elsewhere:
 
 ---
 
-## 6. FAQ
+## 7. FAQ
 
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |
-| `vcpkg install nim-duilib` cannot find the port | not in the official registry | configure `overlay-ports` as in 3.1 |
+| `vcpkg install nim-duilib` cannot find the port | not in the official registry | configure `overlay-ports` as in 4.1 |
 | `LNK2038: RuntimeLibrary mismatch` | consumer uses the dynamic CRT | static triplet for vcpkg; `-s compiler.runtime=static` for Conan |
-| `Unknown requirement nim-duilib/...` (Conan) | no local package and no remote configured | run `conan create` first, or configure your own remote |
-| No theme / missing resources at startup | `bin/resources` was not copied | call `nim_duilib_copy_runtime(myapp RESOURCES)` |
+| `Unknown requirement nim-duilib/...` (Conan) | no local package and no remote configured | run `conan create` first (5.1), or configure your own remote |
+| CMake cannot find `nim_duilib` package config | vcpkg toolchain flag missing, or `conan install` not run | vcpkg: add `-DCMAKE_TOOLCHAIN_FILE=...`; Conan: run `conan install` then use `--preset conan-release` |
+| No theme / missing resources at startup | `bin/resources` was not copied | make sure `nim_duilib_copy_runtime(myapp RESOURCES)` is in `CMakeLists.txt` |
 | Window opens but text is missing (Linux) | fontconfig or Chinese fonts missing | see [Linux dependencies](../build/docs/linux-dependencies.md) |
 | `WebView2Loader.dll` not found (Windows) | runtime files not copied | same resource-copy line, or build without WebView2 |
 | Need web controls | packages do not include CEF | use the SDK `-cef` package, see [CEF](CEF.en.md) |
@@ -208,7 +285,7 @@ machine that created it. To reuse it elsewhere:
 
 ---
 
-## 7. Related documents
+## 8. Related documents
 
 - [SDK guide](Release-Deployment.en.md): extract-and-use integration (best for first-time users)
 - [Recipe maintenance](misc/Package-Manager-Recipes.md): changing recipes, bumping versions, running verification
