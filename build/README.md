@@ -48,7 +48,6 @@ build/
 ├── docs/                     # 说明文档，中英成对
 │   ├── environment.md / environment.en.md
 │   ├── build-reference.md / build-reference.en.md
-│   ├── linux-dependencies.md / linux-dependencies.en.md   # 旧链接跳转页，指向 environment.md
 │   ├── macos-app-bundle.md / macos-app-bundle.en.md
 │   ├── artifact-layout.md / artifact-layout.en.md
 ├── testing/                  # 单元测试、自动化与 SDK 包测试

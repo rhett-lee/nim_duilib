@@ -49,7 +49,6 @@ build/
 ├── docs/                     # documentation, Chinese/English pairs
 │   ├── environment.md / environment.en.md
 │   ├── build-reference.md / build-reference.en.md
-│   ├── linux-dependencies.md / linux-dependencies.en.md   # legacy redirect to environment.md
 │   ├── macos-app-bundle.md / macos-app-bundle.en.md
 │   ├── artifact-layout.md / artifact-layout.en.md
 ├── testing/                  # unit tests, automation and SDK package tests
