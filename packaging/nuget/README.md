@@ -1,0 +1,89 @@
+# nim_duilib 的 NuGet 打包
+
+把 `build/pack.py` 产出的 **Windows + MSVC SDK 包**打成 NuGet 包（`.nupkg`），
+让只用 Visual Studio 的工程用一行 `PackageReference` 接入，不必安装 vcpkg / Conan。
+
+> English: `make_nuget.py` converts a Windows/MSVC SDK package (directory, `.zip` or
+> `.7z`) into a NuGet package with a `build/native/` layout, so VS projects can consume
+> it through `PackageReference`.
+
+---
+
+## 1. 用法
+
+```bash
+# 目录（build/pack.py 解压后的 SDK 包根目录）
+python3 packaging/nuget/make_nuget.py dist/1.0.2026.1230/nim_duilib-1.0.2026.1230-win-x64
+
+# 压缩包（.zip / .7z，7z 需要本机有 7-Zip）
+python3 packaging/nuget/make_nuget.py dist/1.0.2026.1230/nim_duilib-1.0.2026.1230-win-x64.7z \
+        --out dist/1.0.2026.1230
+
+# 只看计划
+python3 packaging/nuget/make_nuget.py <包> --dry-run
+
+# 自定义包 ID / 版本（默认按包名与 VERSION 文件推导）
+python3 packaging/nuget/make_nuget.py <包> --id nim_duilib.win-x64 --version 1.0.2026.1230
+```
+
+输出：`<out>/<包 ID>.<版本>.nupkg`（默认输出目录与输入相同）。
+
+## 2. 包 ID 的推导规则
+
+每个 NuGet 包只含**一种架构 + 一种配置**，因此包 ID 跟着 SDK 包名走：
+
+| SDK 包目录 | NuGet 包 ID |
+| :--- | :--- |
+| `nim_duilib-<版本>-win-x64` | `nim_duilib.win-x64` |
+| `nim_duilib-<版本>-win-x64-debug` | `nim_duilib.win-x64.debug` |
+| `nim_duilib-<版本>-win-x86` | `nim_duilib.win-x86` |
+| `nim_duilib-<版本>-win-arm64` | `nim_duilib.win-arm64` |
+| `nim_duilib-<版本>-win-x64-dll` | `nim_duilib.win-x64.dll` |
+
+## 3. 包内结构
+
+```
+[Content_Types].xml
+_rels/.rels
+<包 ID>.nuspec
+build/native/<包 ID>.targets        ← 入口：Import SDK 自带的 property sheet
+build/native/msvc/nim_duilib.targets
+build/native/msvc/nim_duilib.props
+build/native/msvc/nim_duilib.sdk.props
+build/native/msvc/manifest/*.manifest
+build/native/include/...            ← SDK 头文件
+build/native/lib/...                ← 静态库与 CMake 包配置
+build/native/bin/...                ← 运行期 DLL 与 resources
+build/native/licenses/...
+build/native/VERSION
+```
+
+- SDK 目录树原样放进 `build/native/`，因此 `NimDuilibDir`（props 里默认
+  `$(MSBuildThisFileDirectory)..\`）正好指向 `build/native/`，include/lib/manifest
+  路径推断不需要改动
+- `build/native/<包 ID>.targets` 是 NuGet 的自动导入入口（C++ 工程的
+  `PackageReference` 会导入 `build/native/<包ID>.props|.targets`），内容只有一句
+  `Import` 到 `msvc/nim_duilib.targets`
+- 不生成 `.props` 入口：SDK 的 props 由 targets 自动导入，重复导入会出现属性覆盖
+
+## 4. 发布
+
+```bash
+# nuget.org（需要 API key）
+nuget push dist/1.0.2026.1230/nim_duilib.win-x64.1.0.2026.1230.nupkg -Source https://api.nuget.org/v3/index.json -ApiKey <KEY>
+
+# 私有 feed（Azure Artifacts / 本地目录）
+dotnet nuget push <nupkg> --source <feed>
+```
+
+发布前建议在干净的 VS 工程里验证一遍：新建 C++ 控制台工程 → 加
+`PackageReference` 与 `NimDuilibCopyResources=1` → 编译运行，确认能链接、能加载资源。
+
+## 5. 限制
+
+- **只支持 Windows + MSVC**：NuGet 的自动导入只对 MSBuild 工程生效，MinGW 包
+  （`.a` / `.dll.a`）没有对应接入方式；Linux / macOS 走 vcpkg / Conan 或 SDK 包
+- **单配置**：Debug 与 Release 是两个包（`.debug` 后缀），同一工程按配置切换引用
+- **单架构**：x86 / x64 / arm64 各自一个包，VS 的 `Win32` 对应 SDK 的 `x86`
+- **不含 CEF**：`-cef` 产物不打 NuGet 包（体积与运行时 DLL 布局不适合放 feed）
+- 包内不含 `.pdb`（与 SDK 包一致）

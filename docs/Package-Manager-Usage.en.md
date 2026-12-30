@@ -24,6 +24,7 @@ two placeholders need replacing:
 | SDK archive (7z) | Getting started without touching the build | Extract + CMake/VS | Shipped with each Release |
 | vcpkg (overlay port) | Projects already using vcpkg | vcpkg + overlay config | Recipe in this repo; **not in the vcpkg registry** |
 | Conan 2 | Projects using Conan, or needing CI caching | conan >= 2, ninja | Recipe in this repo; **not published to ConanCenter or any public remote** |
+| NuGet (Windows / VS) | Visual Studio only, no vcpkg/Conan | `.nupkg` + local folder or private feed | Usable; maintainers build it with `packaging/nuget`, **not published to nuget.org** |
 | Build from source | Modifying the library itself | Compiler + first Skia build | See [build/README](../build/README.en.md) |
 
 **In short**: just want to use the library -> take the SDK archive
@@ -256,7 +257,72 @@ machine that created it. To reuse it elsewhere:
 
 ---
 
-## 6. Side-by-side comparison
+## 6. NuGet (Windows / MSVC)
+
+For Visual Studio-only projects: one `PackageReference` line, no vcpkg/Conan needed.
+
+### 6.1 Package ids
+
+Each package carries exactly one architecture and one configuration (derived from the
+SDK package name, see [packaging/nuget/README.md](../packaging/nuget/README.md)):
+
+| SDK artifact | Package id |
+| :--- | :--- |
+| `-win-x64` | `nim_duilib.win-x64` |
+| `-win-x64-debug` | `nim_duilib.win-x64.debug` |
+| `-win-x86` | `nim_duilib.win-x86` |
+| `-win-arm64` | `nim_duilib.win-arm64` |
+| `-win-x64-dll` | `nim_duilib.win-x64.dll` |
+
+### 6.2 Configure a package source
+
+Maintainers build the package with
+`python3 packaging/nuget/make_nuget.py <SDK package>` (output defaults to
+`dist/<version>/`). To consume it from a local folder or private feed, add a
+`nuget.config` in your project root:
+
+```xml
+<configuration>
+  <packageSources>
+    <add key="local" value="<folder containing the nupkg>" />
+  </packageSources>
+</configuration>
+```
+
+### 6.3 Reference it
+
+In your `.vcxproj` (or search the package id under "Manage NuGet Packages"):
+
+```xml
+<ItemGroup>
+  <PackageReference Include="nim_duilib.win-x64" Version="<version>" />
+</ItemGroup>
+```
+
+NuGet imports `build/native/<package id>.targets` automatically, which forwards to the
+SDK property sheet: include/lib/manifest handling, MSVC runtime alignment and the
+`bin/*.dll` copy rule are identical to extracting the SDK archive. Add the resource copy
+when you need themes/images at runtime:
+
+```xml
+<PropertyGroup>
+  <NimDuilibCopyResources>1</NimDuilibCopyResources>
+</PropertyGroup>
+```
+
+### 6.4 Limitations
+
+- **Windows + MSVC only** (NuGet auto-import applies to MSBuild projects only; MinGW and
+  Linux/macOS use the SDK archive or vcpkg/Conan)
+- **Single configuration**: Debug uses the `.debug` package, Release the default one;
+  mixing them fails at link time with `LNK2038`
+- **Single architecture**: VS `Win32` maps to SDK `x86`; a mismatch is reported by the
+  property sheet during the validation target
+- No CEF
+
+---
+
+## 7. Side-by-side comparison
 
 | Item | vcpkg | Conan |
 | :--- | :--- | :--- |
@@ -267,9 +333,12 @@ machine that created it. To reuse it elsewhere:
 | First build cost | Skia ~30-60 min | same, once |
 | CEF | not supported | not supported |
 
+NuGet covers Windows + MSVC only (no dependency resolution, Skia already ships inside);
+see section 6.
+
 ---
 
-## 7. FAQ
+## 8. FAQ
 
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |
@@ -282,10 +351,12 @@ machine that created it. To reuse it elsewhere:
 | `WebView2Loader.dll` not found (Windows) | runtime files not copied | same resource-copy line, or build without WebView2 |
 | Need web controls | packages do not include CEF | use the SDK `-cef` package, see [CEF](CEF.en.md) |
 | `conan: command not found` | user-level pip install is not on PATH | `export PATH="$HOME/.local/bin:$PATH"` |
+| `NU1101: unable to find package nim_duilib.win-x64` | no local feed configured, or the package was never built/uploaded | run `packaging/nuget/make_nuget.py` first, then configure `nuget.config` as in 6.2 |
+| `LNK2038` after adding the NuGet reference | Debug project referencing the Release package (or vice versa), or an architecture mismatch | reference the `.debug` package for Debug; use `nim_duilib.win-x86` for x86 projects |
 
 ---
 
-## 8. Related documents
+## 9. Related documents
 
 - [SDK guide](Release-Deployment.en.md): extract-and-use integration (best for first-time users)
 - [Recipe maintenance](misc/Package-Manager-Recipes.md): changing recipes, bumping versions, running verification

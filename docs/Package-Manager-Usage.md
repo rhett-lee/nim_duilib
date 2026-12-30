@@ -21,6 +21,7 @@
 | SDK 包（7z） | 只想尽快跑起来，不想碰构建 | 解压 + CMake/VS | 已随 Release 发布 |
 | vcpkg（overlay port） | 工程已用 vcpkg 管依赖 | vcpkg + overlay 配置 | 配方在仓库内可用；**未提交 vcpkg registry** |
 | Conan 2 | 工程已用 Conan，或需要 CI 缓存/二进制复用 | conan ≥ 2、ninja | 配方在仓库内可用；**未发布到 ConanCenter 或任何公共 remote** |
+| NuGet（Windows / VS） | 只用 Visual Studio、不想装 vcpkg/Conan | `.nupkg` + 本地目录或私有 feed | 可用；包由维护者用 `packaging/nuget` 生成，**未发布到 nuget.org** |
 | 源码构建 | 需要修改库本身 | 编译器 + 首次编译 Skia | 见 [build/README](../build/README.md) |
 
 **结论**：只是想用库 → 用 SDK 包（[SDK 使用说明](Release-Deployment.md)）；
@@ -239,7 +240,66 @@ cmake --build --preset conan-release
 
 ---
 
-## 6. 两种方式对照
+## 6. NuGet（Windows / MSVC）
+
+适合只用 Visual Studio 的工程：`PackageReference` 一行接入，不需要 vcpkg/Conan。
+
+### 6.1 包 ID
+
+每个 NuGet 包只含一种架构 + 一种配置（由 SDK 包名推导，见
+[packaging/nuget/README.md](../packaging/nuget/README.md)）：
+
+| SDK 产物 | 包 ID |
+| :--- | :--- |
+| `-win-x64` | `nim_duilib.win-x64` |
+| `-win-x64-debug` | `nim_duilib.win-x64.debug` |
+| `-win-x86` | `nim_duilib.win-x86` |
+| `-win-arm64` | `nim_duilib.win-arm64` |
+| `-win-x64-dll` | `nim_duilib.win-x64.dll` |
+
+### 6.2 配置包源
+
+包由维护者用 `python3 packaging/nuget/make_nuget.py <SDK 包>` 生成（默认输出到
+`dist/<版本>/`）。放在本地目录或私有 feed 时，在你的工程根目录加 `nuget.config`：
+
+```xml
+<configuration>
+  <packageSources>
+    <add key="local" value="<nupkg 所在目录>" />
+  </packageSources>
+</configuration>
+```
+
+### 6.3 引用
+
+`.vcxproj` 里加（或直接在 VS 的「管理 NuGet 程序包」里搜包 ID）：
+
+```xml
+<ItemGroup>
+  <PackageReference Include="nim_duilib.win-x64" Version="<版本>" />
+</ItemGroup>
+```
+
+NuGet 会自动导入 `build/native/<包 ID>.targets`，它转手导入 SDK 的 property sheet：
+include/lib/manifest、MSVC 运行库对齐、`bin/*.dll` 复制规则与解压 SDK 包完全一致。
+需要复制主题资源时再加一行属性：
+
+```xml
+<PropertyGroup>
+  <NimDuilibCopyResources>1</NimDuilibCopyResources>
+</PropertyGroup>
+```
+
+### 6.4 限制
+
+- 只支持 **Windows + MSVC**（NuGet 的自动导入只对 MSBuild 生效；MinGW 与 Linux/macOS 用 SDK 包或 vcpkg/Conan）
+- **单配置**：Debug 用 `.debug` 包，Release 用默认包；混用会在链接期报 `LNK2038`
+- **单架构**：VS 的 `Win32` 对应 SDK 的 `x86`，架构不匹配由 property sheet 在校验阶段报错
+- 不含 CEF
+
+---
+
+## 7. 两种方式对照
 
 | 项 | vcpkg | Conan |
 | :--- | :--- | :--- |
@@ -250,9 +310,11 @@ cmake --build --preset conan-release
 | 首次构建成本 | 编译 Skia（约 30–60 分钟） | 同左（只在第一次） |
 | CEF | 不支持 | 不支持 |
 
+NuGet 只覆盖 Windows + MSVC（没有依赖解析、Skia 已静态入包），接入方式见第 6 节。
+
 ---
 
-## 7. 常见问题
+## 8. 常见问题
 
 | 现象 | 原因 | 处理 |
 | :--- | :--- | :--- |
@@ -265,10 +327,12 @@ cmake --build --preset conan-release
 | 找不到 `WebView2Loader.dll`（Windows） | 运行时文件没复制 | 同资源复制那条；或用不带 WebView2 的构建 |
 | 想用网页控件 | 包不含 CEF | 用 SDK 的 `-cef` 包，见 [CEF](CEF.md) |
 | `conan: command not found` | pip 用户级安装，入口不在 PATH | `export PATH="$HOME/.local/bin:$PATH"` |
+| `NU1101: 找不到包 nim_duilib.win-x64` | 没配本地 feed，或包还没生成/上传 | 先跑 `packaging/nuget/make_nuget.py`，再按 6.2 配 `nuget.config` |
+| NuGet 引用后 `LNK2038` | Debug 工程引了 Release 包（或反之），或架构不匹配 | 按配置引用 `.debug` 包；x86 工程用 `nim_duilib.win-x86` |
 
 ---
 
-## 8. 相关文档
+## 9. 相关文档
 
 - [SDK 使用说明](Release-Deployment.md)：解压即用的接入方式（推荐给初次使用者）
 - [配方维护与验证](misc/Package-Manager-Recipes.md)：改配方、升版本、跑 vcpkg/Conan 验证
