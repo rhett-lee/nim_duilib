@@ -201,7 +201,7 @@ CMake 与 VS 的可执行程序、DLL 和资源都输出到 `<repo>/bin/`（不�
 其他文件：
 
 - `bin/SDL3.dll`：仅 DLL 模式且启用 SDL 时存在；静态模式不复制。
-- `bin/WebView2Loader.dll`：使用 WebView2 的示例构建时复制。
+- `bin/WebView2Loader.dll`：CMake 构建 WebView2 示例时复制到运行目录；Windows SDK 包也会随包（动态 loader 运行期需要）。
 - `bin/resources/`：主题、语言文件等运行期资源。
 - macOS 下示例输出为 `bin/<目标>.app` Bundle。
 

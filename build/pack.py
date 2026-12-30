@@ -1299,10 +1299,12 @@ def collect_webview2_loader(collector, arch_tag, toolchain=None):
 
     MinGW 只收动态 loader 的导入库（WebView2Loader.dll.lib，GNU ld 可用）；
     WebView2LoaderStatic.lib 是 MSVC 静态库，MinGW 无法链接，不随包。
+    CMake/MinGW 构建的 duilib 使用动态 loader，运行期需要 bin/WebView2Loader.dll；
+    包内同时保留静态 loader 库，兼容用 VS 解决方案构建的 duilib。
     """
     if not is_windows_host():
         return 0
-    arch_dir = {'x64': 'x64', 'x86': 'x86'}.get(arch_tag)
+    arch_dir = {'x64': 'x64', 'x86': 'x86', 'arm64': 'arm64'}.get(arch_tag)
     count = 0
     if arch_dir is None:
         collector.warn(T('pkg.webview2_loader_arch_skipped') % arch_tag)
@@ -1942,7 +1944,8 @@ def build_package_meta(collector, version, sys_tag, arch_tag, config,
                 and not with_cef:
             collector.warn(T('pkg.dll_cef_flag_missing'))
 
-    # WebView2：MSVC 可用静态或动态 loader；MinGW 只随包动态 loader 的导入库。
+    # WebView2：MSVC 同时随包静态/动态 loader 库（兼容 VS 与 CMake 两种构建方式）；
+    # MinGW 只随包动态 loader 的导入库。
     # JPEG：预编译库（静态 turbojpeg-static.lib 或动态 turbojpeg.dll）仅 MSVC
     # 可用，MinGW 包不收集。
     is_msvc = toolchain == 'msvc'
@@ -2392,8 +2395,9 @@ def write_manifest(collector, pkg_root_name, version, sys_tag, arch_tag,
             lines.append('  不含浏览器内核。未安装时创建环境失败（常见 0x80070002），')
             lines.append('  安装：https://developer.microsoft.com/microsoft-edge/webview2/')
         if 'WebView2Loader.dll' in bin_dlls:
-            lines.append('  WebView2Loader.dll 随包（bin/）；使用动态 loader 时复制到')
-            lines.append('  可执行文件同级。')
+            lines.append('  WebView2Loader.dll 随包（bin/）：CMake/MinGW 构建的 duilib 使用')
+            lines.append('  动态 loader，运行期必须将其复制到可执行文件同级（原生 VS 解决方案')
+            lines.append('  构建的静态 loader 不需要；接入层会自动复制 bin/*.dll）。')
         duilib_dlls = [n for n in bin_dlls if n.lower().startswith('duilib')]
         if duilib_dlls:
             lines.append('  duilib 为 DLL 模式：%s 随包（bin/），需与下游可执行文件'

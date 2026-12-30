@@ -371,6 +371,9 @@ endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")  # Windows, WebView2
     target_compile_definitions(${PROJECT_NAME} PRIVATE DUILIB_WEBVIEW2=1)
+    # CMake 构建（静态库或 DLL 模式）统一使用动态 loader，运行期需要与可执行文件同级的
+    # WebView2Loader.dll；原生 VS 解决方案（静态库或 DLL 模式）通过 WebView2Settings.props
+    # 链接静态 loader（WebView2LoaderStatic.lib）。
     target_compile_definitions(${PROJECT_NAME} PRIVATE DUILIB_USE_WEBVIEW2_LOADER_DLL=1)
 endif()
 

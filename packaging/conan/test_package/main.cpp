@@ -49,5 +49,13 @@ int main()
         return 1;
     }
     std::printf("resources ok: %s\n", theme.string().c_str());
+#ifdef _WIN32
+    const std::filesystem::path loader = ExecutableDir() / "WebView2Loader.dll";
+    if (!std::filesystem::exists(loader)) {
+        std::printf("WebView2Loader.dll missing: %s\n", loader.string().c_str());
+        return 1;
+    }
+    std::printf("WebView2Loader.dll ok: %s\n", loader.string().c_str());
+#endif
     return 0;
 }

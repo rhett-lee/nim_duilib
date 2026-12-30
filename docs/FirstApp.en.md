@@ -442,7 +442,7 @@ For the full mechanism (file format, precedence of `text` vs `text_id`, adding a
 | `resources/` (next to the exe) | Always | Themes, language files, fonts and images; the program reads `themes/default/global.xml` and `lang/` from here at startup |
 | `duilib*.dll`, `turbojpeg.dll` | DLL mode only | Not needed for static builds (the default) |
 | `SDL3.dll` | DLL packages using shared SDL3 on Windows | Static (non-DLL) builds use static SDL3 and do not need this DLL |
-| `WebView2Loader.dll` | When using WebView2 with the dynamic loader | Not needed with the static loader; the system also needs the WebView2 Runtime |
+| `WebView2Loader.dll` | When using WebView2 and duilib was built with the dynamic loader (CMake/official SDK packages, MinGW packages) | Shipped in the package's `bin/` and copied by the integration layers; not needed with the static loader (native Visual Studio solution builds, both static-library and DLL modes); the system also needs the WebView2 Runtime |
 | `libcef_win/<arch>/` or `libcef_win_109/<arch>/` | When using CEF | Copy the whole directory next to the exe; do not flatten it. Linux uses `libcef_linux/`; macOS ships it inside the `.app` |
 | VC++ runtime | With `/MD` builds | Not needed with the default static runtime (`/MT`) |
 

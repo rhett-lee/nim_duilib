@@ -451,6 +451,37 @@ class Arm64SupportTest(_TempDirTest):
             pack.is_windows_host = old_win
             pack.JPEG_TURBO_DIR = old_dir
 
+    def test_webview2_arm64_is_collected(self):
+        # third_party 下已有 arm64 目录：MSVC 收两份 loader 库 + DLL，
+        # MinGW 只收动态 loader 导入库 + DLL。
+        old_win = pack.is_windows_host
+        old_dir = pack.WEBVIEW2_NATIVE_DIR
+        try:
+            pack.is_windows_host = lambda: True
+            pack.WEBVIEW2_NATIVE_DIR = self.tmp
+            base = 'arm64'
+            self._touch(base + '/WebView2Loader.dll.lib')
+            self._touch(base + '/WebView2LoaderStatic.lib')
+            self._touch(base + '/WebView2Loader.dll')
+            collector = pack.Collector()
+            self.assertEqual(
+                pack.collect_webview2_loader(collector, 'arm64', 'msvc'), 3)
+            self.assertEqual(
+                sorted(rel for rel, _abs in collector.items),
+                ['bin/WebView2Loader.dll', 'lib/WebView2Loader.dll.lib',
+                 'lib/WebView2LoaderStatic.lib'])
+            self.assertEqual(collector.warnings, [])
+            collector = pack.Collector()
+            self.assertEqual(
+                pack.collect_webview2_loader(collector, 'arm64', 'mingw'), 2)
+            self.assertEqual(
+                sorted(rel for rel, _abs in collector.items),
+                ['bin/WebView2Loader.dll', 'lib/WebView2Loader.dll.lib'])
+            self.assertEqual(collector.warnings, [])
+        finally:
+            pack.is_windows_host = old_win
+            pack.WEBVIEW2_NATIVE_DIR = old_dir
+
     def test_cef_arm64_is_supported(self):
         # 上游已发布 Windows arm64 预编译包（清单默认版本与 109 都有），
         # collect_cef 按 lib/arm64 收集导入库，collect_cef_runtime 按 arm64 子目录。

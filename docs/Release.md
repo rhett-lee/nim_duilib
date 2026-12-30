@@ -157,9 +157,13 @@ nim_duilib-<版本>-<系统>-<架构>[-特性]/
    - 基础：`duilib`、`duilib-cximage`、`duilib-webp`、`duilib-png`、`duilib-zlib`
    - Skia：`skia`、`svg`、`skshaper`、`skottie`、`sksg`、`jsonreader`
      （`bentleyottmann`、`expat`、`skcms`、`skresources` 随包，出现未解析符号时补链）
-   - WebView2：MSVC 为 `WebView2LoaderStatic`（VS）或 `WebView2Loader.dll.lib`
-     （CMake）；MinGW 只随包 `WebView2Loader.dll.lib`，写作 `-lWebView2Loader.dll`
-     运行期均需 `WebView2Loader.dll`
+   - WebView2：MSVC 包同时随包 `WebView2LoaderStatic`、`WebView2Loader.dll.lib`
+     与 `bin/WebView2Loader.dll`；MinGW 只随包 `WebView2Loader.dll.lib`（写作
+     `-lWebView2Loader.dll`）与 `bin/WebView2Loader.dll`。loader 方式由编译
+     duilib 的构建体系决定（与 duilib 本身是静态库还是 DLL 无关）：CMake
+     （`build.py` 默认流程）与 MinGW 使用动态 loader，运行期需要把
+     `bin/WebView2Loader.dll` 放到可执行文件同级；原生 VS 解决方案（静态库
+     或 DLL 模式）使用静态 loader，运行期不需要该 DLL
    - JPEG（Windows MSVC）：静态包为 `turbojpeg-static`（`/MT`）；DLL 包中
      duilib.dll 已链接 `turbojpeg.lib` 导入库，只随包 `bin/turbojpeg.dll`，
      不再提供静态库；MinGW 包不包含该 MSVC 库
@@ -838,16 +842,42 @@ Framework 的相对位置由 `COPY_MAC_FRAMEWORK` 保证，手工移动后需重
 
 ## WebView2 运行时
 
-WebView2 仅在 Windows 提供。MSVC 包随包 `bin/WebView2Loader.dll` 与
-`lib/WebView2LoaderStatic.lib`、`lib/WebView2Loader.dll.lib`；MinGW 包只随包
-动态 loader 的导入库 `lib/WebView2Loader.dll.lib` 与 `bin/WebView2Loader.dll`
+WebView2 仅在 Windows 提供。loader 的使用方式由**编译 duilib 时的构建体系**决定，
+而不是由下游链接哪个库决定：
+
+- CMake 构建（`build.py` 默认流程，以及 MinGW 包）定义
+  `DUILIB_USE_WEBVIEW2_LOADER_DLL`：运行期通过 `LoadLibraryW` 从可执行文件同级目录
+  加载 `WebView2Loader.dll`，因此运行期必须带上该 DLL。包内已提供
+  `bin/WebView2Loader.dll`，接入层（`nim_duilib.targets` 与
+  `nim_duilib_copy_runtime(...)`）会自动复制到输出目录；CMake 的静态库模式与
+  DLL 模式（`DUILIB_DLL=ON`）行为相同；
+- 原生 VS 解决方案构建（`msvc/PropertySheets/WebView2Settings.props`）链接
+  `WebView2LoaderStatic.lib`：静态 loader 编入 `duilib` / `duilib.dll`，运行期
+  不需要 `WebView2Loader.dll`。VS 的静态库模式与 DLL 模式
+  （`duilib_dll.flag` / `EnableDuilibDll=1`）行为相同；loader 方式与 duilib
+  本身是静态库还是 DLL 无关。
+
+| 构建方式 | duilib 形态 | WebView2 loader | 运行期是否需要 `WebView2Loader.dll` |
+| :--- | :--- | :--- | :--- |
+| 原生 VS 解决方案（`EnableDuilibDll=0`） | 静态库 `duilib.lib` | 静态 loader | 不需要 |
+| 原生 VS 解决方案（`EnableDuilibDll=1` / `duilib_dll.flag`） | 动态库 `duilib.dll` | 静态 loader | 不需要 |
+| CMake（`DUILIB_DLL=OFF`） | 静态库 | 动态 loader | 需要，放在可执行文件同级 |
+| CMake（`DUILIB_DLL=ON`） | 动态库 | 动态 loader | 需要，放在可执行文件同级 |
+| MinGW 构建 | 静态库或 DLL | 动态 loader | 需要，放在可执行文件同级 |
+
+> 注：用 CMake 生成的 VS 工程（如 `cmake -G "Visual Studio 17 2022"`）仍属于
+> CMake 构建，使用动态 loader；原生 VS 工程如手工定义
+> `DUILIB_USE_WEBVIEW2_LOADER_DLL=1` 也会改用动态 loader，但现有
+> `msvc/PropertySheets` 未提供该开关，也不会自动复制 `WebView2Loader.dll`。
+
+发布包（MSVC）同时携带 `lib/WebView2LoaderStatic.lib`、
+`lib/WebView2Loader.dll.lib` 与 `bin/WebView2Loader.dll`，兼容上述两种构建方式
+（CMake 构建的 duilib 使用动态 loader，不引用静态 loader，但保留该库不影响链接）；
+MinGW 包只带 `lib/WebView2Loader.dll.lib` 与 `bin/WebView2Loader.dll`
 （`WebView2LoaderStatic.lib` 是 MSVC 静态库，MinGW 无法链接）。但 **loader 不是
 浏览器内核**：WebView2 依赖系统中已安装的 Microsoft Edge WebView2 Evergreen
 Runtime（安装了 Microsoft Edge 的 Windows 10/11 通常已具备）。
 
-- 使用静态 loader（默认，仅 MSVC）时不需要 `WebView2Loader.dll`，但仍需要系统运行时；
-- 使用动态 loader（`DUILIB_USE_WEBVIEW2_LOADER_DLL`）时，还需把
-  `bin/WebView2Loader.dll` 复制到可执行文件同级——框架只在该目录查找；
 - 需要离线或固定版本时，可使用 WebView2 Fixed Version Runtime，并通过
   `WebView2Manager::Initialize(..., browserExecutableFolder)` 指向其目录。
 
@@ -855,8 +885,8 @@ Runtime（安装了 Microsoft Edge 的 Windows 10/11 通常已具备）。
 
 - 控件空白、初始化失败、错误码 `0x80070002`：系统未安装 Evergreen Runtime，
   从 <https://developer.microsoft.com/microsoft-edge/webview2/> 安装；
-- 提示找不到 `WebView2Loader.dll`：使用了动态 loader，但未把包内
-  `bin/WebView2Loader.dll` 放到可执行文件同级；
+- 提示找不到 `WebView2Loader.dll`：duilib 以动态 loader 方式构建（CMake/MinGW），
+  但未把包内 `bin/WebView2Loader.dll` 放到可执行文件同级；使用接入层或手工复制；
 - 加载失败并返回 `0x8007000B`：loader 与进程架构不匹配，需使用同架构的 SDK 包。
 
 `MANIFEST.txt` 的运行期章节会同步标注该依赖。

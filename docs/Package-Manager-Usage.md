@@ -37,7 +37,10 @@
    `/MT`，否则链接阶段报 `LNK2038: RuntimeLibrary 不匹配`。vcpkg 用静态 triplet、
    Conan 用 `-s compiler.runtime=static` 就是为对齐这一条。
 3. **运行期资源**：`bin/resources/`（主题、图片、字体）必须随可执行文件分发；Windows 上
-   还需要 `WebView2Loader.dll`。两个包管理器都提供复制 helper（见 3.2）。
+   使用 WebView2 且 duilib 为动态 loader 构建（本仓库 CMake 构建的 vcpkg/Conan 包均如此）
+   时，还需要把 `WebView2Loader.dll` 放到可执行文件同级。vcpkg 可用
+   `nim_duilib_copy_runtime()` 自动复制（见 3.1）；Conan 需自行从包内 `bin/` 复制
+   （见 5.4）。
 4. **CEF 不随包提供**：需要网页控件时用 SDK 的 `-cef` 包，或按
    [CEF 文档](CEF.md) 自行接入。
 5. **Debug/Release 分开发包**：Windows 的 Debug 与 Release 是不同二进制，分别安装。
@@ -231,6 +234,10 @@ cmake --build --preset conan-release
 ./build/Release/myapp      # 生成器不同则路径略有差异，可在 build/ 下找
 ```
 
+Windows 上使用 WebView2 时，CMake 构建的 duilib 为动态 loader：请把 Conan 包目录
+（`conanfile.py` 的 `package_folder`）中的 `bin/resources/` 复制到可执行文件旁的
+`resources/`，并把 `bin/WebView2Loader.dll` 复制到可执行文件同级。
+
 ### 5.5 多机 / CI
 
 目前没有公共 Conan remote，包只存在于**建包那台机器**的本地缓存。其他机器或 CI 复用：
@@ -379,7 +386,7 @@ NuGet 只覆盖 Windows + MSVC（没有依赖解析、Skia 已静态入包），
 | CMake 报 `Could not find a package configuration file provided by "nim_duilib"` | 没带 vcpkg toolchain，或没跑 `conan install` | vcpkg：加 `-DCMAKE_TOOLCHAIN_FILE=...`；Conan：先 `conan install` 再用 `--preset conan-release` |
 | 程序启动找不到资源 / 无主题 | 没复制 `bin/resources` | 确认 `CMakeLists.txt` 里有 `nim_duilib_copy_runtime(myapp RESOURCES)` |
 | 界面能起但没文字（Linux） | 缺 fontconfig 或中文字体 | 见 [环境准备](../build/docs/environment.md)（Linux 一节） |
-| 找不到 `WebView2Loader.dll`（Windows） | 运行时文件没复制 | 同资源复制那条；或用不带 WebView2 的构建 |
+| 找不到 `WebView2Loader.dll`（Windows） | duilib 为动态 loader 构建，但运行时文件没复制 | vcpkg 确认调用了 `nim_duilib_copy_runtime()`；Conan 需手工把包内 `bin/WebView2Loader.dll` 复制到可执行文件同级 |
 | 想用网页控件 | 包不含 CEF | 用 SDK 的 `-cef` 包，见 [CEF](CEF.md) |
 | `conan: command not found` | pip 用户级安装，入口不在 PATH | `export PATH="$HOME/.local/bin:$PATH"` |
 | `NU1101: 找不到包 nim_duilib.win-x64` | 没配本地 feed，或包还没生成/上传 | 先跑 `packaging/nuget/make_nuget.py`，再按 6.2 配 `nuget.config` |

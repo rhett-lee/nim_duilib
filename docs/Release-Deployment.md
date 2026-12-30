@@ -133,7 +133,7 @@ cmake --install build --prefix <安装前缀>
 | 文件/目录 | 是否必需 | 说明 |
 | :--- | :--- | :--- |
 | `<exe 同级>/resources/` | **必需**（应用未自带资源时） | 框架启动即读取 `global.xml` 与主题；从 `bin/` 取程序时请连同 `bin/resources/` 一起复制 |
-| `WebView2Loader.dll` | 仅动态 loader 的包 | 静态 loader（`WebView2LoaderStatic.lib`）无需 DLL；WebView2 还要求系统装有 Edge WebView2 Evergreen Runtime |
+| `WebView2Loader.dll` | 使用 WebView2 且 duilib 以动态 loader 构建时（CMake/`build.py` 与 MinGW 包，官方 SDK 包属此类） | 包内位于 `bin/`，接入层（`nim_duilib.targets` / `nim_duilib_copy_runtime`）会自动复制到可执行文件同级。原生 VS 解决方案构建的 duilib（静态库或 DLL 模式）使用静态 loader（`WebView2LoaderStatic.lib`），无需该 DLL。WebView2 还要求系统装有 Edge WebView2 Evergreen Runtime |
 | `duilib*.dll`、`turbojpeg.dll` | 仅 DLL 包 | 放在可执行文件同级；`lib/` 中的同名库是导入库 |
 | `SDL3.dll` | Windows 上使用共享 SDL3 的 DLL 包 | 放在可执行文件同级；`lib/SDL3.lib` 为导入库。非 DLL 模式使用静态 SDL3（`SDL3-static.lib`），不需要该 DLL |
 | `bin/libcef_win[_109]/<arch>/` | `--with-cef` 且用 CEF 时 | 整体复制到可执行文件同级，**不要摊平**：框架按“可执行文件目录 + 该子目录”定位 `libcef.dll` |

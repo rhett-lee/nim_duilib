@@ -267,7 +267,8 @@ CEF109 与无 CEF 出包（含 DLL 包），`--verify` 与 SDK 包测试均通�
 - 图片解码实现头文件、内部实现头文件不打包；`third_party` 头文件只转发 WebView2，
   `zlib` / `libpng` / `giflib` / `libjpeg-turbo` 的头文件不再转发（静态库仍随包）。
 - `Core/DragWindowFilter_SDL.h` 非 Windows 必带；Windows 仅在 `--with-sdl` 时打包。
-- Windows 包在 `bin/WebView2Loader.dll` 自带动态 loader；
+- Windows 包在 `bin/WebView2Loader.dll` 自带动态 loader（x64/x86/arm64 均随包；
+  CMake/MinGW 构建的 duilib 运行期需要，原生 VS 解决方案的静态 loader 构建不需要）；
   `duilib` / `duilib-cximage` / `duilib-png` / `duilib-webp` / `duilib-zlib`
   任一缺失时打包直接失败。
 - MinGW 库为 `libduilib*.a`（静态）或 `libduilib*.dll.a`（导入库）；打包脚本按

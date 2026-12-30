@@ -274,8 +274,11 @@ Common pitfalls:
   / `libjpeg-turbo` headers are no longer forwarded (their static libraries still ship).
 - `Core/DragWindowFilter_SDL.h` is mandatory on non-Windows and included on Windows
   only with `--with-sdl`.
-- Windows packages include `bin/WebView2Loader.dll`. Packaging fails if any of
-  `duilib` / `duilib-cximage` / `duilib-png` / `duilib-webp` / `duilib-zlib` is missing.
+- Windows packages include `bin/WebView2Loader.dll` for x64/x86/arm64 (needed at
+  runtime by CMake/MinGW dynamic-loader builds; not needed by native VS solution
+  static-loader builds, whether duilib is a static library or a DLL).
+  Packaging fails if any of `duilib` / `duilib-cximage` / `duilib-png` / `duilib-webp` /
+  `duilib-zlib` is missing.
 - MinGW libraries are `libduilib*.a` (static) or `libduilib*.dll.a` (import). The packer
   detects the toolchain from library contents; manifest link lines use `-lxxx`.
 - In DLL mode (`bin/` contains `duilib*.dll`, from `build.py --dll` or

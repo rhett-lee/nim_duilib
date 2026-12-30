@@ -15,3 +15,10 @@ if(NIM_DUILIB_RESOURCES_DIR AND EXISTS "${NIM_DUILIB_RESOURCES_DIR}/themes/defau
                 "${NIM_DUILIB_RESOURCES_DIR}"
                 "$<TARGET_FILE_DIR:test_package>/resources")
 endif()
+
+if(NIM_DUILIB_WEBVIEW2_LOADER AND EXISTS "${NIM_DUILIB_WEBVIEW2_LOADER}")
+    add_custom_command(TARGET test_package POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${NIM_DUILIB_WEBVIEW2_LOADER}"
+                "$<TARGET_FILE_DIR:test_package>/WebView2Loader.dll")
+endif()

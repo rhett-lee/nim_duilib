@@ -68,6 +68,9 @@
              静态 SDL 的旧包不能在这里补链，否则 exe 里会出现第二份 SDL 状态。 -->
         <NimDuilibLinkLibs Condition="'$(NimDuilibPackageHasSdl)'=='1' And '$(NimDuilibPackageIsDll)'=='1' And '$(NimDuilibPackageSdlKind)'=='shared'">$(NimDuilibLinkLibs);$(NimDuilibSdlLib)</NimDuilibLinkLibs>
         <NimDuilibLinkLibs Condition="'$(NimDuilibPackageHasJpeg)'=='1' And '$(NimDuilibPackageIsDll)'!='1'">$(NimDuilibLinkLibs);turbojpeg-static.lib</NimDuilibLinkLibs>
+        <!-- WebView2：原生 VS 解决方案构建的 duilib（静态库或 DLL 模式）使用静态
+             loader；CMake 构建的 duilib（静态库或 DLL 模式）使用动态 loader，运行期
+             由 targets 复制 bin/WebView2Loader.dll。 -->
         <NimDuilibLinkLibs Condition="'$(NimDuilibPackageHasWebView2)'=='1' And '$(NimDuilibPackageIsDll)'!='1'">$(NimDuilibLinkLibs);WebView2LoaderStatic.lib</NimDuilibLinkLibs>
         <NimDuilibLinkLibs Condition="'$(NimDuilibPackageHasCef)'=='1' And '$(NimDuilibPackageIsDll)'!='1'">$(NimDuilibLinkLibs);libcef.lib;$(NimDuilibPackageCefWrapper).lib</NimDuilibLinkLibs>
         <NimDuilibLinkLibs Condition="'$(NimDuilibPackageIsDll)'!='1'">$(NimDuilibLinkLibs);duilib.lib;duilib-cximage.lib;duilib-png.lib;duilib-webp.lib;duilib-zlib.lib</NimDuilibLinkLibs>

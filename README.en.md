@@ -292,7 +292,7 @@ Confirming up front what the library covers, and what still needs extra work, av
 | `main.cpp` | Entry point: creates the main window and runs the message loop |
 | `MainForm.xml` | Window structure and styles |
 | `resources/` | Skins, languages and images; start from the copy shipped with the SDK |
-| Runtime directory | Windows needs `resources/`, the CEF directory, `WebView2Loader.dll`, and `duilib*.dll` (DLL mode) |
+| Runtime directory | Windows needs `resources/`, the CEF directory, `WebView2Loader.dll` (dynamic-loader builds), and `duilib*.dll` (DLL mode) |
 
 Minimal CMake snippet (full details in [Release-Deployment.en.md](docs/Release-Deployment.en.md)):
 
@@ -366,7 +366,7 @@ Runtime files required when shipping an application:
 | Application executable | Always |
 | `resources/` | Always (XML skins, languages, images), unless the application ships a complete theme |
 | `bin/libcef_win/<arch>` or `bin/libcef_linux` | When using CEF (macOS ships it inside the `.app`) |
-| `WebView2Loader.dll` | When using WebView2 (Windows only) |
+| `WebView2Loader.dll` | When using WebView2 and duilib was built with the dynamic loader (Windows only; CMake builds and MinGW need it, the native VS solution static loader does not) |
 | `duilib*.dll` | In DLL mode |
 | VC++ runtime | Not needed with the default static runtime (/MT); required when using `--md` |
 | Fonts | Linux uses system fonts; do not bundle |
@@ -417,7 +417,7 @@ The table lists the most common symptoms and their fixes; for anything else, the
 | `bin/` still holds old examples after switching Debug/Release | `build.py` removes the examples of the other configuration automatically; when invoking CMake by hand, clean `bin/` yourself |
 | CEF examples do not run | Check that the runtime directory exists: `bin/libcef_win/<arch>` on Windows (`bin/libcef_win_109/<arch>` for CEF 109), `bin/libcef_linux` on Linux, and the App Bundle on macOS (see [build/docs/macos-app-bundle.en.md](build/docs/macos-app-bundle.en.md)); package with `pack --with-cef`, and keep the CEF version used for building and packaging identical |
 | No text on Linux | Install fontconfig and a CJK font, see section 4 of [build/docs/environment.en.md](build/docs/environment.en.md) |
-| WebView2 example fails to start | Check that `bin/WebView2Loader.dll` was generated; see the FAQ in [cmake/README.en.md](cmake/README.en.md) |
+| WebView2 example fails to start | Check that `WebView2Loader.dll` was generated/copied next to the executable; see the FAQ in [cmake/README.en.md](cmake/README.en.md) |
 | Don't know how to create your own project | See [Next Step: Create Your First Application](#next-step-create-your-first-application); for a real project integrate the SDK as described in [Release-Deployment.en.md](docs/Release-Deployment.en.md) |
 | Unsure which files to ship after packaging | See the runtime file list in [Packaging and Release](#packaging-and-release) |
 | Other build problems | [build/docs/build-reference.en.md §10 Troubleshooting](build/docs/build-reference.en.md) |

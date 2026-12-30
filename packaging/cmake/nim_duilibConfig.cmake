@@ -402,6 +402,9 @@ else()
         _nim_duilib_add_lib("turbojpeg-static")
     endif()
     if(NIM_DUILIB_PACKAGE_HAS_WEBVIEW2)
+        # 原生 VS 解决方案构建的 duilib（静态库或 DLL 模式）使用静态 loader；
+        # CMake 构建的 duilib（静态库或 DLL 模式）使用动态 loader（运行期由
+        # nim_duilib_copy_runtime 复制 bin/WebView2Loader.dll）。
         _nim_duilib_add_lib("WebView2LoaderStatic")
     endif()
     if(NIM_DUILIB_PACKAGE_HAS_CEF)
