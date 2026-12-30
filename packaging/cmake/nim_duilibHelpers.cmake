@@ -37,6 +37,30 @@ function(nim_duilib_copy_runtime target)
     get_property(_nim_root GLOBAL PROPERTY NIM_DUILIB_ROOT)
     get_property(_nim_dlls GLOBAL PROPERTY NIM_DUILIB_RUNTIME_DLLS)
     if(NOT _nim_root)
+        # Conan 的 CMakeDeps 通过 cmake_build_modules 直接包含本文件，没有经过
+        # nim_duilibConfig.cmake 设置全局属性；按本文件所在位置推导包根，并登记
+        # bin/ 下的运行期 DLL（CMake 构建的 Windows 包至少有 WebView2Loader.dll）。
+        get_filename_component(_nim_helper_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}" ABSOLUTE)
+        foreach(_nim_root_candidate IN ITEMS
+                "${_nim_helper_dir}/../.."
+                "${_nim_helper_dir}/../../..")
+            if(EXISTS "${_nim_root_candidate}/include/duilib/duilib.h")
+                get_filename_component(_nim_root "${_nim_root_candidate}" ABSOLUTE)
+                break()
+            endif()
+        endforeach()
+        if(_nim_root)
+            if(NOT _nim_dlls)
+                file(GLOB _nim_bin_dlls "${_nim_root}/bin/*.dll")
+                foreach(_nim_bin_dll IN LISTS _nim_bin_dlls)
+                    get_filename_component(_nim_bin_dll_name "${_nim_bin_dll}" NAME)
+                    list(APPEND _nim_dlls "${_nim_bin_dll_name}")
+                endforeach()
+                list(SORT _nim_dlls)
+            endif()
+        endif()
+    endif()
+    if(NOT _nim_root)
         message(FATAL_ERROR
             "nim_duilib_copy_runtime: 未找到 SDK 元数据，请先 find_package(nim_duilib)。")
     endif()
@@ -69,6 +93,16 @@ function(nim_duilib_copy_runtime target)
         endif()
 
         get_property(_nim_sdl_dylibs GLOBAL PROPERTY NIM_DUILIB_SDL_DYLIBS)
+        if(NOT _nim_sdl_dylibs)
+            # 与根目录回退同理：CMakeDeps 只包含本文件时没有配置脚本登记 dylib，
+            # 直接按包内 lib/ 的文件名补一份。
+            file(GLOB _nim_sdl_dylib_paths "${_nim_root}/lib/libSDL3*.dylib")
+            foreach(_nim_sdl_dylib_path IN LISTS _nim_sdl_dylib_paths)
+                get_filename_component(_nim_sdl_dylib_name "${_nim_sdl_dylib_path}" NAME)
+                list(APPEND _nim_sdl_dylibs "${_nim_sdl_dylib_name}")
+            endforeach()
+            list(SORT _nim_sdl_dylibs)
+        endif()
         if(NOT _nim_sdl_dylibs)
             message(WARNING
                 "nim_duilib_copy_runtime: SDK 没有 SDL3 动态库（静态 SDL 或无 SDL），"
