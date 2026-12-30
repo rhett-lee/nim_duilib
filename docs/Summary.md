@@ -2,10 +2,13 @@
 
 ## 项目关联内容链接
 
+* [文档导航（新用户从这里开始）](README.md)
 * [全局样式：字体、颜色、图片等资源](Global.md)
 * [快速上手（Windows + Visual Studio）](Getting-Started.md)
 * [快速上手（CMake，Windows/Linux/macOS/FreeBSD）](Getting-Started-CMake.md)
+* [第一个应用：从窗口到可分发程序](FirstApp.md)
 * [示例程序说明](Examples.md)
+* [多语言（界面文本与语言切换）](MultiLang.md)
 * [窗口的样式](Window.md)
 * [自绘制标题栏规范](TitleBar.md)
 * [窗口阴影参考文档](WindowShadow.md)

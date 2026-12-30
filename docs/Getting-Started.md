@@ -54,10 +54,8 @@ Windows 上如果没有 `python3` 命令，请使用 `python` 或 `py -3` 执行
 2. 关闭预编译头（推荐）。VS 的工程模板默认启用预编译头，而 nim_duilib 提供的属性文件没有配置预编译头，直接删除模板中的 `pch.h`/`pch.cpp` 会导致编译失败。
 可在“项目属性 → C/C++ → 预编译头 → 预编译头”中选择“不使用预编译头”，然后删除 `pch.h`、`pch.cpp` 以及代码中的 `#include "pch.h"`；也可以保留这些文件并保持预编译头开启。
 
-3. 清理生成的代码，只保留关键的 wWinMain 函数：
+3. 清理生成的代码，只保留关键的 wWinMain 函数（`MainThread` 在后面的“引入线程库”一节创建，届时再补上对它的调用）：
 ```cpp
-#include "MainThread.h"
-
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
                      _In_ LPWSTR    lpCmdLine,
@@ -199,7 +197,7 @@ void MainForm::OnInitWindow()
 </Window>
 ```
 
-说明：本示例没有放置主题切换按钮和语言切换按钮。窗口皮肤是在当前主题目录中查找的，切换主题后 `my_duilib_app` 文件夹需要同时存在于 `themes\color_light` 和 `themes\color_dark` 目录下；如需这两个按钮，请把皮肤文件复制到每个主题目录，并参考 `examples` 中的代码处理按钮事件。
+说明：本示例没有放置主题切换按钮和语言切换按钮。界面资源的查找顺序是：当前颜色主题目录（如 `themes\color_light`）→ 图标主题目录 → 默认主题目录（`themes\default`），逐级回退查找，因此放在 `themes\default\my_duilib_app` 下的皮肤在切换主题后仍能正常加载，不需要复制到其他主题目录。只有需要针对某个主题替换外观时，才把同名文件放到 `themes\color_light` 或 `themes\color_dark` 下覆盖默认资源。如需这两个按钮，在标题栏右侧区域加入 `<Button class="btn_switch_theme" margin="0,2,0,2"/>` 和 `<Button class="btn_switch_language" margin="0,2,0,2"/>` 即可（这两个内置 Class 已定义 `control_name`，`WindowImplBase` 会自动弹出选择菜单并刷新界面），完整写法可参考 `bin/resources/themes/default/basic/basic.xml`。
 
 ## 引入线程库
 
@@ -362,3 +360,13 @@ indent_size = 4
 tab_width = 4
 ```
 3. 该方法适用于 Visual Studio 2017 及以上版本。
+
+## 下一步
+
+窗口已经能运行了，接下来按顺序做下去：
+
+1. 在窗口里加控件、绑定事件、做列表、接多语言并打包分发：[第一个应用：从窗口到可分发程序](FirstApp.md)
+2. 需要中英文切换时看：[多语言（界面文本与语言切换）](MultiLang.md)
+3. 界面布局与常用控件：[容器与布局](Box.md)、[控件参考](Control.md)、[事件使用指南](Events.md)、[全局样式（字体/颜色/图片）](Global.md)
+4. 对照示例改成自己的界面：[示例程序说明](Examples.md)（按“你想做什么”选示例）
+5. 用独立工程的 SDK 包接入：见 [SDK 使用说明](Release-Deployment.md)，或在 [快速上手（CMake）](Getting-Started-CMake.md) 末尾查看“使用 SDK 的正式项目”。

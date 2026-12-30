@@ -1,6 +1,6 @@
 English | [简体中文](Getting-Started-CMake.md)
 
-> Last synced: 2026-12-06
+> Last synced: 2026-12-30
 
 # Quick Start (CMake, Windows/Linux/macOS/FreeBSD)
 
@@ -328,7 +328,7 @@ Create the `my_duilib_app` folder under `bin/resources/themes/default` and add a
 </Window>
 ```
 
-Note: the window skin is looked up in the currently active theme directory. If you add theme switching later, copy the `my_duilib_app` folder into `themes/color_light`, `themes/color_dark`, and other theme directories.
+Note: UI resources are searched in this order: the current color theme directory (for example `themes/color_light`) → the icon theme directory → the default theme directory (`themes/default`), falling back level by level. Therefore the skin under `themes/default/my_duilib_app` still loads after theme switching is added and does not need to be copied to other theme directories. Only when you want to override the look for a specific theme, put a file with the same name under `themes/color_light` or `themes/color_dark`. If you need theme/language switch buttons, add `<Button class="btn_switch_theme" margin="0,2,0,2"/>` and `<Button class="btn_switch_language" margin="0,2,0,2"/>` to the right side of the title bar (both built-in classes define `control_name`, so `WindowImplBase` pops up the selection menu and refreshes the UI automatically).
 
 ## Configure, build, and run
 
@@ -383,3 +383,10 @@ The steps above link against the library built from the source repository and ar
 - **macOS produces a plain executable instead of a .app**: this guide uses a plain executable; for an App Bundle, see [macos-app-bundle.en.md](../build/docs/macos-app-bundle.en.md).
 - **SDL3 shared library not found at run time**: CMake records a build-tree rpath on the build machine; when copying the program elsewhere, set `LD_LIBRARY_PATH` (Linux) or `DYLD_LIBRARY_PATH` (macOS), or ship the SDL3 shared library with the program.
 - **CEF required**: do not use `--no-cef` when preparing dependencies or building the library, and see [CEF.en.md](CEF.en.md).
+
+## Next Steps
+
+- Add controls, bind events, build a list, support multi-language, and package your app: [Your First App: From a Window to a Distributable Program](FirstApp.en.md)
+- Chinese/English switching: [Multi-Language](MultiLang.en.md)
+- Layouts and controls: [Containers and Layouts](Box.en.md), [Control Reference](Control.en.md), [Events](Events.en.md), [Global Styles](Global.en.md)
+- Find a sample by scenario: [Sample Programs](Examples.en.md)

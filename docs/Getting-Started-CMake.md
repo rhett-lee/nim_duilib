@@ -324,7 +324,7 @@ void MainForm::OnInitWindow()
 </Window>
 ```
 
-说明：窗口皮肤是在当前主题目录中查找的，如果后续增加了主题切换功能，需要把 `my_duilib_app` 文件夹复制到 `themes/color_light`、`themes/color_dark` 等主题目录。
+说明：界面资源的查找顺序是：当前颜色主题目录（如 `themes/color_light`）→ 图标主题目录 → 默认主题目录（`themes/default`），逐级回退查找，因此放在 `themes/default/my_duilib_app` 下的皮肤在增加主题切换功能后仍能正常加载，不需要复制到其他主题目录。只有需要针对某个主题替换外观时，才把同名文件放到 `themes/color_light` 或 `themes/color_dark` 下覆盖默认资源。如需主题/语言切换按钮，在标题栏右侧区域加入 `<Button class="btn_switch_theme" margin="0,2,0,2"/>` 和 `<Button class="btn_switch_language" margin="0,2,0,2"/>` 即可（这两个内置 Class 已定义 `control_name`，`WindowImplBase` 会自动弹出选择菜单并刷新界面）。
 
 ## 配置、编译与运行
 
@@ -379,3 +379,10 @@ Debug 与 Release 的可执行文件同名，后编译的配置会覆盖 `bin` �
 - **macOS 生成的是普通可执行文件而不是 .app**：本文使用普通可执行文件；需要 App Bundle 时参考 [macos-app-bundle.md](../build/docs/macos-app-bundle.md)。
 - **运行时找不到 SDL3 动态库**：在构建机上 CMake 会写入构建期 rpath；拷贝到其他机器运行时，需要设置 `LD_LIBRARY_PATH`（Linux）或 `DYLD_LIBRARY_PATH`（macOS），或随程序一起分发 SDL3 动态库。
 - **需要 CEF**：准备依赖和编译库时都不要使用 `--no-cef`，并参考 [CEF.md](CEF.md)。
+
+## 下一步
+
+- 在窗口里加控件、绑定事件、做列表、接多语言并打包分发：[第一个应用：从窗口到可分发程序](FirstApp.md)
+- 中英文切换：[多语言](MultiLang.md)
+- 布局与控件：[容器与布局](Box.md)、[控件参考](Control.md)、[事件](Events.md)、[全局样式](Global.md)
+- 按场景找示例：[示例程序说明](Examples.md)

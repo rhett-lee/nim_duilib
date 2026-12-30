@@ -1,13 +1,16 @@
 English | [简体中文](Summary.md)
 
-> Last synced: 2026-11-27
+> Last synced: 2026-12-30
 
 ## Project Related Content Links
 
+* [Documentation Map (start here if you are new)](README.en.md)
 * [Global Styles: Fonts, Colors, Images, and Other Resources](Global.en.md)
 * [Getting Started (Windows + Visual Studio)](Getting-Started.en.md)
 * [Getting Started (CMake, Windows/Linux/macOS/FreeBSD)](Getting-Started-CMake.en.md)
+* [Your First App: From a Window to a Distributable Program](FirstApp.en.md)
 * [Sample Programs](Examples.en.md)
+* [Multi-Language (UI Text and Language Switching)](MultiLang.en.md)
 * [Window Styles](Window.en.md)
 * [Self-Drawn Title Bar Guidelines](TitleBar.en.md)
 * [Window Shadow Reference Document](WindowShadow.en.md)
