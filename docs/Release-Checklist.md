@@ -346,6 +346,36 @@ Windows 上 `flow` 在配方同步与推送之后**默认执行本节的安装�
     --x-install-root=$HOME/vcpkgtest/installed
   ```
 
+- [ ] Conan（Linux / macOS，手动验证）：recipe 按设计由调用方预置 Skia 与 SDL3 前缀，
+      与 vcpkg 完全独立，不需要 vcpkg 环境：
+
+  ```bash
+  # 1) Conan 2 + Ninja
+  python3 -m pip install conan ninja
+
+  # 2) 准备 Skia 与 SDL3（默认落在仓库同级的 ../skia、../SDL3）
+  python3 build/build.py deps --config Release          # 交叉/多架构时加 --arch
+
+  # 3) 把依赖位置告诉 recipe
+  export NIM_DUILIB_SKIA_ROOT=$(pwd)/../skia
+  export NIM_DUILIB_SKIA_VARIANT=llvm.x64.release        # macOS arm64 为 llvm.arm64.release
+  export NIM_DUILIB_SDL_ROOT=$(pwd)/../SDL3              # 需含 include/SDL3/SDL.h、lib/libSDL3.a
+
+  # 4) 建 profile 并跑 recipe（连带执行 packaging/conan/test_package）
+  conan profile detect --force
+  conan create packaging/conan --build=missing -s build_type=Release -s compiler.cppstd=20
+  ```
+
+  - 非 Windows 平台上游强制开启 SDL3，配方只认 `DUILIB_SDL_ROOT`（不走 `find_package`），
+    `NIM_DUILIB_SDL_ROOT` 必须指向带 `include/SDL3/SDL.h` 的前缀
+  - `compiler.cppstd=20` 必须给：上游要求 C++20，Conan 默认档位更低
+  - macOS 先 `brew install gn`；Linux 的 gn/ninja 与图形、字体开发包见
+    [Linux 依赖](../build/docs/linux-dependencies.md)（Ubuntu 系的 gn 包名是 `generate-ninja`）
+  - 期望输出：`duilib version: <版本>`、`GlobalManager address: 0x…`、`resources ok: …`，
+    退出码 0
+  - 报 `Invalid: 请先设置 NIM_DUILIB_SDL_ROOT…` 或 `…NIM_DUILIB_SKIA_ROOT…`，说明对应前缀
+    没导出或路径不对；报 `需要 Ninja` 表示第 1 步没装 ninja
+
 - [ ] 安装结果自检：`test_package` 打印 `duilib version: <版本>`、
       `GlobalManager address: 0x...`、`resources ok: ...`，安装树里有
       `include/duilib/duilib.h`、`lib/duilib.lib`（Unix 为 `lib/libduilib.a`）
