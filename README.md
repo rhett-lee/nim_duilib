@@ -344,6 +344,10 @@ target_link_libraries(my_app PRIVATE nim_duilib::duilib)
 nim_duilib_copy_runtime(my_app RESOURCES)
 ```
 
+工程已经在用 vcpkg 或 Conan 管理依赖时，不必自己维护 SDK 目录：按
+[通过 vcpkg / Conan 使用 nim_duilib](docs/Package-Manager-Usage.md) 接入
+（Windows 上注意静态 triplet / `-s compiler.runtime=static` 的 `/MT` 约束）。
+
 ## 跨平台开发注意事项
 
 同一套 XML + C++ 可以构建到四个平台，但以下差异需要提前处理：

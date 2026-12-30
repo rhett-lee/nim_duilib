@@ -124,8 +124,9 @@ cmake --install build --prefix <安装前缀>
   `MANIFEST.txt`/`SHA256SUMS`，这些仍由发布包提供（见 [发布与打包](Release.md)）；
 - 非 Windows 平台只产出静态库，且不进 `install(EXPORT)`，配置脚本会退化为
   `INTERFACE IMPORTED` 目标，链接需求照常补齐；
-- 包管理器场景（vcpkg / Conan）用的就是这套规则，详见
-  [包管理器接入](misc/Package-Manager-Recipes.md)。
+- 包管理器场景（vcpkg / Conan）用的是同一套规则：使用者的接入步骤见
+  [通过 vcpkg / Conan 使用 nim_duilib](Package-Manager-Usage.md)，配方本身的
+  维护与验证见 [配方维护与验证](misc/Package-Manager-Recipes.md)。
 
 ## 三、运行期部署
 

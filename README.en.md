@@ -346,6 +346,11 @@ target_link_libraries(my_app PRIVATE nim_duilib::duilib)
 nim_duilib_copy_runtime(my_app RESOURCES)
 ```
 
+If your project already uses vcpkg or Conan, you do not need to maintain an SDK folder
+by hand: follow [Using nim_duilib via vcpkg / Conan](docs/Package-Manager-Usage.en.md)
+(on Windows mind the `/MT` constraint: static triplet or
+`-s compiler.runtime=static`).
+
 ## Cross-Platform Development Notes
 
 The same XML + C++ builds for four platforms, but handle these differences up front:
