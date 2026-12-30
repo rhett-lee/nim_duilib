@@ -56,11 +56,20 @@ function(duilib_sdl_variant_name config platform arch mingw out_var)
     set(${out_var} "${_variant}" PARENT_SCOPE)
 endfunction()
 
-# SDL3 库文件名（Windows）：静态模式为静态库，DLL 模式为共享库的导入库。
+# SDL3 库文件名：静态模式为静态库，DLL 模式为共享库的导入库。
 # 规范名排在首位，其余为兼容探测的旧名字（SDL3 源码不设置 DEBUG_POSTFIX，
 # Debug/Release 的库同名，因此不能靠文件名区分配置）。
+# 第三个参数是平台（windows 默认 / macos / other）：Unix 的静态库统一叫
+# libSDL3.a，若按 Windows 名去找，安装规则会把 SDL3 漏出包（Conan/vcpkg 消费端
+# 会在 find_package 阶段报 Library 'SDL3' not found in package）。
 function(duilib_sdl_lib_names mingw out_var)
-    if(mingw)
+    set(_platform "windows")
+    if(ARGC GREATER 2)
+        set(_platform "${ARGV2}")
+    endif()
+    if(NOT "${_platform}" STREQUAL "windows")
+        set(${out_var} "libSDL3.a" "libSDL3d.a" PARENT_SCOPE)
+    elseif(mingw)
         # MinGW 不支持 DLL 模式，始终使用静态库
         set(${out_var} "libSDL3.a" "libSDL3d.a" PARENT_SCOPE)
     elseif(DUILIB_DLL)
