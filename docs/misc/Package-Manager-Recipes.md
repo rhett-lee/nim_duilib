@@ -76,6 +76,8 @@ recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
 状态汇总：1、2、6、7、8、9、10 已完成；3 按设计保留（单配置）；4（CEF）是有意限制；
 5 已放开到 Linux 与 macOS（`x64-linux`、`x64-osx` 均于 2026-12-29 实测通过，arm64-osx
 为交叉编译通过）。`v1.0.2026.1229` 起 port 直接引用远端 tag，不再需要 overlay 快照改造。
+Conan recipe 的平台范围同为 Windows / Linux / macOS（FreeBSD 拒绝），非 Windows 的
+SDL3 依赖声明已补齐，但实跑只覆盖 Windows x64（第六节有状态表）。
 
 ## 四、vcpkg 本地验证
 
@@ -182,6 +184,34 @@ recipe 使用单配置生成器 Ninja，需要 `ninja` 在 `PATH` 中（`pip ins
 Visual Studio 自带的 `.../Common7/IDE/CommonExtensions/Microsoft/CMake/Ninja` 加入
 `PATH`）；缺少时 `validate()` 会直接给出提示，而不是在 configure 阶段报 `CMAKE_MAKE_PROGRAM`。
 
+非 Windows 平台（Linux / macOS）还要给出 SDL3 前缀：上游在这两个平台强制开启 SDL3
+（`cmake/duilib_root_options.cmake`），且配置只认 `DUILIB_SDL_ROOT`，不走 `find_package`：
+
+```bash
+export NIM_DUILIB_SKIA_ROOT=/path/to/skia
+export NIM_DUILIB_SKIA_VARIANT=llvm.x64.release   # Linux 用 <llvm|gcc>.<arch>.release
+export NIM_DUILIB_SDL_ROOT=/path/to/sdl3-prefix   # 含 include/SDL3/SDL.h 与 libSDL3.a
+conan create packaging/conan --build=missing -s build_type=Release -s compiler.cppstd=20
+```
+
+recipe 把 `NIM_DUILIB_SDL_ROOT` 透传为 `DUILIB_SDL_ROOT`，上游 install 规则会把 SDL3
+头文件与静态库一并装进本包，下游不需要再单独找 SDL3。Windows 上 SDL3 是可选特性
+（`-o sdl3=True`），同样需要该前缀。
+
+Conan 平台支持与实跑状态（2026-12-30）：
+
+| 平台 | recipe 支持 | 实跑状态 |
+| :--- | :--- | :--- |
+| Windows x64 / MSVC（静态 `/MT`） | 是，需 `-s compiler.runtime=static -s compiler.cppstd=20` | **已实测**：`conan create` + `test_package` 通过 |
+| Windows x86 / arm64 | 是（arch 映射 `x86` / `armv8`） | 未实测 |
+| Linux x64 | 是（需 `NIM_DUILIB_SDL_ROOT` 与 gcc 系 Skia 变体） | 未实测：本机 WSL 磁盘不足，只验证了 `validate()` 的拦截行为 |
+| macOS x64 / arm64 | 是（frameworks + `NIM_DUILIB_SDL_ROOT`） | 未实测 |
+| FreeBSD | 否（`validate()` 直接抛 `ConanInvalidConfiguration`） | — |
+
+与 vcpkg port 的差异：vcpkg port 在 port 内自编译 Skia，覆盖到 `x64-linux`、`x64-osx`
+等；Conan recipe 按设计由调用方预置 Skia（与 SDL3）源码/产物前缀，所以每个平台都要
+先准备好对应变体，跨平台验证成本明显更高。
+
 `conan create` 会连带跑 `packaging/conan/test_package/`：`find_package(nim_duilib)`、
 链接 `nim_duilib::duilib`、读取版本宏、检查 `resources/themes/default/global.xml`。
 
@@ -206,7 +236,7 @@ recipe 与 vcpkg port 的对齐点（2026-12-28）：
 
 ```text
 [requires]
-nim-duilib/1.0.2026.1225
+nim-duilib/1.0.2026.1230
 
 [generators]
 CMakeDeps
@@ -233,7 +263,7 @@ python -m py_compile packaging/conan/conanfile.py                 # recipe 语�
 ```
 
 再核对版本三处一致：`vcpkg.json` 的 `version-string`、`conanfile.py` 的 `version`、
-`duilib/duilib_version.h` 推导出的版本号（当前均为 `1.0.2026.1225`）。
+`duilib/duilib_version.h` 推导出的版本号（当前均为 `1.0.2026.1230`）。
 
 ### 6.2 等价验证（不装 vcpkg，已实测通过）
 
@@ -530,7 +560,7 @@ E:\develop\vcpkg\vcpkg.exe install skia:x64-windows-static-md `
 ## 八、版本维护约定
 
 - `vcpkg.json` 的 `version-string` 与 `packaging/conan/conanfile.py` 的 `version`
-  都必须等于 `duilib/duilib_version.h` 推导出的版本号（当前 `1.0.2026.1225`）；
+  都必须等于 `duilib/duilib_version.h` 推导出的版本号（当前 `1.0.2026.1230`）；
 - vcpkg portfile 的 `REF` 使用 `v${VERSION}`，与 GitHub Release 的 tag 一致；
   发新 tag 时必须同步更新 portfile 的 `SHA512` 与 `versions/`（`build/vcpkg_versions.py --update`）；
 - Skia 版本以 `cmake/third_party_versions.json` 的 `skia.default` 为准：
