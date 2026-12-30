@@ -25,6 +25,7 @@ two placeholders need replacing:
 | vcpkg (overlay port) | Projects already using vcpkg | vcpkg + overlay config | Recipe in this repo; **not in the vcpkg registry** |
 | Conan 2 | Projects using Conan, or needing CI caching | conan >= 2, ninja | Recipe in this repo; **not published to ConanCenter or any public remote** |
 | NuGet (Windows / VS) | Visual Studio only, no vcpkg/Conan | `.nupkg` + local folder or private feed | Usable; maintainers build it with `packaging/nuget`, **not published to nuget.org** |
+| Source-level (FetchContent / CPM) | CI builds from source, or you need to modify the library | git + first Skia build | Usable, see section 7 |
 | Build from source | Modifying the library itself | Compiler + first Skia build | See [build/README](../build/README.en.md) |
 
 **In short**: just want to use the library -> take the SDK archive
@@ -322,7 +323,64 @@ when you need themes/images at runtime:
 
 ---
 
-## 7. Side-by-side comparison
+## 7. Source-level: FetchContent / CPM
+
+No package manager and no manual SDK extraction: let CMake pull this repository and build
+it alongside your project. Skia is prepared by the dependency target. Good for CI builds
+from source, or when you need to modify the library itself.
+
+### 7.1 FetchContent
+
+```cmake
+include(FetchContent)
+set(DUILIB_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)   # library only, no examples
+set(DUILIB_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(DUILIB_DEPS_MODE auto CACHE STRING "" FORCE)     # prepare Skia during the build
+
+FetchContent_Declare(nim_duilib
+    GIT_REPOSITORY https://github.com/rhett-lee/nim_duilib.git
+    GIT_TAG v<version>
+    GIT_SHALLOW TRUE)
+FetchContent_MakeAvailable(nim_duilib)
+
+add_executable(myapp main.cpp)
+target_link_libraries(myapp PRIVATE nim_duilib::duilib)
+
+# Copy runtime resources (themes/images/fonts) next to the executable
+add_custom_command(TARGET myapp POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${nim_duilib_SOURCE_DIR}/bin/resources"
+            "$<TARGET_FILE_DIR:myapp>/resources")
+```
+
+### 7.2 CPM.cmake
+
+Include `CPM.cmake` first, then a single line:
+
+```cmake
+CPMAddPackage("gh:rhett-lee/nim_duilib@v<version>")
+target_link_libraries(myapp PRIVATE nim_duilib::duilib)
+```
+
+Pass options through
+`CPMAddPackage(... OPTIONS "DUILIB_DEPS_MODE auto" "DUILIB_BUILD_EXAMPLES OFF")`.
+
+### 7.3 Notes
+
+- The first build compiles Skia (30-60 min); artifacts land in a sibling `skia/` folder,
+  point `DUILIB_DEPS_ROOT` at a cache directory to reuse them
+- On Windows the library and Skia are built by the same toolchain, so there is no `/MT`
+  mismatch with prebuilt packages
+- Use `DUILIB_DEPS_MODE=auto`: `prepare` stops after creating the dependency target
+  (`duilib_deps`) and never defines the `duilib` target, so the `nim_duilib::duilib`
+  alias is unavailable
+- Use the release tag created by the publishing flow as `GIT_TAG` / `@v<version>`
+- If you only want to use the library without compiling it, take the SDK archive or NuGet
+  instead of this path
+
+---
+
+## 8. Side-by-side comparison
 
 | Item | vcpkg | Conan |
 | :--- | :--- | :--- |
@@ -338,7 +396,7 @@ see section 6.
 
 ---
 
-## 8. FAQ
+## 9. FAQ
 
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |
@@ -356,7 +414,7 @@ see section 6.
 
 ---
 
-## 9. Related documents
+## 10. Related documents
 
 - [SDK guide](Release-Deployment.en.md): extract-and-use integration (best for first-time users)
 - [Recipe maintenance](misc/Package-Manager-Recipes.md): changing recipes, bumping versions, running verification
