@@ -6,6 +6,12 @@
 #   NIM_DUILIB_SKIA_ROOT     Skia 源码树根目录
 #   NIM_DUILIB_SKIA_VARIANT  Skia 变体目录名（<skia>/out 下的子目录名）
 #
+# SDL3 在所有非 Windows 平台被上游强制开启（cmake/duilib_root_options.cmake），
+# Windows 上由 options.sdl3 控制。开启时还要给出 SDL3 安装前缀（上游只认
+# DUILIB_SDL_ROOT，不用 find_package）：
+#   NIM_DUILIB_SDL_ROOT      SDL3 安装前缀（含 include/SDL3/SDL.h 与 libSDL3.a）
+# 上游 install 规则会把该前缀下的 SDL3 头文件与库装进本包，下游直接可用。
+#
 # 打包方式与 vcpkg port 相同：DUILIB_INSTALL=ON + cmake --install。产物布局
 # （include/、lib/、bin/、share/nim_duilib）由 cmake/duilib_install.cmake 单点
 # 维护，头文件裁剪与 Skia/SDL3/WebView2 落位不再在 recipe 里复制一份。
@@ -80,6 +86,10 @@ class NIMDuilibConan(ConanFile):
         return os.environ.get("NIM_DUILIB_SKIA_VARIANT", "")
 
     @property
+    def _sdl_root(self):
+        return os.environ.get("NIM_DUILIB_SDL_ROOT", "")
+
+    @property
     def _with_sdl(self):
         # 非 Windows 平台的 SDL 被上游强制开启（cmake/duilib_root_options.cmake）
         return bool(self.options.sdl3) or str(self.settings.os) != "Windows"
@@ -100,6 +110,15 @@ class NIMDuilibConan(ConanFile):
             raise ConanInvalidConfiguration(
                 "需要 Ninja：pip install ninja，或把 Visual Studio 自带的 "
                 "ninja.exe 所在目录加入 PATH（上游 install 规则不支持多配置生成器）")
+        # 非 Windows 强制开 SDL3，Windows 由 options.sdl3 打开：两种情况都要前缀
+        if self._with_sdl and not self._sdl_root:
+            raise ConanInvalidConfiguration(
+                "请先设置 NIM_DUILIB_SDL_ROOT 指向 SDL3 安装前缀（含 include/SDL3/SDL.h "
+                "与 libSDL3.a）：非 Windows 平台由上游强制开启 SDL3，Windows 需 -o sdl3=True")
+        if self._with_sdl and self._sdl_root and not os.path.isfile(
+                os.path.join(self._sdl_root, "include", "SDL3", "SDL.h")):
+            raise ConanInvalidConfiguration(
+                f"NIM_DUILIB_SDL_ROOT 下缺少 include/SDL3/SDL.h：{self._sdl_root}")
 
     def layout(self):
         # 单配置生成器：cmake_layout 据此不再按多配置划分构建目录
@@ -116,6 +135,10 @@ class NIMDuilibConan(ConanFile):
         tc.cache_variables["DUILIB_ENABLE_SDL"] = "ON" if self._with_sdl else "OFF"
         tc.cache_variables["DUILIB_SKIA_ROOT"] = self._skia_root
         tc.cache_variables["DUILIB_SKIA_LIB_SUBPATH"] = self._skia_variant
+        # 上游只认 SDL_ROOT 前缀（duilib_root_options.cmake），不 find_package；
+        # 显式传入后 install 规则会把 SDL3 头与静态库一并装进本包
+        if self._with_sdl and self._sdl_root:
+            tc.cache_variables["DUILIB_SDL_ROOT"] = self._sdl_root
         tc.generate()
 
     def build(self):
