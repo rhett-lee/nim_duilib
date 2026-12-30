@@ -359,7 +359,7 @@ Windows 上 `flow` 在配方同步与推送之后**默认执行本节的安装�
   # 3) 把依赖位置告诉 recipe
   export NIM_DUILIB_SKIA_ROOT=$(pwd)/../skia
   export NIM_DUILIB_SKIA_VARIANT=llvm.x64.release        # macOS arm64 为 llvm.arm64.release
-  export NIM_DUILIB_SDL_ROOT=$(pwd)/../SDL3              # 需含 include/SDL3/SDL.h、lib/libSDL3.a
+  export NIM_DUILIB_SDL_ROOT=$(pwd)/../SDL3              # 需含 include/SDL3/SDL.h 与库（libSDL3.a 或 lib64/libSDL3.so）
 
   # 4) 建 profile 并跑 recipe（连带执行 packaging/conan/test_package）
   conan profile detect --force
@@ -368,6 +368,9 @@ Windows 上 `flow` 在配方同步与推送之后**默认执行本节的安装�
 
   - 非 Windows 平台上游强制开启 SDL3，配方只认 `DUILIB_SDL_ROOT`（不走 `find_package`），
     `NIM_DUILIB_SDL_ROOT` 必须指向带 `include/SDL3/SDL.h` 的前缀
+  - 非 Windows 上 deps 构建的是**共享** SDL3（`SDL_SHARED=ON`），前缀里一般是
+    `lib64/libSDL3.so`；安装规则会把它和符号链接一起装进包（静态 triplet 用
+    `libSDL3.a`，同样支持），共享库运行时由可执行文件的 rpath 找到
   - `compiler.cppstd=20` 必须给：上游要求 C++20，Conan 默认档位更低
   - macOS 先 `brew install gn`；Linux 的 gn/ninja 与图形、字体开发包见
     [Linux 依赖](../build/docs/linux-dependencies.md)（Ubuntu 系的 gn 包名是 `generate-ninja`）

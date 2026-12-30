@@ -190,7 +190,7 @@ Visual Studio 自带的 `.../Common7/IDE/CommonExtensions/Microsoft/CMake/Ninja`
 ```bash
 export NIM_DUILIB_SKIA_ROOT=/path/to/skia
 export NIM_DUILIB_SKIA_VARIANT=llvm.x64.release   # Linux 用 <llvm|gcc>.<arch>.release
-export NIM_DUILIB_SDL_ROOT=/path/to/sdl3-prefix   # 含 include/SDL3/SDL.h 与 libSDL3.a
+export NIM_DUILIB_SDL_ROOT=/path/to/sdl3-prefix   # 含 include/SDL3/SDL.h 与库：静态 libSDL3.a，或非 Windows 默认的共享 libSDL3.so
 conan create packaging/conan --build=missing -s build_type=Release -s compiler.cppstd=20
 ```
 
