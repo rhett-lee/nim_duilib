@@ -93,6 +93,17 @@ class NuGetPackagingTests(unittest.TestCase):
                                   out_dir=os.path.join(self.temp_dir, 'out'))
         self.assertIn('MSVC', str(ctx.exception))
 
+    def test_rejects_cef_package(self):
+        """CEF 包不生成 NuGet 包，提示改用 SDK -cef 包。"""
+        with open(os.path.join(self.sdk_root, 'lib', 'libcef.lib'), 'w',
+                  encoding='utf-8') as f:
+            f.write('x')
+        with self.assertRaises(make_nuget.PackError) as ctx:
+            make_nuget.pack_nuget(self.sdk_root,
+                                  out_dir=os.path.join(self.temp_dir, 'out'))
+        self.assertIn('CEF', str(ctx.exception))
+        self.assertIn('-cef', str(ctx.exception))
+
     def test_pack_zip_input(self):
         """压缩包输入：解压后按同一布局打包。"""
         zip_path = os.path.join(self.temp_dir, SDK_DIR_NAME + '.zip')

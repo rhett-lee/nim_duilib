@@ -2,7 +2,7 @@
   "default": {
     "nim-duilib": {
       "baseline": "1.0.2026.1230",
-      "port-version": 1
+      "port-version": 2
     }
   }
 }

@@ -171,6 +171,9 @@ function(_duilib_git_head repo out_var)
 endfunction()
 
 # 把 ref 解析成提交哈希；本地没有对应对象时返回空串，由调用方决定是否 fetch。
+# 调用方统一用 `<ref>^0` 而不是 `^{commit}`：MSYS2 的 git 2.48 被 Windows
+# 进程（CMake）直接调用时，花括号形式会被参数转换破坏，--verify --quiet
+# 静默返回 1，导致离线时误判本地没有目标提交。
 function(_duilib_git_resolve repo spec out_commit)
     execute_process(COMMAND git -C "${repo}" rev-parse --verify --quiet "${spec}"
                     OUTPUT_VARIABLE _commit OUTPUT_STRIP_TRAILING_WHITESPACE
@@ -570,8 +573,8 @@ function(_duilib_ensure_git_ref repo ref_type ref_value label)
             _duilib_git_stash_local("${repo}" "${label}")
         endif()
         # 本地已有该分支（或远端跟踪分支）时直接切过去，不必联网
-        _duilib_git_resolve("${repo}" "refs/heads/${ref_value}^{commit}" _local)
-        _duilib_git_resolve("${repo}" "refs/remotes/origin/${ref_value}^{commit}" _remote)
+        _duilib_git_resolve("${repo}" "refs/heads/${ref_value}^0" _local)
+        _duilib_git_resolve("${repo}" "refs/remotes/origin/${ref_value}^0" _remote)
         if(NOT _local STREQUAL "")
             duilib_msg("deps.git_ref_switching" " (${label}: ${_current} -> ${ref_value})")
             execute_process(COMMAND git -C "${repo}" checkout "${ref_value}"
@@ -612,10 +615,10 @@ function(_duilib_ensure_git_ref repo ref_type ref_value label)
     endif()
 
     if(ref_type STREQUAL "tag")
-        _duilib_git_resolve("${repo}" "refs/tags/${ref_value}^{commit}" _expected)
+        _duilib_git_resolve("${repo}" "refs/tags/${ref_value}^0" _expected)
         set(_fetch_args fetch --depth 1 origin tag "${ref_value}")
     else()
-        _duilib_git_resolve("${repo}" "${ref_value}^{commit}" _expected)
+        _duilib_git_resolve("${repo}" "${ref_value}^0" _expected)
         set(_fetch_args fetch --depth 1 origin "${ref_value}")
     endif()
     if(NOT _expected STREQUAL "" AND _head STREQUAL _expected)

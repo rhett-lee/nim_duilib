@@ -1466,6 +1466,27 @@ class ConfigureSmokeTests(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
+class DepsGitRefResolutionTests(unittest.TestCase):
+    """cmake/duilib_deps_run.cmake 的 git ref 解析。
+
+    MSYS2 的 git 2.48 被 Windows 进程（CMake）直接调用时，`^{commit}` 的
+    花括号会被参数转换破坏，`--verify --quiet` 静默返回 1，离线时误判本地
+    没有目标提交并触发 fetch；统一使用 `<ref>^0`，Windows git 与 MSYS2 git
+    均可正确解析。
+    """
+
+    def test_uses_caret_zero_instead_of_braces_commit(self):
+        text = (REPO_ROOT / "cmake" / "duilib_deps_run.cmake").read_text(
+            encoding="utf-8")
+        code = "\n".join(line for line in text.splitlines()
+                         if not line.lstrip().startswith("#"))
+        self.assertNotIn("^{commit}", code)
+        self.assertIn('"refs/heads/${ref_value}^0"', code)
+        self.assertIn('"refs/remotes/origin/${ref_value}^0"', code)
+        self.assertIn('"refs/tags/${ref_value}^0"', code)
+        self.assertIn('"${ref_value}^0"', code)
+
+
 class SkiaPatchSha256VerifyTests(unittest.TestCase):
     """cmake/duilib_deps_run.cmake 的补丁归档校验（S1 遗留项）。
 

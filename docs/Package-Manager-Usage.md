@@ -290,7 +290,7 @@ Conan 配方已通过 `cmake_build_modules` 自动加载 helper，运行期资�
 | `-win-x64-dll-debug` | `nim_duilib.win-x64.dll.debug` |
 
 规则是把包名中 `win-` 之后的部分以 `.` 连接；其余特性组合依此类推（由
-`make_nuget.py` 自动推导）。
+`make_nuget.py` 自动推导；`-cef` 包不支持，见 6.4 节）。
 
 ### 6.2 配置包源
 
@@ -318,7 +318,10 @@ feed 时，在你的工程根目录加 `nuget.config`：
 
 NuGet 会自动导入 `build/native/<包 ID>.targets`，它转手导入 SDK 的 property sheet：
 include/lib/manifest、MSVC 运行库对齐、`bin/*.dll` 复制规则与解压 SDK 包完全一致。
-需要复制主题资源时再加一行属性：
+手写或命令行维护的 `.vcxproj` 还需确保工程属性里有
+`<NuGetTargetMoniker>native,Version=v0.0</NuGetTargetMoniker>`（缺少时
+`ResolveNuGetPackageAssets` 会报找不到目标框架；通过 VS「管理 NuGet 程序包」添加引用后
+请确认该项已写入工程文件）。需要复制主题资源时再加一行属性：
 
 ```xml
 <PropertyGroup>
@@ -331,7 +334,8 @@ include/lib/manifest、MSVC 运行库对齐、`bin/*.dll` 复制规则与解压 
 - 只支持 **Windows + MSVC**（NuGet 的自动导入只对 MSBuild 生效；MinGW 与 Linux/macOS 用 SDK 包或 vcpkg/Conan）
 - **单配置**：Debug 用 `.debug` 包，Release 用默认包；混用会在链接期报 `LNK2038`
 - **单架构**：VS 的 `Win32` 对应 SDK 的 `x86`，架构不匹配由 property sheet 在校验阶段报错
-- 发布流程不生成 CEF 的 NuGet 包：CEF 运行时体积大且目录层级特殊，需要网页控件时
+- **不含 CEF**：`make_nuget.py` 会拒绝 `-cef` 包（CEF 运行时位于
+  `bin/libcef_win*/<架构>/` 子目录，接入层无法自动部署），需要网页控件时
   请使用 SDK 的 `-cef` 包
 
 ---

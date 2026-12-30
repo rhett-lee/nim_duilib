@@ -1761,6 +1761,29 @@ class VcpkgSdl3FeatureTests(unittest.TestCase):
         self.assertIn('set(DUILIB_SDL_PREFIX "${DUILIB_SDL_ROOT}")', self.options)
 
 
+class VcpkgPortDefaultsTests(unittest.TestCase):
+    """vcpkg port 的默认构建配置与安装树布局。"""
+
+    @classmethod
+    def setUpClass(cls):
+        repo = os.path.dirname(BUILD_DIR)
+        port_dir = os.path.join(repo, 'packaging', 'vcpkg', 'ports', 'nim-duilib')
+        with open(os.path.join(port_dir, 'portfile.cmake'), encoding='utf-8') as fp:
+            cls.portfile = fp.read()
+
+    def test_portfile_forces_single_config_release(self):
+        # 上游安装规则只支持单配置；默认只建 Release，Debug 由 overlay triplet 指定
+        self.assertIn('if(NOT DEFINED VCPKG_BUILD_TYPE)', self.portfile)
+        self.assertIn('set(VCPKG_BUILD_TYPE release)', self.portfile)
+        # 两配置共用的头文件/share 不能留在 debug 树里，否则 post-build 校验告警
+        self.assertIn(
+            'file(REMOVE_RECURSE "${CURRENT_PACKAGES_DIR}/debug/include")',
+            self.portfile)
+        self.assertIn(
+            'file(REMOVE_RECURSE "${CURRENT_PACKAGES_DIR}/debug/share")',
+            self.portfile)
+
+
 class VcpkgUnixTripletTests(unittest.TestCase):
     """vcpkg port 的 Unix（Linux）支持。
 

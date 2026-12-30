@@ -163,11 +163,20 @@ def check_prereq(preset):
     if not os.path.isdir(lib_dir):
         return False, T('auto.lib_dir_missing') % preset['lib_dir']
 
-    names = {name.lower() for name in os.listdir(lib_dir)}
     exts = _lib_ext(preset['toolchain'])
+    # 按扩展名筛选后复用 pack 的库名归一化（libduilib.a -> duilib），
+    # 避免 MinGW 的 lib 前缀导致所有预设被误判为缺少库。
+    available = set()
+    for name in os.listdir(lib_dir):
+        low = name.lower()
+        if not low.endswith(exts):
+            continue
+        stem = os.path.splitext(low)[0]
+        base = pack._lib_base_name(stem, set(pack.LIB_BASENAMES))
+        if base in pack.LIB_BASENAMES:
+            available.add(base)
     for base in pack.LIB_BASENAMES:
-        if not any(name.startswith(base.lower()) and name.endswith(exts)
-                   for name in names):
+        if base not in available:
             return False, T('auto.lib_dir_artifact_missing') % (base, '/'.join(exts))
 
     try:
