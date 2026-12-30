@@ -24,6 +24,7 @@
 * [主题颜色配置规范](ThemeColor.md)
 * [CEF控件](CEF.md)
 * [SDK 使用说明：安装、升级、迁移与常见问题](Release-Deployment.md)
+* [通过 vcpkg / Conan 使用 nim_duilib](Package-Manager-Usage.md)
 * [与旧版 DuiLib 的差异](Differences.md)
 * [发布与打包](Release.md)
 * [发布 checklist](Release-Checklist.md)

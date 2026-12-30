@@ -143,8 +143,9 @@ cmake --install build --prefix <install prefix>
 - On non-Windows platforms only static libraries are produced and they are not part
   of `install(EXPORT)`; the config script falls back to an `INTERFACE IMPORTED`
   target and appends the link requirements anyway;
-- Package managers (vcpkg / Conan) use exactly these rules, see
-  [Package manager recipes](misc/Package-Manager-Recipes.md) (Chinese).
+- Package managers (vcpkg / Conan) use exactly these rules: consumer steps are in
+  [Using nim_duilib via vcpkg / Conan](Package-Manager-Usage.en.md), recipe
+  maintenance and verification in [recipe maintenance](misc/Package-Manager-Recipes.md).
 
 ## 3. Runtime deployment
 
