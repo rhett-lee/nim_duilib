@@ -66,7 +66,7 @@ class NIMDuilibConan(ConanFile):
         root = self._repo_root
         copy(self, "CMakeLists.txt", root, self.export_sources_folder)
         for pattern in ("cmake/*", "duilib/*", "msvc/*", "licenses/*",
-                        "bin/resources/*", "packaging/*"):
+                        "bin/resources/*", "packaging/*", "build/skia_patch/*"):
             copy(self, pattern, root, self.export_sources_folder)
 
     def source(self):
@@ -95,32 +95,54 @@ class NIMDuilibConan(ConanFile):
         # 非 Windows 平台的 SDL 被上游强制开启（cmake/duilib_root_options.cmake）
         return bool(self.options.sdl3) or str(self.settings.os) != "Windows"
 
+    @property
+    def _explicit_deps(self):
+        """用户显式给全了依赖前缀：直接用，不触发依赖自动准备。"""
+        if not (self._skia_root and self._skia_variant):
+            return False
+        return bool(self._sdl_root) or not self._with_sdl
+
+    @property
+    def _deps_root(self):
+        """依赖根：Skia 源码树与 SDL3 前缀都放在这里。
+
+        顺序：NIM_DUILIB_DEPS_ROOT → ~/.nim_duilib/deps（跨多次 conan create
+        复用，避免重复构建 Skia）。想复用本地检出里已经准备好的 ../skia 与
+        ../SDL3 时，导出 NIM_DUILIB_DEPS_ROOT=$(cd .. && pwd) 即可。
+        """
+        explicit = os.environ.get("NIM_DUILIB_DEPS_ROOT", "")
+        if explicit:
+            return explicit
+        return os.path.join(os.path.expanduser("~"), ".nim_duilib", "deps")
+
     def validate(self):
         if self.settings.os not in ("Windows", "Linux", "Macos"):
             raise ConanInvalidConfiguration(
                 f"{self.ref} 暂不支持 {self.settings.os}（上游支持 FreeBSD，但 Conan 侧未验证）")
-        if not self._skia_root or not os.path.isfile(
-                os.path.join(self._skia_root, "include", "core", "SkSurface.h")):
-            raise ConanInvalidConfiguration(
-                "请先设置 NIM_DUILIB_SKIA_ROOT 指向 Skia 源码树（含 include/core/SkSurface.h）")
-        if not self._skia_variant or not os.path.isdir(
-                os.path.join(self._skia_root, "out", self._skia_variant)):
-            raise ConanInvalidConfiguration(
-                "请先设置 NIM_DUILIB_SKIA_VARIANT 为 <skia>/out/ 下已构建的变体目录名")
         if not shutil.which("ninja"):
             raise ConanInvalidConfiguration(
                 "需要 Ninja：pip install ninja，或把 Visual Studio 自带的 "
                 "ninja.exe 所在目录加入 PATH（上游 install 规则不支持多配置生成器）")
-        # 非 Windows 强制开 SDL3，Windows 由 options.sdl3 打开：两种情况都要前缀
-        if self._with_sdl and not self._sdl_root:
-            raise ConanInvalidConfiguration(
-                "请先设置 NIM_DUILIB_SDL_ROOT 指向 SDL3 安装前缀（含 include/SDL3/SDL.h "
-                "与静态库 libSDL3.a，或共享库 libSDL3.so / libSDL3.dylib）："
-                "非 Windows 平台由上游强制开启 SDL3，Windows 需 -o sdl3=True")
-        if self._with_sdl and self._sdl_root and not os.path.isfile(
-                os.path.join(self._sdl_root, "include", "SDL3", "SDL.h")):
-            raise ConanInvalidConfiguration(
-                f"NIM_DUILIB_SDL_ROOT 下缺少 include/SDL3/SDL.h：{self._sdl_root}")
+        if self._explicit_deps:
+            # 显式前缀模式：只校验用户给的那份依赖，缺什么报什么
+            if not os.path.isfile(os.path.join(self._skia_root, "include", "core",
+                                               "SkSurface.h")):
+                raise ConanInvalidConfiguration(
+                    "NIM_DUILIB_SKIA_ROOT 下缺少 include/core/SkSurface.h："
+                    f"{self._skia_root}")
+            if not os.path.isdir(os.path.join(self._skia_root, "out",
+                                              self._skia_variant)):
+                raise ConanInvalidConfiguration(
+                    "NIM_DUILIB_SKIA_VARIANT 指向的变体目录不存在："
+                    f"{os.path.join(self._skia_root, 'out', self._skia_variant)}")
+            if self._with_sdl and not os.path.isfile(
+                    os.path.join(self._sdl_root, "include", "SDL3", "SDL.h")):
+                raise ConanInvalidConfiguration(
+                    f"NIM_DUILIB_SDL_ROOT 下缺少 include/SDL3/SDL.h：{self._sdl_root}")
+        else:
+            # 自动模式：一行命令由上游依赖流程准备 Skia 与 SDL3
+            self.output.info("未提供完整依赖前缀，将由上游依赖流程自动准备"
+                             f"（依赖根：{self._deps_root}）")
 
     def layout(self):
         # 单配置生成器：cmake_layout 据此不再按多配置划分构建目录
@@ -128,24 +150,39 @@ class NIMDuilibConan(ConanFile):
 
     def generate(self):
         tc = CMakeToolchain(self, generator="Ninja")
-        tc.cache_variables["DUILIB_DEPS_MODE"] = "off"
         tc.cache_variables["DUILIB_INSTALL"] = "ON"
         tc.cache_variables["DUILIB_PREFLIGHT"] = "OFF"
         tc.cache_variables["DUILIB_BUILD_TESTS"] = "OFF"
         tc.cache_variables["DUILIB_BUILD_EXAMPLES"] = "OFF"
         tc.cache_variables["DUILIB_ENABLE_CEF"] = "OFF"
         tc.cache_variables["DUILIB_ENABLE_SDL"] = "ON" if self._with_sdl else "OFF"
-        tc.cache_variables["DUILIB_SKIA_ROOT"] = self._skia_root
-        tc.cache_variables["DUILIB_SKIA_LIB_SUBPATH"] = self._skia_variant
-        # 上游只认 SDL_ROOT 前缀（duilib_root_options.cmake），不 find_package；
-        # 显式传入后 install 规则会把 SDL3 头与静态库一并装进本包
-        if self._with_sdl and self._sdl_root:
-            tc.cache_variables["DUILIB_SDL_ROOT"] = self._sdl_root
+        if self._explicit_deps:
+            # 显式前缀：conan create 之前用户已经准备好了 Skia 与 SDL3
+            tc.cache_variables["DUILIB_DEPS_MODE"] = "off"
+            tc.cache_variables["DUILIB_SKIA_ROOT"] = self._skia_root
+            tc.cache_variables["DUILIB_SKIA_LIB_SUBPATH"] = self._skia_variant
+            # 上游只认 SDL_ROOT 前缀（duilib_root_options.cmake），不 find_package；
+            # 显式传入后 install 规则会把 SDL3 头与库一并装进本包
+            if self._with_sdl and self._sdl_root:
+                tc.cache_variables["DUILIB_SDL_ROOT"] = self._sdl_root
+        else:
+            # 自动模式：交给上游依赖流程准备，用户不需要预先编译任何东西
+            tc.cache_variables["DUILIB_DEPS_MODE"] = "prepare"
+            tc.cache_variables["DUILIB_DEPS_ROOT"] = self._deps_root
         tc.generate()
 
     def build(self):
         cmake = CMake(self)
         cmake.configure()
+        if not self._explicit_deps:
+            # 自动模式：第一步配置只生成依赖目标（上游 prepare 模式在生成
+            # duilib_deps 后即返回），先把 Skia / SDL3 构建就绪，再切回 off
+            # 重新配置，才会生成 duilib 目标与安装规则（与 build.py 的
+            # deps → build 两步等价，但复用同一个构建树）
+            self.output.info("准备依赖（Skia / SDL3）…")
+            cmake.build(target="duilib_deps")
+            cmake.configure(variables={"DUILIB_DEPS_MODE": "off"})
+        cmake.build()
         # Wayland 是 Linux/FreeBSD 上的可选依赖：上游检测到 wayland-client 时会把
         # 点击穿透的实现编进 libduilib.a（wl_* 符号由消费端负责链接）。这里记录
         # 构建机上的检测结果，package() 写进包内标记，package_info() 据此补链。
