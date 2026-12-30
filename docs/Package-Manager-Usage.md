@@ -22,6 +22,7 @@
 | vcpkg（overlay port） | 工程已用 vcpkg 管依赖 | vcpkg + overlay 配置 | 配方在仓库内可用；**未提交 vcpkg registry** |
 | Conan 2 | 工程已用 Conan，或需要 CI 缓存/二进制复用 | conan ≥ 2、ninja | 配方在仓库内可用；**未发布到 ConanCenter 或任何公共 remote** |
 | NuGet（Windows / VS） | 只用 Visual Studio、不想装 vcpkg/Conan | `.nupkg` + 本地目录或私有 feed | 可用；包由维护者用 `packaging/nuget` 生成，**未发布到 nuget.org** |
+| 源码级（FetchContent / CPM） | CI 里从源码构建，或需要改库本身 | git + 首次编译 Skia | 可用，见第 7 节 |
 | 源码构建 | 需要修改库本身 | 编译器 + 首次编译 Skia | 见 [build/README](../build/README.md) |
 
 **结论**：只是想用库 → 用 SDK 包（[SDK 使用说明](Release-Deployment.md)）；
@@ -299,7 +300,61 @@ include/lib/manifest、MSVC 运行库对齐、`bin/*.dll` 复制规则与解压 
 
 ---
 
-## 7. 两种方式对照
+## 7. 源码级接入：FetchContent / CPM
+
+不装包管理器、也不想手工解压 SDK 时，可以让 CMake 直接拉取本仓库源码一起构建，
+Skia 由依赖目标自动准备。适合 CI 从源码构建，或需要修改库本身的场景。
+
+### 7.1 FetchContent
+
+```cmake
+include(FetchContent)
+set(DUILIB_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)   # 只要库，不编示例
+set(DUILIB_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(DUILIB_DEPS_MODE auto CACHE STRING "" FORCE)     # 构建时自动准备 Skia
+
+FetchContent_Declare(nim_duilib
+    GIT_REPOSITORY https://github.com/rhett-lee/nim_duilib.git
+    GIT_TAG v<版本>
+    GIT_SHALLOW TRUE)
+FetchContent_MakeAvailable(nim_duilib)
+
+add_executable(myapp main.cpp)
+target_link_libraries(myapp PRIVATE nim_duilib::duilib)
+
+# 运行期资源（主题/图片/字体）复制到可执行文件旁
+add_custom_command(TARGET myapp POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${nim_duilib_SOURCE_DIR}/bin/resources"
+            "$<TARGET_FILE_DIR:myapp>/resources")
+```
+
+### 7.2 CPM.cmake
+
+先 `include(CPM.cmake)`，然后一行：
+
+```cmake
+CPMAddPackage("gh:rhett-lee/nim_duilib@v<版本>")
+target_link_libraries(myapp PRIVATE nim_duilib::duilib)
+```
+
+`DUILIB_BUILD_EXAMPLES` / `DUILIB_BUILD_TESTS` / `DUILIB_DEPS_MODE` 可用
+`CPMAddPackage(... OPTIONS "DUILIB_DEPS_MODE auto" "DUILIB_BUILD_EXAMPLES OFF")`
+传入。
+
+### 7.3 注意
+
+- 首次构建会编译 Skia（30–60 分钟），产物默认落在仓库同级的 `skia/`，可用
+  `DUILIB_DEPS_ROOT` 指到缓存目录复用
+- Windows 上库与 Skia 由同一套工具链构建，不存在 `/MT` 与预编译包不一致的问题
+- 依赖模式要写 `auto`：`prepare` 只生成依赖目标（`duilib_deps`）就结束配置，
+  不会生成 `duilib` 目标，取不到 `nim_duilib::duilib` 别名
+- `GIT_TAG` / `@v<版本>` 用发版时创建的 tag（`v<版本>`）
+- 只想用库、不想编译的，请回到 SDK 包或 NuGet，不要选这条
+
+---
+
+## 8. 两种方式对照
 
 | 项 | vcpkg | Conan |
 | :--- | :--- | :--- |
@@ -314,7 +369,7 @@ NuGet 只覆盖 Windows + MSVC（没有依赖解析、Skia 已静态入包），
 
 ---
 
-## 8. 常见问题
+## 9. 常见问题
 
 | 现象 | 原因 | 处理 |
 | :--- | :--- | :--- |
@@ -332,7 +387,7 @@ NuGet 只覆盖 Windows + MSVC（没有依赖解析、Skia 已静态入包），
 
 ---
 
-## 9. 相关文档
+## 10. 相关文档
 
 - [SDK 使用说明](Release-Deployment.md)：解压即用的接入方式（推荐给初次使用者）
 - [配方维护与验证](misc/Package-Manager-Recipes.md)：改配方、升版本、跑 vcpkg/Conan 验证
