@@ -146,6 +146,19 @@ class NIMDuilibConan(ConanFile):
     def build(self):
         cmake = CMake(self)
         cmake.configure()
+        # Wayland 是 Linux/FreeBSD 上的可选依赖：上游检测到 wayland-client 时会把
+        # 点击穿透的实现编进 libduilib.a（wl_* 符号由消费端负责链接）。这里记录
+        # 构建机上的检测结果，package() 写进包内标记，package_info() 据此补链。
+        self._wayland_client = ""
+        cache_path = os.path.join(self.build_folder, "CMakeCache.txt")
+        if os.path.isfile(cache_path):
+            with open(cache_path, "r", encoding="utf-8", errors="replace") as handle:
+                for line in handle:
+                    if line.startswith("DUILIB_WAYLAND_LIBRARY:"):
+                        self._wayland_client = line.split("=", 1)[-1].strip()
+                        if self._wayland_client.endswith("-NOTFOUND"):
+                            self._wayland_client = ""
+                        break
         cmake.build()
 
     def package(self):
@@ -158,6 +171,15 @@ class NIMDuilibConan(ConanFile):
         copy(self, "LICENSE", self.source_folder, os.path.join(self.package_folder, "licenses"))
         copy(self, "THIRD-PARTY-NOTICES*", self.source_folder,
              os.path.join(self.package_folder, "licenses"))
+
+        # 构建机检测到 wayland-client 才留标记：消费端据此补链（与 SDK 的
+        # nim_duilibConfig.cmake 用 find_library(wayland-client) 的做法一致）
+        if getattr(self, "_wayland_client", ""):
+            marker = os.path.join(self.package_folder, "share", "nim_duilib",
+                                  "conan_wayland_client.txt")
+            os.makedirs(os.path.dirname(marker), exist_ok=True)
+            with open(marker, "w", encoding="utf-8") as handle:
+                handle.write("wayland-client\n")
 
     def package_info(self):
         self.cpp_info.set_property("cmake_file_name", "nim_duilib")
@@ -196,6 +218,11 @@ class NIMDuilibConan(ConanFile):
                                               "Mincore", "Dinput8"]
         elif self.settings.os == "Linux":
             self.cpp_info.system_libs = ["pthread", "dl", "X11", "freetype", "fontconfig"]
+            # 构建机有 wayland-client 时，libduilib.a 里编进了 wl_* 的直接引用
+            # （与 SDK 的 nim_duilibConfig.cmake 一致，只在标记存在时补链）
+            if os.path.isfile(os.path.join(self.package_folder, "share", "nim_duilib",
+                                           "conan_wayland_client.txt")):
+                self.cpp_info.system_libs.append("wayland-client")
         elif self.settings.os == "Macos":
             self.cpp_info.frameworks = ["AppKit", "Foundation", "Metal", "Cocoa",
                                         "CoreFoundation", "CoreText", "CoreGraphics", "Accelerate"]
