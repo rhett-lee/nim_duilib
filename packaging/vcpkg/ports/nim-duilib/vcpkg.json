@@ -1,6 +1,6 @@
 {
   "name": "nim-duilib",
-  "version-string": "1.0.2026.1229",
+  "version-string": "1.0.2026.1230",
   "port-version": 0,
   "description": "Cross-platform C++20 desktop UI library evolved from duilib: XML layouts, Skia rendering, DPI awareness.",
   "homepage": "https://github.com/rhett-lee/nim_duilib",
