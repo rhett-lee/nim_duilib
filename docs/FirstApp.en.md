@@ -55,7 +55,7 @@ The application code (`MainThread`, `MainForm`, XML, language files) is **exactl
 A complete `CMakeLists.txt` for SDK + CMake (see [Release-Deployment.md](Release-Deployment.en.md) for getting the SDK):
 
 ```cmake
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 project(MyDuilibApp CXX)
 
 set(CMAKE_CXX_STANDARD 20)

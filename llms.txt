@@ -44,7 +44,7 @@ Not suitable for: projects avoiding a C++ toolchain, command-line tools, teams t
 - Global styles (fonts, colors, images): https://github.com/rhett-lee/nim_duilib/blob/main/docs/Global.en.md
 - CEF control: https://github.com/rhett-lee/nim_duilib/blob/main/docs/CEF.en.md
 - Build reference: https://github.com/rhett-lee/nim_duilib/blob/main/build/docs/build-reference.en.md
-- Linux system dependencies: https://github.com/rhett-lee/nim_duilib/blob/main/build/docs/linux-dependencies.en.md
+- Environment setup (all platforms; run `doctor` before building): https://github.com/rhett-lee/nim_duilib/blob/main/build/docs/environment.en.md
 - Examples: https://github.com/rhett-lee/nim_duilib/blob/main/docs/Examples.en.md
 - Differences from upstream duilib: https://github.com/rhett-lee/nim_duilib/blob/main/docs/Differences.en.md
 - Changelog: https://github.com/rhett-lee/nim_duilib/blob/main/CHANGELOG.en.md

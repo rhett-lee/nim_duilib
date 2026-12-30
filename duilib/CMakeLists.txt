@@ -1,6 +1,5 @@
-# 最低版本 3.19：构建消息目录（cmake/i18n/messages.json）用 string(JSON) 解析。
-# 根工程整体仍要求 CMake 3.24+（见 build/docs/build-reference.md）。
-cmake_minimum_required(VERSION 3.19)
+# 最低版本 3.25，与根工程及构建入口保持一致（见 build/docs/environment.md 与 build/docs/build-reference.md）。
+cmake_minimum_required(VERSION 3.25)
 
 # 构建消息（中英文唯一维护点）：cmake/i18n/messages.json；本文件既被根工程
 # add_subdirectory() 引入，也支持单独配置，因此在这里独立 include 一次。

@@ -61,7 +61,7 @@
 
 ## 快速开始
 
-前置条件：按[环境与依赖要求](#环境与依赖要求)装好编译器与构建工具（Windows 为 VS 2022/2026 + Windows 11 SDK + LLVM，Unix 为 gcc/clang + CMake + Ninja + Python 3.8+），并且能访问 GitHub。首次构建需要编译 Skia 并下载 CEF，建议预留 **10 GB 以上磁盘**与 **8 GB 以上内存**；依赖会缓存在仓库同级目录（可用 `--deps-root` 修改），之后增量构建不再重复下载与编译。
+**第 0 步：先准备环境。** 各平台（Windows / macOS / FreeBSD / Linux 各发行版）的工具安装命令、编译器与 CMake 3.25+ / Python 3.8+ 要求、系统开发包，统一见 [build/docs/environment.md](build/docs/environment.md)；装好后运行 `python3 build/build.py doctor`，确认没有 `[ERROR]` 再开始编译。首次构建需要编译 Skia 并下载 CEF，建议预留 **10 GB 以上磁盘**与 **8 GB 以上内存**，并确保能访问 GitHub。
 
 ```bash
 git clone https://github.com/rhett-lee/nim_duilib.git
@@ -98,55 +98,11 @@ Windows 在 cmd 中执行同样的 4 条命令（`python3` 不可用时改用 `p
 
 ## 环境与依赖要求
 
-构建分为两部分：编译器与基础工具由你准备，第三方源码依赖（Skia/SDL3/CEF）由 `build.py` 按 [版本清单](cmake/third_party_versions.json) 自动获取、编译并缓存到仓库同级目录。因此本机不需要预装这些依赖的库文件；但系统开发包缺失时，CMake 配置阶段会直接报错，按报错补装即可。
+编译 nim_duilib 本身的环境准备（Windows / macOS / FreeBSD / Linux 各发行版的安装命令、编译器与 CMake 3.25+ / Python 3.8+ 要求、Windows 11 SDK 10.0.26100 与 LLVM、gn/ninja 与系统开发包、`doctor` 检查范围与常见报错）统一维护在源码仓库的 **[build/docs/environment.md](build/docs/environment.md)**，本文不再重复；SDK 包内不含该文档。
 
-**首次构建的资源要求**：需要从源码编译 Skia 并下载 CEF，建议预留 **10 GB 以上空闲磁盘**（依赖源码、构建树与 CEF 运行时会占用数 GB）和 **8 GB 以上内存**。首次构建通常需要十几分钟到一小时，之后增量构建不会重复下载与编译。网络受限时可用 `--offline`（只使用已缓存或本地归档）或 `--cef-archive <file>` 指定本地 CEF 归档；依赖目录可用 `--deps-root` 放到其他磁盘，避免占用系统盘。
-
-### 语言与编译器
-
-| 平台 | 架构 | 编译器 | 说明 |
-| :--- | :--- | :--- | :--- |
-| Windows | x86 / x64 / arm64 | Visual Studio 2022（v143）、Visual Studio 2026（v145）、MSYS2 / MinGW-w64（gcc 或 clang） | 支持 Windows 7 及以上；VS2017/2019 请用 `develop-cpp17` 分支 |
-| Linux | x64 | gcc 10+、clang 12+ | arm64 见下方“待确认” |
-| macOS | x64 / arm64 | Xcode 16+（AppleClang，CEF wrapper 使用 C++20） | 构建机需 macOS 14.5+；产物最低支持 macOS 13.0（CEF 156 的部署目标） |
-| FreeBSD | x64 | 系统自带 clang | |
-
-Windows 7 的兼容性来自库自身配置（[duilib/duilib_config.h](duilib/duilib_config.h) 默认兼容 Win7 以上）与 CEF 109；CEF 156 要求 Windows 10 及以上。
-
-Windows 上默认启用 CEF，**需要安装 Windows 11 SDK（10.0.26100.0 或更新版本）**；只安装 Windows 10 SDK 时，CEF 相关模块会编译失败。不打算使用 CEF 时可加 `--no-cef` 跳过。
-
-### 构建工具
-
-| 工具 | 要求 | 用途与说明 |
-| :--- | :--- | :--- |
-| CMake | 3.24+ | 生成构建文件；根工程使用 CMakePresets |
-| Python | 3.8+ | 运行 `build/build.py`；Skia 的构建脚本还要求 PATH 中存在 `python3`。Windows 上没有 `python3` 时，把 `python.exe` 复制一份改名为 `python3.exe`，并关闭“设置 → 应用 → 高级应用设置 → 应用执行别名”中的 `python.exe` / `python3.exe` 别名 |
-| Git | 2.44+ | 获取 Skia/SDL3 源码与 CEF 归档 |
-| Ninja | 构建后端 | 由 `build.py` 自动定位：PATH → Visual Studio 自带 → Skia 补丁归档自带的副本，通常无需单独安装；手工调用 CMake 时需在 PATH 中 |
-| macOS 额外 | 首次执行 `xcode-select --install`；`brew install cmake ninja`，并从源码安装 `gn` | Skia 构建需要 Xcode 命令行工具与 `gn` |
-| FreeBSD 额外 | `sudo pkg install git unzip python3 cmake ninja gn llvm fontconfig freetype2 libX11 libXext mesa-libs` | 一次性装齐工具链、X11/GL 与字体依赖 |
-
-### Windows 环境准备要点
-
-- Visual Studio 2022/2026 需勾选“使用 C++ 的桌面开发”和 **Windows 11 SDK（10.0.26100.0 或更新版本）**；默认启用 CEF 时，只有 Windows 10 SDK 会在编译 CEF 相关模块时报错。
-- Skia 在 Windows 上使用 clang：优先使用 Visual Studio 自带的 LLVM（安装 VS 时勾选“适用于 Windows 的 C++ Clang 工具”），也可以在 `C:\LLVM` 安装 LLVM 21.x（安装路径不能含空格），或设置环境变量 `LLVM_ROOT` 指向 LLVM 根目录。`build.py doctor` 会显示实际使用的工具链。
-- Python 3 需要在命令行中提供 `python3`：Windows 上可复制 `python.exe` 为 `python3.exe`；同时关闭“应用执行别名”，否则 `python3` 可能被微软商店的占位程序接管。
-- 仓库目录、`--deps-root`、`--build-dir` 与 LLVM 安装目录都不要包含空格，Skia 的 gn/ninja 构建脚本对路径中的空格敏感。
-- Git 建议 2.44 或更新版本，并确保 `git --version` 在 cmd/PowerShell 中可用。
-
-### 编译器与 CMake 版本要求
-
-| 用途 | 最低版本 | 说明 |
-| :--- | :--- | :--- |
-| 主工程（Linux/macOS/FreeBSD） | gcc 10+ 或 clang 12+ | 配置阶段由 preflight 校验 |
-| 编译 Skia（Linux/macOS/FreeBSD） | clang 12+ 或 gcc 11+ | Skia 的 `ml3`/`ml4` 目标固定使用 `-march=x86-64-v3` / `x86-64-v4`，只有 clang 12+ / gcc 11+ 认识这组取值；工具链优先用 clang，clang 低于 12 时回退 gcc，两者都过旧时配置阶段直接报错 |
-| CMake | 3.24+（CMakePresets 为 version 6，需 3.25+） | 根工程由 `build.py` 通过 `cmake --preset` 配置 |
-
-国产系统注意（中科方德 / 统信 UOS）：这两个系统**自带的编译器都不满足 Skia 的编译要求**（中科方德自带 clang 11.0.1、gcc 10.2.1；统信 UOS 自带 gcc 低于 11），必须由用户自行安装 **clang 12+（推荐）或 gcc 11+**。另外**这两个系统自带的 CMake 版本也低于 3.24**（中科方德为 3.18.4、统信 UOS 同样不满足 3.24+），**必须手工安装新版 CMake（建议 3.25 或更新版本），否则配置阶段会直接报 `CMake 3.24 or higher is required`，无法编译通过**。安装后请把新编译器和 CMake 的 `bin` 目录放到 `PATH` 最前面，`build.py doctor` 会显示实际使用的 CMake 版本与 Skia 工具链。
-
-### Linux 系统依赖
-
-Linux 上还需要发行版提供的 X11、字体、OpenGL/EGL、DBus/ibus 等开发包。各发行版包名差异较大，装错或漏装通常表现为 CMake 阶段报 `Could not find X11`、`Could not find Freetype` 或 `Could not find Fontconfig`。按发行版划分的安装命令、必需包清单和验证方法见单独文档：[build/docs/linux-dependencies.md](build/docs/linux-dependencies.md)。其中的命令取自仓库构建文档，覆盖 Ubuntu、Debian、Fedora、openSUSE、OpenEuler、OpenKylin、UbuntuKylin、中科方德、统信 UOS；除 Ubuntu 外未逐一实测，文档中已说明验证范围。
+- **只用 SDK 包开发自己的应用**不需要上述编译环境（无需 Skia、gn/ninja、LLVM、Python、Git 或编译 CEF），只需支持 C++20 的编译器，使用 CMake 接入时需 CMake 3.25+（Windows MSVC 也可直接用 `.vcxproj` 接入）；Linux 上仍需 X11、Freetype、Fontconfig 系统开发包。详见 [docs/Release-Deployment.md](docs/Release-Deployment.md)。
+- 第三方源码依赖（Skia/SDL3/CEF）由 `build.py` 按 [版本清单](cmake/third_party_versions.json) 自动获取、编译并缓存到仓库同级目录，无需预装库文件。
+- **首次构建资源要求**：需要编译 Skia 并下载 CEF，建议预留 **10 GB 以上空闲磁盘**与 **8 GB 以上内存**；网络受限时可用 `--offline` 或 `--cef-archive <file>`，依赖目录可用 `--deps-root` 放到其他磁盘。
 
 ### 平台验证状态
 
@@ -168,7 +124,7 @@ Linux 上还需要发行版提供的 X11、字体、OpenGL/EGL、DBus/ibus 等�
 
 ### Windows（已验证：Windows 10/11 x64 + VS 2022/VS 2026）
 
-前置：已安装 Visual Studio 2022 或 2026（含“使用 C++ 的桌面开发”工作负载，以及 Windows 11 SDK 10.0.26100.0 或更新版本）、Git 2.44+、Python 3.8+（命令行可用 `python3`）。仓库路径不能包含空格；Skia 使用 clang，VS 自带 LLVM 或安装到 `C:\LLVM` 的 LLVM 21.x 均可。
+前置：按 [build/docs/environment.md](build/docs/environment.md) 的 Windows 一节装好 Visual Studio 2022/2026（“使用 C++ 的桌面开发” + Windows 11 SDK 10.0.26100.0+）、LLVM/clang、Git、Python 3.8+ 与命令行可用的 `python3`；仓库路径不能包含空格。
 
 ```bat
 git clone https://github.com/rhett-lee/nim_duilib.git
@@ -183,7 +139,7 @@ bin\basic.exe
 
 ### Linux / macOS / FreeBSD
 
-前置：按上文安装编译器、CMake、Ninja、Git、Python 3.8+；Linux 还需按 [build/docs/linux-dependencies.md](build/docs/linux-dependencies.md) 安装系统开发包。
+前置：按 [build/docs/environment.md](build/docs/environment.md) 安装平台工具与系统开发包（macOS 见 2.2、FreeBSD 见 2.3、Linux 各发行版见 2.4）。
 
 ```bash
 git clone https://github.com/rhett-lee/nim_duilib.git
@@ -195,7 +151,7 @@ python3 build/build.py
 
 - macOS 下 `basic` 默认编译为 `bin/basic.app`，示例 C++ 代码无需修改。
 - 构建成功的表现与 Windows 相同：日志以 `[OK] 编译完成` 结束，`bin/basic`（或 `bin/basic.app`）可以启动。
-- 若在 CMake 配置阶段报找不到 X11/字体相关包，按 [build/docs/linux-dependencies.md](build/docs/linux-dependencies.md) 补装；若 Skia 编译阶段报找不到 `gn`/`ninja`/`clang`，补装对应构建工具。
+- 若在 CMake 配置阶段报找不到 X11/字体相关包，或 Skia 编译阶段报找不到 `gn`/`ninja`/`clang`，按 [build/docs/environment.md](build/docs/environment.md) 补装后重试。
 
 ### 常用构建与运行命令
 
@@ -354,7 +310,7 @@ nim_duilib_copy_runtime(my_app RESOURCES)
 
 - **资源路径区分大小写**：Linux/macOS/FreeBSD 区分大小写，XML 中的图片与字体路径必须和磁盘文件名大小写一致。
 - **源码编码**：源码与 XML 统一使用 UTF-8；MSVC 工程需开启 `/utf-8`（本仓库的 CMake 构建已统一设置）。
-- **字体**：Linux 需要 fontconfig 与中文字体，否则界面文字不显示（见 [linux-dependencies.md](build/docs/linux-dependencies.md)）。
+- **字体**：Linux 需要 fontconfig 与中文字体，否则界面文字不显示（见 [environment.md](build/docs/environment.md) 第 4 节）。
 - **窗口引擎**：Linux/macOS/FreeBSD 强制使用 SDL3 管理窗口与输入；Windows 默认关闭，需要时加 `--sdl`。
 - **CEF 运行时目录**：Windows 为 `bin/libcef_win/<arch>`，Linux 为 `bin/libcef_linux`，macOS 由 App Bundle 携带。
 - **平台专属能力**：WebView2 与"DPI 独立设置"仅 Windows；系统窗口阴影仅 Windows/macOS。
@@ -371,7 +327,7 @@ nim_duilib_copy_runtime(my_app RESOURCES)
 | `examples/` | 仓库附带多个可直接运行的示例，覆盖基础窗口、控件演示、渲染、布局与 WebView 等场景；清单见 [docs/Examples.md](docs/Examples.md) |
 | `bin/` | 示例程序输出目录，包含 `resources/` 皮肤与语言资源、CEF 运行时（构建后） |
 | `docs/` | 控件、布局、事件、部署等文档与截图，索引见 [docs/Summary.md](docs/Summary.md) |
-| `build/` | 统一构建入口 `build.py`、出包与发布脚本、VS 解决方案；对外说明文档在 `build/docs/`，测试脚本与内部回归测试文档在 `build/testing/`（[构建参考手册](build/docs/build-reference.md)、[Linux 系统依赖](build/docs/linux-dependencies.md)、[编译产物目录](build/docs/artifact-layout.md)、[平台测试矩阵](build/testing/docs/test-matrix.md)） |
+| `build/` | 统一构建入口 `build.py`、出包与发布脚本、VS 解决方案；对外说明文档在 `build/docs/`，测试脚本与内部回归测试文档在 `build/testing/`（[环境准备](build/docs/environment.md)、[构建参考手册](build/docs/build-reference.md)、[编译产物目录](build/docs/artifact-layout.md)、[平台测试矩阵](build/testing/docs/test-matrix.md)） |
 | `cmake/` | 公共 CMake 模块与第三方版本清单 |
 | `msvc/` | Windows 清单文件与 VS 工程公共配置（如 libpag 开关） |
 | `packaging/` | SDK 接入层（CMake 包与 MSVC props/targets） |
@@ -452,12 +408,12 @@ python3 build/build.py pack --out-dir dist     # 指定输出目录（默认为 
 | 首次构建很慢 / 失败于下载 | 首次需要编译 Skia 并下载 CEF；已有缓存或本地归档时用 `--offline`、`--cef-archive <file>` |
 | 构建中途提示磁盘空间不足 | 预留 10 GB 以上空闲空间；用 `--deps-root <dir>` 把依赖目录放到其他磁盘 |
 | `doctor` 报找不到 Visual Studio | 安装 VS 2022 或 2026 的 C++ 桌面开发工作负载；多版本并存时用 `--vs-version 17`（或 `18`）显式指定 |
-| 报 CMake 版本过低 | 升级到 3.24+（建议 3.25+）；中科方德/UOS 自带的 CMake 低于 3.24，需手工安装 |
+| 报 CMake 版本过低 | 升级到 CMake 3.25+；中科方德/UOS 自带的 CMake 低于 3.25，需手工安装，见 [environment.md](build/docs/environment.md) |
 | Skia 编译报 unknown target CPU 'x86-64-v3' / bad value 'x86-64-v3' | 编译器版本过低：安装 clang 12+（推荐）或 gcc 11+；中科方德/UOS 自带编译器不满足要求，需自行升级 |
 | 找不到 `python3` 命令 | 安装 Python 3 并确保 `python3` 在 PATH 中；Windows 的特殊处理见[快速开始](#快速开始)的 Windows 提示 |
 | 切换 Debug/Release 后 `bin/` 仍是旧示例 | `build.py` 会自动清理另一种配置的示例；手工调用 CMake 时需自行清理 `bin/` |
 | CEF 示例无法运行 | 确认运行时目录存在：Windows 为 `bin/libcef_win/<arch>`（CEF 109 为 `bin/libcef_win_109/<arch>`），Linux 为 `bin/libcef_linux`，macOS 由 App Bundle 自动携带（见 [build/docs/macos-app-bundle.md](build/docs/macos-app-bundle.md)）；出包用 `pack --with-cef`，且编译与打包的 CEF 版本要一致 |
-| Linux 下界面文字不显示 | 安装 fontconfig 与中文字体，见 [build/docs/linux-dependencies.md](build/docs/linux-dependencies.md) |
+| Linux 下界面文字不显示 | 安装 fontconfig 与中文字体，见 [build/docs/environment.md](build/docs/environment.md) 第 4 节 |
 | WebView2 示例启动失败 | 确认 `bin/WebView2Loader.dll` 已生成，详见 [cmake/README.md](cmake/README.md) 的常见问题 |
 | 不知道如何创建自己的工程 | 见[下一步：创建你的第一个应用](#下一步创建你的第一个应用)；正式项目按 [Release-Deployment.md](docs/Release-Deployment.md) 接入 SDK |
 | 打包后不确定要带哪些文件 | 见[打包与发布](#打包与发布)中的运行期文件清单 |

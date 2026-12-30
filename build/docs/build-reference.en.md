@@ -10,65 +10,28 @@ on 2026-10-29 (all four platforms are verified with the new entry point); use
 
 Chinese version: [build-reference.md](build-reference.md)
 
-## 1. Requirements
+## 1. Prepare the Environment First
 
-| Item | Requirement |
-| :--- | :--- |
-| CMake | 3.24 or newer (the root project uses CMakePresets); configuring the `duilib/`
-  subproject on its own requires 3.19 or newer (the build message catalog is parsed
-  with `string(JSON)`) |
-| Python | **Python 3.8+ is required**; the Skia build scripts invoke `python3`, so `python` / `py -3` are not a substitute. On Windows without `python3`, copy `python.exe` to `python3.exe` and turn off the python aliases under Settings → Apps → Advanced app settings → App execution aliases |
-| Git | to fetch dependency sources; 2.44 or newer is recommended |
-| Ninja | bundled with Visual Studio on Windows (when that optional component is missing,
-  the `bin/ninja.exe` shipped in the patch archive is used automatically, see section 5);
-  install via package manager elsewhere |
-| Windows | Visual Studio 2022+ with the C++ workload, or MSYS2 / MinGW-w64 |
-| Windows SDK | 10.0.26100.0 (Windows 11 SDK) or newer; required when CEF is enabled (the default). With only the Windows 10 SDK, CEF-related modules fail to compile; add `--no-cef` if CEF is not needed |
-| Linux | gcc 10+ or clang 12+, plus X11/font development packages |
-| macOS | Xcode command line tools 13.5+ (run `xcode-select --install` first), cmake/ninja via Homebrew, and `gn` built from source (needed by the Skia build) |
-| FreeBSD | clang, cmake, ninja, gn, fontconfig, freetype2, libX11, mesa-libs |
-
-### Windows environment checklist
-
-1. **Visual Studio**: install VS 2022 or 2026 with "Desktop development with C++". CEF is enabled by default and also **requires Windows 11 SDK 10.0.26100.0 or newer** (with only the Windows 10 SDK, CEF-related modules fail to compile). Use `--no-cef` if CEF is not needed.
-2. **LLVM/clang**: Skia is built with clang on Windows. `build.py` probes `-DDUILIB_LLVM_ROOT` → the `LLVM_ROOT` environment variable → `C:/LLVM` → `Program Files/LLVM` → the LLVM bundled with Visual Studio. Either select "C++ Clang tools for Windows" in the VS installer, or install LLVM 21.x into `C:\LLVM` (the install path must not contain spaces).
-3. **python3**: the Skia build scripts always invoke `python3`. If Windows has no such command, copy `python.exe` to `python3.exe` and turn off the `python.exe` / `python3.exe` aliases under Settings → Apps → Advanced app settings → App execution aliases; otherwise the Microsoft Store stub may intercept it.
-4. **Paths**: the repository path, `--deps-root`, `--build-dir` and the LLVM install path must not contain spaces; Skia's gn/ninja scripts are space-sensitive and fail otherwise.
-5. **Git**: 2.44 or newer is recommended; make sure `git --version` works in cmd/PowerShell.
-
-### Compiler and CMake version requirements
-
-| Purpose | Minimum | Notes |
-| :--- | :--- | :--- |
-| Main project (Linux/macOS/FreeBSD) | gcc 10+ or clang 12+ | Checked by the preflight at configure time |
-| Building Skia (Linux/macOS/FreeBSD) | clang 12+ or gcc 11+ | Skia's `ml3`/`ml4` targets always use `-march=x86-64-v3` / `-march=x86-64-v4`, which only clang 12+ / gcc 11+ understand; clang is preferred and falls back to gcc when older than 12, and configuration fails early when both are too old |
-| CMake | 3.24+ (CMakePresets is version 6, so 3.25+ in practice) | The root project is configured via `cmake --preset` from `build.py` |
-
-Domestic distributions (NFSChina/中科方德 and UnionTech UOS): **the compilers shipped with both systems cannot build Skia** (NFSChina ships clang 11.0.1 and gcc 10.2.1; UOS ships gcc older than 11), so users must install **clang 12+ (recommended) or gcc 11+** themselves. In addition, **the CMake shipped with both systems is older than 3.24** (NFSChina ships 3.18.4, and UOS also misses the 3.24+ requirement), so you **must install a newer CMake manually (3.25 or newer is recommended); otherwise configuration fails immediately with `CMake 3.24 or higher is required` and the build cannot proceed**. Put the new compiler's and CMake's `bin` directories first in `PATH`; `build.py doctor` prints the CMake version and the Skia toolchain actually in use.
-
-Without Python 3.8+, `build.py` fails immediately and prints installation hints; there
-is no Python-free build path. The Skia build scripts invoke `python3`; if PATH provides
-only `python` / `py -3` and no `python3`, the preflight warns and the Skia build aborts
-with an error before compiling.
-
-Commands in this document use `python3 build/build.py` on Windows and Unix alike, with
-identical arguments. macOS/Linux/FreeBSD usually provide only `python3`; for the Windows
-fallback when no `python3` command exists, see the build-entry section of the root
-[README.en.md](../../README.en.md). Because the Skia build scripts always invoke
-`python3`, it must be on PATH on every platform.
-
-## 2. Quick start
+Before building nim_duilib from source, install your platform tools and system development packages as described in **[Environment Setup (environment.en.md)](environment.en.md)**, then run the read-only self-check:
 
 ```bash
-python3 build/build.py                  # Release: prepare deps + build library and examples
-python3 build/build.py --config Debug   # Debug (separate build tree)
-python3 build/build.py doctor           # environment check (no side effects)
-python3 build/build.py pack --with-cef  # build an SDK package
+python3 build/build.py doctor
 ```
 
-Windows and Unix use the same command. When there is no `python3` command on Windows,
-use `py -3` or a `python` that points to Python 3 (for example `py -3 build\build.py`);
-see the build-entry section of the root [README.en.md](../../README.en.md).
+Start the build in section 2 only after there is no `[ERROR]`. Install commands for every platform (Windows / macOS / FreeBSD / Linux distributions), the compiler and CMake/Python version requirements, what `doctor` checks and common error fixes are maintained only in [environment.en.md](environment.en.md) and not repeated here.
+
+> Building your own application with the SDK package does not need this build environment; see [SDK Guide](../../docs/Release-Deployment.en.md).
+
+Commands in this document use `python3 build/build.py` on Windows and Unix alike, with identical arguments. When there is no `python3` command on Windows, use `py -3` or a `python` that points to Python 3 (for example `py -3 build\build.py`); see the build-entry section of the root [README.en.md](../../README.en.md).
+
+## 2. Quick Start
+
+```bash
+python3 build/build.py doctor           # 1. environment check (read-only; make sure there is no [ERROR])
+python3 build/build.py                  # 2. Release: prepare deps + build library and examples
+python3 build/build.py --config Debug   # Debug (separate build tree)
+python3 build/build.py pack --with-cef  # build an SDK package
+```
 
 The build tree is `out/<arch>/<Config>` (for example `out/x64/Debug`), a sibling of
 `build/`; `build/build_temp` is never written by the new entry. Executables and runtime
@@ -83,7 +46,7 @@ assets always go to `bin/`; libraries go to `lib/<arch>/<Config>/` (`lib/<Config
 | `build.py build` | build one configuration; prepares deps unless `--no-deps` |
 | `build.py test` | run the standard-library unittests under `build/` (including CMake rule cases, a real configure smoke test and documentation consistency checks: Markdown relative links and `docs/` Chinese/English pairing); when cmake is not on PATH, `DUILIB_CMAKE_EXECUTABLE` or the CMake bundled with Visual Studio is used |
 | `build.py pack` | package an SDK via `pack.py` |
-| `build.py doctor` | environment check: toolchain, version manifest, dependency dirs, preflight (including compiler, `gn`), Skia repository reachability (a single HEAD probe) and free space in the dependency dir (plus the SHA-256 check of the Skia patch archive) |
+| `build.py doctor` | read-only environment check: toolchain, version manifest, dependency dirs, preflight (CMake 3.25+, Python/`python3`, gcc/clang versions, Windows SDK/LLVM, Linux/FreeBSD system libraries, `gn`/`ninja`, Xcode Command Line Tools), Skia repository reachability (a single HEAD probe) and free space in the dependency dir (plus the SHA-256 check of the Skia patch archive); see section 3 of [environment.en.md](environment.en.md) for the full scope |
 | `build.py clean` | remove the build tree; `--deps` also removes dependency artifacts |
 
 One invocation builds one architecture and one configuration. Build Debug and Release
@@ -429,15 +392,7 @@ no macOS CEF development files; build from the source tree as described in
 | macOS | clang (Xcode) | required | forced on | on by default | not supported |
 | FreeBSD | clang | required | forced on | not supported | not supported |
 
-Per-distribution system packages are listed above; Skia is built automatically by
-`build.py deps`, so no manual preparation is needed. macOS needs
-`brew install cmake ninja` and `gn` built from source; FreeBSD uses
-`sudo pkg install git unzip python3 cmake ninja gn llvm fontconfig freetype2 libX11 libXext mesa-libs`.
-X11 is a hard requirement of the root project's `find_package(X11 REQUIRED)`, and
-the SDL3 X11/OpenGL backends need the matching development packages (`libX11`
-and `mesa-libs` provide the headers and libraries).
-
-Note: the gcc/clang/cmake in the distribution repositories are too old (NFSChina ships CMake 3.18.4, clang 11.0.1 and gcc 10.2.1; UOS ships gcc older than 11 and a CMake older than 3.24). They cannot build the project, so after running the commands above you still need to install clang 12+ (recommended) or gcc 11+; **you must also install CMake 3.24+ manually (3.25+ recommended), otherwise configuration fails with `CMake 3.24 or higher is required` and the build cannot proceed**.
+Install commands for every platform (including Linux distributions), compiler/CMake version requirements and post-install verification are maintained only in [environment.en.md](environment.en.md); Skia is built automatically by `build.py deps`, so no manual preparation is needed.
 
 ### Forcing a toolchain
 
@@ -557,7 +512,7 @@ sure the Skia libraries are the `mingw64-llvm.<arch>` variant.
 | `gn/ninja not found` | use VS's bundled tools on Windows, or run `python3 build/build.py deps` to extract the bundled `bin/gn.exe` from the Skia patch archive; without the optional VS ninja component, `build.py` and the root project extract the bundled `bin/ninja.exe` automatically (`out/.duilib-tools` or `<build-dir>/.duilib-tools`), so nothing needs to be installed. On Unix install `ninja` and `gn`. Unix ignores `gn.exe` inside the Skia tree (it cannot run there); install a native `gn` when only `gn.exe` exists |
 | `python: command not found` (macOS/Linux) | these systems usually provide only `python3`: run the same script as `python3 build/build.py ...` |
 | `python3 not found` (error while building Skia) | the Skia build scripts invoke `python3` and do not accept `python` / `py -3`; install Python 3 and make sure `python3 --version` works (on Windows add the Python install directory to PATH) |
-| `CMake 3.24 or higher is required` | the root project needs CMake 3.24+ (configuring the `duilib/` subproject alone needs 3.19+): upgrade CMake and retry |
+| `CMake 3.25 or newer is required` (Chinese: `需要 CMake 3.25 或更高版本`) | `build.py` configures the root project through `CMakePresets.json` (version 6), which needs CMake 3.25+ (the `duilib/` subproject also requires CMake 3.25+): upgrade CMake as described in [environment.en.md](environment.en.md) and retry |
 | CEF example does not start | ensure `bin/libcef_win/<arch>` (or `bin/libcef_linux`) contains the runtime; `pack --with-cef` includes it |
 | macOS Debug build fails to copy `Chromium Embedded Framework.framework` | CEF distributions usually ship only the Release framework; CMake now detects this and falls back to `Release/`, printing `[WARN] CEF Debug framework not found; using the Release framework: <path>`. If neither exists, configuration fails early with a `CEF_ROOT` hint |
 | Packaged examples load the builder's `.so` | examples carry a relative rpath (`$ORIGIN/../lib`, `$ORIGIN/libcef_linux`) so bundled libraries win; use `pack --with-cef` when examples depend on libcef |

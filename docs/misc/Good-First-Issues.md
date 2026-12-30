@@ -32,7 +32,7 @@
 **背景**：README 只声明 Ubuntu 验证过，Fedora / Debian / Arch / openSUSE 等没有记录。
 **要做**：在你使用的发行版上构建并运行示例，记录系统包安装方式差异。
 **验收**：给出系统包清单与构建/运行结果；若文档有误，提 PR 修正 `docs/` 中对应章节。
-**参考**：[build/docs/linux-dependencies.md](../../build/docs/linux-dependencies.md)
+**参考**：[build/docs/environment.md](../../build/docs/environment.md)
 
 ### 4. Windows 7 + CEF 109 组合验证
 

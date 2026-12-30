@@ -267,7 +267,7 @@ git show "2026-10-30(main):msvc/dllRes/version.h" | grep DUILIB_VER
 | tag 打错了（版本号写错） | 已推送的 tag 影响他人 | 新增一个正确 tag 重新发 Release，旧 tag 保留并在说明里标注作废；不要 force push tag |
 | 用户下载后提示缺 `libcef.dll` | 下载了不带 CEF 的包却运行 CEF 示例 | 说明里写清哪个包含 CEF；CEF 示例只在 `-cef` 包里可运行 |
 | Windows 7 上网页控件白屏 | 用了 CEF 156（要求 Win10+） | 用 `--cef-version 109` 另出一个包，或在说明里注明限制 |
-| 用户解压后界面无文字（Linux） | 缺 fontconfig / 中文字体 | 说明里链接 `build/docs/linux-dependencies.md` |
+| 用户解压后界面无文字（Linux） | 缺 fontconfig / 中文字体 | 说明里提醒 Linux 用户安装 fontconfig 与中文字体，并参照源码仓库 `build/docs/environment.md` |
 | `release.py check` 报工作区不干净 | 有未提交改动 | 先提交（含本次新增文档），再跑 `check` |
 | `finalize` 报缺少发布说明 | CHANGELOG 里没有当前版本标题 | 补 `## [<版本>] - <日期>` 段，中英两份都要有 |
 

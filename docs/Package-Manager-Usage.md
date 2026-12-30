@@ -53,7 +53,7 @@
 ### 3.1 `CMakeLists.txt`
 
 ```cmake
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 project(myapp CXX)
 
 find_package(nim_duilib CONFIG REQUIRED)
@@ -378,7 +378,7 @@ NuGet 只覆盖 Windows + MSVC（没有依赖解析、Skia 已静态入包），
 | `Unknown requirement nim-duilib/...`（Conan） | 本机没建过包，也没配置 remote | 先按 5.1 `conan create`，或配置自建 remote |
 | CMake 报 `Could not find a package configuration file provided by "nim_duilib"` | 没带 vcpkg toolchain，或没跑 `conan install` | vcpkg：加 `-DCMAKE_TOOLCHAIN_FILE=...`；Conan：先 `conan install` 再用 `--preset conan-release` |
 | 程序启动找不到资源 / 无主题 | 没复制 `bin/resources` | 确认 `CMakeLists.txt` 里有 `nim_duilib_copy_runtime(myapp RESOURCES)` |
-| 界面能起但没文字（Linux） | 缺 fontconfig 或中文字体 | 见 [Linux 依赖](../build/docs/linux-dependencies.md) |
+| 界面能起但没文字（Linux） | 缺 fontconfig 或中文字体 | 见 [环境准备](../build/docs/environment.md)（Linux 一节） |
 | 找不到 `WebView2Loader.dll`（Windows） | 运行时文件没复制 | 同资源复制那条；或用不带 WebView2 的构建 |
 | 想用网页控件 | 包不含 CEF | 用 SDK 的 `-cef` 包，见 [CEF](CEF.md) |
 | `conan: command not found` | pip 用户级安装，入口不在 PATH | `export PATH="$HOME/.local/bin:$PATH"` |
@@ -392,4 +392,4 @@ NuGet 只覆盖 Windows + MSVC（没有依赖解析、Skia 已静态入包），
 - [SDK 使用说明](Release-Deployment.md)：解压即用的接入方式（推荐给初次使用者）
 - [配方维护与验证](misc/Package-Manager-Recipes.md)：改配方、升版本、跑 vcpkg/Conan 验证
 - [发布 checklist](Release-Checklist.md)：发布者自检（含 vcpkg / Conan 验证步骤）
-- [Linux 系统依赖](../build/docs/linux-dependencies.md)：gn、freetype、X11、wayland 等
+- [环境准备](../build/docs/environment.md)（从源码编译，非 SDK 使用必需）：各平台系统依赖、gn、freetype、X11、wayland 等

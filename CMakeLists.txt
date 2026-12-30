@@ -3,7 +3,7 @@
 # 所有构建逻辑下沉到根工程；命令行入口 build/build.py 只负责环境识别与编排。
 # 方案见 docs/misc/Root-CMake-Build-Plan.md。
 
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake")
 set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
@@ -93,6 +93,8 @@ if(DUILIB_PREFLIGHT)
                 "-DDUILIB_NINJA_EXECUTABLE=${DUILIB_NINJA_EXECUTABLE}"
                 "-DDUILIB_SKIA_PATCH_DIR=${_duilib_patch_dir}"
                 "-DDUILIB_SKIA_PATCH_ZIP=${_duilib_patch_zip}"
+                "-DDUILIB_ENABLE_CEF=${DUILIB_ENABLE_CEF}"
+                "-DDUILIB_LLVM_ROOT=${DUILIB_LLVM_ROOT}"
                 -P "${CMAKE_CURRENT_LIST_DIR}/cmake/duilib_preflight_tools.cmake"
         RESULT_VARIABLE _duilib_preflight_rc)
     if(NOT _duilib_preflight_rc EQUAL 0)

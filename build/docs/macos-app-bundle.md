@@ -30,7 +30,7 @@ macOS 下 `bin/basic` 现在变成 `bin/basic.app`，可执行文件位于
 
 ```cmake
 # examples/chat/CMakeLists.txt
-cmake_minimum_required(VERSION 3.18)
+cmake_minimum_required(VERSION 3.25)
 set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
 project(chat CXX)
 

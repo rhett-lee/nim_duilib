@@ -9,7 +9,7 @@
 #   -DDUILIB_DEPS_ROOT=<dir>
 #   -DDUILIB_SKIA_ROOT=<dir>
 
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 include("${CMAKE_CURRENT_LIST_DIR}/duilib_i18n.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/duilib_skia_toolchain.cmake")
 
@@ -57,8 +57,61 @@ function(_duilib_pf_python out_var out_version)
     set(${out_version} "${_version}" PARENT_SCOPE)
 endfunction()
 
-# CMake 版本
-if(CMAKE_VERSION VERSION_LESS "3.24")
+# 运行编译器 --version，返回：
+#   out_family: "clang" / "gcc" / ""
+#   out_version: 展示用版本号（如 13.2.0，可能只有主版本）
+#   out_major: 主版本号（十进制字符串，解析失败时为空）
+#   out_ok: 是否成功执行（FALSE 表示找不到或无法运行）
+function(_duilib_pf_compiler_probe compiler out_family out_version out_major out_ok)
+    set(_family "")
+    set(_version "")
+    set(_major "")
+    set(_ok FALSE)
+    if(NOT "${compiler}" STREQUAL "")
+        execute_process(COMMAND "${compiler}" --version
+                        OUTPUT_VARIABLE _out ERROR_VARIABLE _err
+                        RESULT_VARIABLE _rc OUTPUT_STRIP_TRAILING_WHITESPACE)
+        if(_rc EQUAL 0)
+            set(_ok TRUE)
+            # clang：含 Apple clang（"Apple clang version 16.0.0 ..."）
+            if(_out MATCHES "clang version ([0-9]+)\\.([0-9]+)(\\.([0-9]+))?")
+                set(_family "clang")
+                set(_major "${CMAKE_MATCH_1}")
+                set(_version "${CMAKE_MATCH_1}.${CMAKE_MATCH_2}")
+                if(CMAKE_MATCH_4)
+                    string(APPEND _version ".${CMAKE_MATCH_4}")
+                endif()
+            elseif(_out MATCHES "gcc version ([0-9]+)\\.([0-9]+)(\\.([0-9]+))?")
+                set(_family "gcc")
+                set(_major "${CMAKE_MATCH_1}")
+                set(_version "${CMAKE_MATCH_1}.${CMAKE_MATCH_2}")
+                if(CMAKE_MATCH_4)
+                    string(APPEND _version ".${CMAKE_MATCH_4}")
+                endif()
+            elseif(_out MATCHES "GCC" OR _out MATCHES "Free Software Foundation")
+                # 各发行版的 gcc/g++ --version 首行格式不统一，如：
+                #   g++ (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0
+                #   gcc (GCC) 10.2.1 20200825
+                set(_family "gcc")
+                if(_out MATCHES "\\) ([0-9]+)\\.[0-9]+")
+                    set(_major "${CMAKE_MATCH_1}")
+                elseif(_out MATCHES "gcc version ([0-9]+)")
+                    set(_major "${CMAKE_MATCH_1}")
+                endif()
+                if(NOT "${_major}" STREQUAL "")
+                    set(_version "${_major}")
+                endif()
+            endif()
+        endif()
+    endif()
+    set(${out_family} "${_family}" PARENT_SCOPE)
+    set(${out_version} "${_version}" PARENT_SCOPE)
+    set(${out_major} "${_major}" PARENT_SCOPE)
+    set(${out_ok} "${_ok}" PARENT_SCOPE)
+endfunction()
+
+# CMake 版本（根工程 build.py 使用 CMakePresets version 6，需 3.25+）
+if(CMAKE_VERSION VERSION_LESS "3.25")
     duilib_t("preflight.cmake_too_old" _t)
     duilib_t("preflight.cmake_too_old_hint" _h)
     list(APPEND _duilib_pf_errors "${_t}\n  Hint: ${_h}")
@@ -72,17 +125,38 @@ if(_duilib_pf_python_exe STREQUAL "")
     duilib_t("preflight.python_missing" _t)
     duilib_t("preflight.python_missing_hint" _h)
     list(APPEND _duilib_pf_errors "${_t}\n  Hint: ${_h}")
+elseif(_duilib_pf_python_version VERSION_LESS "3.8")
+    duilib_tf(_t "preflight.python_too_old" "version=${_duilib_pf_python_version}")
+    duilib_t("preflight.python_missing_hint" _h)
+    list(APPEND _duilib_pf_errors "${_t}\n  Hint: ${_h}")
 else()
     message(STATUS "[OK]    ${_duilib_pf_python_exe} ${_duilib_pf_python_version}")
 endif()
 
-# Skia 的构建脚本固定调用 python3（不认 python / py -3）：这里只做早期告警，
-# 真正编译 Skia 前会在 cmake/duilib_deps_run.cmake 中硬性报错。
+# Skia 的构建脚本固定调用 python3（不认 python / py -3）：需要依赖准备时这里直接报错
 if(_duilib_pf_deps_required)
-    _duilib_pf_need_tool(_duilib_pf_python3 python3)
-    if(_duilib_pf_python3 STREQUAL "")
+    execute_process(COMMAND python3 --version
+                    OUTPUT_VARIABLE _duilib_pf_python3_out
+                    ERROR_VARIABLE _duilib_pf_python3_out
+                    RESULT_VARIABLE _duilib_pf_python3_rc
+                    OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if((NOT _duilib_pf_python3_rc EQUAL 0)
+            OR NOT "${_duilib_pf_python3_out}" MATCHES "Python ([0-9]+)\\.([0-9]+)(\\.([0-9]+))?")
         duilib_t("preflight.python3_missing" _t)
-        message(STATUS "${_t}")
+        duilib_t("preflight.python3_missing_hint" _h)
+        list(APPEND _duilib_pf_errors "${_t}\n  Hint: ${_h}")
+    else()
+        set(_duilib_pf_python3_ver "${CMAKE_MATCH_1}.${CMAKE_MATCH_2}")
+        if(CMAKE_MATCH_4)
+            string(APPEND _duilib_pf_python3_ver ".${CMAKE_MATCH_4}")
+        endif()
+        if(_duilib_pf_python3_ver VERSION_LESS "3.8")
+            duilib_tf(_t "preflight.python3_too_old" "version=${_duilib_pf_python3_out}")
+            duilib_t("preflight.python_missing_hint" _h)
+            list(APPEND _duilib_pf_errors "${_t}\n  Hint: ${_h}")
+        elseif(NOT _duilib_pf_python_exe STREQUAL "python3")
+            message(STATUS "[OK]    python3 ${_duilib_pf_python3_ver}")
+        endif()
     endif()
 endif()
 
@@ -93,7 +167,19 @@ if(_duilib_pf_git STREQUAL "")
     duilib_t("preflight.git_missing_hint" _h)
     list(APPEND _duilib_pf_errors "${_t}\n  Hint: ${_h}")
 else()
-    message(STATUS "[OK]    git ${_duilib_pf_git}")
+    execute_process(COMMAND "${_duilib_pf_git}" --version
+                    OUTPUT_VARIABLE _duilib_pf_git_out
+                    ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if(_duilib_pf_git_out MATCHES "git version ([0-9]+\\.[0-9]+(\\.[0-9]+)?)")
+        set(_duilib_pf_git_version "${CMAKE_MATCH_1}")
+        message(STATUS "[OK]    git ${_duilib_pf_git_version} (${_duilib_pf_git})")
+        if(_duilib_pf_git_version VERSION_LESS "2.44")
+            duilib_tf(_t "preflight.git_too_old" "version=${_duilib_pf_git_version}")
+            message(STATUS "${_t}")
+        endif()
+    else()
+        message(STATUS "[OK]    git ${_duilib_pf_git}")
+    endif()
 endif()
 
 # 生成器工具（ninja 与生成器无关，见下方“依赖准备工具”）
@@ -154,12 +240,63 @@ if(NOT WIN32)
         duilib_tf(_line "preflight.item" "message=${_t}" "item=${_names}")
         list(APPEND _duilib_pf_errors "${_line}\n  Hint: ${_h}")
     else()
-        message(STATUS "[OK]    ${_duilib_pf_cc}")
-        message(STATUS "[OK]    ${_duilib_pf_cxx}")
+        if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+            execute_process(COMMAND xcode-select -p
+                            OUTPUT_QUIET ERROR_QUIET RESULT_VARIABLE _duilib_pf_xcode_rc)
+            if(NOT _duilib_pf_xcode_rc EQUAL 0)
+                duilib_t("preflight.xcode_clt_missing" _t)
+                duilib_t("preflight.xcode_clt_missing_hint" _h)
+                list(APPEND _duilib_pf_errors "${_t}\n  Hint: ${_h}")
+            endif()
+        endif()
+
+        # 校验编译器可运行且版本满足要求（配置阶段还会再查一次，这里提前暴露问题）
+        _duilib_pf_compiler_probe("${_duilib_pf_cc}" _duilib_pf_cc_family
+                                  _duilib_pf_cc_version _duilib_pf_cc_major _duilib_pf_cc_ok)
+        _duilib_pf_compiler_probe("${_duilib_pf_cxx}" _duilib_pf_cxx_family
+                                  _duilib_pf_cxx_version _duilib_pf_cxx_major _duilib_pf_cxx_ok)
+        if(NOT _duilib_pf_cxx_ok)
+            duilib_tf(_t "preflight.compiler_unusable" "compiler=${_duilib_pf_cxx}")
+            duilib_t("preflight.compiler_unusable_hint" _h)
+            list(APPEND _duilib_pf_errors "${_t}\n  Hint: ${_h}")
+            message(STATUS "[OK]    ${_duilib_pf_cc}")
+            message(STATUS "[OK]    ${_duilib_pf_cxx}")
+        else()
+            if(NOT "${_duilib_pf_cc_version}" STREQUAL "")
+                message(STATUS "[OK]    ${_duilib_pf_cc} ${_duilib_pf_cc_version}")
+            else()
+                message(STATUS "[OK]    ${_duilib_pf_cc}")
+            endif()
+            if(NOT "${_duilib_pf_cxx_version}" STREQUAL "")
+                message(STATUS "[OK]    ${_duilib_pf_cxx} ${_duilib_pf_cxx_version}")
+            else()
+                message(STATUS "[OK]    ${_duilib_pf_cxx}")
+            endif()
+            if(_duilib_pf_cxx_family STREQUAL "clang" AND _duilib_pf_cxx_major LESS 12)
+                duilib_tf(_t "preflight.clang_too_old" "version=${_duilib_pf_cxx_version}")
+                duilib_t("preflight.clang_too_old_hint" _h)
+                list(APPEND _duilib_pf_errors "${_t}\n  Hint: ${_h}")
+            elseif(_duilib_pf_cxx_family STREQUAL "gcc" AND _duilib_pf_cxx_major LESS 10)
+                duilib_tf(_t "preflight.gcc_too_old" "version=${_duilib_pf_cxx_version}")
+                duilib_t("preflight.gcc_too_old_hint" _h)
+                list(APPEND _duilib_pf_errors "${_t}\n  Hint: ${_h}")
+            endif()
+        endif()
+
         duilib_skia_toolchain(_duilib_pf_skia_variant _duilib_pf_skia_cc _duilib_pf_skia_cxx)
         if(_duilib_pf_skia_variant STREQUAL "gcc")
             duilib_t("preflight.skia_toolchain_gcc" _t)
             message(STATUS "${_t}")
+            # 主工程 gcc 10 可用，但 Skia 的 gcc 构建路径要求 gcc 11+
+            _duilib_pf_compiler_probe("${_duilib_pf_skia_cc}" _duilib_pf_skia_family
+                                      _duilib_pf_skia_version _duilib_pf_skia_major _duilib_pf_skia_ok)
+            if(_duilib_pf_skia_ok AND _duilib_pf_skia_family STREQUAL "gcc"
+                    AND NOT _duilib_pf_skia_major STREQUAL ""
+                    AND _duilib_pf_skia_major LESS 11)
+                duilib_tf(_t "preflight.skia_gcc_too_old" "version=${_duilib_pf_skia_version}")
+                duilib_t("preflight.skia_gcc_too_old_hint" _h)
+                list(APPEND _duilib_pf_errors "${_t}\n  Hint: ${_h}")
+            endif()
         else()
             duilib_tf(_t "preflight.skia_toolchain" "cc=${_duilib_pf_skia_cc}"
                       "cxx=${_duilib_pf_skia_cxx}")
@@ -212,6 +349,58 @@ if(WIN32 AND NOT MINGW AND NOT DEFINED ENV{MSYSTEM})
                 message(STATUS "[OK]    Visual Studio ${_duilib_pf_vs_version}")
             endif()
         endif()
+    endif()
+
+    # 是否启用 CEF（未传入或为空时按默认开启检查，MSVC 下默认开启）
+    set(_duilib_pf_cef_enabled TRUE)
+    if(DEFINED DUILIB_ENABLE_CEF AND NOT "${DUILIB_ENABLE_CEF}" STREQUAL "")
+        if(DUILIB_ENABLE_CEF)
+            set(_duilib_pf_cef_enabled TRUE)
+        else()
+            set(_duilib_pf_cef_enabled FALSE)
+        endif()
+    endif()
+
+    # Windows SDK：由 vcvars 环境导出 WindowsSDKVersion（普通终端直接 configure 时可能没有）
+    if(DEFINED ENV{WindowsSDKVersion} AND NOT "$ENV{WindowsSDKVersion}" STREQUAL "")
+        set(_duilib_pf_win_sdk "$ENV{WindowsSDKVersion}")
+        string(REGEX REPLACE "\\\\+$" "" _duilib_pf_win_sdk "${_duilib_pf_win_sdk}")
+        if(_duilib_pf_cef_enabled AND _duilib_pf_win_sdk VERSION_LESS "10.0.26100")
+            duilib_tf(_t "preflight.win_sdk_too_old" "version=${_duilib_pf_win_sdk}")
+            duilib_t("preflight.win_sdk_too_old_hint" _h)
+            list(APPEND _duilib_pf_errors "${_t}\n  Hint: ${_h}")
+        else()
+            message(STATUS "[OK]    Windows SDK ${_duilib_pf_win_sdk}")
+        endif()
+    elseif(DEFINED ENV{VSINSTALLDIR} AND NOT "$ENV{VSINSTALLDIR}" STREQUAL "")
+        duilib_t("preflight.win_sdk_missing" _t)
+        duilib_t("preflight.win_sdk_too_old_hint" _h)
+        list(APPEND _duilib_pf_errors "${_t}\n  Hint: ${_h}")
+    endif()
+
+    # Skia 在 Windows 上使用 clang（LLVM）；查找顺序与 duilib_root_options.cmake 保持一致
+    set(_duilib_pf_llvm_root "")
+    foreach(_duilib_pf_llvm_cand
+            "${DUILIB_LLVM_ROOT}"
+            "$ENV{LLVM_ROOT}"
+            "C:/LLVM"
+            "$ENV{ProgramFiles}/LLVM"
+            "$ENV{VCINSTALLDIR}/Tools/Llvm/x64"
+            "$ENV{VSINSTALLDIR}/VC/Tools/Llvm/x64")
+        if(NOT "${_duilib_pf_llvm_cand}" STREQUAL ""
+                AND EXISTS "${_duilib_pf_llvm_cand}/bin/clang.exe")
+            file(TO_CMAKE_PATH "${_duilib_pf_llvm_cand}" _duilib_pf_llvm_root)
+            break()
+        endif()
+    endforeach()
+    if(_duilib_pf_llvm_root STREQUAL "")
+        if(_duilib_pf_deps_required)
+            duilib_t("preflight.llvm_missing" _t)
+            duilib_t("preflight.llvm_missing_hint" _h)
+            list(APPEND _duilib_pf_errors "${_t}\n  Hint: ${_h}")
+        endif()
+    else()
+        message(STATUS "[OK]    LLVM ${_duilib_pf_llvm_root}")
     endif()
 endif()
 
@@ -300,15 +489,21 @@ else()
     message(STATUS "[OK]    curl ${_duilib_pf_curl}")
 endif()
 
-# Linux 系统库（pkg-config 本身缺失只告警；库缺失按必需依赖一次性报错）
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+# 系统库（Linux / FreeBSD；pkg-config 本身缺失只告警；库缺失按必需依赖一次性报错）
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
     _duilib_pf_need_tool(_duilib_pf_pkgconfig pkg-config)
     if(_duilib_pf_pkgconfig STREQUAL "")
         duilib_t("preflight.pkgconfig_missing" _t)
         message(STATUS "${_t}")
     else()
+        if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
+            set(_duilib_pf_lib_names fontconfig freetype2 x11 xext)
+        else()
+            set(_duilib_pf_lib_names fontconfig freetype2 x11 gl egl glesv2 vulkan
+                                    xext xcursor xi xrandr dbus-1)
+        endif()
         set(_duilib_pf_libs "")
-        foreach(_lib fontconfig freetype2 x11 gl egl glesv2 vulkan xext xcursor xi xrandr dbus-1)
+        foreach(_lib IN LISTS _duilib_pf_lib_names)
             execute_process(COMMAND "${_duilib_pf_pkgconfig}" --exists "${_lib}"
                             RESULT_VARIABLE _duilib_pf_lib_rc ERROR_QUIET OUTPUT_QUIET)
             if(NOT _duilib_pf_lib_rc EQUAL 0)

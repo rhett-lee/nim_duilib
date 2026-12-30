@@ -159,7 +159,7 @@ Unix `lib/<Config>`；不同架构必须使用不同的构建目录，避免缓�
 - **CONDITIONAL**：当前配置需要时才检查，例如 `deps` 模式下的 `gn`/`ninja`/`git`；
 - **OPTIONAL**：缺失只 `[WARN]` 并自动关闭对应功能，例如未启用 CEF 时不检查 CEF 包。
 
-**通用检查**：CMake ≥ 3.24（`cmake_minimum_required` 已强制）、Python 3 ≥ 3.8、
+**通用检查**：CMake ≥ 3.25（`cmake_minimum_required` 已强制）、Python 3 ≥ 3.8、
 Git、生成器对应的构建工具（Ninja 生成器 → `ninja`；Makefiles → `make`/`gmake`）、
 `DUILIB_DEPS_MODE != off` 时的 `gn`、`unzip`/`tar`、`curl`/`wget`（CEF 下载）。
 
@@ -668,7 +668,7 @@ Windows 与 Linux 共用同一套实现，只是复制目标不同。
 ### 4.2 执行流程
 
 ```cmake
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(cmake/duilib_i18n.cmake)           # 语言解析（不依赖 project）
 

@@ -299,7 +299,7 @@ over):
 | Wrong tag (bad version number) | A pushed tag affects other people | Create a correct new tag and publish the Release again; keep the old tag and mark it as void in the notes; never force push a tag |
 | Users report a missing `libcef.dll` | They downloaded a package without CEF but ran a CEF example | State clearly in the notes which package contains CEF; CEF examples only run from a `-cef` package |
 | Blank web control on Windows 7 | CEF 156 was used (it requires Windows 10+) | Produce another package with `--cef-version 109`, or note the limitation in the notes |
-| No text in the UI after extracting (Linux) | fontconfig / Chinese fonts missing | Link `build/docs/linux-dependencies.md` in the notes |
+| No text in the UI after extracting (Linux) | fontconfig / Chinese fonts missing | Tell Linux users in the notes to install fontconfig and CJK fonts, referring to `build/docs/environment.en.md` in the source repository |
 | `release.py check` reports a dirty working tree | Uncommitted changes | Commit first (including the documents added by this release), then run `check` |
 | `finalize` reports missing release notes | The CHANGELOG has no heading for the current version | Add the `## [<version>] - <date>` section to both the Chinese and the English file |
 

@@ -17,7 +17,7 @@
 #   -DDUILIB_SKIA_ROOT=<dir>
 #   -DDUILIB_NINJA_EXECUTABLE=<path>
 
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 
 # 构建消息（中英文）：根 CMakeLists 已先 include，这里保证单独使用本文件时也能解析。
 include("${CMAKE_CURRENT_LIST_DIR}/duilib_i18n.cmake")

@@ -314,22 +314,18 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 可以参考相关的文档 [CEF.md](https://github.com/rhett-lee/nim_duilib/blob/main/docs/CEF.md)
 
 ## 统一构建入口与跨平台编译
-Windows / Linux / macOS 使用同一个构建脚本 `build/build.py`（并非只适用于 Windows）：
+Windows / Linux / macOS / FreeBSD 使用同一个构建脚本 `build/build.py`（并非只适用于 Windows）：
 
 ```bash
-python3 build/build.py doctor   # 环境自检（检查编译器、CMake、依赖等）
+python3 build/build.py doctor   # 环境自检（只读，确认没有 [ERROR]）
 python3 build/build.py deps     # 只准备依赖（Skia / SDL3 / CEF）
 python3 build/build.py          # 准备依赖并编译（默认 Release）
 ```
 
 常用参数：`--config Debug|Release`、`--arch auto|x86|x64|arm64`、`--dll`、`--sdl`、`--no-cef`、`--jobs N`；完整参数说明见 [build/docs/build-reference.md](https://github.com/rhett-lee/nim_duilib/blob/main/build/docs/build-reference.md)。
-- Linux 系统依赖安装：见 [build/docs/linux-dependencies.md](https://github.com/rhett-lee/nim_duilib/blob/main/build/docs/linux-dependencies.md)
+- 各平台编译环境与系统依赖安装：统一见 [build/docs/environment.md](https://github.com/rhett-lee/nim_duilib/blob/main/build/docs/environment.md)（Windows / macOS / FreeBSD / Linux 各发行版）。
 - macOS 应用打包（App Bundle）：见 [build/docs/macos-app-bundle.md](https://github.com/rhett-lee/nim_duilib/blob/main/build/docs/macos-app-bundle.md)
 - Windows 上没有 `python3` 命令时，可以使用 `python build/build.py` 或 `py -3 build/build.py`。
-- 编译器版本要求：主工程（Linux/macOS/FreeBSD）需要 gcc 10+ 或 clang 12+；编译 Skia 需要
-  clang 12+ 或 gcc 11+（Skia 的 `ml3`/`ml4` 目标使用 `-march=x86-64-v3` / `x86-64-v4`）。
-  中科方德、统信 UOS 自带的编译器（以及中科方德自带的 CMake 3.18.4、统信 UOS 自带的低版本 CMake）
-  均不满足要求，需要自行安装新版编译器与 CMake 3.24+，详见根 README 的「编译器与 CMake 版本要求」。
 
 ## 关于 Visual Studio 的工程配置
 项目中关于 Visual Studio 的工程配置是使用属性文件，保存在以下目录：`nim_duilib\msvc\PropertySheets`

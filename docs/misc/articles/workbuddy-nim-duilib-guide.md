@@ -150,7 +150,7 @@ bin/resources/themes/default/<皮肤目录名>/
 **① 工程定义 `CMakeLists.txt`**
 
 ```cmake
-cmake_minimum_required(VERSION 3.18)
+cmake_minimum_required(VERSION 3.25)
 
 set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
 

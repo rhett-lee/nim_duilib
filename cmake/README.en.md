@@ -616,8 +616,7 @@ a message here only:
   [Packaging-Follow-Up-Items.md](../docs/misc/Packaging-Follow-Up-Items.md)).
 - The library project `duilib/CMakeLists.txt` also includes this file (it is both
   pulled in by the root project's `add_subdirectory()` and configurable on its own),
-  so its `cmake_minimum_required` is **3.19** (the catalog is parsed with
-  `string(JSON)`); the root entry point still requires CMake 3.24+.
+  so its `cmake_minimum_required` is unified with the root entry point at **3.25**.
 - Language resolution is identical on both sides: `--lang`/`DUILIB_LANG` →
   `LC_ALL`/`LC_MESSAGES`/`LANG` → system locale → `en`; only `zh`/`zh_CN`/`zh_Hans`
   use Chinese, while `zh_TW`/`zh_HK`/`zh_Hant` use English. A non-UTF-8 Windows

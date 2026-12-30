@@ -26,7 +26,7 @@
 # SDL3 在 Windows 是可选特性 `sdl3`（默认关闭）：开启后依赖 vcpkg 的 sdl3 port，
 # 并把 <installed>/<triplet> 作为上游要求的“单前缀”传入（DUILIB_SDL_ROOT）。
 
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH

@@ -4,13 +4,24 @@ This directory contains the unified build entry point, packaging/release tools,
 unit tests and Visual Studio solutions. For full commands, options, dependencies
 and troubleshooting, see [docs/build-reference.en.md](docs/build-reference.en.md).
 
+## Prepare the environment first
+
+Before building from source, install the platform tools and system development packages as described in **[Environment Setup (docs/environment.en.md)](docs/environment.en.md)**, then run the read-only self-check:
+
+```bash
+python3 build/build.py doctor
+```
+
+Start `python3 build/build.py` only after there is no `[ERROR]`. Install commands for Windows / macOS / FreeBSD / every Linux distribution, compiler and CMake/Python requirements, what `doctor` checks and common error fixes are maintained only in [docs/environment.en.md](docs/environment.en.md). Building your own application with the SDK package does not need this build environment; see [docs/Release-Deployment.en.md](../docs/Release-Deployment.en.md).
+
 ## I want to… → read this
 
 | I want to… | Read this |
 | :--- | :--- |
+| Prepare the build environment | [docs/environment.en.md](docs/environment.en.md), then `python3 build/build.py doctor` |
 | Build the project | `python3 build/build.py build`; see [docs/build-reference.en.md](docs/build-reference.en.md) for every option |
 | Package and release | `python3 build/pack.py`, `python3 build/release.py check`; downstream integration in [docs/Release.en.md](../docs/Release.en.md) |
-| Look up platform dependencies | Linux: [docs/linux-dependencies.en.md](docs/linux-dependencies.en.md); macOS App Bundle: [docs/macos-app-bundle.en.md](docs/macos-app-bundle.en.md) |
+| macOS App Bundle | [docs/macos-app-bundle.en.md](docs/macos-app-bundle.en.md) |
 | Verify build artifacts | Expected SDL3 / Skia / project lib layout: [docs/artifact-layout.en.md](docs/artifact-layout.en.md) |
 | Look up all options | `python3 build/build.py --help`, or [docs/build-reference.en.md](docs/build-reference.en.md) |
 | Read test reports and plans | [testing/docs/test-matrix.md](testing/docs/test-matrix.md), [testing/docs/sdk-package-test.md](testing/docs/sdk-package-test.md), [testing/docs/arm64-test-plan.md](testing/docs/arm64-test-plan.md) |
@@ -36,8 +47,9 @@ build/
 ├── i18n.py                   # shared language resolution and message catalog
 ├── README.md / README.en.md  # this document (navigation)
 ├── docs/                     # documentation, Chinese/English pairs
+│   ├── environment.md / environment.en.md
 │   ├── build-reference.md / build-reference.en.md
-│   ├── linux-dependencies.md / linux-dependencies.en.md
+│   ├── linux-dependencies.md / linux-dependencies.en.md   # legacy redirect to environment.md
 │   ├── macos-app-bundle.md / macos-app-bundle.en.md
 │   ├── artifact-layout.md / artifact-layout.en.md
 ├── testing/                  # unit tests, automation and SDK package tests
@@ -62,7 +74,7 @@ Entries in detail:
 | `i18n.py` | shared language resolution and message catalog for the build entry points (single source: `cmake/i18n/messages.json`, same order as `cmake/duilib_i18n.cmake`) |
 | `pack.py` | produces SDK packages (collects existing artifacts, never builds) |
 | `release.py` | release orchestration: checks, packaging, verification (no commit/tag/push) |
-| `docs/` | user-facing build references: build manual, Linux dependencies, macOS App Bundle, artifact layout |
+| `docs/` | user-facing build documentation: environment setup, build manual, macOS App Bundle, artifact layout |
 | `testing/docs/` | internal regression documents: test matrix, SDK package test, arm64 test plan (not shipped as user docs) |
 | `testing/` | unit tests, automation and SDK package test scripts, plus the CMake fixture in `testing/tests/` |
 | `sdk_test/` | SDK consumer test projects (depend only on the unpacked SDK) |
@@ -73,38 +85,11 @@ Entries in detail:
 The legacy per-platform scripts were deleted on 2026-10-29 (all four platforms are
 verified with the new entry point); use `python3 build/build.py`.
 
-## Prerequisites
+## Environment requirements
 
-- CMake 3.24+, Python 3.8+ (required; commands use `python3` throughout), Git 2.44+, Ninja.
-- Windows: Visual Studio 2022+ with the C++ workload, or MSYS2 / MinGW-w64.
-- Windows + MSVC enables CEF by default: install **Windows 11 SDK 10.0.26100.0 or newer**
-  (with only the Windows 10 SDK, CEF-related modules fail to compile; add `--no-cef` when
-  CEF is not needed). Skia uses clang from the LLVM bundled with VS, or LLVM 21.x installed
-  into `C:\LLVM` (or pointed to by `LLVM_ROOT`).
-- On Windows, `python3` must be reachable from the command line: if it is missing, copy
-  `python.exe` to `python3.exe` and turn off the python aliases under Settings → Apps →
-  Advanced app settings → App execution aliases. The repository path, `--deps-root`,
-  `--build-dir` and the LLVM install path must not contain spaces.
-- Linux/macOS/FreeBSD: gcc 10+/clang 12+, plus font/GL/X11 development packages; these
-  systems usually provide only `python3`.
-- Run `python3 build/build.py deps` once to prepare Skia/SDL3/CEF. The Skia build
-  scripts invoke `python3`, so it must be on PATH.
-- Commands below use `python3 build/build.py` on Windows and Unix alike; for the
-  Windows fallback when no `python3` command exists, see the build-entry section of the
-  root [README.md](../README.md) (in Chinese).
-
-### Compiler and CMake version requirements
-
-| Purpose | Minimum | Notes |
-| :--- | :--- | :--- |
-| Main project (Linux/macOS/FreeBSD) | gcc 10+ or clang 12+ | Checked by the preflight at configure time |
-| Building Skia (Linux/macOS/FreeBSD) | clang 12+ or gcc 11+ | Skia's `ml3`/`ml4` targets always use `-march=x86-64-v3` / `-march=x86-64-v4`, which only clang 12+ / gcc 11+ understand; clang is preferred and falls back to gcc when older than 12, and configuration fails early when both are too old |
-| CMake | 3.24+ (CMakePresets is version 6, so 3.25+ in practice) | The root project is configured via `cmake --preset` from `build.py` |
-
-Domestic distributions (NFSChina/中科方德 and UnionTech UOS): **the compilers shipped with both systems cannot build Skia** (NFSChina ships clang 11.0.1 and gcc 10.2.1; UOS ships gcc older than 11), so users must install **clang 12+ (recommended) or gcc 11+** themselves. In addition, **the CMake shipped with both systems is older than 3.24** (NFSChina ships 3.18.4, and UOS also misses the 3.24+ requirement), so you **must install a newer CMake manually (3.25 or newer is recommended); otherwise configuration fails immediately with `CMake 3.24 or higher is required` and the build cannot proceed**. Put the new compiler's and CMake's `bin` directories first in `PATH`; `build.py doctor` prints the CMake version and the Skia toolchain actually in use.
-
-Per-platform package lists and version requirements are in
-[docs/build-reference.en.md](docs/build-reference.en.md), sections 1 and 8.
+- Platform tools, system development packages, compiler requirements and CMake 3.25+ / Python 3.8+ for Windows / macOS / FreeBSD / every Linux distribution are maintained only in [docs/environment.en.md](docs/environment.en.md) and are not repeated here.
+- Before the first build run `python3 build/build.py doctor`, then `python3 build/build.py deps` (or just `python3 build/build.py`) to prepare Skia/SDL3/CEF.
+- Commands below use `python3 build/build.py` on Windows and Unix alike; for the Windows fallback when no `python3` command exists, see the build-entry section of the root [README.md](../README.md) (in Chinese).
 
 ## Visual Studio solutions
 

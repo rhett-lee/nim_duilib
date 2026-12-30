@@ -50,7 +50,7 @@ nim_duilib 自身；它验证的是下游用户实际拿到的东西。
 | Python | Python 3.8+ | 脚本仅用标准库；P07/C07/C08/C09 会用当前 Python 解释器调用 `pack.py` |
 | 待测包 | 已由 `build.py pack` 或 `build/pack.py` 生成 | 支持 zip、tgz、tar.bz2 等 `shutil.unpack_archive` 可解格式；归档必须只有一个顶层目录 |
 | 磁盘空间 | 至少能容纳解包内容与消费者构建树 | 带示例/CEF 的包可达数百 MB，Debug 消费者构建还会额外占用空间；C07/C08/C09 只写几 KB 的代表性小归档。编译器的临时文件写在 `--out-dir` 下的 `tmp/`，不占用系统临时目录；启动时会按包大小估算并在空间不足时打印 `[WARN]` |
-| CMake | 3.18+（`build/sdk_test/CMakeLists.txt` 的最低版本） | 只影响 C01–C06、C11；找不到 `cmake` 时记为 SKIP |
+| CMake | 3.25+（`build/sdk_test/CMakeLists.txt` 的最低版本） | 只影响 C01–C06、C11；找不到 `cmake` 时记为 SKIP |
 | 生成器/编译器 | CMake 可用的 Ninja、Makefiles 或 Visual Studio 生成器 | 只影响 C01–C06、C11；工具链经 `build.py` 的 `detect_toolchain()` 探测 |
 | 桌面会话 | 能启动 GUI 程序 | 只影响 C10；无桌面环境时示例可能启动即退出，从而判为 FAIL |
 

@@ -6,17 +6,15 @@
 
 两篇文档创建的程序和窗口代码相同，区别只在工程组织与编译方式。
 
-## 适用范围与前置条件
+## 环境准备（编译前必须先完成）
+
+从源码编译 nim_duilib 前，请先按 **[环境准备](../build/docs/environment.md)** 安装平台工具与系统开发包。Windows / macOS / FreeBSD / Linux 各发行版的安装命令、编译器与 CMake 3.25+ / Python 3.8+ 要求、Windows 11 SDK 10.0.26100 与 LLVM、`python3` 命令等都在该文档中维护（该文档只在源码仓库，SDK 包内不含）：
 
 - 支持平台：Windows（MSVC 或 MinGW）、Linux（x64/ARM64）、macOS（Intel/Apple Silicon）、FreeBSD。
-- CMake 3.24 及以上，Python 3.8 及以上。
-- 编译器：gcc 10+ 或 clang 12+；编译 Skia 需要 gcc 11+ 或 clang 12+。
-- Linux 系统依赖的安装方法见 [linux-dependencies.md](../build/docs/linux-dependencies.md)。
-- 中科方德、统信 UOS 自带的 CMake 版本过低（如 3.18.4），需要自行安装 CMake 3.24+。
-- Windows 额外要求：Visual Studio 2022/2026（“使用 C++ 的桌面开发” + **Windows 11 SDK 10.0.26100.0 或更新版本**；只装 Windows 10 SDK 会导致默认启用的 CEF 模块编译失败）；Skia 需要 clang（VS 自带的 LLVM，或安装到 `C:\LLVM` 的 LLVM 21.x）；命令行需提供 `python3`（复制 `python.exe` 为 `python3.exe` 并关闭应用执行别名）；仓库与依赖路径不要包含空格。
+- 只用 SDK 包开发自己的应用时不需要这套编译环境，只需支持 C++20 的编译器；使用 CMake 接入时需 CMake 3.25+（Windows MSVC 也可直接用 `.vcxproj` 接入），Linux 上仍需 X11、Freetype、Fontconfig 开发包。见 [SDK 使用说明](Release-Deployment.md)。
 - 需要打包为 macOS App Bundle 时，见 [macos-app-bundle.md](../build/docs/macos-app-bundle.md)。
 
-## 获取代码并准备依赖
+## 获取代码、自检环境并准备依赖
 
 1. 获取项目代码
 
@@ -25,7 +23,13 @@ git clone https://github.com/rhett-lee/nim_duilib
 cd nim_duilib
 ```
 
-2. 准备依赖（Skia 绘制引擎、SDL3 等；补丁归档已随仓库提交，无需克隆外部仓库）
+2. 自检环境（只读，不下载、不修改文件；确认输出没有 `[ERROR]` 再继续，检查项见 [environment.md](../build/docs/environment.md) 第 3 节）
+
+```bash
+python3 build/build.py doctor
+```
+
+3. 准备依赖（Skia 绘制引擎、SDL3 等；补丁归档已随仓库提交，无需克隆外部仓库）
 
 ```bash
 python3 build/build.py deps
@@ -50,7 +54,9 @@ python3 build/build.py build --config Release --no-examples --target duilib
 
 ```bash
 python3 build/build.py build --config Release
-./bin/basic
+./bin/basic                 # Linux / FreeBSD
+open bin/basic.app          # macOS（App Bundle）
+# Windows 运行 bin\basic.exe
 ```
 
 注意：后面创建的应用必须链接由 CMake 构建出的库，不能链接 Visual Studio 解决方案生成的库（两者的编译宏不同，可能导致链接错误）。
@@ -72,7 +78,7 @@ my_duilib_app/
 ### CMakeLists.txt
 
 ```cmake
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 project(MyDuilibApp CXX)
 
 # nim_duilib 仓库根目录（按实际路径修改）
@@ -375,7 +381,7 @@ Debug 与 Release 的可执行文件同名，后编译的配置会覆盖 `bin` �
 
 - **找不到 Skia / skia.lib**：先执行 `python3 build/build.py deps`，再执行 `python3 build/build.py build --config Release --no-examples --target duilib`。
 - **链接时出现 jpeg/turbojpeg、libpag 等未定义符号**：应用链接的库不是由 CMake 构建的。请用 `build.py build` 重新编译库，不要使用 Visual Studio 解决方案生成的库。
-- **Linux 提示 CMake 版本过低**：安装 CMake 3.24+；UOS/中科方德自带的 CMake 不满足要求。
+- **提示 CMake 版本过低或环境检查报 `[ERROR]`**：按 [environment.md](../build/docs/environment.md) 升级 CMake 3.25+、编译器或补装系统开发包，再运行 `python3 build/build.py doctor` 复查。
 - **macOS 生成的是普通可执行文件而不是 .app**：本文使用普通可执行文件；需要 App Bundle 时参考 [macos-app-bundle.md](../build/docs/macos-app-bundle.md)。
 - **运行时找不到 SDL3 动态库**：在构建机上 CMake 会写入构建期 rpath；拷贝到其他机器运行时，需要设置 `LD_LIBRARY_PATH`（Linux）或 `DYLD_LIBRARY_PATH`（macOS），或随程序一起分发 SDL3 动态库。
 - **需要 CEF**：准备依赖和编译库时都不要使用 `--no-cef`，并参考 [CEF.md](CEF.md)。

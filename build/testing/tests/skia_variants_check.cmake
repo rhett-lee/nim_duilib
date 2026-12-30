@@ -56,7 +56,7 @@
 #
 # 注意：写 .duilib-ref 必须使用 file(WRITE)（无 BOM），否则 stamp 比较会失配。
 
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 
 get_filename_component(DUILIB_TEST_REPO_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
 set(DUILIB_LANG "en")
