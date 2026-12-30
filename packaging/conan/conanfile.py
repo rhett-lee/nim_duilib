@@ -9,7 +9,8 @@
 # SDL3 在所有非 Windows 平台被上游强制开启（cmake/duilib_root_options.cmake），
 # Windows 上由 options.sdl3 控制。开启时还要给出 SDL3 安装前缀（上游只认
 # DUILIB_SDL_ROOT，不用 find_package）：
-#   NIM_DUILIB_SDL_ROOT      SDL3 安装前缀（含 include/SDL3/SDL.h 与 libSDL3.a）
+#   NIM_DUILIB_SDL_ROOT      SDL3 安装前缀（含 include/SDL3/SDL.h 与库：
+#                            静态 libSDL3.a，或非 Windows 默认的共享 libSDL3.so）
 # 上游 install 规则会把该前缀下的 SDL3 头文件与库装进本包，下游直接可用。
 #
 # 打包方式与 vcpkg port 相同：DUILIB_INSTALL=ON + cmake --install。产物布局
@@ -114,7 +115,8 @@ class NIMDuilibConan(ConanFile):
         if self._with_sdl and not self._sdl_root:
             raise ConanInvalidConfiguration(
                 "请先设置 NIM_DUILIB_SDL_ROOT 指向 SDL3 安装前缀（含 include/SDL3/SDL.h "
-                "与 libSDL3.a）：非 Windows 平台由上游强制开启 SDL3，Windows 需 -o sdl3=True")
+                "与静态库 libSDL3.a，或共享库 libSDL3.so / libSDL3.dylib）："
+                "非 Windows 平台由上游强制开启 SDL3，Windows 需 -o sdl3=True")
         if self._with_sdl and self._sdl_root and not os.path.isfile(
                 os.path.join(self._sdl_root, "include", "SDL3", "SDL.h")):
             raise ConanInvalidConfiguration(

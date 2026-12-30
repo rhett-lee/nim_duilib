@@ -443,7 +443,7 @@ skip it; the manual commands below are then still required.
   # 3) Point the recipe at those dependencies
   export NIM_DUILIB_SKIA_ROOT=$(pwd)/../skia
   export NIM_DUILIB_SKIA_VARIANT=llvm.x64.release        # llvm.arm64.release on macOS arm64
-  export NIM_DUILIB_SDL_ROOT=$(pwd)/../SDL3              # must contain include/SDL3/SDL.h, lib/libSDL3.a
+  export NIM_DUILIB_SDL_ROOT=$(pwd)/../SDL3              # must contain include/SDL3/SDL.h and the lib (libSDL3.a, or lib64/libSDL3.so)
 
   # 4) Detect a profile and run the recipe (test_package runs with it)
   conan profile detect --force
@@ -453,6 +453,10 @@ skip it; the manual commands below are then still required.
   - SDL3 is forced on outside Windows, and the recipe only honours
     `DUILIB_SDL_ROOT` (no `find_package`): `NIM_DUILIB_SDL_ROOT` must point at a
     prefix containing `include/SDL3/SDL.h`
+  - Outside Windows the deps step builds **shared** SDL3 (`SDL_SHARED=ON`), so the
+    prefix usually holds `lib64/libSDL3.so`; the install rule ships it with its
+    symlinks (static `libSDL3.a` triplets work too) and the executable's rpath
+    resolves it at runtime
   - `compiler.cppstd=20` is required: upstream needs C++20 and the detected
     Conan profile defaults lower
   - macOS: `brew install gn` first; Linux gn/ninja and the graphics/font
