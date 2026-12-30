@@ -9,11 +9,10 @@
 > versions, running the verification)
 
 This page is the **consumer** view: how to install, how to wire it into CMake, and
-which constraints are non-negotiable. The commands below can be copied in order; only
-two placeholders need replacing:
-
-- `<nim_duilib repo>`: the path of this repository on your machine
-- `<vcpkg root>`: your vcpkg directory (the one containing `vcpkg.exe` and `scripts/`)
+which constraints are non-negotiable. The commands below can be copied in order;
+placeholders that depend on your environment (such as `<nim_duilib repo>`,
+`<vcpkg root>`, `<version>`, `<folder containing the nupkg>`) are explained where
+they appear.
 
 ---
 
@@ -37,19 +36,24 @@ follow this page; neither applies -> do not add vcpkg/Conan just for this librar
 ## 2. Constraints shared by both paths
 
 1. **C++20** on the consumer side.
-2. **`/MT` (static CRT) on Windows**: both the library and Skia are built with `/MT`, so
-   the consumer must match, otherwise the link fails with
-   `LNK2038: RuntimeLibrary mismatch`. A static vcpkg triplet or Conan's
-   `-s compiler.runtime=static` is how you align this.
+2. **The Windows runtime library must match the chosen package**: both the library and
+   Skia are built with the same CRT (CMake builds default to `/MT`), so the consumer must
+   match, otherwise the link fails with `LNK2038: RuntimeLibrary mismatch`. Common
+   combinations: vcpkg `x64-windows-static` (`/MT`), `x64-windows-static-md` (`/MD`),
+   `x64-windows` (DLL + `/MD`); the current Conan recipe builds `/MT`, so use
+   `-s compiler.runtime=static`.
 3. **Runtime resources**: `bin/resources/` (themes, images, fonts) must be shipped next to
    the executable; on Windows, when using WebView2 with a duilib built with the dynamic
    loader (the CMake-built vcpkg/Conan packages in this repository are), also copy
-   `WebView2Loader.dll` next to the executable. vcpkg can use
-   `nim_duilib_copy_runtime()` to copy it automatically (see 3.1); with Conan copy it
-   manually from the package's `bin/` (see 5.4).
+   `WebView2Loader.dll` next to the executable. Both vcpkg and Conan can call
+   `nim_duilib_copy_runtime(myapp RESOURCES)` after `find_package(nim_duilib)` to copy
+   them automatically (see 3.1).
 4. **CEF is not shipped**: for web controls use the SDK `-cef` package, or wire CEF up
    yourself as described in [CEF](CEF.en.md).
-5. **Debug and Release are separate packages** on Windows.
+5. **Debug and Release are different binaries** and must not be mixed (`LNK2038`).
+   Conan / NuGet build or reference them separately; for vcpkg Debug, install a
+   `VCPKG_BUILD_TYPE=debug` overlay triplet into a separate prefix as described in the
+   recipe guide.
 6. **Prefer a single-config generator** (Ninja / Unix Makefiles): the CMake package is
    installed single-config, so multi-config generators (Visual Studio solutions) emit a
    "single-config package" warning and may mix runtime libraries.
@@ -71,8 +75,9 @@ add_executable(myapp main.cpp)
 target_link_libraries(myapp PRIVATE nim_duilib::duilib)
 target_compile_features(myapp PRIVATE cxx_std_20)
 
-# Copies runtime resources (themes/images/fonts, plus WebView2Loader.dll on Windows)
-include("${nim_duilib_DIR}/nim_duilibHelpers.cmake")
+# Copies runtime resources (themes/images/fonts, plus WebView2Loader.dll on Windows).
+# find_package already loads the helper (nim_duilibConfig.cmake for vcpkg/SDK,
+# CMakeDeps cmake_build_modules for Conan), so no manual include is needed.
 nim_duilib_copy_runtime(myapp RESOURCES)
 ```
 
@@ -102,9 +107,10 @@ duilib version: <version>
 GlobalManager address: 0x...
 ```
 
-Those two lines mean headers, the static library and every link dependency
-(Skia / SDL3 / system libs) resolved. Resource placement can be checked in the
-`resources/` folder created by `nim_duilib_copy_runtime`.
+Those two lines mean headers, the library and every link dependency
+(Skia / SDL3 / system libs) resolved. `nim_duilib_copy_runtime(myapp RESOURCES)`
+copies `bin/resources/` (plus `WebView2Loader.dll` for the dynamic loader on
+Windows) next to the executable, so you can check the generated output directory.
 
 ---
 
@@ -148,11 +154,17 @@ The overlay port supplies the version from this repository; for the SDL feature 
 ### 4.3 Install the dependency
 
 ```bash
+# Recommended: /MT static libraries
 vcpkg install --triplet x64-windows-static
+# Alternatives: /MD static libraries, or DLL + /MD
+# (the consumer runtime must match the selected triplet)
+# vcpkg install --triplet x64-windows-static-md
+# vcpkg install --triplet x64-windows
 ```
 
-- A **static triplet** is required (matches `/MT`); `x64-windows` fails at link time
-  with `LNK2038`
+- The triplet's runtime library must match the consumer (`x64-windows-static` is
+  `/MT`, `x64-windows-static-md`/`x64-windows` are `/MD`); mixing them fails at link
+  time with `LNK2038`
 - The first run compiles Skia (about 30-60 min); later projects hit the binary cache
 
 ### 4.4 Configure and build
@@ -173,13 +185,13 @@ On Windows run this from an "x64 Native Tools" or Visual Studio developer prompt
 
 | Platform | Triplet | Notes |
 | :--- | :--- | :--- |
-| Windows x64 | `x64-windows-static` | verified |
-| Windows x86 | `x86-windows-static` | verified (overlay `-rel` triplet, see the recipe doc) |
-| Windows arm64 | `arm64-windows-static` | not verified |
-| Linux | static triplets such as `x64-linux` | static only; `gn` at build time, freetype/fontconfig/X11 dev packages for consumers |
-| macOS | `x64-osx` / `arm64-osx` static | `brew install gn` at build time; fonts via CoreText |
+| Windows x64 | `x64-windows-static` (`/MT`), `x64-windows-static-md` (`/MD`), `x64-windows` (DLL + `/MD`) | all verified; choose to match the consumer runtime |
+| Windows x86 | `x86-windows-static` etc. | verified (the recipe doc uses a `-rel` overlay single-config triplet) |
+| Windows arm64 | `arm64-windows-static` etc. | cross-compile/packaging verified; not launched on real hardware |
+| Linux | `x64-linux` etc. | static libraries only; `gn` at build time, freetype/fontconfig/X11 dev packages for consumers |
+| macOS | `x64-osx` / `arm64-osx` | static libraries only; `brew install gn` at build time; fonts via CoreText |
 
-The full verification matrix and the overlay triplet details are in
+The full verification matrix and Debug overlay triplet details are in
 [recipe maintenance](misc/Package-Manager-Recipes.md).
 
 ---
@@ -208,7 +220,9 @@ conan create "<nim_duilib repo>\packaging\conan" -s build_type=Release `
 ```
 
 Dependencies are cached in `~/.nim_duilib/deps` (override with
-`NIM_DUILIB_DEPS_ROOT`), so Skia is not rebuilt on every create.
+`NIM_DUILIB_DEPS_ROOT`), so Skia is not rebuilt on every create. The recipe uses the
+single-config Ninja generator internally, so `ninja` must be on `PATH` (installed above).
+The current Conan recipe builds `/MT` (`compiler.runtime=static`) only.
 
 ### 5.2 Declare the dependency
 
@@ -233,12 +247,22 @@ cmake_layout
 
 ```bash
 # Linux / macOS
-conan install . --build=missing -s build_type=Release -s compiler.cppstd=20
-
-# Windows: add the runtime setting
-conan install . --build=missing -s build_type=Release `
-  -s compiler.runtime=static -s compiler.cppstd=20
+conan install . --build=missing -s build_type=Release -s compiler.cppstd=20 \
+  -c tools.cmake.cmaketoolchain:generator=Ninja
 ```
+
+```powershell
+# Windows: add the runtime setting (Visual Studio developer prompt)
+conan install . --build=missing -s build_type=Release `
+  -s compiler.runtime=static -s compiler.cppstd=20 `
+  -c tools.cmake.cmaketoolchain:generator=Ninja
+```
+
+> Ninja is specified explicitly to keep the project single-config, so the configure
+> preset `conan-release` exists below. Without
+> `-c tools.cmake.cmaketoolchain:generator=Ninja`, Windows defaults to a multi-config
+> Visual Studio generator and the configure preset becomes `conan-default`
+> (`cmake --preset conan-release` will not work as a configure preset).
 
 ### 5.4 Configure and build
 
@@ -250,10 +274,11 @@ cmake --build --preset conan-release
 ./build/Release/myapp      # generator dependent; look under build/ if unsure
 ```
 
-On Windows, when using WebView2, the CMake-built duilib uses the dynamic loader:
-copy `bin/resources/` from the Conan package folder (`package_folder` in
-`conanfile.py`) to `resources/` next to the executable, and copy
-`bin/WebView2Loader.dll` next to the executable.
+After `find_package(nim_duilib)` you can call
+`nim_duilib_copy_runtime(myapp RESOURCES)`: the Conan recipe loads the helper through
+`cmake_build_modules`, so runtime resources (`bin/resources/`) and, on Windows,
+`WebView2Loader.dll` are copied during the build just like with vcpkg. If you integrate
+manually without the helper, copy them from the package folder yourself.
 
 ### 5.5 Multiple machines / CI
 
@@ -280,15 +305,22 @@ SDK package name, see [packaging/nuget/README.md](../packaging/nuget/README.md))
 | `-win-x64` | `nim_duilib.win-x64` |
 | `-win-x64-debug` | `nim_duilib.win-x64.debug` |
 | `-win-x86` | `nim_duilib.win-x86` |
+| `-win-x86-debug` | `nim_duilib.win-x86.debug` |
 | `-win-arm64` | `nim_duilib.win-arm64` |
+| `-win-arm64-debug` | `nim_duilib.win-arm64.debug` |
 | `-win-x64-dll` | `nim_duilib.win-x64.dll` |
+| `-win-x64-dll-debug` | `nim_duilib.win-x64.dll.debug` |
+
+The rule joins the tokens after `win-` with `.`; other feature combinations follow the
+same rule (derived automatically by `make_nuget.py`).
 
 ### 6.2 Configure a package source
 
 Maintainers build the package with
-`python3 packaging/nuget/make_nuget.py <SDK package>` (output defaults to
-`dist/<version>/`). To consume it from a local folder or private feed, add a
-`nuget.config` in your project root:
+`python3 packaging/nuget/make_nuget.py <SDK package>` (output defaults to the input
+directory; when the input lives in `dist/<version>/`, output goes there as well).
+To consume it from a local folder or private feed, add a `nuget.config` in your
+project root:
 
 ```xml
 <configuration>
@@ -327,7 +359,8 @@ when you need themes/images at runtime:
   mixing them fails at link time with `LNK2038`
 - **Single architecture**: VS `Win32` maps to SDK `x86`; a mismatch is reported by the
   property sheet during the validation target
-- No CEF
+- The release flow does not build a NuGet package for CEF: its runtime is large and
+  uses a special directory layout; use the SDK `-cef` package for web controls
 
 ---
 
@@ -353,8 +386,12 @@ FetchContent_MakeAvailable(nim_duilib)
 
 add_executable(myapp main.cpp)
 target_link_libraries(myapp PRIVATE nim_duilib::duilib)
+target_compile_features(myapp PRIVATE cxx_std_20)
 
-# Copy runtime resources (themes/images/fonts) next to the executable
+# Copy runtime resources (themes/images/fonts) next to the executable.
+# On Windows, the CMake-built duilib uses the dynamic WebView2 loader, so also copy
+# ${nim_duilib_SOURCE_DIR}/bin/WebView2Loader.dll (matching the target architecture)
+# to the same directory.
 add_custom_command(TARGET myapp POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             "${nim_duilib_SOURCE_DIR}/bin/resources"
@@ -363,22 +400,34 @@ add_custom_command(TARGET myapp POST_BUILD
 
 ### 7.2 CPM.cmake
 
-Include `CPM.cmake` first, then a single line:
+Include `CPM.cmake` first, then:
 
 ```cmake
-CPMAddPackage("gh:rhett-lee/nim_duilib@v<version>")
+CPMAddPackage(
+    NAME nim_duilib
+    GITHUB_REPOSITORY rhett-lee/nim_duilib
+    GIT_TAG v<version>
+    OPTIONS
+        "DUILIB_BUILD_EXAMPLES OFF"
+        "DUILIB_BUILD_TESTS OFF"
+        "DUILIB_DEPS_MODE auto")
 target_link_libraries(myapp PRIVATE nim_duilib::duilib)
+target_compile_features(myapp PRIVATE cxx_std_20)
 ```
 
-Pass options through
-`CPMAddPackage(... OPTIONS "DUILIB_DEPS_MODE auto" "DUILIB_BUILD_EXAMPLES OFF")`.
+`DUILIB_DEPS_MODE=auto` must be passed here (or cached beforehand); otherwise the
+first configure fails because dependencies are not ready yet.
 
 ### 7.3 Notes
 
-- The first build compiles Skia (30-60 min); artifacts land in a sibling `skia/` folder,
-  point `DUILIB_DEPS_ROOT` at a cache directory to reuse them
+- The first build compiles Skia (30-60 min). `DUILIB_DEPS_ROOT` defaults to
+  `${CMAKE_SOURCE_DIR}/..`: for a standalone build that is the sibling `skia/` folder,
+  but when used as a FetchContent/CPM subproject `CMAKE_SOURCE_DIR` is the **consumer**
+  project root, so Skia lands next to the consumer project; set `DUILIB_DEPS_ROOT`
+  explicitly to a shared cache directory
 - On Windows the library and Skia are built by the same toolchain, so there is no `/MT`
-  mismatch with prebuilt packages
+  mismatch with prebuilt packages; when using WebView2, still copy the matching-arch
+  `WebView2Loader.dll` next to the executable
 - Use `DUILIB_DEPS_MODE=auto`: `prepare` stops after creating the dependency target
   (`duilib_deps`) and never defines the `duilib` target, so the `nim_duilib::duilib`
   alias is unavailable
@@ -394,7 +443,8 @@ Pass options through
 | :--- | :--- | :--- |
 | Dependency source | official registry + overlay port from this repo | recipe from this repo + local or self-hosted remote |
 | Who builds Skia / SDL3 | the port itself | the recipe prepares them (`~/.nim_duilib/deps`) |
-| Windows runtime | static triplet | `-s compiler.runtime=static` |
+| Windows runtime | matching triplet (`*-windows-static` / `*-windows-static-md` / `*-windows`) | `-s compiler.runtime=static` (`/MT`) |
+| Runtime resource copy | `nim_duilib_copy_runtime(... RESOURCES)` | same (helper auto-loaded) |
 | Binary reuse | global binary cache / CI cache | local cache + your own remote |
 | First build cost | Skia ~30-60 min | same, once |
 | CEF | not supported | not supported |
@@ -409,16 +459,18 @@ see section 6.
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |
 | `vcpkg install nim-duilib` cannot find the port | not in the official registry | configure `overlay-ports` as in 4.1 |
-| `LNK2038: RuntimeLibrary mismatch` | consumer uses the dynamic CRT | static triplet for vcpkg; `-s compiler.runtime=static` for Conan |
+| `LNK2038: RuntimeLibrary mismatch` | consumer runtime differs from the package | pick a matching vcpkg triplet (`/MT`: `*-windows-static`; `/MD`: `*-windows-static-md` or `*-windows`); Conan: add `-s compiler.runtime=static` |
 | `Unknown requirement nim-duilib/...` (Conan) | no local package and no remote configured | run `conan create` first (5.1), or configure your own remote |
-| CMake cannot find `nim_duilib` package config | vcpkg toolchain flag missing, or `conan install` not run | vcpkg: add `-DCMAKE_TOOLCHAIN_FILE=...`; Conan: run `conan install` then use `--preset conan-release` |
-| No theme / missing resources at startup | `bin/resources` was not copied | make sure `nim_duilib_copy_runtime(myapp RESOURCES)` is in `CMakeLists.txt` |
+| CMake cannot find `nim_duilib` package config | vcpkg toolchain flag missing, or `conan install` not run | vcpkg: add `-DCMAKE_TOOLCHAIN_FILE=...`; Conan: run `conan install` then use `--preset conan-release` (next row) |
+| Conan cannot find `conan-release` preset / configure fails | Ninja not selected; Windows defaults to a multi-config generator whose configure preset is `conan-default` | add `-c tools.cmake.cmaketoolchain:generator=Ninja` to `conan install` (5.3), or use `cmake --preset conan-default` |
+| No theme / missing resources at startup | `bin/resources` was not copied | make sure `nim_duilib_copy_runtime(myapp RESOURCES)` is in `CMakeLists.txt` (works for both vcpkg and Conan) |
 | Window opens but text is missing (Linux) | fontconfig or Chinese fonts missing | see [Environment Setup](../build/docs/environment.en.md) (Linux section) |
-| `WebView2Loader.dll` not found (Windows) | duilib uses the dynamic loader but runtime files were not copied | make sure `nim_duilib_copy_runtime()` is called (vcpkg), or copy `bin/WebView2Loader.dll` from the package manually (Conan) |
+| `WebView2Loader.dll` not found (Windows) | duilib uses the dynamic loader but runtime files were not copied | make sure `nim_duilib_copy_runtime()` is called; for manual integration copy `bin/WebView2Loader.dll` from the package next to the executable |
 | Need web controls | packages do not include CEF | use the SDK `-cef` package, see [CEF](CEF.en.md) |
 | `conan: command not found` | user-level pip install is not on PATH | `export PATH="$HOME/.local/bin:$PATH"` |
 | `NU1101: unable to find package nim_duilib.win-x64` | no local feed configured, or the package was never built/uploaded | run `packaging/nuget/make_nuget.py` first, then configure `nuget.config` as in 6.2 |
-| `LNK2038` after adding the NuGet reference | Debug project referencing the Release package (or vice versa), or an architecture mismatch | reference the `.debug` package for Debug; use `nim_duilib.win-x86` for x86 projects |
+| `LNK2038` after adding the NuGet reference | Debug project referencing the Release package (or vice versa) | reference the `.debug` package for Debug; architecture mismatches are reported by the MSBuild validation target — use the matching architecture package |
+| `nim_duilib_copy_runtime` not defined | `find_package(nim_duilib)` was not called, or a custom package was used | make sure `find_package` ran; for custom packages copy `bin/resources` and runtime DLLs yourself |
 
 ---
 

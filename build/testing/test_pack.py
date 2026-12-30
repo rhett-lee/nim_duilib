@@ -1698,6 +1698,11 @@ class ConanRecipeConsistencyTests(unittest.TestCase):
         config_keys = set(re.findall(r'"(DUILIB_[A-Z0-9_]+)=', self.config_text))
         self.assertEqual(conan_keys, config_keys)
 
+    def test_exposes_runtime_helper_to_cmakedeps(self):
+        """Conan 消费端也要在 find_package 后拿到 nim_duilib_copy_runtime()。"""
+        self.assertIn('cmake_build_modules', self.text)
+        self.assertIn('share/nim_duilib/nim_duilibHelpers.cmake', self.text)
+
 
 class VcpkgSdl3FeatureTests(unittest.TestCase):
     """vcpkg 的 sdl3 可选特性与 CMake 侧的配合。

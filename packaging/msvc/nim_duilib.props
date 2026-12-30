@@ -4,7 +4,7 @@
         nim_duilib SDK 接入属性表（发布包内使用）
 
         arm64：包内已提供 duilib.arm64.manifest，props 按 Platform=ARM64 自动选择；
-        但 arm64 产物尚未在真机上做编译/运行验证。
+        交叉构建与出包已验证，但无 arm64 真机，尚未做启动验证。
 
         用法：在 .vcxproj 末尾导入配套的 nim_duilib.targets（它会自动导入本文件）：
             <Import Project="$(NimDuilibDir)\msvc\nim_duilib.targets" />

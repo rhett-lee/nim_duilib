@@ -221,6 +221,10 @@ class NIMDuilibConan(ConanFile):
     def package_info(self):
         self.cpp_info.set_property("cmake_file_name", "nim_duilib")
         self.cpp_info.set_property("cmake_target_name", "nim_duilib::duilib")
+        # 与安装树/vcpkg 一样，find_package 后自动提供 nim_duilib_copy_runtime()；
+        # 该模块在缺少 SDK 全局属性时会按自身位置定位包根（见 nim_duilibHelpers.cmake）。
+        self.cpp_info.set_property("cmake_build_modules",
+                                   ["share/nim_duilib/nim_duilibHelpers.cmake"])
         self.cpp_info.set_property("pkg_config_name", "nim_duilib")
         self.cpp_info.includedirs = ["include"]
 
