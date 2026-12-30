@@ -912,11 +912,13 @@ SDL3 安装前缀（Windows）由同一套架构/配置/运行库规则决定：
 
 ### Q5: WebView2 程序无法运行
 
-**原因：** WebView2Loader.dll 未找到。
+**原因：** WebView2Loader.dll 未找到（CMake 构建统一使用动态 loader，通过
+`LoadLibraryW` 从可执行文件同级目录加载 `WebView2Loader.dll`）。
 
 **解决方案：**
-1. 确认使用 `DUILIB_WEBVIEW2_EXE=ON`
-2. 检查 WebView2Loader.dll 是否在 bin 目录
+1. 确认使用 `DUILIB_WEBVIEW2_EXE=ON`（构建后会自动复制 WebView2Loader.dll）
+2. 检查 WebView2Loader.dll 是否在 bin 目录（与可执行文件同级）
+3. 确认系统已安装 WebView2 Evergreen Runtime
 
 ---
 

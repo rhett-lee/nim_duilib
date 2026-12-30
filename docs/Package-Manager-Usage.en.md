@@ -42,8 +42,11 @@ follow this page; neither applies -> do not add vcpkg/Conan just for this librar
    `LNK2038: RuntimeLibrary mismatch`. A static vcpkg triplet or Conan's
    `-s compiler.runtime=static` is how you align this.
 3. **Runtime resources**: `bin/resources/` (themes, images, fonts) must be shipped next to
-   the executable; Windows also needs `WebView2Loader.dll`. Both package managers provide
-   a copy helper (see 3.1).
+   the executable; on Windows, when using WebView2 with a duilib built with the dynamic
+   loader (the CMake-built vcpkg/Conan packages in this repository are), also copy
+   `WebView2Loader.dll` next to the executable. vcpkg can use
+   `nim_duilib_copy_runtime()` to copy it automatically (see 3.1); with Conan copy it
+   manually from the package's `bin/` (see 5.4).
 4. **CEF is not shipped**: for web controls use the SDK `-cef` package, or wire CEF up
    yourself as described in [CEF](CEF.en.md).
 5. **Debug and Release are separate packages** on Windows.
@@ -247,6 +250,11 @@ cmake --build --preset conan-release
 ./build/Release/myapp      # generator dependent; look under build/ if unsure
 ```
 
+On Windows, when using WebView2, the CMake-built duilib uses the dynamic loader:
+copy `bin/resources/` from the Conan package folder (`package_folder` in
+`conanfile.py`) to `resources/` next to the executable, and copy
+`bin/WebView2Loader.dll` next to the executable.
+
 ### 5.5 Multiple machines / CI
 
 There is no public Conan remote, so the package only exists in the local cache of the
@@ -406,7 +414,7 @@ see section 6.
 | CMake cannot find `nim_duilib` package config | vcpkg toolchain flag missing, or `conan install` not run | vcpkg: add `-DCMAKE_TOOLCHAIN_FILE=...`; Conan: run `conan install` then use `--preset conan-release` |
 | No theme / missing resources at startup | `bin/resources` was not copied | make sure `nim_duilib_copy_runtime(myapp RESOURCES)` is in `CMakeLists.txt` |
 | Window opens but text is missing (Linux) | fontconfig or Chinese fonts missing | see [Environment Setup](../build/docs/environment.en.md) (Linux section) |
-| `WebView2Loader.dll` not found (Windows) | runtime files not copied | same resource-copy line, or build without WebView2 |
+| `WebView2Loader.dll` not found (Windows) | duilib uses the dynamic loader but runtime files were not copied | make sure `nim_duilib_copy_runtime()` is called (vcpkg), or copy `bin/WebView2Loader.dll` from the package manually (Conan) |
 | Need web controls | packages do not include CEF | use the SDK `-cef` package, see [CEF](CEF.en.md) |
 | `conan: command not found` | user-level pip install is not on PATH | `export PATH="$HOME/.local/bin:$PATH"` |
 | `NU1101: unable to find package nim_duilib.win-x64` | no local feed configured, or the package was never built/uploaded | run `packaging/nuget/make_nuget.py` first, then configure `nuget.config` as in 6.2 |

@@ -152,7 +152,7 @@ cmake --install build --prefix <install prefix>
 | File / directory | Required | Notes |
 | :--- | :--- | :--- |
 | `<exe dir>/resources/` | **Yes** (unless the app ships its own) | The framework reads `global.xml` and themes at startup; copy `bin/resources/` together with programs taken from `bin/` |
-| `WebView2Loader.dll` | Only for dynamic-loader packages | A static loader (`WebView2LoaderStatic.lib`) needs no DLL; WebView2 also requires the Edge WebView2 Evergreen Runtime |
+| `WebView2Loader.dll` | When using WebView2 and duilib was built with the dynamic loader (CMake/`build.py` and MinGW packages; official SDK packages are of this kind) | Located in the package's `bin/`; integration layers (`nim_duilib.targets` / `nim_duilib_copy_runtime`) copy it next to the executable automatically. A duilib built from the native Visual Studio solution (static library or DLL mode) uses the static loader (`WebView2LoaderStatic.lib`) and does not need this DLL. WebView2 also requires the Edge WebView2 Evergreen Runtime |
 | `duilib*.dll`, `turbojpeg.dll` | DLL packages only | Must sit next to the executable; the same names in `lib/` are import libraries |
 | `SDL3.dll` | Windows DLL packages that use the shared SDL3 | Must sit next to the executable; `lib/SDL3.lib` is the import library. Non-DLL builds use static SDL3 (`SDL3-static.lib`) and do not need this DLL |
 | `bin/libcef_win[_109]/<arch>/` | `--with-cef` packages using CEF | Copy the whole directory next to the executable; **do not flatten it**: the framework looks for `libcef.dll` in `<exe dir>/<that subdirectory>` |

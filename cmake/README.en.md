@@ -950,11 +950,13 @@ Ensure the following dependencies are available before building:
 
 ### Q5: WebView2 program cannot run
 
-**Cause:** WebView2Loader.dll not found.
+**Cause:** WebView2Loader.dll not found (CMake builds use the dynamic loader, which
+loads `WebView2Loader.dll` from the executable directory via `LoadLibraryW`).
 
 **Solution:**
-1. Confirm `DUILIB_WEBVIEW2_EXE=ON` is used
-2. Check whether WebView2Loader.dll is in the bin directory
+1. Confirm `DUILIB_WEBVIEW2_EXE=ON` is used (the DLL is copied after the build)
+2. Check whether WebView2Loader.dll is in the bin directory (next to the executable)
+3. Confirm the WebView2 Evergreen Runtime is installed on the system
 
 ---
 

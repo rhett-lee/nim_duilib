@@ -218,7 +218,7 @@ subdirectory).
 Other files:
 
 - `bin/SDL3.dll`: present only in DLL mode with SDL enabled; static mode does not copy it.
-- `bin/WebView2Loader.dll`: copied when building examples that use WebView2.
+- `bin/WebView2Loader.dll`: copied when building CMake WebView2 examples; also shipped in Windows SDK packages (needed at runtime by the dynamic loader).
 - `bin/resources/`: runtime resources such as themes and language files.
 - On macOS, examples are emitted as `bin/<target>.app` bundles.
 

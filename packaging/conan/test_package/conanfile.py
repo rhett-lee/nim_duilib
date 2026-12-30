@@ -22,6 +22,11 @@ class NIMDuilibTestPackage(ConanFile):
         resources = os.path.join(self.dependencies["nim-duilib"].package_folder,
                                  "bin", "resources")
         tc.cache_variables["NIM_DUILIB_RESOURCES_DIR"] = resources
+        # Windows 包随包提供动态 loader：构建后复制到可执行文件同级，验证运行期
+        # 依赖完整（CMake 构建的 duilib 通过 LoadLibrary 加载该 DLL）。
+        loader = os.path.join(self.dependencies["nim-duilib"].package_folder,
+                              "bin", "WebView2Loader.dll")
+        tc.cache_variables["NIM_DUILIB_WEBVIEW2_LOADER"] = loader
         tc.generate()
 
     def build(self):

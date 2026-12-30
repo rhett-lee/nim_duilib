@@ -232,7 +232,9 @@ class NIMDuilibConan(ConanFile):
         # GNU ld 对静态库只做单遍扫描，libskia 必须排在其余 Skia 库之后
         self.cpp_info.libs.append("skia")
         if str(self.settings.os) == "Windows":
-            # WebView2 默认启用，duilib 内部引用的是静态 loader
+            # WebView2 默认启用。CMake 构建的 duilib 使用动态 loader
+            # （运行期由 LoadLibrary 加载 WebView2Loader.dll），静态 loader 库
+            # 随包提供，与 SDK 包的链接列表保持一致。
             self.cpp_info.libs.append("WebView2LoaderStatic")
 
         self.cpp_info.defines = [

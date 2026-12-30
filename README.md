@@ -290,7 +290,7 @@ python3 build/build.py --dll --config Release
 | `main.cpp` | 程序入口：创建主窗口并进入消息循环 |
 | `MainForm.xml` | 窗口结构与样式 |
 | `resources/` | 皮肤、语言、图片资源，可先用 SDK 自带的一份 |
-| 运行期目录 | Windows 需要 `resources/`、CEF 目录、`WebView2Loader.dll`、`duilib*.dll`（DLL 模式） |
+| 运行期目录 | Windows 需要 `resources/`、CEF 目录、`WebView2Loader.dll`（动态 loader 构建）、`duilib*.dll`（DLL 模式） |
 
 CMake 最小片段（完整说明见 [Release-Deployment.md](docs/Release-Deployment.md)）：
 
@@ -363,7 +363,7 @@ python3 build/build.py pack --out-dir dist     # 指定输出目录（默认为 
 | 应用可执行文件 | 必须 |
 | `resources/` | 必须（XML 皮肤、语言、图片），除非应用自带完整主题资源 |
 | `bin/libcef_win/<arch>` 或 `bin/libcef_linux` | 使用 CEF 时（macOS 由 `.app` 携带） |
-| `WebView2Loader.dll` | 使用 WebView2 时（仅 Windows） |
+| `WebView2Loader.dll` | 使用 WebView2 且 duilib 以动态 loader 构建时（仅 Windows；CMake 构建与 MinGW 均需，原生 VS 解决方案的静态 loader 无需） |
 | `duilib*.dll` | 使用 DLL 模式时 |
 | VC++ 运行库 | 默认静态运行库（/MT）无需分发；改用 `--md` 时需要 |
 | 字体 | Linux 使用系统字体，不随包分发 |
@@ -414,7 +414,7 @@ python3 build/build.py pack --out-dir dist     # 指定输出目录（默认为 
 | 切换 Debug/Release 后 `bin/` 仍是旧示例 | `build.py` 会自动清理另一种配置的示例；手工调用 CMake 时需自行清理 `bin/` |
 | CEF 示例无法运行 | 确认运行时目录存在：Windows 为 `bin/libcef_win/<arch>`（CEF 109 为 `bin/libcef_win_109/<arch>`），Linux 为 `bin/libcef_linux`，macOS 由 App Bundle 自动携带（见 [build/docs/macos-app-bundle.md](build/docs/macos-app-bundle.md)）；出包用 `pack --with-cef`，且编译与打包的 CEF 版本要一致 |
 | Linux 下界面文字不显示 | 安装 fontconfig 与中文字体，见 [build/docs/environment.md](build/docs/environment.md) 第 4 节 |
-| WebView2 示例启动失败 | 确认 `bin/WebView2Loader.dll` 已生成，详见 [cmake/README.md](cmake/README.md) 的常见问题 |
+| WebView2 示例启动失败 | 确认 `WebView2Loader.dll` 已生成/复制到可执行文件同级，详见 [cmake/README.md](cmake/README.md) 的常见问题 |
 | 不知道如何创建自己的工程 | 见[下一步：创建你的第一个应用](#下一步创建你的第一个应用)；正式项目按 [Release-Deployment.md](docs/Release-Deployment.md) 接入 SDK |
 | 打包后不确定要带哪些文件 | 见[打包与发布](#打包与发布)中的运行期文件清单 |
 | 其他构建问题 | [build/docs/build-reference.md §10 排障](build/docs/build-reference.md) |

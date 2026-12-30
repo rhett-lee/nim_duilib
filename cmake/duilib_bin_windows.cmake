@@ -27,7 +27,9 @@ endif()
 add_definitions(-DUNICODE -D_UNICODE) 
 
 # WebView2 的库文件与 DLL 所在目录（仅 Windows 平台有效）
-# 目录名与 CPU 架构对应：x64 → native/x64，x86 → native/x86
+# 目录名与 CPU 架构对应：x64 → native/x64，x86 → native/x86，arm64 → native/arm64
+# CMake 构建的 duilib/示例统一使用动态 loader（见 duilib/CMakeLists.txt 中的
+# DUILIB_USE_WEBVIEW2_LOADER_DLL），不链接 loader 导入库，只需在构建后复制 DLL。
 set(DUILIB_WEBVIEW2_NATIVE_DIR "${DUILIB_ROOT}/duilib/third_party/Microsoft.Web.WebView2/build/native/${DUILIB_SYSTEM_PROCESSOR}")
 
 # 需要嵌入的manifest文件路径（arm64 必须用 ARM64 清单，否则 ARM64 进程无法启动）
@@ -62,15 +64,14 @@ if(DUILIB_ENABLE_CEF AND DUILIB_EXAMPLE_CEF)
     set(DUILIB_EXAMPLE_CEF_LIBS ${DUILIB_CEF_LIBS})
 endif()
 
-if(DUILIB_WEBVIEW2_EXE)    
-    #WEBVIEW2库所在路径（.lib对应的路径）
+if(DUILIB_WEBVIEW2_EXE)
+    # 动态 loader 的 DLL 所在目录（构建后复制到示例输出目录）
     if(NOT EXISTS "${DUILIB_WEBVIEW2_NATIVE_DIR}")
         duilib_tf(_duilib_win_webview_what "cmake.webview2_missing"
                   "path=${DUILIB_WEBVIEW2_NATIVE_DIR}")
         duilib_t("cmake.webview2_missing_hint" _duilib_win_webview_hint)
         message(FATAL_ERROR "${_duilib_win_webview_what}\n  Hint: ${_duilib_win_webview_hint}")
     endif()
-    list(APPEND DUILIB_TARGET_LINK_DIRS "${DUILIB_WEBVIEW2_NATIVE_DIR}")
 endif()
 
 # Remove *.mm
@@ -158,8 +159,9 @@ if(DUILIB_WEBVIEW2_EXE)
                        COMMENT "Copying WebView2Loader.dll to runtime directory"
                       )
     
-    # 添加WEBVIEW2依赖的lib
-    list(APPEND DUILIB_WINDOWS_LIBS WinInet.lib WebView2Loader.dll.lib)
+    # 动态 loader 通过 LoadLibrary/GetProcAddress 加载 WebView2Loader.dll，
+    # 不需要链接 loader 导入库
+    list(APPEND DUILIB_WINDOWS_LIBS WinInet.lib)
 endif()
 
 # duilib 在 DLL 模式下由 DUILIB_LIBS 中的 duilib 目标解析为导入库。

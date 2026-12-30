@@ -440,7 +440,7 @@ INCLUDE_LANGUAGE_FILES = en_US-public.txt ; en_US-examples.txt ; en_US-app.txt
 | `resources/`（与 exe 同级） | 必须 | 主题、语言、字体、图片资源；程序启动即从这里读取 `themes/default/global.xml` 与 `lang/` |
 | `duilib*.dll`、`turbojpeg.dll` | 仅 DLL 模式 | 静态库模式（默认）不需要分发 |
 | `SDL3.dll` | Windows 上使用共享 SDL3 的 DLL 包 | 非 DLL 模式使用静态 SDL3，不需要该 DLL |
-| `WebView2Loader.dll` | 使用 WebView2 且为动态 loader 时 | 静态 loader 不需要；系统还需安装 WebView2 Runtime |
+| `WebView2Loader.dll` | 使用 WebView2 且 duilib 以动态 loader 构建时（CMake/官方 SDK 包、MinGW 包） | 包内 `bin/` 自带，接入层会自动复制；静态 loader（原生 VS 解决方案构建，静态库/DLL 模式均如此）不需要；系统还需安装 WebView2 Runtime |
 | `libcef_win/<arch>/` 或 `libcef_win_109/<arch>/` | 使用 CEF 时 | 整体复制到 exe 同级，不要摊平目录结构；Linux 为 `libcef_linux/`，macOS 由 `.app` 携带 |
 | VC++ 运行库 | `/MD` 构建时 | 默认静态运行库（`/MT`）不需要 |
 
