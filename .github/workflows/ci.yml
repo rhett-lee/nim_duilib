@@ -1,4 +1,5 @@
-# 轻量检查：构建脚本、文档与打包脚本的单元测试（不编译 Skia / CEF）
+# 轻量检查：运行 build/testing 下全部单元测试（构建脚本、文档、打包与发布脚本），
+# 不编译 Skia / CEF。
 #
 # 目的：给外部贡献提供"检查通过"的信任信号，同时不引入大编译成本。
 # 完整编译矩阵（Windows/Linux/macOS/FreeBSD + CEF）不在本工作流内，
@@ -57,7 +58,10 @@ jobs:
             unset MSYSTEM
           fi
           status=0
-          for pattern in test_docs.py test_build.py test_pack.py test_release.py test_cmake_scripts.py; do
+          # 模块清单直接由 build/testing 目录发现：新增 test_*.py 后不必再改本文件，
+          # 避免新模块长期无人执行（此前 test_autotest.py、test_sdk_package.py 就漏跑）
+          for path in build/testing/test_*.py; do
+            pattern=$(basename "${path}")
             echo "=== ${pattern} ==="
             log_file="${RUNNER_TEMP}/${pattern}.log"
             python -m unittest discover -s build/testing -p "${pattern}" 2>&1 | tee "${log_file}"

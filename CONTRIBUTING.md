@@ -27,7 +27,7 @@ python3 build/build.py test       # 构建脚本、文档、打包脚本的单�
 
 Windows 在 cmd 中执行相同命令（`python3` 不可用时改用 `py -3`）。首次构建建议预留 10 GB 以上磁盘与 8 GB 以上内存，依赖缓存在仓库同级目录（可用 `--deps-root` 修改）。
 
-**CI 会检查什么**：`.github/workflows/ci.yml` 在 ubuntu 与 windows 上运行 XML 属性别名检查（`build/check_attr_aliases.py --check`）与 `test_docs.py`、`test_build.py`、`test_pack.py`、`test_release.py`、`test_cmake_scripts.py` 五个单测模块，不编译 Skia/CEF。因此 PR 至少要保证 `python3 build/build.py test` 与上面的别名检查在本地通过。
+**CI 会检查什么**：`.github/workflows/ci.yml` 在 ubuntu 与 windows 上运行 XML 属性别名检查（`build/check_attr_aliases.py --check`）与 `build/testing/` 下全部 `test_*.py` 单测模块（当前 7 个，按目录自动发现，新增模块自动纳入），不编译 Skia/CEF。因此 PR 至少要保证 `python3 build/build.py test` 与上面的别名检查在本地通过。
 
 **改到下面三处时，要同步生成物**：
 

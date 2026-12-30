@@ -27,7 +27,7 @@ python3 build/build.py test       # unit tests for build, docs and packaging scr
 
 On Windows run the same commands in cmd (`py -3` if `python3` is unavailable). The first build needs roughly 10 GB of disk and 8 GB of RAM; dependencies are cached next to the repository (relocate with `--deps-root`).
 
-**What CI checks**: `.github/workflows/ci.yml` runs the XML attribute alias check (`build/check_attr_aliases.py --check`) plus `test_docs.py`, `test_build.py`, `test_pack.py`, `test_release.py` and `test_cmake_scripts.py` on ubuntu and windows; it does not compile Skia/CEF. A PR should at least pass `python3 build/build.py test` and the alias check locally.
+**What CI checks**: `.github/workflows/ci.yml` runs the XML attribute alias check (`build/check_attr_aliases.py --check`) plus every `test_*.py` module under `build/testing/` (7 today, discovered from the directory so new modules are picked up automatically) on ubuntu and windows; it does not compile Skia/CEF. A PR should at least pass `python3 build/build.py test` and the alias check locally.
 
 **When you change these three places, regenerate the derived files**:
 
