@@ -2073,16 +2073,24 @@
       "zh_CN": "[提示] PATH 中没有 conan，跳过 Conan 验证"
     },
     "rel.flow_conan_skip_no_skia": {
-      "en": "[HINT] NIM_DUILIB_SKIA_ROOT / NIM_DUILIB_SKIA_VARIANT not set; skipping the Conan verification",
-      "zh_CN": "[提示] 未设置 NIM_DUILIB_SKIA_ROOT / NIM_DUILIB_SKIA_VARIANT，跳过 Conan 验证"
+      "en": "[HINT] no usable Skia tree (set NIM_DUILIB_SKIA_ROOT/NIM_DUILIB_SKIA_VARIANT or keep ../skia next to the repo); skipping the Conan verification",
+      "zh_CN": "[提示] 未找到可用的 Skia 源码树（设置 NIM_DUILIB_SKIA_ROOT/NIM_DUILIB_SKIA_VARIANT，或把 skia 放在仓库同级的 ../skia），跳过 Conan 验证"
     },
     "rel.flow_conan_skip_no_ninja": {
       "en": "[HINT] ninja not found in PATH; skipping the Conan verification",
       "zh_CN": "[提示] PATH 中没有 ninja，跳过 Conan 验证"
     },
     "rel.flow_conan_skip_no_cl": {
-      "en": "[HINT] cl.exe not found (run flow from a Visual Studio developer prompt); skipping the Conan verification",
-      "zh_CN": "[提示] PATH 中没有 cl.exe（请在 VS 开发者命令提示符下运行 flow），跳过 Conan 验证"
+      "en": "[HINT] no MSVC toolchain (cl.exe not in PATH and vswhere found no Visual Studio); skipping the Conan verification",
+      "zh_CN": "[提示] 找不到 MSVC 工具链（PATH 中没有 cl.exe，vswhere 也没找到 Visual Studio），跳过 Conan 验证"
+    },
+    "rel.flow_conan_skia_detected": {
+      "en": "[HINT] Skia detected: %s (variant %s)",
+      "zh_CN": "[提示] 已探测到 Skia：%s（变体 %s）"
+    },
+    "rel.flow_conan_msvc_env": {
+      "en": "[HINT] cl.exe not in PATH; MSVC environment prepared via vswhere + vcvars64.bat",
+      "zh_CN": "[提示] PATH 中没有 cl.exe，已用 vswhere + vcvars64.bat 构造 MSVC 环境"
     },
     "rel.flow_done": {
       "en": "flow finished for %s",

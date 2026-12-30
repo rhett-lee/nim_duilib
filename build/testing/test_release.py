@@ -1442,10 +1442,10 @@ class FlowRecipeInstallTest(_TempDirTest):
         def which(name):
             return 'C:/tools/%s.exe' % name
 
-        env = {'NIM_DUILIB_SKIA_ROOT': 'C:/skia',
-               'NIM_DUILIB_SKIA_VARIANT': 'llvm.arm64.release'}
         with mock.patch.object(release.shutil, 'which', side_effect=which), \
-                mock.patch.dict(os.environ, env), \
+                mock.patch.object(release, '_conan_skia_paths',
+                                  return_value=('C:/skia', 'llvm.arm64.release')), \
+                mock.patch.object(release, '_vswhere_msvc_env', return_value={}), \
                 mock.patch.object(release, '_run_step', side_effect=self._step), \
                 contextlib.redirect_stdout(self.stdout):
             code = release._flow_conan_test(self.VERSION, 'arm64')
@@ -1462,13 +1462,32 @@ class FlowRecipeInstallTest(_TempDirTest):
             return 'C:/tools/%s.exe' % name
 
         with mock.patch.object(release.shutil, 'which', side_effect=which), \
-                mock.patch.dict(os.environ, {'NIM_DUILIB_SKIA_ROOT': '',
-                                             'NIM_DUILIB_SKIA_VARIANT': ''}), \
+                mock.patch.object(release, '_conan_skia_paths',
+                                  return_value=(None, None)), \
                 contextlib.redirect_stdout(self.stdout):
             code = release._flow_conan_test(self.VERSION, 'x64')
         self.assertEqual(code, 0)
         self.assertEqual(self.commands, [])
         self.assertIn('NIM_DUILIB_SKIA_ROOT', self.stdout.getvalue())
+
+    def test_conan_skia_is_detected_from_sibling_tree(self):
+        """没设环境变量时按仓库同级的 ../skia 与约定变体名探测（相对路径）。"""
+        repo = os.path.join(self.temp_dir, 'repo')
+        os.makedirs(os.path.join(self.temp_dir, 'skia', 'out',
+                                 'llvm.x64.release'))
+        with mock.patch.object(release, 'REPO_ROOT', repo), \
+                mock.patch.dict(os.environ, {'NIM_DUILIB_SKIA_ROOT': '',
+                                             'NIM_DUILIB_SKIA_VARIANT': ''}):
+            root, variant = release._conan_skia_paths('x64')
+        self.assertEqual(root, os.path.abspath(
+            os.path.join(self.temp_dir, 'skia')))
+        self.assertEqual(variant, 'llvm.x64.release')
+
+    def test_msvc_env_is_empty_when_cl_is_available(self):
+        """cl 已在 PATH 时不需要构造额外环境（空字典表示“无需改动”）。"""
+        with mock.patch.object(release.shutil, 'which',
+                               return_value='C:/msvc/cl.exe'):
+            self.assertEqual(release._vswhere_msvc_env(), {})
 
     def test_skip_flag_defaults_off(self):
         parser = release.build_parser()

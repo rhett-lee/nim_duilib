@@ -1586,26 +1586,103 @@ def _verify_consumer(version, triplet, install_root, vcpkg):
     return True
 
 
+def _conan_skia_paths(arch):
+    """Skia 源码根与变体目录：环境变量优先，否则用仓库同级的 ../skia。
+
+    变体名按约定探测（llvm/gcc + 架构 + release），命中已构建的目录才返回，
+    这样本机不需要导出任何环境变量也能自动找到依赖；找不到返回 (None, None)。
+    """
+    root = (os.environ.get('NIM_DUILIB_SKIA_ROOT') or '').strip()
+    if not root:
+        root = os.path.join(os.path.dirname(REPO_ROOT), 'skia')
+    variant = (os.environ.get('NIM_DUILIB_SKIA_VARIANT') or '').strip()
+    if not variant:
+        for name in ('llvm.%s.release' % arch, 'gcc.%s.release' % arch):
+            if os.path.isdir(os.path.join(root, 'out', name)):
+                variant = name
+                break
+    if not variant or not os.path.isdir(os.path.join(root, 'out', variant)):
+        return None, None
+    return os.path.abspath(root), variant
+
+
+def _vswhere_msvc_env():
+    """取 MSVC 环境变量：PATH 里已有 cl 时返回空字典，否则问 vswhere。
+
+    Visual Studio 的安装位置取自 vswhere 的输出、再调它自带的 vcvars64.bat 取
+    完整环境，因此不写死任何绝对路径；两者都拿不到时返回 None（调用方跳过）。
+    """
+    if shutil.which('cl'):
+        return {}
+    # Windows 上 os.environ 的键是大写，取标准安装目录时按大写名读
+    for base in (os.environ.get('PROGRAMFILES(X86)'),
+                 os.environ.get('PROGRAMFILES')):
+        if not base:
+            continue
+        vswhere = os.path.join(base, 'Microsoft Visual Studio', 'Installer',
+                               'vswhere.exe')
+        if not os.path.isfile(vswhere):
+            continue
+        try:
+            proc = subprocess.run(
+                [vswhere, '-latest', '-products', '*',
+                 '-requires', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64',
+                 '-property', 'installationPath'],
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                encoding='utf-8', errors='replace')
+        except OSError:
+            continue
+        installs = [line.strip() for line in (proc.stdout or '').splitlines()
+                    if line.strip()]
+        if not installs:
+            continue
+        vcvars = os.path.join(installs[0], 'VC', 'Auxiliary', 'Build',
+                              'vcvars64.bat')
+        if not os.path.isfile(vcvars):
+            continue
+        try:
+            proc = subprocess.run('cmd /c ""%s" && set"' % vcvars,
+                                  stdout=subprocess.PIPE,
+                                  stderr=subprocess.DEVNULL,
+                                  encoding='utf-8', errors='replace')
+        except OSError:
+            continue
+        env = {}
+        for line in (proc.stdout or '').splitlines():
+            key, sep, value = line.partition('=')
+            # set 输出的键大小写不固定（典型是 Path=），统一转大写再比对
+            if sep and key and not key.startswith('='):
+                env[key.upper()] = value
+        if env.get('PATH') and shutil.which('cl', path=env['PATH']):
+            return env
+    return None
+
+
 def _flow_conan_test(version, arch):
     """Conan 侧验证：conan create 会构建配方并运行 test_package。
 
-    Conan 依赖用户自备的 Skia 源码树与 MSVC 环境，条件不满足时跳过而不是失败，
-    避免没有配置 Conan 的机器无法发版。
+    Skia 用环境变量或仓库同级的 ../skia 探测（相对路径，不写死），MSVC 环境用
+    vswhere + vcvars64.bat 自动构造，因此普通 shell 里也能自动执行；确实凑不齐
+    条件时跳过而不是失败，避免没装 Conan 的机器无法发版。
     """
     conan = shutil.which('conan')
     if conan is None:
         print(T('rel.flow_conan_skip_no_conan'))
         return 0
-    if not os.environ.get('NIM_DUILIB_SKIA_ROOT') or \
-            not os.environ.get('NIM_DUILIB_SKIA_VARIANT'):
+    skia_root, skia_variant = _conan_skia_paths(arch)
+    if skia_root is None:
         print(T('rel.flow_conan_skip_no_skia'))
         return 0
+    print(T('rel.flow_conan_skia_detected') % (skia_root, skia_variant))
     if shutil.which('ninja') is None:
         print(T('rel.flow_conan_skip_no_ninja'))
         return 0
-    if shutil.which('cl') is None:
+    msvc_env = _vswhere_msvc_env()
+    if msvc_env is None:
         print(T('rel.flow_conan_skip_no_cl'))
         return 0
+    if msvc_env:
+        print(T('rel.flow_conan_msvc_env'))
 
     cmd = [conan, 'create', os.path.join(REPO_ROOT, 'packaging', 'conan'),
            '--version=' + version,
@@ -1617,7 +1694,22 @@ def _flow_conan_test(version, arch):
         # 继承会在 test_package 链接阶段报 RuntimeLibrary 不匹配（LNK2038）
         cmd += ['-s', 'compiler.runtime=static',
                 '-s', 'compiler.cppstd=20']
-    code = _run_step(cmd, False)
+
+    # recipe 只从环境变量读 Skia 位置；MSVC 环境按需临时并入，跑完恢复原值
+    skia_keys = ('NIM_DUILIB_SKIA_ROOT', 'NIM_DUILIB_SKIA_VARIANT')
+    saved = {key: os.environ.get(key)
+             for key in skia_keys + tuple(msvc_env)}
+    os.environ['NIM_DUILIB_SKIA_ROOT'] = skia_root
+    os.environ['NIM_DUILIB_SKIA_VARIANT'] = skia_variant
+    os.environ.update(msvc_env)
+    try:
+        code = _run_step(cmd, False)
+    finally:
+        for key, value in saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
     if code != 0:
         return _fail_step(T('rel.flow_conan_test'), cmd, code)
     print(T('rel.flow_conan_test_ok'))
