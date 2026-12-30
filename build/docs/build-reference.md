@@ -292,7 +292,8 @@ rpath。`GlobalManager::GetResourceRootPath(true)`（默认参数）在 macOS �
 
 ## 7. 出包
 
-SDK 只由 `pack.py` 生成，根 CMake 工程不提供 `install()` 目标。
+完整 SDK 由 `pack.py` 生成。根 CMake 工程默认不生成 `install()` 规则，`-DDUILIB_INSTALL=ON`
+时才提供可搬运安装前缀（供 vcpkg/Conan 与 `cmake --install` 使用，不替代 `pack.py`）。
 
 ```bash
 python3 build/build.py pack                    # Release SDK

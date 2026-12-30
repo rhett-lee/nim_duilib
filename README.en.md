@@ -344,7 +344,7 @@ Understanding the layout helps locate sources and documents quickly; the generat
 
 ## Packaging and Release
 
-`pack` produces distributable SDK packages (the root CMake project has no `install()` target):
+`pack` produces complete distributable SDK packages (the root CMake project only generates `install()` rules when `-DDUILIB_INSTALL=ON`, for vcpkg/Conan and `cmake --install`):
 
 ```bash
 python3 build/build.py pack                    # Release SDK
