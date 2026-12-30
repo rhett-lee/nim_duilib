@@ -1611,6 +1611,12 @@ def _flow_conan_test(version, arch):
            '--version=' + version,
            '-s', 'build_type=Release',
            '-s', 'arch=' + CONAN_ARCH.get(arch, 'x86_64')]
+    if os.name == 'nt':
+        # SDK 包按 /MT 构建（与 Skia 变体 llvm.<arch>.release 同运行库），消费端
+        # 必须跟着用 static 运行库；Conan 默认 profile 是 /MD + cppstd=14，直接
+        # 继承会在 test_package 链接阶段报 RuntimeLibrary 不匹配（LNK2038）
+        cmd += ['-s', 'compiler.runtime=static',
+                '-s', 'compiler.cppstd=20']
     code = _run_step(cmd, False)
     if code != 0:
         return _fail_step(T('rel.flow_conan_test'), cmd, code)
