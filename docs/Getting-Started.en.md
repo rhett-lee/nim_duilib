@@ -1,6 +1,6 @@
 English | [简体中文](Getting-Started.md)
 
-> Last synced: 2026-12-06
+> Last synced: 2026-12-30
 
 # Quick Start (Windows, using VS 2022 as an example)
 
@@ -56,10 +56,8 @@ Assume the program name is `MyDuilibApp`, choose the `examples` directory under 
 2. Disable the precompiled header (recommended). The VS project template enables precompiled headers by default, while the property sheets provided by nim_duilib do not configure any precompiled header, so deleting `pch.h`/`pch.cpp` from the template directly will break the build.
 In "Project Properties → C/C++ → Precompiled Headers → Precompiled Header", select "Not Using Precompiled Headers", then delete `pch.h`, `pch.cpp`, and the `#include "pch.h"` lines from the code. Alternatively, keep these files and leave precompiled headers enabled.
 
-3. Clean up the generated code, keeping only the essential wWinMain function:
+3. Clean up the generated code, keeping only the essential wWinMain function (`MainThread` is created later in "Introduce the thread library"; its call is added there):
 ```cpp
-#include "MainThread.h"
-
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
                      _In_ LPWSTR    lpCmdLine,
@@ -201,7 +199,7 @@ Note: the XML file encoding format is UTF-8, and the file does not need to be ad
 </Window>
 ```
 
-Note: this example does not include theme-switch or language-switch buttons. The window skin is looked up in the currently active theme directory, so after switching themes the `my_duilib_app` folder must also exist under `themes\color_light` and `themes\color_dark`. If you need these buttons, copy the skin files to every theme directory and handle the button events as shown in `examples`.
+Note: this example does not include theme-switch or language-switch buttons. UI resources are searched in this order: the current color theme directory (for example `themes\color_light`) → the icon theme directory → the default theme directory (`themes\default`), falling back level by level. Therefore the skin under `themes\default\my_duilib_app` still loads after switching themes and does not need to be copied to other theme directories. Only when you want to override the look for a specific theme, put a file with the same name under `themes\color_light` or `themes\color_dark`. If you need these two buttons, add `<Button class="btn_switch_theme" margin="0,2,0,2"/>` and `<Button class="btn_switch_language" margin="0,2,0,2"/>` to the right side of the title bar (both built-in classes define `control_name`, so `WindowImplBase` pops up the selection menu and refreshes the UI automatically); see `bin/resources/themes/default/basic/basic.xml` for the complete layout.
 
 ## Introduce the thread library
 
@@ -370,3 +368,13 @@ indent_size = 4
 tab_width = 4
 ```
 3. This method applies to Visual Studio 2017 and later.
+
+## Next Steps
+
+The window runs now. Continue in this order:
+
+1. Add controls, bind events, build a list, support multi-language, and package your app: [Your First App: From a Window to a Distributable Program](FirstApp.en.md)
+2. For Chinese/English switching, see: [Multi-Language (UI Text and Language Switching)](MultiLang.en.md)
+3. Layouts and common controls: [Containers and Layouts](Box.en.md), [Control Reference](Control.en.md), [Events Guide](Events.en.md), [Global Styles (fonts/colors/images)](Global.en.md)
+4. Adapt a sample into your own UI: [Sample Programs](Examples.en.md) (choose by "what you want to do")
+5. Integrate the SDK package into a standalone project: see [SDK Guide](Release-Deployment.en.md), or the "Production projects using the SDK" section at the end of [Quick Start (CMake)](Getting-Started-CMake.en.md).

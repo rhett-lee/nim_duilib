@@ -14,7 +14,7 @@ English | [简体中文](README.md)
 [![Releases](https://img.shields.io/badge/download-releases-success?style=flat-square)](https://github.com/rhett-lee/nim_duilib/releases)
 [![Discussions](https://img.shields.io/badge/discussions-join-blueviolet?style=flat-square)](https://github.com/rhett-lee/nim_duilib/discussions)
 
-**Quick links**: [Download builds](https://github.com/rhett-lee/nim_duilib/releases) | [5-minute quick start](#quick-start) | [Website](https://rhett-lee.github.io/) | [Documentation index](docs/Summary.en.md) | [Discussions](https://github.com/rhett-lee/nim_duilib/discussions) | [Issues](https://github.com/rhett-lee/nim_duilib/issues)
+**Quick links**: [Download builds](https://github.com/rhett-lee/nim_duilib/releases) | [5-minute quick start](#quick-start) | [Website](https://rhett-lee.github.io/) | [Documentation map](docs/README.en.md) | [Documentation index](docs/Summary.en.md) | [Discussions](https://github.com/rhett-lee/nim_duilib/discussions) | [Issues](https://github.com/rhett-lee/nim_duilib/issues)
 
 [nim_duilib](https://github.com/rhett-lee/nim_duilib) is a cross-platform desktop UI library based on **C++20**, derived from the classic duilib (evolved through NIM_Duilib_Framework): XML describes the UI structure and styles, C++ implements the business logic, and Skia does the rendering.
 The same UI code builds for Windows, Linux, macOS and FreeBSD, which suits desktop clients that need native capabilities (tray, web controls, system notifications, DPI awareness) without rewriting the UI for every platform.

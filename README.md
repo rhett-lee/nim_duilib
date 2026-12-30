@@ -14,7 +14,7 @@
 [![Releases](https://img.shields.io/badge/download-releases-success?style=flat-square)](https://github.com/rhett-lee/nim_duilib/releases)
 [![Discussions](https://img.shields.io/badge/discussions-join-blueviolet?style=flat-square)](https://github.com/rhett-lee/nim_duilib/discussions)
 
-**快速入口**：[下载体验包](https://github.com/rhett-lee/nim_duilib/releases) ｜ [5 分钟快速开始](#快速开始) ｜ [官网](https://rhett-lee.github.io/) ｜ [文档索引](docs/Summary.md) ｜ [Discussions](https://github.com/rhett-lee/nim_duilib/discussions) ｜ [Issues](https://github.com/rhett-lee/nim_duilib/issues)
+**快速入口**：[下载体验包](https://github.com/rhett-lee/nim_duilib/releases) ｜ [5 分钟快速开始](#快速开始) ｜ [官网](https://rhett-lee.github.io/) ｜ [文档导航](docs/README.md) ｜ [文档索引](docs/Summary.md) ｜ [Discussions](https://github.com/rhett-lee/nim_duilib/discussions) ｜ [Issues](https://github.com/rhett-lee/nim_duilib/issues)
 
 [nim_duilib](https://github.com/rhett-lee/nim_duilib) 是基于 **C++20** 的跨平台桌面 UI 库，源于经典 duilib（经 NIM_Duilib_Framework 演进）：用 XML 描述界面结构与样式，用 C++ 编写业务逻辑，渲染由 Skia 完成。
 同一套界面代码可以构建到 Windows、Linux、macOS 与 FreeBSD，适合既需要原生窗口能力（托盘、网页控件、系统通知、DPI 感知）、又不想为每个平台重写一套界面的桌面客户端。
