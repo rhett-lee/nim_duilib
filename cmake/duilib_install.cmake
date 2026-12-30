@@ -238,10 +238,44 @@ if(DUILIB_ENABLE_SDL)
             endforeach()
         endif()
 
+        if(_duilib_sdl_lib STREQUAL "" AND NOT DUILIB_OS_WINDOWS)
+            # 非 Windows 默认就是共享 SDL3（deps 按 SDL_SHARED=ON 构建）：
+            # 与 duilib_sdl_prefix_ready() 的口径一致，静态库缺失时装共享库。
+            # 符号链接要单独重建（install(FILES) 会把链接解引用成多份实体）。
+            file(GLOB _duilib_sdl_shared_files
+                 "${_duilib_sdl_lib_dir}/libSDL3.so*"
+                 "${_duilib_sdl_lib_dir}/libSDL3*.dylib")
+            set(_duilib_sdl_shared_real "")
+            set(_duilib_sdl_shared_links "")
+            foreach(_duilib_sdl_shared IN LISTS _duilib_sdl_shared_files)
+                if(IS_SYMLINK "${_duilib_sdl_shared}")
+                    list(APPEND _duilib_sdl_shared_links "${_duilib_sdl_shared}")
+                else()
+                    list(APPEND _duilib_sdl_shared_real "${_duilib_sdl_shared}")
+                endif()
+            endforeach()
+            if(NOT _duilib_sdl_shared_real STREQUAL "")
+                install(FILES ${_duilib_sdl_shared_real}
+                        DESTINATION "${_duilib_install_libdir}")
+                foreach(_duilib_sdl_shared IN LISTS _duilib_sdl_shared_links)
+                    file(READ_SYMLINK "${_duilib_sdl_shared}" _duilib_sdl_link_target)
+                    get_filename_component(_duilib_sdl_link_name
+                                           "${_duilib_sdl_shared}" NAME)
+                    install(CODE "file(CREATE_LINK \"${_duilib_sdl_link_target}\"
+                        \"\${CMAKE_INSTALL_PREFIX}/${_duilib_install_libdir}/${_duilib_sdl_link_name}\"
+                        SYMBOLIC)")
+                endforeach()
+                set(_duilib_install_has_sdl TRUE)
+                set(_duilib_install_sdl_kind "shared")
+            endif()
+        endif()
+
         if(_duilib_sdl_lib STREQUAL "")
-            duilib_tf(_duilib_install_line "cmake.install_sdl_lib_missing"
-                      "path=${DUILIB_SDL_PREFIX}")
-            message(STATUS "${_duilib_install_line}")
+            if(NOT _duilib_install_has_sdl)
+                duilib_tf(_duilib_install_line "cmake.install_sdl_lib_missing"
+                          "path=${DUILIB_SDL_PREFIX}")
+                message(STATUS "${_duilib_install_line}")
+            endif()
         else()
             install(FILES "${_duilib_sdl_lib}" DESTINATION "${_duilib_install_libdir}")
             set(_duilib_install_has_sdl TRUE)
