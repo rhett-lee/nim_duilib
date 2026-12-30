@@ -23,7 +23,7 @@
 #   <target>.app/Contents/Frameworks，并把 rpath 设为
 #   @executable_path/../Frameworks（BUILD_WITH_INSTALL_RPATH，bundle 内的库优先）。
 
-cmake_minimum_required(VERSION 3.18)
+cmake_minimum_required(VERSION 3.25)
 
 if(TARGET nim_duilib::duilib)
     set(nim_duilib_FOUND TRUE)

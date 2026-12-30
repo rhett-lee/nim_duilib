@@ -5,24 +5,36 @@
       "zh_CN": "[WARN] 控制台不是 UTF-8；已回退为英文。请执行 'chcp 65001' 或使用构建入口。"
     },
     "preflight.cmake_too_old": {
-      "en": "[ERROR] CMake 3.24 or newer is required",
-      "zh_CN": "[ERROR] 需要 CMake 3.24 或更高版本"
+      "en": "[ERROR] CMake 3.25 or newer is required (build.py uses CMakePresets version 6)",
+      "zh_CN": "[ERROR] 需要 CMake 3.25 或更高版本（build.py 使用 CMakePresets version 6）"
     },
     "preflight.cmake_too_old_hint": {
-      "en": "install CMake 3.24+ and make sure 'cmake --version' reports it",
-      "zh_CN": "安装 CMake 3.24+，并确认 'cmake --version' 输出的版本正确"
+      "en": "install CMake 3.25+ and make sure 'cmake --version' reports it",
+      "zh_CN": "安装 CMake 3.25+，并确认 'cmake --version' 输出的版本正确"
     },
     "preflight.python_missing": {
-      "en": "[ERROR] Python 3.8+ not found (required by the Skia build)",
-      "zh_CN": "[ERROR] 未找到 Python 3.8+（Skia 构建需要）"
+      "en": "[ERROR] Python 3.8+ not found (required by build.py and the Skia build)",
+      "zh_CN": "[ERROR] 未找到 Python 3.8+（build.py 与 Skia 构建需要）"
     },
     "preflight.python_missing_hint": {
       "en": "install Python 3.8+ and add it to PATH, then retry",
       "zh_CN": "安装 Python 3.8+ 并加入 PATH 后重试"
     },
+    "preflight.python_too_old": {
+      "en": "[ERROR] Python {version} is too old (3.8+ required)",
+      "zh_CN": "[ERROR] Python {version} 版本过旧（需要 3.8+）"
+    },
     "preflight.python3_missing": {
-      "en": "[WARN]  'python3' not found; the Skia build requires the 'python3' command",
-      "zh_CN": "[WARN]  未找到 'python3'；编译 Skia 需要 'python3' 命令"
+      "en": "[ERROR] 'python3' not found; the Skia build requires the 'python3' command",
+      "zh_CN": "[ERROR] 未找到 'python3'；编译 Skia 需要 'python3' 命令"
+    },
+    "preflight.python3_missing_hint": {
+      "en": "install Python 3.8+ and make sure 'python3 --version' works; on Windows copy python.exe to python3.exe and disable the python/python3 app execution aliases",
+      "zh_CN": "安装 Python 3.8+ 并确认 'python3 --version' 可用；Windows 上复制 python.exe 为 python3.exe，并关闭“应用执行别名”中的 python/python3 别名"
+    },
+    "preflight.python3_too_old": {
+      "en": "[ERROR] 'python3' reports {version}; Python 3.8+ is required",
+      "zh_CN": "[ERROR] 'python3' 的版本为 {version}；需要 Python 3.8+"
     },
     "preflight.git_missing": {
       "en": "[ERROR] git not found",
@@ -31,6 +43,46 @@
     "preflight.git_missing_hint": {
       "en": "install Git and make sure 'git --version' works",
       "zh_CN": "安装 Git 并确认 'git --version' 可用"
+    },
+    "preflight.git_too_old": {
+      "en": "[WARN]  git {version} is older than the recommended 2.44 (dependency fetch may still work)",
+      "zh_CN": "[WARN]  git {version} 低于建议的 2.44 版本（依赖获取可能仍可工作）"
+    },
+    "preflight.compiler_unusable": {
+      "en": "[ERROR] compiler cannot run: {compiler}",
+      "zh_CN": "[ERROR] 编译器无法运行：{compiler}"
+    },
+    "preflight.compiler_unusable_hint": {
+      "en": "install a working gcc/g++ or clang/clang++ (C++20 capable) and make sure it runs in this shell",
+      "zh_CN": "安装可用的 gcc/g++ 或 clang/clang++（需支持 C++20），并确认能在此终端中运行"
+    },
+    "preflight.xcode_clt_missing": {
+      "en": "[ERROR] Xcode Command Line Tools not found or not selected",
+      "zh_CN": "[ERROR] 未找到 Xcode 命令行工具，或尚未完成安装"
+    },
+    "preflight.xcode_clt_missing_hint": {
+      "en": "run 'xcode-select --install', finish the installation, then retry",
+      "zh_CN": "执行 'xcode-select --install'，完成安装后重试"
+    },
+    "preflight.win_sdk_too_old": {
+      "en": "[ERROR] Windows SDK {version} is too old; CEF requires Windows 11 SDK 10.0.26100.0 or newer (or use --no-cef)",
+      "zh_CN": "[ERROR] Windows SDK {version} 版本过旧；启用 CEF 需要 Windows 11 SDK 10.0.26100.0 或更新版本（或使用 --no-cef）"
+    },
+    "preflight.win_sdk_too_old_hint": {
+      "en": "open Visual Studio Installer and add Windows 11 SDK 10.0.26100.0+, or pass --no-cef",
+      "zh_CN": "在 Visual Studio Installer 中勾选 Windows 11 SDK 10.0.26100.0 或更新版本，或使用 --no-cef"
+    },
+    "preflight.win_sdk_missing": {
+      "en": "[ERROR] Windows SDK not found (WindowsSDKVersion is empty)",
+      "zh_CN": "[ERROR] 未找到 Windows SDK（WindowsSDKVersion 为空）"
+    },
+    "preflight.llvm_missing": {
+      "en": "[ERROR] LLVM/clang not found (required by Skia on Windows)",
+      "zh_CN": "[ERROR] 未找到 LLVM/clang（Windows 上编译 Skia 需要）"
+    },
+    "preflight.llvm_missing_hint": {
+      "en": "add Visual Studio's 'C++ Clang tools for Windows' component, or install LLVM 21.x to C:/LLVM (or set LLVM_ROOT); the path must not contain spaces",
+      "zh_CN": "在 Visual Studio 中安装“适用于 Windows 的 C++ Clang 工具”组件，或安装 LLVM 21.x 到 C:/LLVM（或设置 LLVM_ROOT）；路径不能包含空格"
     },
     "preflight.tool_missing": {
       "en": "[ERROR] required tool not found",
@@ -165,8 +217,8 @@
       "zh_CN": "[WARN]  未找到 curl/wget；下载 CEF 时改用 CMake 的 file(DOWNLOAD)，不支持断点续传"
     },
     "preflight.pkgconfig_missing": {
-      "en": "[WARN]  pkg-config not found; skipping the system library checks",
-      "zh_CN": "[WARN]  未找到 pkg-config；跳过系统库检查"
+      "en": "[WARN]  pkg-config not found; skipping the system library checks (install pkg-config to enable them)",
+      "zh_CN": "[WARN]  未找到 pkg-config；跳过系统库检查（安装 pkg-config 后可自动检查）"
     },
     "preflight.compilers_missing": {
       "en": "gcc/g++ or clang/clang++",
@@ -177,8 +229,8 @@
       "zh_CN": "安装 make（FreeBSD 上为 gmake）"
     },
     "preflight.dev_packages_hint": {
-      "en": "install the -dev packages listed in build/docs/linux-dependencies.md (package lists: build/docs/build-reference.md, section 8)",
-      "zh_CN": "安装 build/docs/linux-dependencies.md 中列出的 -dev 软件包（系统包清单见 build/docs/build-reference.md 第 8 节）"
+      "en": "install the development packages for your distribution: see the Linux section of build/docs/environment.md (install pkg-config as well if it is missing)",
+      "zh_CN": "安装发行版对应的开发包，见 build/docs/environment.md 的 Linux 一节（缺少 pkg-config 时一并安装，便于自动检查）"
     },
     "preflight.vs_found_suffix": {
       "en": "(found {version})",
@@ -581,12 +633,12 @@
       "zh_CN": "安装 Python 3.8+（Skia 构建需要）后重试"
     },
     "build.cmake_missing": {
-      "en": "[ERROR] CMake 3.24+ not found",
-      "zh_CN": "[ERROR] 未找到 CMake 3.24+"
+      "en": "[ERROR] CMake 3.25+ not found",
+      "zh_CN": "[ERROR] 未找到 CMake 3.25+"
     },
     "build.cmake_missing_hint": {
-      "en": "install CMake 3.24+ and add it to PATH",
-      "zh_CN": "安装 CMake 3.24+ 并加入 PATH"
+      "en": "install CMake 3.25+ and add it to PATH",
+      "zh_CN": "安装 CMake 3.25+ 并加入 PATH"
     },
     "build.clean_done": {
       "en": "[OK] build tree removed",

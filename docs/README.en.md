@@ -10,8 +10,8 @@ This is the entry page for `docs/`. It helps you get started in order and find t
 
 ## First Time Here? Read These 5 in Order
 
-1. **Run the samples**: follow [Quick Start (Windows + Visual Studio)](Getting-Started.en.md) or [Quick Start (CMake)](Getting-Started-CMake.en.md) to prepare dependencies and run `bin/basic.exe`.
-   The prerequisites cover VS 2022/2026 + Windows 11 SDK + LLVM, `python3` on the command line, no spaces in the repository path, and about 10 GB of disk for the first build. If you just want to see it running, download the experience package from GitHub Releases; no build required.
+1. **Prepare the environment and run the samples**: building from source is the only case that needs the build environment. Install commands and requirements for every platform (Windows / macOS / Linux distributions / FreeBSD) are maintained only in the source repository's [Environment Setup](../build/docs/environment.en.md) (not shipped in SDK packages); afterwards run `python3 build/build.py doctor` and make sure there is no `[ERROR]`. Then follow [Quick Start (Windows + Visual Studio)](Getting-Started.en.md) or [Quick Start (CMake)](Getting-Started-CMake.en.md) to build and run the samples.
+   Building your own app with the SDK package does not need that build environment — only a C++20 compiler, plus CMake 3.25+ when integrating through CMake (Windows MSVC can also use the `.vcxproj` integration directly); on Linux the X11, Freetype and Fontconfig development packages are still required. If you just want to see it running, download the experience package from GitHub Releases; no build required.
 2. **Build your own app**: [Your First App: From a Window to a Distributable Program](FirstApp.en.md) — starting from an empty window, add an edit box, buttons, events, a list, multi-language and packaging/distribution, and see how the same code works with both "source-tree link" and "SDK package" projects.
 3. **Look up references as needed**: [Window](Window.en.md), [Containers and Layouts](Box.en.md), [Control Reference](Control.en.md), [Events](Events.en.md), [Global Styles](Global.en.md).
 4. **Adapt a sample**: [Sample Programs](Examples.en.md) — pick the sample closest to what you want to build.
@@ -21,7 +21,7 @@ This is the entry page for `docs/`. It helps you get started in order and find t
 
 | I want to... | Read these |
 | :--- | :--- |
-| Set up the environment and build the library and samples | [Quick Start (VS)](Getting-Started.en.md), [Quick Start (CMake)](Getting-Started-CMake.en.md), [Sample Programs](Examples.en.md) |
+| Set up the environment and build the library and samples | [Environment Setup](../build/docs/environment.en.md) (run `python3 build/build.py doctor` first), [Quick Start (VS)](Getting-Started.en.md), [Quick Start (CMake)](Getting-Started-CMake.en.md), [Sample Programs](Examples.en.md) |
 | Create my own project (source tree or SDK package) | [Your First App](FirstApp.en.md), [Quick Start (VS)](Getting-Started.en.md), [Quick Start (CMake)](Getting-Started-CMake.en.md), [SDK Guide](Release-Deployment.en.md), [Using via vcpkg / Conan](Package-Manager-Usage.en.md) |
 | Build windows and layouts | [Window](Window.en.md), [Containers and Layouts](Box.en.md), [Self-Drawn Title Bar Guidelines](TitleBar.en.md), [Window Shadow](WindowShadow.en.md) |
 | Use controls and handle events | [Control Reference](Control.en.md), [XML Node Names](XmlNode.en.md), [Events](Events.en.md), [XML Events](XmlEvents.en.md) |
@@ -60,6 +60,7 @@ This is the entry page for `docs/`. It helps you get started in order and find t
 
 **Integration, Build and Release**
 
+- Building nim_duilib from source (maintained only in the source repository, not shipped in SDK packages): [Environment Setup](../build/docs/environment.en.md) | [Build Reference](../build/docs/build-reference.en.md) | [Artifact Layout](../build/docs/artifact-layout.en.md)
 - [SDK Guide (installation, upgrade, migration and FAQ)](Release-Deployment.en.md)
 - [Using nim_duilib via vcpkg / Conan](Package-Manager-Usage.en.md)
 - [Release and Packaging](Release.en.md) | [Release Checklist](Release-Checklist.en.md) | [Publishing Guide (GitHub Release)](Release-Publishing.en.md)

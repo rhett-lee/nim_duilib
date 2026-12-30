@@ -25,7 +25,7 @@ START_MARK = '# DLL 模式且 SDL3 为共享库：'
 END_MARK = 'set(_nim_compile_options "")'
 
 PREAMBLE = '''\
-cmake_minimum_required(VERSION 3.18)
+cmake_minimum_required(VERSION 3.25)
 # 被测分支带 `AND WIN32`：显式置真，让本脚本在 Linux/macOS 主机上同样能验证
 # “DLL 包 + 共享 SDL3”的补链行为（WIN32 在 -P 模式下按宿主取值）。
 set(WIN32 TRUE)

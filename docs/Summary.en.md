@@ -6,6 +6,7 @@ English | [简体中文](Summary.md)
 
 * [Documentation Map (start here if you are new)](README.en.md)
 * [Global Styles: Fonts, Colors, Images, and Other Resources](Global.en.md)
+* [Environment Setup (build from source; source repository only)](../build/docs/environment.en.md)
 * [Getting Started (Windows + Visual Studio)](Getting-Started.en.md)
 * [Getting Started (CMake, Windows/Linux/macOS/FreeBSD)](Getting-Started-CMake.en.md)
 * [Your First App: From a Window to a Distributable Program](FirstApp.en.md)

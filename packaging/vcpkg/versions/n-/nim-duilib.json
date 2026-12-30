@@ -56,6 +56,11 @@
     {
       "version-string": "1.0.2026.1230",
       "git-tree": "19c0ebbdb139f8044bec6822bcf044c23393c905"
+    },
+    {
+      "version-string": "1.0.2026.1230",
+      "git-tree": "92e2ca377efc385e28b666b5ea4275662e2bb5d5",
+      "port-version": 1
     }
   ]
 }

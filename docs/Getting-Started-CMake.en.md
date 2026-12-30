@@ -8,17 +8,15 @@ This is the CMake version of [Quick Start (Windows + Visual Studio)](Getting-Sta
 
 Both documents create the same application and window code; only the project layout and build tooling differ.
 
-## Scope and prerequisites
+## Prepare the environment (required before building)
+
+Before building nim_duilib from source, install your platform tools and system development packages as described in **[Environment Setup](../build/docs/environment.en.md)**. Install commands for Windows / macOS / FreeBSD / every Linux distribution, compiler and CMake 3.25+ / Python 3.8+ requirements, the Windows 11 SDK 10.0.26100 and LLVM, and the `python3` command are all maintained in that document (which lives only in the source repository, not in SDK packages):
 
 - Supported platforms: Windows (MSVC or MinGW), Linux (x64/ARM64), macOS (Intel/Apple Silicon), and FreeBSD.
-- CMake 3.24 or later, Python 3.8 or later.
-- Compilers: gcc 10+ or clang 12+; building Skia requires gcc 11+ or clang 12+.
-- Linux system dependencies: see [linux-dependencies.en.md](../build/docs/linux-dependencies.en.md).
-- The CMake shipped with NFSChina and UnionTech UOS is too old (for example 3.18.4); install CMake 3.24+ manually.
-- Windows extras: Visual Studio 2022/2026 ("Desktop development with C++" plus the **Windows 11 SDK 10.0.26100.0 or newer**; with only the Windows 10 SDK, the default CEF modules fail to compile); Skia needs clang (the LLVM bundled with VS, or LLVM 21.x installed into `C:\LLVM`); `python3` must be reachable from the command line (copy `python.exe` to `python3.exe` and turn off the app execution aliases); repository and dependency paths must not contain spaces.
+- Building your own app with the SDK package does not need this build environment — only a C++20 compiler, plus CMake 3.25+ when integrating through CMake (Windows MSVC can also use the `.vcxproj` integration directly); on Linux the X11, Freetype and Fontconfig development packages are still required. See the [SDK Guide](Release-Deployment.en.md).
 - To package a macOS App Bundle, see [macos-app-bundle.en.md](../build/docs/macos-app-bundle.en.md).
 
-## Get the code and prepare dependencies
+## Get the code, check the environment and prepare dependencies
 
 1. Get the project code
 
@@ -27,7 +25,13 @@ git clone https://github.com/rhett-lee/nim_duilib
 cd nim_duilib
 ```
 
-2. Prepare dependencies (the Skia rendering engine, SDL3, etc.; the patch archive ships with the repository, so no external repository is cloned)
+2. Check the environment (read-only; downloads and modifies nothing; continue only when there is no `[ERROR]`; see section 3 of [environment.en.md](../build/docs/environment.en.md) for the full scope)
+
+```bash
+python3 build/build.py doctor
+```
+
+3. Prepare dependencies (the Skia rendering engine, SDL3, etc.; the patch archive ships with the repository, so no external repository is cloned)
 
 ```bash
 python3 build/build.py deps
@@ -52,7 +56,9 @@ To verify the environment first, omit `--no-examples` to build all examples; exa
 
 ```bash
 python3 build/build.py build --config Release
-./bin/basic
+./bin/basic                 # Linux / FreeBSD
+open bin/basic.app          # macOS (App Bundle)
+# Windows: run bin\basic.exe
 ```
 
 Note: the application created below must link against a library built by CMake, not the library produced by the Visual Studio solution (their compile definitions differ, which can cause link errors).
@@ -74,7 +80,7 @@ my_duilib_app/
 ### CMakeLists.txt
 
 ```cmake
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 project(MyDuilibApp CXX)
 
 # nim_duilib repository root (change to your actual path)
@@ -379,7 +385,7 @@ The steps above link against the library built from the source repository and ar
 
 - **Skia / skia.lib not found**: run `python3 build/build.py deps`, then `python3 build/build.py build --config Release --no-examples --target duilib`.
 - **Undefined symbols for jpeg/turbojpeg, libpag, etc.**: the linked library was not built by CMake. Rebuild the library with `build.py build` instead of using the Visual Studio solution output.
-- **CMake version too old on Linux**: install CMake 3.24+; the CMake shipped with UOS/NFSChina is too old.
+- **CMake version too old or the environment check reports `[ERROR]`**: upgrade to CMake 3.25+ / install a newer compiler or the missing system development packages as described in [environment.en.md](../build/docs/environment.en.md), then re-run `python3 build/build.py doctor`.
 - **macOS produces a plain executable instead of a .app**: this guide uses a plain executable; for an App Bundle, see [macos-app-bundle.en.md](../build/docs/macos-app-bundle.en.md).
 - **SDL3 shared library not found at run time**: CMake records a build-tree rpath on the build machine; when copying the program elsewhere, set `LD_LIBRARY_PATH` (Linux) or `DYLD_LIBRARY_PATH` (macOS), or ship the SDL3 shared library with the program.
 - **CEF required**: do not use `--no-cef` when preparing dependencies or building the library, and see [CEF.en.md](CEF.en.md).

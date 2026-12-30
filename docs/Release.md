@@ -297,7 +297,7 @@ SDL/WebView2/JPEG/CEF、MSVC 运行库、运行期 DLL），无需手工抄写�
 **最简 CMakeLists.txt**：
 
 ```cmake
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 project(my_app LANGUAGES CXX)
 
 # SDK 解压目录（包根，不是 lib/cmake 子目录）

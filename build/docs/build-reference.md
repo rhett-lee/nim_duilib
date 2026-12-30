@@ -8,59 +8,28 @@
 
 英文版：[build-reference.en.md](build-reference.en.md)
 
-## 1. 环境要求
+## 1. 先准备环境
 
-| 项目 | 要求 |
-| :--- | :--- |
-| CMake | 3.24 及以上（根工程使用 CMakePresets）；单独配置 `duilib/` 子工程时要求 3.19 及以上（解析构建消息目录用 `string(JSON)`） |
-| Python | **Python 3.8+（必需）**；Skia 的构建脚本固定调用 `python3`，`python` / `py -3` 不能替代。Windows 上没有 `python3` 时，复制 `python.exe` 为 `python3.exe`，并关闭“设置 → 应用 → 高级应用设置 → 应用执行别名”中的 python 别名 |
-| Git | 用于获取依赖源码，建议 2.44 或更新版本 |
-| Ninja | Windows 由 Visual Studio 自带（未安装该可选组件时自动使用补丁归档自带的 `bin/ninja.exe`，见第 5 节）；其他平台用包管理器安装 |
-| Windows | Visual Studio 2022 及以上（含 C++ 工作负载），或 MSYS2 / MinGW-w64 |
-| Windows SDK | 10.0.26100.0（Windows 11 SDK）或更新版本；默认启用 CEF 时必需，只安装 Windows 10 SDK 会导致 CEF 相关模块编译失败，不用 CEF 时可加 `--no-cef` |
-| Linux | gcc 10+ 或 clang 12+，以及 X11/字体等开发包 |
-| macOS | Xcode 命令行工具 13.5+（首次执行 `xcode-select --install`），Homebrew 安装 cmake/ninja，并从源码编译 `gn`（Skia 构建需要） |
-| FreeBSD | clang、cmake、ninja、gn、fontconfig、freetype2、libX11、mesa-libs |
+从源码编译 nim_duilib 前，请先按 **[环境准备（environment.md）](environment.md)** 安装平台工具与系统开发包，再运行环境自检：
 
-### Windows 环境准备要点
+```bash
+python3 build/build.py doctor
+```
 
-1. **Visual Studio**：安装 VS 2022 或 2026，勾选“使用 C++ 的桌面开发”；默认启用 CEF 时还要安装 **Windows 11 SDK 10.0.26100.0 或更新版本**（只装 Windows 10 SDK 会在 CEF 相关模块编译时报错）。不需要 CEF 时可用 `--no-cef`。
-2. **LLVM/clang**：Skia 在 Windows 上使用 clang 编译。`build.py` 按 `-DDUILIB_LLVM_ROOT` → `LLVM_ROOT` 环境变量 → `C:/LLVM` → `Program Files/LLVM` → Visual Studio 自带 LLVM 的顺序探测；安装 VS 时勾选“适用于 Windows 的 C++ Clang 工具”，或单独安装 LLVM 21.x 到 `C:\LLVM`（安装路径不能含空格）。
-3. **python3**：Skia 构建脚本固定调用 `python3`。Windows 上没有该命令时，复制 `python.exe` 为 `python3.exe`，并关闭“设置 → 应用 → 高级应用设置 → 应用执行别名”中的 `python.exe` / `python3.exe` 别名，否则可能启动微软商店的占位程序。
-4. **路径**：仓库目录、`--deps-root`、`--build-dir`、LLVM 安装目录都不要包含空格；Skia 的 gn/ninja 构建脚本对空格敏感，路径含空格会直接编译失败。
-5. **Git**：建议 2.44 或更新版本，确保 `git --version` 在 cmd/PowerShell 中可用。
+确认没有 `[ERROR]` 后再开始第 2 节的构建。各平台（Windows / macOS / FreeBSD / Linux 各发行版）的安装命令、编译器与 CMake/Python 版本要求、`doctor` 覆盖的检查项与常见报错，都只在 [environment.md](environment.md) 中维护，本文不再重复。
 
-### 编译器与 CMake 版本要求
+> 只使用 SDK 编译自己的应用程序时不需要以上编译环境，见 [SDK 使用说明](../../docs/Release-Deployment.md)。
 
-| 用途 | 最低版本 | 说明 |
-| :--- | :--- | :--- |
-| 主工程（Linux/macOS/FreeBSD） | gcc 10+ 或 clang 12+ | 配置阶段由 preflight 校验 |
-| 编译 Skia（Linux/macOS/FreeBSD） | clang 12+ 或 gcc 11+ | Skia 的 `ml3`/`ml4` 目标固定使用 `-march=x86-64-v3` / `x86-64-v4`，只有 clang 12+ / gcc 11+ 认识这组取值；工具链优先用 clang，clang 低于 12 时回退 gcc，两者都过旧时配置阶段直接报错 |
-| CMake | 3.24+（CMakePresets 为 version 6，需 3.25+） | 根工程由 `build.py` 通过 `cmake --preset` 配置 |
-
-国产系统注意（中科方德 / 统信 UOS）：这两个系统**自带的编译器都不满足 Skia 的编译要求**（中科方德自带 clang 11.0.1、gcc 10.2.1；统信 UOS 自带 gcc 低于 11），必须由用户自行安装 **clang 12+（推荐）或 gcc 11+**。另外**这两个系统自带的 CMake 版本也低于 3.24**（中科方德为 3.18.4，统信 UOS 同样不满足 3.24+），**必须手工安装新版 CMake（建议 3.25 或更新版本），否则配置阶段会直接报 `CMake 3.24 or higher is required`，无法编译通过**。安装后请把新编译器和 CMake 的 `bin` 目录放到 `PATH` 最前面，`build.py doctor` 会显示实际使用的 CMake 版本与 Skia 工具链。
-
-Python 3.8+ 缺失时 `build.py` 会直接报错并给出安装提示，不提供绕过 Python 的构建
-路径。Skia 的构建脚本固定调用 `python3`；若 PATH 中只有 `python` / `py -3` 而没有
-`python3`，预检会给出告警，并在实际编译 Skia 前报错终止。
-
-本文命令统一写作 `python3 build/build.py`：Windows 与 Unix 使用同一形式，参数与
-子命令完全一致。macOS/Linux/FreeBSD 通常只提供 `python3`；Windows 上没有 `python3`
-命令时的替代写法见根 README 的「为什么统一使用 `python3 build/build.py`」。由于
-Skia 的构建脚本固定调用 `python3`，各平台都必须保证 `python3` 在 PATH 中。
+本文命令统一写作 `python3 build/build.py`：Windows 与 Unix 使用同一形式，参数与子命令完全一致；Windows 上没有 `python3` 命令时可改用 `py -3` 或指向 Python 3 的 `python`（例如 `py -3 build\build.py`），详见根 README 的「为什么统一使用 `python3 build/build.py`」。
 
 ## 2. 快速开始
 
 ```bash
-python3 build/build.py                  # Release：自动准备依赖 + 编译库与示例
+python3 build/build.py doctor           # 1. 环境自检（只读，无副作用；确认没有 [ERROR]）
+python3 build/build.py                  # 2. Release：自动准备依赖 + 编译库与示例
 python3 build/build.py --config Debug   # Debug（独立构建目录）
-python3 build/build.py doctor           # 环境自检（无副作用）
 python3 build/build.py pack --with-cef  # 出 SDK 包
 ```
-
-Windows 与 Unix 使用同一条命令；Windows 上没有 `python3` 时可改用 `py -3` 或指向
-Python 3 的 `python`（例如 `py -3 build\build.py`），详见根 README 的
-「为什么统一使用 `python3 build/build.py`」。
 
 构建目录固定为 `out/<arch>/<Config>`（例如 `out/x64/Debug`），与 `build/` 平级，
 不写入 `build/build_temp`。可执行文件与运行时资源始终输出到仓库根 `bin/`，
@@ -75,7 +44,7 @@ Python 3 的 `python`（例如 `py -3 build\build.py`），详见根 README 的
 | `build.py build` | 编译一个配置；默认先准备依赖，`--no-deps` 跳过 |
 | `build.py test` | 运行 `build/` 下的标准库 unittest（含 CMake 规则用例、一次真实 configure 冒烟，以及文档一致性检查：Markdown 相对链接与 `docs/` 中英成对）；PATH 上没有 cmake 时自动使用 `DUILIB_CMAKE_EXECUTABLE` 或 VS 自带 CMake |
 | `build.py pack` | 调用 `pack.py` 出 SDK 包 |
-| `build.py doctor` | 环境自检：工具链、版本清单、依赖目录、根工程预检（含编译器、`gn`）、Skia 仓库可达性（单次 HEAD 探测）与依赖目录剩余空间（含 Skia 补丁归档的 SHA-256 校验） |
+| `build.py doctor` | 环境自检（只读）：工具链、版本清单、依赖目录、根工程预检（CMake 3.25+、Python/`python3`、gcc/clang 版本、Windows SDK/LLVM、Linux/FreeBSD 系统库、`gn`/`ninja`、Xcode 命令行工具）、Skia 仓库可达性（单次 HEAD 探测）与依赖目录剩余空间（含 Skia 补丁归档的 SHA-256 校验）；检查范围详见 [environment.md](environment.md) 第 3 节 |
 | `build.py clean` | 清理构建树；`--deps` 同时清理依赖产物 |
 
 一次调用只构建一个架构 + 一个配置。需要 Debug 与 Release 时调用两次：
@@ -367,27 +336,7 @@ Bundle 自带运行时，因此 macOS 的 `--with-cef` 只控制示例，不收�
 | macOS | clang（Xcode） | 必须 | 强制启用 | 默认启用 | 不支持 |
 | FreeBSD | clang | 必须 | 强制启用 | 不支持 | 不支持 |
 
-Linux 各发行版所需的系统包（字体、GL、X11、ibus 等）参考下表：
-
-| 发行版 | 桌面 | 安装命令（必选） |
-| :--- | :--- | :--- |
-| OpenEuler | UKUI/DDE (X11) | `sudo dnf install -y gcc g++ gdb make git ninja-build gn python cmake llvm clang unzip fontconfig-devel mesa-libGL-devel mesa-libGLU-devel mesa-libGLES-devel mesa-libEGL-devel vulkan-devel libXext-devel libXcursor-devel libXi-devel libXrandr-devel dbus-devel ibus-devel wayland-devel libxkbcommon-devel` |
-| OpenKylin | Wayland | `sudo apt install -y gcc g++ gdb make git ninja-build generate-ninja python3 cmake llvm clang unzip libfontconfig-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libvulkan-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libdbus-1-dev libibus-1.0-dev libwayland-dev libxkbcommon-dev` |
-| UbuntuKylin | X11 | `sudo apt install -y gcc g++ gdb make git ninja-build generate-ninja python3 cmake llvm clang unzip libfontconfig-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libvulkan-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libdbus-1-dev libibus-1.0-dev` |
-| 中科方德 | X11 | `sudo apt install -y gcc g++ gdb make git ninja-build generate-ninja python3 cmake llvm clang unzip libfontconfig-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libvulkan-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libdbus-1-dev libibus-1.0-dev` |
-| 统信UOS | X11 | `sudo apt install -y gcc g++ gdb make git cmake python3 ninja-build wget unzip libfontconfig1-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libvulkan-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libdbus-1-dev libibus-1.0-dev` |
-| Ubuntu | GNOME (Wayland) | `sudo apt install -y gcc g++ gdb make git ninja-build generate-ninja python3 cmake llvm clang unzip bzip2 libfontconfig-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libvulkan-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libdbus-1-dev libibus-1.0-dev libwayland-dev libxkbcommon-dev` |
-| Debian | GNOME (Wayland) | `sudo apt install -y gcc g++ gdb make git ninja-build generate-ninja python3 cmake llvm clang unzip libfontconfig-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libvulkan-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libdbus-1-dev libibus-1.0-dev libwayland-dev libxkbcommon-dev` |
-| Fedora | GNOME (Wayland) | `sudo dnf install -y gcc g++ gdb make git ninja-build gn python cmake llvm clang unzip fontconfig-devel mesa-libGL-devel mesa-libGLU-devel mesa-libGLES-devel mesa-libEGL-devel vulkan-devel libXext-devel libXcursor-devel libXi-devel libXrandr-devel dbus-devel ibus-devel wayland-devel libxkbcommon-devel` |
-| OpenSuse | KDE (X11) | `sudo zypper install -y gcc gcc-c++ gdb make git ninja gn python cmake llvm clang unzip fontconfig-devel Mesa-libGL-devel Mesa-libEGL-devel Mesa-libGLESv3-devel glu-devel vulkan-devel libXext-devel libXcursor-devel libXi-devel libXrandr-devel dbus-1-devel ibus-devel` |
-
-注意：发行版仓库里的 gcc/clang/cmake 版本偏旧（中科方德自带 CMake 3.18.4、clang 11.0.1、gcc 10.2.1；统信 UOS 自带 gcc 低于 11，自带的 CMake 也低于 3.24），均不满足编译要求。上述命令装完后仍需自行安装 clang 12+（推荐）或 gcc 11+；同时**必须手工安装 CMake 3.24+（建议 3.25+），否则配置阶段会直接报 `CMake 3.24 or higher is required`，无法编译通过**。
-
-各发行版的系统包命令见上表；Skia 由 `build.py deps` 自动编译，无需手工准备。
-macOS 需要 `brew install cmake ninja` 并从源码安装 `gn`；FreeBSD 执行
-`sudo pkg install git unzip python3 cmake ninja gn llvm fontconfig freetype2 libX11 libXext mesa-libs`。
-其中 X11 是根工程 `find_package(X11 REQUIRED)` 的硬依赖；SDL3 的 X11/OpenGL 后端
-也需要对应的开发包（`libX11`、`mesa-libs` 提供头文件与库）。
+各平台（含 Linux 各发行版）的系统包安装命令、编译器与 CMake 版本要求、安装后的自检验证统一见 [environment.md](environment.md)，本文不再重复；Skia 由 `build.py deps` 自动编译，无需手工准备。
 
 ### 强制指定编译器
 
@@ -489,7 +438,7 @@ UCRT64 的产物，也不会漏掉实际存在的 msvcrt 变体。
 | `gn/ninja not found` | Windows 使用 VS 自带目录，或执行 `python3 build/build.py deps` 从 Skia 补丁归档解压自带的 `bin/gn.exe`；VS 未装 ninja（可选组件）时 `build.py` 与根工程都会自动从归档解压自带的 `bin/ninja.exe`（`out/.duilib-tools` 或构建树 `.duilib-tools`），无需单独安装。Unix 安装 `ninja` 与 `gn`。Unix 不会使用 Skia 目录里的 `gn.exe`（Windows 版无法运行），只有 `gn.exe` 时必须另装原生 `gn` |
 | `python: command not found`（macOS/Linux） | 这些系统通常只有 `python3`：改用 `python3 build/build.py ...`，参数不变 |
 | `python3 not found`（编译 Skia 时报错） | Skia 构建脚本固定调用 `python3`，不认 `python` / `py -3`；安装 Python 3 并确认 `python3 --version` 可用（Windows 可把 Python 安装目录加入 PATH） |
-| `CMake 3.24 or higher is required` | 根工程要求 CMake 3.24+（单独配置 `duilib/` 子工程为 3.19+）：升级 CMake 后重试 |
+| `[ERROR] 需要 CMake 3.25 或更高版本`（英文：`CMake 3.25 or newer is required`） | 根工程由 `build.py` 通过 `CMakePresets.json`（version 6）配置，根工程与 `duilib/` 子工程均要求 CMake 3.25+：按 [environment.md](environment.md) 升级 CMake 后重试 |
 | CEF 示例无法运行 | 确认 `bin/libcef_win/<arch>`（或 `bin/libcef_linux`）包含运行时；`pack --with-cef` 会带上 |
 | macOS Debug 构建复制 `Chromium Embedded Framework.framework` 失败 | CEF 分发包通常只带 Release 框架；现已在配置期检测并自动回退到 `Release/`，日志会打印 `[WARN] 未找到 CEF 的 Debug 框架；改用 Release 框架：<Release 框架路径>`（英文环境为 `[WARN] CEF Debug framework not found; using the Release framework: <path>`）。若 Debug/Release 都没有框架，配置期会直接报错并提示检查 `CEF_ROOT` |
 | 打包的示例程序加载了构建机的 `.so` | 示例程序已写入相对 rpath（`$ORIGIN/../lib`、`$ORIGIN/libcef_linux`），优先使用包内库；Linux 示例依赖 libcef 时请用 `pack --with-cef`，否则包内缺少 CEF 运行时 |

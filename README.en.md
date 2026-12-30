@@ -61,7 +61,7 @@ Screenshots and descriptions of the other examples (basic, render, layout, ListC
 
 ## Quick Start
 
-Prerequisites: the compilers and build tools from [Requirements](#requirements) (VS 2022/2026 + Windows 11 SDK + LLVM on Windows; gcc/clang + CMake + Ninja + Python 3.8+ on Unix) and a reachable GitHub. The first build compiles Skia and downloads CEF, so reserve **at least 10 GB of free disk space** and **8 GB of RAM**; dependencies are cached next to the repository (change the location with `--deps-root`), and later incremental builds skip the downloads and compilation.
+**Step 0: prepare the environment first.** Install commands for every platform (Windows / macOS / FreeBSD / Linux distributions), compiler and CMake 3.25+ / Python 3.8+ requirements, and system development packages are maintained only in [build/docs/environment.en.md](build/docs/environment.en.md); after installing, run `python3 build/build.py doctor` and make sure there is no `[ERROR]` before building. The first build compiles Skia and downloads CEF, so reserve **at least 10 GB of free disk space** and **8 GB of RAM**, and make sure GitHub is reachable.
 
 ```bash
 git clone https://github.com/rhett-lee/nim_duilib.git
@@ -98,55 +98,11 @@ The repository no longer ships a separate build script per platform, and every c
 
 ## Requirements
 
-The build has two parts: you provide the compiler and basic tools, while third-party source dependencies (Skia/SDL3/CEF) are fetched, compiled and cached by `build.py` according to the [version manifest](cmake/third_party_versions.json), into directories next to the repository. Prebuilt libraries therefore do not need to be installed locally; however, when system development packages are missing, the CMake configure step fails immediately, so install what the error message asks for.
+Environment preparation for building nim_duilib itself (install commands for Windows / macOS / FreeBSD / every Linux distribution, compiler and CMake 3.25+ / Python 3.8+ requirements, the Windows 11 SDK 10.0.26100 and LLVM, gn/ninja and system development packages, what `doctor` checks and common error fixes) is maintained only in the source repository's **[build/docs/environment.en.md](build/docs/environment.en.md)** and is not repeated here; SDK packages do not include that document.
 
-**Resources for the first build**: Skia is compiled from source and the CEF runtime is downloaded, so reserve **at least 10 GB of free disk space** (dependency sources, build trees and the CEF runtime occupy several GB) and **8 GB of RAM or more**. The first build usually takes from a dozen minutes to an hour; later incremental builds skip the downloads and compilation. On restricted networks use `--offline` (cached or local archives only) or `--cef-archive <file>` for a local CEF archive, and use `--deps-root` to place dependencies on another disk instead of the system drive.
-
-### Languages and Compilers
-
-| Platform | Architecture | Compiler | Notes |
-| :--- | :--- | :--- | :--- |
-| Windows | x86 / x64 / arm64 | Visual Studio 2022 (v143), Visual Studio 2026 (v145), MSYS2 / MinGW-w64 (gcc or clang) | Supports Windows 7 and later; for VS2017/2019 use the `develop-cpp17` branch |
-| Linux | x64 | gcc 10+, clang 12+ | arm64: see "pending confirmation" below |
-| macOS | x64 / arm64 | Xcode 16+ (AppleClang; the CEF wrapper uses C++20) | Build host needs macOS 14.5+; binaries target macOS 13.0 (CEF 156 deployment target) |
-| FreeBSD | x64 | system clang | |
-
-Windows 7 compatibility comes from the library configuration ([duilib/duilib_config.h](duilib/duilib_config.h) targets Windows 7+ by default) plus CEF 109; CEF 156 requires Windows 10 or later.
-
-CEF is enabled by default on Windows and **requires the Windows 11 SDK (10.0.26100.0 or newer)**; with only the Windows 10 SDK installed, CEF-related modules fail to compile. Add `--no-cef` to skip CEF.
-
-### Build Tools
-
-| Tool | Requirement | Purpose and notes |
-| :--- | :--- | :--- |
-| CMake | 3.24+ | Generates build files; the root project uses CMakePresets |
-| Python | 3.8+ | Runs `build/build.py`; the Skia build scripts additionally require `python3` on PATH. On Windows without `python3`, copy `python.exe` to `python3.exe` and turn off the `python.exe` / `python3.exe` aliases under Settings → Apps → Advanced app settings → App execution aliases |
-| Git | 2.44+ | Fetches Skia/SDL3 sources and CEF archives |
-| Ninja | build backend | Located automatically by `build.py`: PATH → the copy bundled with Visual Studio → the copy bundled in the Skia patch archive, so installing it separately is usually unnecessary; manual CMake invocations need it on PATH |
-| macOS extras | Run `xcode-select --install` first; `brew install cmake ninja`, and build `gn` from source | The Skia build needs the Xcode command line tools and `gn` |
-| FreeBSD extras | `sudo pkg install git unzip python3 cmake ninja gn llvm fontconfig freetype2 libX11 libXext mesa-libs` | Installs the toolchain, X11/GL and font dependencies in one go |
-
-### Windows environment checklist
-
-- Visual Studio 2022/2026 must include "Desktop development with C++" and the **Windows 11 SDK (10.0.26100.0 or newer)**; with CEF enabled by default, the Windows 10 SDK alone makes CEF-related modules fail to compile.
-- Skia uses clang on Windows: prefer the LLVM bundled with Visual Studio (select "C++ Clang tools for Windows" in the VS installer), or install LLVM 21.x into `C:\LLVM` (the install path must not contain spaces), or set the `LLVM_ROOT` environment variable to the LLVM root. `build.py doctor` shows the toolchain actually in use.
-- Python 3 must provide `python3` on the command line: on Windows, copy `python.exe` to `python3.exe` and turn off the app execution aliases; otherwise the Microsoft Store stub may intercept `python3`.
-- The repository path, `--deps-root`, `--build-dir` and the LLVM install path must not contain spaces; Skia's gn/ninja build scripts are space-sensitive.
-- Git 2.44 or newer is recommended; make sure `git --version` works in cmd/PowerShell.
-
-### Compiler and CMake version requirements
-
-| Purpose | Minimum | Notes |
-| :--- | :--- | :--- |
-| Main project (Linux/macOS/FreeBSD) | gcc 10+ or clang 12+ | Checked by the preflight at configure time |
-| Building Skia (Linux/macOS/FreeBSD) | clang 12+ or gcc 11+ | Skia's `ml3`/`ml4` targets always use `-march=x86-64-v3` / `-march=x86-64-v4`, which only clang 12+ / gcc 11+ understand; clang is preferred and falls back to gcc when older than 12, and configuration fails early when both are too old |
-| CMake | 3.24+ (CMakePresets is version 6, so 3.25+ in practice) | The root project is configured via `cmake --preset` from `build.py` |
-
-Domestic distributions (NFSChina/中科方德 and UnionTech UOS): **the compilers shipped with both systems cannot build Skia** (NFSChina ships clang 11.0.1 and gcc 10.2.1; UOS ships gcc older than 11), so users must install **clang 12+ (recommended) or gcc 11+** themselves. In addition, **the CMake shipped with both systems is older than 3.24** (NFSChina ships 3.18.4, and UOS also misses the 3.24+ requirement), so you **must install a newer CMake manually (3.25 or newer is recommended); otherwise configuration fails immediately with `CMake 3.24 or higher is required` and the build cannot proceed**. Put the new compiler's and CMake's `bin` directories first in `PATH`; `build.py doctor` prints the CMake version and the Skia toolchain actually in use.
-
-### Linux System Dependencies
-
-Linux also needs distribution-provided development packages for X11, fonts, OpenGL/EGL, DBus/ibus and so on. Package names differ between distributions, and a wrong or missing package usually shows up at the CMake stage as `Could not find X11`, `Could not find Freetype` or `Could not find Fontconfig`. Per-distribution install commands, the required package list and verification steps are in a separate document: [build/docs/linux-dependencies.en.md](build/docs/linux-dependencies.en.md). The commands come from the repository's build documentation and cover Ubuntu, Debian, Fedora, openSUSE, OpenEuler, OpenKylin, UbuntuKylin, Zhongke Fangde and UnionTech UOS; apart from Ubuntu they have not been tested one by one, and the document states the verification scope.
+- **Building your own app with the SDK package only** does not need this build environment (no Skia, gn/ninja, LLVM, Python, Git or CEF build) — only a C++20 compiler, plus CMake 3.25+ when integrating through CMake (Windows MSVC can also use the `.vcxproj` integration directly); on Linux the X11, Freetype and Fontconfig system development packages are still required. See [docs/Release-Deployment.en.md](docs/Release-Deployment.en.md).
+- Third-party source dependencies (Skia/SDL3/CEF) are fetched, compiled and cached next to the repository by `build.py` according to the [version manifest](cmake/third_party_versions.json); no prebuilt libraries need to be installed.
+- **Resources for the first build**: Skia is compiled and CEF is downloaded, so reserve **at least 10 GB of free disk space** and **8 GB of RAM or more**; on restricted networks use `--offline` or `--cef-archive <file>`, and use `--deps-root` to place dependencies on another disk.
 
 ### Platform Verification Status
 
@@ -168,7 +124,7 @@ Items still marked **pending confirmation**: Linux arm64, macOS arm64, actual ve
 
 ### Windows (verified: Windows 10/11 x64 + VS 2022/VS 2026)
 
-Prerequisites: Visual Studio 2022 or 2026 with the "Desktop development with C++" workload and the Windows 11 SDK 10.0.26100.0 or newer, Git 2.44+ and Python 3.8+ (with `python3` available on the command line). The repository path must not contain spaces; Skia uses clang from the LLVM bundled with VS or LLVM 21.x installed into `C:\LLVM`.
+Prerequisites: install Visual Studio 2022/2026 ("Desktop development with C++" + Windows 11 SDK 10.0.26100.0+), LLVM/clang, Git, Python 3.8+ with a working `python3` command, as described in the Windows section of [build/docs/environment.en.md](build/docs/environment.en.md); the repository path must not contain spaces.
 
 ```bat
 git clone https://github.com/rhett-lee/nim_duilib.git
@@ -183,7 +139,7 @@ bin\basic.exe
 
 ### Linux / macOS / FreeBSD
 
-Prerequisites: the compiler, CMake, Ninja, Git and Python 3.8+ as described above; on Linux also install the system development packages listed in [build/docs/linux-dependencies.en.md](build/docs/linux-dependencies.en.md).
+Prerequisites: install the platform tools and system development packages as described in [build/docs/environment.en.md](build/docs/environment.en.md) (macOS in 2.2, FreeBSD in 2.3, Linux distributions in 2.4).
 
 ```bash
 git clone https://github.com/rhett-lee/nim_duilib.git
@@ -195,7 +151,7 @@ python3 build/build.py
 
 - On macOS, `basic` is built as `bin/basic.app` by default; the example C++ code needs no changes.
 - A successful build looks the same as on Windows: the log ends with `[OK] build finished`, and `bin/basic` (or `bin/basic.app`) starts.
-- If the CMake configure step cannot find X11 or font packages, install them as described in [build/docs/linux-dependencies.en.md](build/docs/linux-dependencies.en.md); if the Skia build cannot find `gn`/`ninja`/`clang`, install the corresponding build tools.
+- If the CMake configure step cannot find X11/font packages or the Skia build cannot find `gn`/`ninja`/`clang`, install them as described in [build/docs/environment.en.md](build/docs/environment.en.md) and retry.
 
 ### Common Build and Run Commands
 
@@ -357,7 +313,7 @@ The same XML + C++ builds for four platforms, but handle these differences up fr
 
 - **Case-sensitive resource paths**: Linux/macOS/FreeBSD are case-sensitive, so image and font paths in XML must match the on-disk names exactly.
 - **Source encoding**: keep sources and XML in UTF-8; MSVC projects need `/utf-8` (the repository's CMake build already sets it).
-- **Fonts**: Linux needs fontconfig and a CJK font, otherwise text does not render (see [linux-dependencies.en.md](build/docs/linux-dependencies.en.md)).
+- **Fonts**: Linux needs fontconfig and a CJK font, otherwise text does not render (see section 4 of [environment.en.md](build/docs/environment.en.md)).
 - **Window engine**: Linux/macOS/FreeBSD always use SDL3 for window management and input; Windows has it off by default and enables it with `--sdl`.
 - **CEF runtime directory**: `bin/libcef_win/<arch>` on Windows, `bin/libcef_linux` on Linux, and the App Bundle on macOS.
 - **Platform-specific features**: WebView2 and "independent DPI settings" are Windows only; system window shadows are Windows/macOS only.
@@ -374,7 +330,7 @@ Understanding the layout helps locate sources and documents quickly; the generat
 | `examples/` | Several ready-to-run examples covering basic windows, control demos, rendering, layouts and WebView; the list is in [docs/Examples.en.md](docs/Examples.en.md) |
 | `bin/` | Output directory for example programs, including the `resources/` skins and language resources and the CEF runtime (after building) |
 | `docs/` | Documents and screenshots for controls, layouts, events and deployment; index in [docs/Summary.en.md](docs/Summary.en.md) |
-| `build/` | Unified build entry `build.py`, packaging and release scripts, VS solutions; user-facing documents live in `build/docs/`, test scripts and internal regression documents in `build/testing/` ([build reference](build/docs/build-reference.en.md), [Linux system dependencies](build/docs/linux-dependencies.en.md), [artifact layout](build/docs/artifact-layout.en.md), [platform test matrix](build/testing/docs/test-matrix.md)) |
+| `build/` | Unified build entry `build.py`, packaging and release scripts, VS solutions; user-facing documents live in `build/docs/`, test scripts and internal regression documents in `build/testing/` ([environment setup](build/docs/environment.en.md), [build reference](build/docs/build-reference.en.md), [artifact layout](build/docs/artifact-layout.en.md), [platform test matrix](build/testing/docs/test-matrix.md)) |
 | `cmake/` | Shared CMake modules and the third-party version manifest |
 | `msvc/` | Windows manifest files and shared VS project settings (such as the libpag switch) |
 | `packaging/` | SDK integration layer (CMake package and MSVC props/targets) |
@@ -455,12 +411,12 @@ The table lists the most common symptoms and their fixes; for anything else, the
 | First build is very slow / fails while downloading | The first build compiles Skia and downloads CEF; with an existing cache or local archive use `--offline` or `--cef-archive <file>` |
 | The build stops with a disk-space error | Reserve at least 10 GB of free space; use `--deps-root <dir>` to place dependencies on another disk |
 | `doctor` reports that Visual Studio is missing | Install the C++ desktop workload of VS 2022 or 2026; when several versions coexist, select one explicitly with `--vs-version 17` (or `18`) |
-| CMake version too old | Upgrade to 3.24+ (3.25+ recommended); the CMake shipped with NFSChina/UOS is older than 3.24 and must be installed manually |
+| CMake version too old | Upgrade to CMake 3.25+; the CMake shipped with NFSChina/UOS is older than 3.25 and must be installed manually, see [environment.en.md](build/docs/environment.en.md) |
 | Skia fails with unknown target CPU 'x86-64-v3' / bad value 'x86-64-v3' | Compiler too old: install clang 12+ (recommended) or gcc 11+; the compilers bundled with NFSChina/UOS are not sufficient |
 | `python3` command not found | Install Python 3 and make sure `python3` is on PATH; see the Windows note in [Quick Start](#quick-start) |
 | `bin/` still holds old examples after switching Debug/Release | `build.py` removes the examples of the other configuration automatically; when invoking CMake by hand, clean `bin/` yourself |
 | CEF examples do not run | Check that the runtime directory exists: `bin/libcef_win/<arch>` on Windows (`bin/libcef_win_109/<arch>` for CEF 109), `bin/libcef_linux` on Linux, and the App Bundle on macOS (see [build/docs/macos-app-bundle.en.md](build/docs/macos-app-bundle.en.md)); package with `pack --with-cef`, and keep the CEF version used for building and packaging identical |
-| No text on Linux | Install fontconfig and a CJK font, see [build/docs/linux-dependencies.en.md](build/docs/linux-dependencies.en.md) |
+| No text on Linux | Install fontconfig and a CJK font, see section 4 of [build/docs/environment.en.md](build/docs/environment.en.md) |
 | WebView2 example fails to start | Check that `bin/WebView2Loader.dll` was generated; see the FAQ in [cmake/README.en.md](cmake/README.en.md) |
 | Don't know how to create your own project | See [Next Step: Create Your First Application](#next-step-create-your-first-application); for a real project integrate the SDK as described in [Release-Deployment.en.md](docs/Release-Deployment.en.md) |
 | Unsure which files to ship after packaging | See the runtime file list in [Packaging and Release](#packaging-and-release) |

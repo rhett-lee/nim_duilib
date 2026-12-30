@@ -3,7 +3,7 @@
 # 由 cmake/duilib_deps.cmake 的 duilib_deps 目标调用，也被 build.py 复用。
 # 所有输入通过 -D 传入；不依赖已生成的构建树。
 
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 include("${CMAKE_CURRENT_LIST_DIR}/duilib_i18n.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/duilib_skia_toolchain.cmake")
 # Skia 变体目录名的唯一规则（与 duilib_common.cmake、duilib_deps.cmake 共用）

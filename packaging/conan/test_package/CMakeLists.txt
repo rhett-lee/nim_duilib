@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.18)
+cmake_minimum_required(VERSION 3.25)
 project(nim_duilib_conan_test CXX)
 
 find_package(nim_duilib CONFIG REQUIRED)

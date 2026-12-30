@@ -891,6 +891,28 @@ def _ninja_from_patch_archive(args) -> Path | None:
     return target if target.is_file() else None
 
 
+CMAKE_MINIMUM_VERSION = (3, 25)
+
+
+def _cmake_version(cmake: str) -> str:
+    """返回 `cmake --version` 报告的版本号；无法解析时返回空字符串。"""
+    try:
+        completed = subprocess.run([cmake, "--version"], capture_output=True, text=True,
+                                   errors="replace")
+    except OSError:
+        return ""
+    match = re.search(r"cmake version (\d+\.\d+(?:\.\d+)?)", completed.stdout or "")
+    return match.group(1) if match else ""
+
+
+def _cmake_too_old(version: str) -> bool:
+    try:
+        parts = tuple(int(part) for part in version.split("."))
+    except ValueError:
+        return False
+    return bool(parts) and parts < CMAKE_MINIMUM_VERSION
+
+
 def find_cmake(env: dict | None = None, vs_install: Path | None = None) -> str | None:
     """定位 cmake 可执行文件。
 
@@ -1014,7 +1036,7 @@ def detect_toolchain(arch: str, vs_version: str | None, args=None) -> Toolchain:
         # 只有当 ninja 不来自 PATH（VS 自带、skia/bin、补丁归档）时才把它的目录
         # 前置到 PATH。已能从 PATH 找到时再前置，等于把 ninja 所在目录（Linux 上
         # 通常是 /usr/bin）顶到最前，会遮蔽 PATH 中优先级更高的 cmake：后续
-        # find_cmake 就会拿到 /usr/bin/cmake 这类旧版本，而 `--preset` 需要 3.19+。
+        # find_cmake 就会拿到 /usr/bin/cmake 这类旧版本，而 `--preset` 需要 3.25+。
         if shutil.which("ninja", path=env.get("PATH", "")) is None:
             env["PATH"] = str(ninja.parent) + os.pathsep + env.get("PATH", "")
         generator = "Ninja"
@@ -1117,6 +1139,9 @@ def _require_cmake(messages) -> str:
     cmake = find_cmake()
     if not cmake:
         raise BuildError(messages.t("build.cmake_missing"), messages.hint("build.cmake_missing_hint"))
+    if _cmake_too_old(_cmake_version(cmake)):
+        raise BuildError(messages.t("preflight.cmake_too_old"),
+                         messages.hint("preflight.cmake_too_old_hint"))
     return cmake
 
 
@@ -1501,9 +1526,15 @@ def cmd_doctor(args, messages) -> int:
         # 文案本身带 [WARN] 标记，不能再交给 _warn_line（会重复前缀）
         print(messages.t("doctor.cmake_missing"), flush=True)
     else:
-        completed = subprocess.run([cmake, "--version"], capture_output=True, text=True,
-                                   errors="replace")
-        _ok_line(f"cmake {completed.stdout.splitlines()[0] if completed.stdout else 'unknown'}")
+        cmake_ver = _cmake_version(cmake)
+        if _cmake_too_old(cmake_ver):
+            print(messages.t("preflight.cmake_too_old"), flush=True)
+            print(messages.hint("preflight.cmake_too_old_hint"), flush=True)
+            return 1
+        _ok_line(f"cmake {cmake_ver or 'unknown'}")
+
+    # 与 configure 同口径：--cef/--no-cef 的默认值可被 --cmake-arg=-DDUILIB_ENABLE_CEF=... 覆盖
+    cef_enabled = _requested_plan_flags(args)["DUILIB_ENABLE_CEF"] == "ON"
 
     toolchain = None
     try:
@@ -1647,7 +1678,7 @@ def cmd_doctor(args, messages) -> int:
     # CEF 运行时由 deps 下载；MinGW 与 FreeBSD 不支持 CEF。
     if not cef_supported():
         _info_line("cef not supported in this environment")
-    elif not resolve_cef_enabled(getattr(args, "cef", None)):
+    elif not cef_enabled:
         _info_line("cef disabled (pass --cef to enable)")
     else:
         cef_version = getattr(args, "cef_version", None) or (manifest["cef"]["default"] if manifest else "")
@@ -1668,7 +1699,7 @@ def cmd_doctor(args, messages) -> int:
                        f"{'offline: cannot download it' if offline else 'build.py deps will download it'})")
 
     if not cmake:
-        return 1 if not shutil.which("git") else 0
+        return 1
 
     if toolchain is None:
         try:
@@ -1676,13 +1707,25 @@ def cmd_doctor(args, messages) -> int:
         except BuildError:
             toolchain = None
     env = toolchain.env if toolchain else dict(os.environ)
+    patch_dir = _skia_patch_dir(manifest) if manifest else REPO_ROOT / "build" / "skia_patch"
+    patch_zip = patch.name if patch is not None else ""
+    llvm_root = ""
+    for cmake_arg in (getattr(args, "cmake_arg", None) or []):
+        if cmake_arg.startswith("-DDUILIB_LLVM_ROOT="):
+            llvm_root = cmake_arg.split("=", 1)[1]
     # doctor 只做检查，preflight 脚本不会下载/安装依赖；用 prepare 让 gn 等
     # 依赖工具成为硬性检查项，而不是在 off 模式下只告警。
+    # 补丁归档信息用于识别“gn/ninja 由归档提供”的环境，CEF 开关用于决定
+    # 是否要求 Windows 11 SDK；LLVM 根目录与 CMake 侧使用同一优先级。
     command = [cmake,
                f"-DDUILIB_LANG={messages.language}",
                "-DDUILIB_DEPS_MODE=prepare",
                f"-DDUILIB_DEPS_ROOT={deps_root}",
                f"-DDUILIB_SKIA_ROOT={skia_root}",
+               f"-DDUILIB_SKIA_PATCH_DIR={patch_dir}",
+               f"-DDUILIB_SKIA_PATCH_ZIP={patch_zip}",
+               f"-DDUILIB_ENABLE_CEF={'ON' if cef_enabled else 'OFF'}",
+               f"-DDUILIB_LLVM_ROOT={llvm_root}",
                f"-DDUILIB_GN_EXECUTABLE={os.environ.get('DUILIB_GN_EXECUTABLE', '')}",
                f"-DDUILIB_NINJA_EXECUTABLE={toolchain.ninja if toolchain and toolchain.ninja else os.environ.get('DUILIB_NINJA_EXECUTABLE', '')}",
                f"-DDUILIB_GENERATOR={toolchain.generator if toolchain else 'Ninja'}",

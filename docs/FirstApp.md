@@ -53,7 +53,7 @@ MyDuilibApp/
 SDK 包 + CMake 的完整 `CMakeLists.txt` 示例（SDK 的安装与获取见 [Release-Deployment.md](Release-Deployment.md)）：
 
 ```cmake
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 project(MyDuilibApp CXX)
 
 set(CMAKE_CXX_STANDARD 20)

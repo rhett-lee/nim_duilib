@@ -585,8 +585,8 @@ check_cxx_source_compiles("
   `i18n/messages.json`，文案固定为中文，理由见
   [Packaging-Follow-Up-Items.md](../docs/misc/Packaging-Follow-Up-Items.md) 的 P2-6）。
 - 库工程 `duilib/CMakeLists.txt` 也会 include 本文件（它既可被根工程
-  `add_subdirectory()` 引入，也支持单独配置），因此该文件的 `cmake_minimum_required`
-  为 **3.19**（消息目录用 `string(JSON)` 解析）；根工程入口仍要求 CMake 3.24+。
+  `add_subdirectory()` 引入，也支持单独配置），该文件的 `cmake_minimum_required`
+  与根工程入口统一为 **3.25**。
 - 语言判定顺序两侧一致：`--lang`/`DUILIB_LANG` → `LC_ALL`/`LC_MESSAGES`/`LANG`
   → 系统区域 → `en`；只有 `zh`/`zh_CN`/`zh_Hans` 用中文，`zh_TW`/`zh_HK`/
   `zh_Hant` 用英文。Windows 控制台不是 UTF-8（`chcp 65001`）时回退英文并打印

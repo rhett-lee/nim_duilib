@@ -1,7 +1,7 @@
 # 示例程序的公共 CMake 实现（CM-11）
 #
 # 用法（examples/<name>/CMakeLists.txt）：
-#   cmake_minimum_required(VERSION 3.18)
+#   cmake_minimum_required(VERSION 3.25)
 #   set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
 #   project(<name> CXX)
 #   include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/duilib_example.cmake")

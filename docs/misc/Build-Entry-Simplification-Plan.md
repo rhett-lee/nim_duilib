@@ -131,7 +131,7 @@ SDK 只由 `pack.py` 产出，根工程**不新增 `install()` 目标**。
 ```
 # 编译
 
-环境要求：CMake 3.24+、Python 3.8+、Git；Windows 另需 Visual Studio 2022+（或 Ninja + clang）。
+环境要求：CMake 3.25+、Python 3.8+、Git；Windows 另需 Visual Studio 2022+（或 Ninja + clang）。
 
 ## 快速开始
 python3 build/build.py                 # 首次自动准备 Skia/SDL/CEF，构建 Release 库与示例

@@ -9,10 +9,8 @@
 ## 前置条件
 
 - Windows 10/11 x64；需要兼容 Windows 7 时使用 CEF 109（见 [CEF.md](CEF.md)）。
-- Visual Studio 2022 或 2026，安装时勾选“使用 C++ 的桌面开发”和 **Windows 11 SDK（10.0.26100.0 或更新版本）**；只装 Windows 10 SDK 时，默认启用的 CEF 相关模块会编译失败。不用 CEF 时可执行 `python build/build.py deps --no-cef`，并改用 `build\examples_no_cef.sln`。
-- Git 2.44+、Python 3.8+。Windows 上需要能在命令行访问 `python3`：没有该命令时复制 `python.exe` 为 `python3.exe`，并关闭“设置 → 应用 → 高级应用设置 → 应用执行别名”中的 python 别名。
-- Skia 在 Windows 上使用 clang：安装 VS 时勾选“适用于 Windows 的 C++ Clang 工具”，或安装 LLVM 21.x 到 `C:\LLVM`（安装路径不能含空格）。
-- 仓库所在路径不能包含空格，否则 Skia 的 gn/ninja 构建会失败。
+- 编译环境（Visual Studio 2022/2026 与 C++ 工作负载、Windows 11 SDK 10.0.26100+、LLVM/clang、Git 2.44+、Python 3.8+、命令行可用的 `python3` 命令、路径不含空格等）统一见源码仓库的 [环境准备](../build/docs/environment.md) 的 Windows 一节（SDK 包内不含该文档）。装好后先运行 `python3 build/build.py doctor` 自检，确认没有 `[ERROR]` 再继续。
+- 不用 CEF 时可执行 `python build/build.py deps --no-cef`，并改用 `build\examples_no_cef.sln` 编译示例。
 
 ## 获取项目代码并准备依赖
 
@@ -22,10 +20,16 @@
 git clone https://github.com/rhett-lee/nim_duilib
 ```
 
-2. 准备 Skia 绘制引擎等依赖（Skia 补丁归档随仓库提交在 `build/skia_patch/`，无需克隆外部仓库）
+2. 自检环境（只读，不下载、不修改文件；确认没有 `[ERROR]`）
 
 ```bash
 cd nim_duilib
+python build/build.py doctor
+```
+
+3. 准备 Skia 绘制引擎等依赖（Skia 补丁归档随仓库提交在 `build/skia_patch/`，无需克隆外部仓库）
+
+```bash
 python build/build.py deps
 ```
 
@@ -34,7 +38,7 @@ Windows 上如果没有 `python3` 命令，请使用 `python` 或 `py -3` 执行
 
 依赖准备完成后，Skia 源码位于与 `nim_duilib` 同级的 `skia/` 目录，并在 `skia/out/<平台配置目录>/` 下生成 `skia.lib` 等库文件（例如 x64 的 Debug 配置对应 `skia/out/llvm.x64.debug/skia.lib`）。使用现成的 VS 解决方案时，也必须先执行这一步。
 
-3. 在工作目录内，几个项目的源码目录的基本结构如下
+4. 在工作目录内，几个项目的源码目录的基本结构如下
 
 <img src="./Images/vs00.png"/>
 
@@ -310,22 +314,18 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 可以参考相关的文档[CEF.md](CEF.md)
 
 ## 统一构建入口与跨平台编译
-Windows / Linux / macOS 使用同一个构建脚本 `build/build.py`（并非只适用于 Windows）：
+Windows / Linux / macOS / FreeBSD 使用同一个构建脚本 `build/build.py`（并非只适用于 Windows）：
 
 ```bash
-python3 build/build.py doctor   # 环境自检（检查编译器、CMake、依赖等）
+python3 build/build.py doctor   # 环境自检（只读，确认没有 [ERROR]）
 python3 build/build.py deps     # 只准备依赖（Skia / SDL3 / CEF）
 python3 build/build.py          # 准备依赖并编译（默认 Release）
 ```
 
 常用参数：`--config Debug|Release`、`--arch auto|x86|x64|arm64`、`--dll`、`--sdl`、`--no-cef`、`--jobs N`；完整参数说明见 [build/docs/build-reference.md](../build/docs/build-reference.md)。
-- Linux 系统依赖安装：见 [build/docs/linux-dependencies.md](../build/docs/linux-dependencies.md)
+- 各平台编译环境与系统依赖安装：统一见 [build/docs/environment.md](../build/docs/environment.md)（Windows / macOS / FreeBSD / Linux 各发行版）。
 - macOS 应用打包（App Bundle）：见 [build/docs/macos-app-bundle.md](../build/docs/macos-app-bundle.md)
 - Windows 上没有 `python3` 命令时，可以使用 `python build/build.py` 或 `py -3 build/build.py`。
-- 编译器版本要求：主工程（Linux/macOS/FreeBSD）需要 gcc 10+ 或 clang 12+；编译 Skia 需要
-  clang 12+ 或 gcc 11+（Skia 的 `ml3`/`ml4` 目标使用 `-march=x86-64-v3` / `x86-64-v4`）。
-  中科方德、统信 UOS 自带的编译器（以及中科方德自带的 CMake 3.18.4、统信 UOS 自带的低版本 CMake）
-  均不满足要求，需要自行安装新版编译器与 CMake 3.24+，详见根 README 的「编译器与 CMake 版本要求」。
 
 ## 关于 Visual Studio 的工程配置
 项目中关于 Visual Studio 的工程配置是使用属性文件，保存在以下目录：`nim_duilib\msvc\PropertySheets`

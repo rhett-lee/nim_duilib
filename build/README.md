@@ -3,13 +3,24 @@
 本目录保存统一构建入口、出包/发布工具、单元测试与 Visual Studio 解决方案。
 完整的命令、参数、依赖与排障说明见 [docs/build-reference.md](docs/build-reference.md)。
 
+## 先准备环境
+
+从源码编译前，请先按 **[环境准备（docs/environment.md）](docs/environment.md)** 安装各平台工具与系统开发包，再运行只读自检：
+
+```bash
+python3 build/build.py doctor
+```
+
+确认没有 `[ERROR]` 后再执行 `python3 build/build.py`。Windows / macOS / FreeBSD / Linux 各发行版的安装命令、编译器与 CMake/Python 版本要求、`doctor` 检查项和常见报错都只维护在 [docs/environment.md](docs/environment.md)。只使用 SDK 编译自己的应用程序时不需要这套编译环境，见 [docs/Release-Deployment.md](../docs/Release-Deployment.md)。
+
 ## 我想… → 看这里
 
 | 我想… | 看这里 |
 | :--- | :--- |
+| 准备编译环境 | [docs/environment.md](docs/environment.md)，然后 `python3 build/build.py doctor` |
 | 构建项目 | `python3 build/build.py build`；全部参数见 [docs/build-reference.md](docs/build-reference.md) |
 | 打包与发布 | `python3 build/pack.py`、`python3 build/release.py check`；下游接入见 [docs/Release.md](../docs/Release.md) |
-| 查平台依赖 | Linux 见 [docs/linux-dependencies.md](docs/linux-dependencies.md)；macOS App Bundle 见 [docs/macos-app-bundle.md](docs/macos-app-bundle.md) |
+| macOS App Bundle | [docs/macos-app-bundle.md](docs/macos-app-bundle.md) |
 | 核对编译产物 | SDL3 / Skia / 本项目 lib 的预期目录见 [docs/artifact-layout.md](docs/artifact-layout.md) |
 | 查全部参数 | `python3 build/build.py --help`，或 [docs/build-reference.md](docs/build-reference.md) |
 | 看测试报告与测试计划 | [testing/docs/test-matrix.md](testing/docs/test-matrix.md)、[testing/docs/sdk-package-test.md](testing/docs/sdk-package-test.md)、[testing/docs/arm64-test-plan.md](testing/docs/arm64-test-plan.md) |
@@ -35,8 +46,9 @@ build/
 ├── i18n.py                   # 构建脚本共用的语言解析与文案目录
 ├── README.md / README.en.md  # 本文件（导航）
 ├── docs/                     # 说明文档，中英成对
+│   ├── environment.md / environment.en.md
 │   ├── build-reference.md / build-reference.en.md
-│   ├── linux-dependencies.md / linux-dependencies.en.md
+│   ├── linux-dependencies.md / linux-dependencies.en.md   # 旧链接跳转页，指向 environment.md
 │   ├── macos-app-bundle.md / macos-app-bundle.en.md
 │   ├── artifact-layout.md / artifact-layout.en.md
 ├── testing/                  # 单元测试、自动化与 SDK 包测试
@@ -61,7 +73,7 @@ build/
 | `i18n.py` | 构建入口共用的语言解析与消息目录（唯一维护点 `cmake/i18n/messages.json`，判定顺序与 `cmake/duilib_i18n.cmake` 一致） |
 | `pack.py` | 生成 SDK 包（只收集已构建产物，不参与编译） |
 | `release.py` | 发布流程编排：预检、打包、校验（不做 commit/tag/push） |
-| `docs/` | 面向用户的构建参考：编译参考、Linux 依赖、macOS App Bundle、编译产物目录 |
+| `docs/` | 面向用户的构建文档：环境准备、编译参考、macOS App Bundle、编译产物目录 |
 | `testing/docs/` | 库内部回归测试文档：测试矩阵、SDK 包测试、arm64 测试计划（不随用户文档发布） |
 | `testing/` | 单元测试、自动化与 SDK 包测试脚本，以及 CMake 夹具 `testing/tests/` |
 | `sdk_test/` | SDK 消费者用例工程（仅依赖解包后的 SDK） |
@@ -72,35 +84,11 @@ build/
 旧的分平台构建脚本已于 2026-10-29 删除（四个平台均验证过新入口），统一使用
 `python3 build/build.py`。
 
-## 前置依赖
+## 环境要求
 
-- CMake 3.24+、Python 3.8+（必需；命令统一使用 `python3`）、Git 2.44+、Ninja。
-- Windows：Visual Studio 2022+（C++ 工作负载），或 MSYS2 / MinGW-w64。
-- Windows + MSVC 默认启用 CEF：需要 **Windows 11 SDK 10.0.26100.0 或更新版本**（只装
-  Windows 10 SDK 会导致 CEF 相关模块编译失败，不用 CEF 时加 `--no-cef`）；Skia 使用 clang，
-  由 VS 自带的 LLVM 提供，或安装 LLVM 21.x 到 `C:\LLVM`（也可用 `LLVM_ROOT` 指定）。
-- Windows 上必须能在命令行访问 `python3`：没有该命令时复制 `python.exe` 为 `python3.exe`，
-  并关闭“设置 → 应用 → 高级应用设置 → 应用执行别名”中的 python 别名。仓库目录、
-  `--deps-root`、`--build-dir` 与 LLVM 安装路径都不要包含空格。
-- Linux/macOS/FreeBSD：gcc 10+/clang 12+，以及字体、GL、X11 等开发包；这些系统
-  通常只提供 `python3`。
-- 首次构建前执行 `python3 build/build.py deps` 准备 Skia/SDL3/CEF。Skia 构建脚本
-  固定调用 `python3`，必须确保它在 PATH 中。
-- 下文命令统一写作 `python3 build/build.py`，Windows 与 Unix 使用同一形式；Windows
-  上没有 `python3` 命令时的替代写法见根 README 的「为什么统一使用
-  `python3 build/build.py`」。
-
-### 编译器与 CMake 版本要求
-
-| 用途 | 最低版本 | 说明 |
-| :--- | :--- | :--- |
-| 主工程（Linux/macOS/FreeBSD） | gcc 10+ 或 clang 12+ | 配置阶段由 preflight 校验 |
-| 编译 Skia（Linux/macOS/FreeBSD） | clang 12+ 或 gcc 11+ | Skia 的 `ml3`/`ml4` 目标固定使用 `-march=x86-64-v3` / `x86-64-v4`，只有 clang 12+ / gcc 11+ 认识这组取值；工具链优先用 clang，clang 低于 12 时回退 gcc，两者都过旧时配置阶段直接报错 |
-| CMake | 3.24+（CMakePresets 为 version 6，需 3.25+） | 根工程由 `build.py` 通过 `cmake --preset` 配置 |
-
-国产系统注意（中科方德 / 统信 UOS）：这两个系统**自带的编译器都不满足 Skia 的编译要求**（中科方德自带 clang 11.0.1、gcc 10.2.1；统信 UOS 自带 gcc 低于 11），必须由用户自行安装 **clang 12+（推荐）或 gcc 11+**。另外**这两个系统自带的 CMake 版本也低于 3.24**（中科方德为 3.18.4，统信 UOS 同样不满足 3.24+），**必须手工安装新版 CMake（建议 3.25 或更新版本），否则配置阶段会直接报 `CMake 3.24 or higher is required`，无法编译通过**。安装后请把新编译器和 CMake 的 `bin` 目录放到 `PATH` 最前面，`build.py doctor` 会显示实际使用的 CMake 版本与 Skia 工具链。
-
-各平台系统包清单与版本要求见 [docs/build-reference.md](docs/build-reference.md) 第 1、8 节。
+- 各平台（Windows / macOS / FreeBSD / Linux 各发行版）的工具、系统开发包、编译器与 CMake 3.25+ / Python 3.8+ 要求统一见 [docs/environment.md](docs/environment.md)，本文不再重复。
+- 首次构建前先运行 `python3 build/build.py doctor` 自检，再执行 `python3 build/build.py deps`（或直接 `python3 build/build.py`）准备 Skia/SDL3/CEF。
+- 下文命令统一写作 `python3 build/build.py`，Windows 与 Unix 使用同一形式；Windows 上没有 `python3` 命令时的替代写法见根 README 的「为什么统一使用 `python3 build/build.py`」。
 
 ## Visual Studio 解决方案
 
@@ -305,7 +293,7 @@ CEF109 与无 CEF 出包（含 DLL 包），`--verify` 与 SDK 包测试均通�
 | :--- | :--- |
 | `Visual Studio not found` | 安装 VS 2022+ 与 C++ 工作负载，或用 `--vs-version` |
 | `Skia not found` | 先运行 `python3 build/build.py deps` |
-| `gn/ninja not found` | Windows 使用 VS 自带目录，或先 `python3 build/build.py deps` 从补丁归档解压自带的 `bin/gn.exe` / `bin/ninja.exe`；其他平台安装 `ninja`、`gn`（详见 [docs/build-reference.md](docs/build-reference.md) 第 10 节） |
+| `gn/ninja not found` | Windows 使用 VS 自带目录，或先 `python3 build/build.py deps` 从补丁归档解压自带的 `bin/gn.exe` / `bin/ninja.exe`；其他平台安装 `ninja`、`gn`（详见 [docs/environment.md](docs/environment.md) 第 4 节） |
 | CEF 示例无法运行 | 确认 `bin/libcef_win/<arch>` 或 `bin/libcef_linux` 含运行时 |
 | Linux 文本不显示 | 安装 fontconfig 与中文字体，确认 `bin/resources/fonts` |
 | 构建目录异常 | `python3 build/build.py clean` 后重试 |
@@ -333,4 +321,4 @@ SDL3 在 Windows 下按“架构 × 配置 × 运行库”安装到 `<deps-root>
 
 MSVC 19.30+（VS 2022）、gcc 10+、clang 12+；MSVC 2017/2019 仅在
 `develop-cpp17` 分支支持，且 VS 2017 不支持 CEF。
-编译 Skia 另需 clang 12+ 或 gcc 11+（见上表）。
+编译 Skia 另需 clang 12+ 或 gcc 11+（详见 [docs/environment.md](docs/environment.md)）。

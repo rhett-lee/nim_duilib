@@ -14,7 +14,7 @@
 #   nim_duilib_sdk_consumer  -> sdk_consumer（全平台，可执行文件）
 #   nim_duilib_sdk_bundle    -> sdk_bundle.app（仅 macOS，App Bundle 用例）
 
-cmake_minimum_required(VERSION 3.18)
+cmake_minimum_required(VERSION 3.25)
 set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
 
 # ---------------------------------------------------------------------------

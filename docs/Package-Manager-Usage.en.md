@@ -60,7 +60,7 @@ Create these two files in an empty directory; both vcpkg and Conan build the sam
 ### 3.1 `CMakeLists.txt`
 
 ```cmake
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.25)
 project(myapp CXX)
 
 find_package(nim_duilib CONFIG REQUIRED)
@@ -405,7 +405,7 @@ see section 6.
 | `Unknown requirement nim-duilib/...` (Conan) | no local package and no remote configured | run `conan create` first (5.1), or configure your own remote |
 | CMake cannot find `nim_duilib` package config | vcpkg toolchain flag missing, or `conan install` not run | vcpkg: add `-DCMAKE_TOOLCHAIN_FILE=...`; Conan: run `conan install` then use `--preset conan-release` |
 | No theme / missing resources at startup | `bin/resources` was not copied | make sure `nim_duilib_copy_runtime(myapp RESOURCES)` is in `CMakeLists.txt` |
-| Window opens but text is missing (Linux) | fontconfig or Chinese fonts missing | see [Linux dependencies](../build/docs/linux-dependencies.md) |
+| Window opens but text is missing (Linux) | fontconfig or Chinese fonts missing | see [Environment Setup](../build/docs/environment.en.md) (Linux section) |
 | `WebView2Loader.dll` not found (Windows) | runtime files not copied | same resource-copy line, or build without WebView2 |
 | Need web controls | packages do not include CEF | use the SDK `-cef` package, see [CEF](CEF.en.md) |
 | `conan: command not found` | user-level pip install is not on PATH | `export PATH="$HOME/.local/bin:$PATH"` |
@@ -419,4 +419,4 @@ see section 6.
 - [SDK guide](Release-Deployment.en.md): extract-and-use integration (best for first-time users)
 - [Recipe maintenance](misc/Package-Manager-Recipes.md): changing recipes, bumping versions, running verification
 - [Release checklist](Release-Checklist.en.md): maintainer self-checks (including vcpkg / Conan steps)
-- [Linux system dependencies](../build/docs/linux-dependencies.md): gn, freetype, X11, wayland
+- [Environment Setup](../build/docs/environment.en.md) (for building from source, not required for SDK use): system dependencies, gn, freetype, X11, wayland, etc.

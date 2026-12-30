@@ -4,6 +4,7 @@
 
 * [文档导航（新用户从这里开始）](README.md)
 * [全局样式：字体、颜色、图片等资源](Global.md)
+* [环境准备（从源码编译，仅源码仓库维护）](../build/docs/environment.md)
 * [快速上手（Windows + Visual Studio）](Getting-Started.md)
 * [快速上手（CMake，Windows/Linux/macOS/FreeBSD）](Getting-Started-CMake.md)
 * [第一个应用：从窗口到可分发程序](FirstApp.md)

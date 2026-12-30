@@ -11,10 +11,8 @@ This example will guide you to quickly deploy a basic application based on nim_d
 ## Prerequisites
 
 - Windows 10/11 x64; use CEF 109 when Windows 7 compatibility is required (see [CEF.en.md](CEF.en.md)).
-- Visual Studio 2022 or 2026 with "Desktop development with C++" and the **Windows 11 SDK (10.0.26100.0 or newer)**; with only the Windows 10 SDK, the default CEF-related modules fail to compile. If CEF is not needed, run `python build/build.py deps --no-cef` and use `build\examples_no_cef.sln`.
-- Git 2.44+ and Python 3.8+. On Windows, `python3` must be reachable from the command line: if missing, copy `python.exe` to `python3.exe` and turn off the python aliases under Settings → Apps → Advanced app settings → App execution aliases.
-- Skia uses clang on Windows: select "C++ Clang tools for Windows" in the VS installer, or install LLVM 21.x into `C:\LLVM` (the path must not contain spaces).
-- The repository path must not contain spaces, otherwise Skia's gn/ninja build fails.
+- Build environment details (Visual Studio 2022/2026 with the C++ workload, Windows 11 SDK 10.0.26100+, LLVM/clang, Git 2.44+, Python 3.8+, a working `python3` command, no spaces in the path, etc.) are maintained only in the source repository's [Environment Setup](../build/docs/environment.en.md), Windows section (SDK packages do not include that document). After installing, run `python3 build/build.py doctor` and continue only when there is no `[ERROR]`.
+- If CEF is not needed, run `python build/build.py deps --no-cef` and use `build\examples_no_cef.sln` for the examples.
 
 ## Get the code and prepare dependencies
 
@@ -24,10 +22,16 @@ This example will guide you to quickly deploy a basic application based on nim_d
 git clone https://github.com/rhett-lee/nim_duilib
 ```
 
-2. Prepare the Skia rendering engine and other dependencies (the Skia patch archive ships with the repository in `build/skia_patch/`, so no external repository is cloned)
+2. Check the environment (read-only; downloads and modifies nothing; make sure there is no `[ERROR]`)
 
 ```bash
 cd nim_duilib
+python build/build.py doctor
+```
+
+3. Prepare the Skia rendering engine and other dependencies (the Skia patch archive ships with the repository in `build/skia_patch/`, so no external repository is cloned)
+
+```bash
 python build/build.py deps
 ```
 
@@ -36,7 +40,7 @@ If you do not need CEF, run `python build/build.py deps --no-cef` and build the 
 
 When dependency preparation finishes, the Skia source is in the `skia/` directory next to `nim_duilib`, and `skia.lib` and related libraries are generated under `skia/out/<platform-config-dir>/` (for example, the x64 Debug configuration uses `skia/out/llvm.x64.debug/skia.lib`). This step is also required when using the existing Visual Studio solution.
 
-3. The basic structure of the source code directories of several projects within the working directory is as follows
+4. The basic structure of the source code directories of several projects within the working directory is as follows
 
 <img src="./Images/vs00.png"/>
 
@@ -314,24 +318,18 @@ The program looks for resources in the executable directory (that is, `bin\resou
 You can refer to the related documentation [CEF.md](CEF.en.md)
 
 ## Unified build entry and cross-platform builds
-Windows / Linux / macOS all use the same build script `build/build.py` (it is not Windows-only):
+Windows / Linux / macOS / FreeBSD all use the same build script `build/build.py` (it is not Windows-only):
 
 ```bash
-python3 build/build.py doctor   # Environment self-check (compiler, CMake, dependencies)
+python3 build/build.py doctor   # Environment self-check (read-only; make sure there is no [ERROR])
 python3 build/build.py deps     # Prepare dependencies only (Skia / SDL3 / CEF)
 python3 build/build.py          # Prepare dependencies and build (Release by default)
 ```
 
 Common options: `--config Debug|Release`, `--arch auto|x86|x64|arm64`, `--dll`, `--sdl`, `--no-cef`, `--jobs N`; see [build/docs/build-reference.en.md](../build/docs/build-reference.en.md) for the full reference.
-- Linux system dependencies: see [build/docs/linux-dependencies.en.md](../build/docs/linux-dependencies.en.md)
+- Build environment and system dependencies for every platform: see [build/docs/environment.en.md](../build/docs/environment.en.md) (Windows / macOS / FreeBSD / Linux distributions).
 - macOS App Bundle packaging: see [build/docs/macos-app-bundle.en.md](../build/docs/macos-app-bundle.en.md)
 - If the `python3` command is unavailable on Windows, use `python build/build.py` or `py -3 build/build.py`.
-- Compiler requirements: the main project (Linux/macOS/FreeBSD) needs gcc 10+ or clang 12+;
-  building Skia needs clang 12+ or gcc 11+ (Skia's `ml3`/`ml4` targets use
-  `-march=x86-64-v3` / `-march=x86-64-v4`). The compilers bundled with NFSChina and
-  UnionTech UOS (and the CMake 3.18.4 shipped by NFSChina, as well as the older CMake
-  shipped by UnionTech UOS) are not sufficient — install a newer compiler and CMake 3.24+
-  manually; see the compiler/CMake requirements section in the root README.
 
 ## About Visual Studio project configuration
 The Visual Studio project configuration in the project uses property sheets, stored in the following directory: `nim_duilib\msvc\PropertySheets`

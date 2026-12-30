@@ -310,6 +310,19 @@ class ArgumentTests(unittest.TestCase):
         self.assertEqual(args.build_arg, ["-v"])
 
 
+class CmakeVersionTests(unittest.TestCase):
+    def test_parses_version_output(self):
+        completed = SimpleNamespace(returncode=0, stdout="cmake version 3.25.1\n")
+        with mock.patch.object(entry.subprocess, "run", return_value=completed):
+            self.assertEqual(entry._cmake_version("cmake"), "3.25.1")
+
+    def test_minimum_version_threshold(self):
+        self.assertTrue(entry._cmake_too_old("3.24.10"))
+        self.assertFalse(entry._cmake_too_old("3.25.0"))
+        self.assertFalse(entry._cmake_too_old("3.25"))
+        self.assertFalse(entry._cmake_too_old(""))
+
+
 class CmakeDefinePersistenceTests(unittest.TestCase):
     """复用同一构建目录时，有状态的选项必须每次显式传入，避免上次取值残留。"""
 
@@ -393,6 +406,11 @@ class CmakeDefinePersistenceTests(unittest.TestCase):
         args = entry.parse_args(['deps', '--no-cef'])
         self.assertEqual(entry._requested_plan_flags(args)['DUILIB_ENABLE_CEF'], 'OFF')
         self.assertIn('DUILIB_ENABLE_CEF', entry._PLAN_CACHE_FLAGS)
+
+    def test_doctor_cef_flag_respects_cmake_arg(self):
+        """doctor 也必须像 configure 一样采纳 --cmake-arg 对 CEF 的覆盖。"""
+        args = entry.parse_args(['doctor', '--cmake-arg=-DDUILIB_ENABLE_CEF=OFF'])
+        self.assertEqual(entry._requested_plan_flags(args)['DUILIB_ENABLE_CEF'], 'OFF')
 
     def test_pack_rejects_with_cef_when_disabled(self):
         """--no-cef 与 --with-cef 同时出现时直接报错，避免打出没有 CEF 的“CEF 包”。"""
