@@ -7,7 +7,8 @@
 从而复用 SDK 自带的 property sheet（include/lib/manifest/运行库/复制 DLL）。
 
 只支持 Windows + MSVC 的 SDK 包：NuGet 的自动导入只对 MSBuild 工程生效，
-MinGW 包（.a/.dll.a）没有对应的接入方式。
+MinGW 包（.a/.dll.a）没有对应的接入方式。不支持 -cef 包（直接报错）：
+CEF 运行时位于 bin/libcef_win*/<架构>/ 子目录，接入层无法自动部署。
 
 用法：
     python3 packaging/nuget/make_nuget.py dist/1.0.2026.1230/nim_duilib-1.0.2026.1230-win-x64
@@ -265,6 +266,16 @@ def pack_nuget(source, out_dir=None, package_id=None, version=None,
                     'SDK 包缺少 %s，无法打成 NuGet 包（只支持 Windows + MSVC 的包）'
                     % rel)
 
+        # CEF 包不提供 NuGet 包：CEF 运行时在 bin/libcef_win*/<架构>/ 子目录，
+        # MSBuild 接入层只复制 bin/*.dll，无法自动部署，需直接使用 SDK -cef 包。
+        if ('-cef' in source_name
+                or os.path.isfile(os.path.join(sdk_root, 'lib', 'libcef.lib'))
+                or os.path.isdir(os.path.join(
+                    sdk_root, 'include', 'duilib', 'third_party', 'libcef'))):
+            raise PackError(
+                'CEF 包不能打成 NuGet 包（CEF 运行时需手工部署），'
+                '请使用 SDK 的 -cef 包')
+
         pkg_version = version or read_version(sdk_root)
         if not _VERSION_RE.match(pkg_version):
             raise PackError('版本号不合法：%r' % pkg_version)
@@ -309,7 +320,7 @@ def pack_nuget(source, out_dir=None, package_id=None, version=None,
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description='把 nim_duilib 的 Windows/MSVC SDK 包打成 NuGet 包（.nupkg）')
+        description='把 nim_duilib 的 Windows/MSVC SDK 包打成 NuGet 包（.nupkg；不支持 -cef 包）')
     parser.add_argument('source', help='SDK 包目录、.zip 或 .7z')
     parser.add_argument('--out', default=None,
                         help='输出目录（默认与输入同目录）')

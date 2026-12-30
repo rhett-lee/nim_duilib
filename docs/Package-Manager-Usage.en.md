@@ -312,7 +312,8 @@ SDK package name, see [packaging/nuget/README.md](../packaging/nuget/README.md))
 | `-win-x64-dll-debug` | `nim_duilib.win-x64.dll.debug` |
 
 The rule joins the tokens after `win-` with `.`; other feature combinations follow the
-same rule (derived automatically by `make_nuget.py`).
+same rule (derived automatically by `make_nuget.py`; `-cef` packages are not supported,
+see section 6.4).
 
 ### 6.2 Configure a package source
 
@@ -342,8 +343,13 @@ In your `.vcxproj` (or search the package id under "Manage NuGet Packages"):
 
 NuGet imports `build/native/<package id>.targets` automatically, which forwards to the
 SDK property sheet: include/lib/manifest handling, MSVC runtime alignment and the
-`bin/*.dll` copy rule are identical to extracting the SDK archive. Add the resource copy
-when you need themes/images at runtime:
+`bin/*.dll` copy rule are identical to extracting the SDK archive. Hand-written or
+CLI-managed `.vcxproj` files also need
+`<NuGetTargetMoniker>native,Version=v0.0</NuGetTargetMoniker>` in a `PropertyGroup`
+(otherwise `ResolveNuGetPackageAssets` reports a missing target framework; after adding
+the reference through Visual Studio's "Manage NuGet Packages", confirm the property is
+present in the project file). Add the resource copy when you need themes/images at
+runtime:
 
 ```xml
 <PropertyGroup>
@@ -359,8 +365,9 @@ when you need themes/images at runtime:
   mixing them fails at link time with `LNK2038`
 - **Single architecture**: VS `Win32` maps to SDK `x86`; a mismatch is reported by the
   property sheet during the validation target
-- The release flow does not build a NuGet package for CEF: its runtime is large and
-  uses a special directory layout; use the SDK `-cef` package for web controls
+- **No CEF**: `make_nuget.py` rejects `-cef` packages (the CEF runtime lives under
+  `bin/libcef_win*/<arch>/`, which the MSBuild integration cannot deploy automatically);
+  use the SDK `-cef` package for web controls
 
 ---
 

@@ -64,6 +64,41 @@ class PrereqTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn('库目录不存在', reason)
 
+    def test_mingw_lib_prefix_is_accepted(self):
+        """MinGW 产物是 libduilib*.a，不能因缺少 lib 前缀匹配而跳过预设。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            for base in autotest.pack.LIB_BASENAMES:
+                lib_dir = os.path.join(tmp, 'lib', 'x64', 'Release')
+                os.makedirs(lib_dir, exist_ok=True)
+                open(os.path.join(lib_dir, 'lib%s.a' % base), 'wb').close()
+            preset = dict(autotest.PRESETS['pack-mingw-x64-release'],
+                          lib_dir=os.path.join('lib', 'x64', 'Release'))
+            with mock.patch.object(autotest, 'REPO_ROOT', tmp), \
+                mock.patch.object(autotest.pack, 'detect_windows_toolchain',
+                                  return_value='mingw'), \
+                mock.patch.object(autotest.pack, 'resolve_mingw_variant',
+                                  return_value='gcc'), \
+                mock.patch.object(autotest.pack, 'resolve_skia_lib_dir',
+                                  return_value='skia'):
+                ok, reason = autotest.check_prereq(preset)
+        self.assertTrue(ok, reason)
+
+    def test_mingw_missing_base_lib_not_masked(self):
+        """libduilib-cximage.a 不能冒充 libduilib.a。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            lib_dir = os.path.join(tmp, 'lib', 'x64', 'Release')
+            os.makedirs(lib_dir)
+            for base in autotest.pack.LIB_BASENAMES:
+                if base == 'duilib':
+                    continue
+                open(os.path.join(lib_dir, 'lib%s.a' % base), 'wb').close()
+            preset = dict(autotest.PRESETS['pack-mingw-x64-release'],
+                          lib_dir=os.path.join('lib', 'x64', 'Release'))
+            with mock.patch.object(autotest, 'REPO_ROOT', tmp):
+                ok, reason = autotest.check_prereq(preset)
+        self.assertFalse(ok)
+        self.assertIn('duilib', reason)
+
     def test_missing_lib_dir_reason_switches_to_english(self):
         """英文模式下原因文案不得含中文（非中文控制台不会乱码）。"""
         preset = dict(autotest.PRESETS['pack-msvc-x64-release'])

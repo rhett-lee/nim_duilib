@@ -28,6 +28,12 @@
 
 cmake_minimum_required(VERSION 3.25)
 
+# 上游安装规则是单配置的：未指定 VCPKG_BUILD_TYPE 时只构建/安装 Release。
+# Debug 需在 overlay triplet 里设置 VCPKG_BUILD_TYPE=debug 并装到独立安装根。
+if(NOT DEFINED VCPKG_BUILD_TYPE)
+    set(VCPKG_BUILD_TYPE release)
+endif()
+
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO rhett-lee/nim_duilib
@@ -356,6 +362,11 @@ endif()
 # 包名是下划线 nim_duilib，port 名是连字符 nim-duilib，必须显式指定 PACKAGE_NAME
 # 与 CONFIG_PATH；fixup 负责合并 debug/release 副本并改写其中的绝对路径。
 vcpkg_cmake_config_fixup(PACKAGE_NAME nim_duilib CONFIG_PATH share/nim_duilib)
+
+# 头文件与 share 由 Debug/Release 共用：删除 debug 树中的重复副本，否则
+# post-build validation 会报 debug/include 与 debug/share 不应存在。
+file(REMOVE_RECURSE "${CURRENT_PACKAGES_DIR}/debug/include")
+file(REMOVE_RECURSE "${CURRENT_PACKAGES_DIR}/debug/share")
 
 # 静态库包也需要 bin/（运行期资源与 WebView2Loader.dll），且本 port 按
 # VCPKG_BUILD_TYPE 单配置安装；两者都是有意设计，显式声明策略。

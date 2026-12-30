@@ -77,7 +77,8 @@ dotnet nuget push <nupkg> --source <feed>
 ```
 
 发布前建议在干净的 VS 工程里验证一遍：新建 C++ 控制台工程 → 加
-`PackageReference` 与 `NimDuilibCopyResources=1` → 编译运行，确认能链接、能加载资源。
+`PackageReference` 与 `NimDuilibCopyResources=1` → 编译运行，确认能链接、能加载资源
+（手写或命令行维护的 `.vcxproj` 还需设置 `NuGetTargetMoniker`，见第 5 节）。
 
 ## 5. 限制
 
@@ -85,5 +86,10 @@ dotnet nuget push <nupkg> --source <feed>
   （`.a` / `.dll.a`）没有对应接入方式；Linux / macOS 走 vcpkg / Conan 或 SDK 包
 - **单配置**：Debug 与 Release 是两个包（`.debug` 后缀），同一工程按配置切换引用
 - **单架构**：x86 / x64 / arm64 各自一个包，VS 的 `Win32` 对应 SDK 的 `x86`
-- **不含 CEF**：`-cef` 产物不打 NuGet 包（体积与运行时 DLL 布局不适合放 feed）
+- **不含 CEF**：`-cef` 产物不打 NuGet 包（CEF 运行时在子目录中，接入层无法自动部署，
+  `make_nuget.py` 会直接拒绝；需要网页控件请用 SDK 的 `-cef` 包）
+- **手写 vcxproj 的 `NuGetTargetMoniker`**：`.vcxproj` 需包含
+  `<NuGetTargetMoniker>native,Version=v0.0</NuGetTargetMoniker>`，否则 MSBuild 的
+  `ResolveNuGetPackageAssets` 会报找不到目标框架（通过 VS「管理 NuGet 程序包」添加引用后
+  请确认该项已在工程文件中）
 - 包内不含 `.pdb`（与 SDK 包一致）
