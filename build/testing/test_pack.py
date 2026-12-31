@@ -1671,13 +1671,18 @@ class ConanRecipeConsistencyTests(unittest.TestCase):
         match = re.search(r'self\.cpp_info\.libs\s*=\s*\[(.*?)\]', self.text, re.S)
         self.assertIsNotNone(match, 'conanfile.py 里找不到 cpp_info.libs 赋值')
         libs = re.findall(r'"([^"]+)"', match.group(1))
-        libs += re.findall(r'self\.cpp_info\.libs\.append\("([^"]+)"\)', self.text)
+        for append in re.finditer(r'self\.cpp_info\.libs\.append\((.*?)\)\r?\n',
+                                  self.text, re.S):
+            libs += [name for name in re.findall(r'"([^"]+)"', append.group(1))
+                     if name != 'Windows']
         return libs
 
     def test_libs_match_pack_constants(self):
         libs = self._declared_libs()
+        # Windows 静态包安装的是 SDL3-static.lib，其余平台是 SDL3
         expected = (set(pack.LIB_BASENAMES) | set(pack.SKIA_LINK_ORDER)
-                    | set(pack.SKIA_EXTRA_LIBS) | {'SDL3', 'WebView2LoaderStatic'})
+                    | set(pack.SKIA_EXTRA_LIBS)
+                    | {'SDL3', 'SDL3-static', 'WebView2LoaderStatic'})
         self.assertEqual(sorted(libs), sorted(expected))
         # 每个库只声明一次，重复会让下游重复链接
         self.assertEqual(len(libs), len(set(libs)))

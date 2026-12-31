@@ -232,7 +232,9 @@ class NIMDuilibConan(ConanFile):
                               "svg", "skshaper", "skottie", "sksg", "jsonreader",
                               "bentleyottmann", "expat", "skcms", "skresources"]
         if self._with_sdl:
-            self.cpp_info.libs.append("SDL3")
+            # Windows 静态包的安装规则复制的是 SDL3-static.lib（SDL3.lib 仅 DLL 模式）
+            self.cpp_info.libs.append(
+                "SDL3-static" if str(self.settings.os) == "Windows" else "SDL3")
         # GNU ld 对静态库只做单遍扫描，libskia 必须排在其余 Skia 库之后
         self.cpp_info.libs.append("skia")
         if str(self.settings.os) == "Windows":

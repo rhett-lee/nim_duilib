@@ -1710,6 +1710,13 @@ class PortManifestVersionTest(_TempDirTest):
         self.assertTrue(self._run(manifest, '1.0.2026.1229'))
         self.assertEqual(self._read(manifest), first)
 
+    def test_recorded_port_version_kept_when_tree_matches(self):
+        manifest = self._setup('1.0.2026.1229', 2, '1.0.2026.1229', 2)
+        with mock.patch.object(release.vcpkg_versions, 'port_tree',
+                               return_value='x'):
+            self.assertTrue(self._run(manifest, '1.0.2026.1229'))
+        self.assertIn('"port-version": 2', self._read(manifest))
+
 
 if __name__ == '__main__':
     unittest.main()
