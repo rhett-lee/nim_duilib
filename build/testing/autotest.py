@@ -197,7 +197,8 @@ def check_prereq(preset, with_examples=False):
         exe = os.path.join(REPO_ROOT, 'bin', exe_name)
         if not os.path.isfile(exe):
             return False, T('auto.examples_bin_missing') % exe_name
-        if os.name == 'nt' and not pack.pe_arch_matches(exe, preset['arch']):
+        # pe_arch_matches 对非 PE 文件按匹配处理，因此非 Windows 也可安全复用
+        if not pack.pe_arch_matches(exe, preset['arch']):
             return False, T('auto.examples_arch_mismatch') % (exe_name, preset['arch'])
         stamp = pack._read_build_stamp(exe_name)
         if stamp and stamp.lower() != preset['config'].lower():
