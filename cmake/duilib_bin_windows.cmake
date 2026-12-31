@@ -16,11 +16,15 @@ if(MSVC)
     # 源码文件使用UTF8编码
     add_compile_options("/utf-8")
     
-    # 获取系统逻辑核心数
-    cmake_host_system_information(RESULT CPU_CORES QUERY NUMBER_OF_LOGICAL_CORES)
-    # 设置C/C++编译选项（开启多线程编译）
-    add_compile_options($<$<COMPILE_LANGUAGE:C>:/MP${CPU_CORES}>)
-    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/MP${CPU_CORES}>)
+    # Ninja 已按 -j 并行编译每个源文件，再对每个 cl.exe 加 /MP 会按核心数
+    # 再开一层线程导致严重过订阅；只在非 Ninja 生成器（MSBuild 等）下启用 /MP。
+    if(NOT CMAKE_GENERATOR MATCHES "Ninja")
+        # 获取系统逻辑核心数
+        cmake_host_system_information(RESULT CPU_CORES QUERY NUMBER_OF_LOGICAL_CORES)
+        # 设置C/C++编译选项（开启多线程编译）
+        add_compile_options($<$<COMPILE_LANGUAGE:C>:/MP${CPU_CORES}>)
+        add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/MP${CPU_CORES}>)
+    endif()
 endif()
 
 # Windows 系统中使用Unicode编码

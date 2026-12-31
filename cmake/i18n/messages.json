@@ -721,8 +721,8 @@
       "zh_CN": "Skia 引用键（清单 skia.refs 中的键，默认取 skia.default；如 chrome/m142）"
     },
     "help.sdl_ref": {
-      "en": "SDL3 ref key (key in manifest sdl.refs; default: sdl.default, e.g. release-3.4.18, main)",
-      "zh_CN": "SDL3 引用键（清单 sdl.refs 中的键，默认取 sdl.default；如 release-3.4.18、main）"
+      "en": "SDL3 ref key (key in manifest sdl.refs; default: sdl.default, e.g. preview-3.5.2, main; 3.5.2 or newer required)",
+      "zh_CN": "SDL3 引用键（清单 sdl.refs 中的键，默认取 sdl.default；如 preview-3.5.2、main；要求 3.5.2 及以上）"
     },
     "help.sdl_windows": {
       "en": "enable SDL (off by default on Windows, and not enabled by DLL mode; when off, SDL3 is not downloaded or built)",
@@ -2284,6 +2284,18 @@
       "en": "example architecture (0x%04X) does not match host %s",
       "zh_CN": "示例架构（0x%04X）与主机 %s 不一致"
     },
+    "auto.examples_bin_missing": {
+      "en": "no example executable found in bin (%s); build examples first",
+      "zh_CN": "bin 目录中没有示例程序（%s），请先构建示例"
+    },
+    "auto.examples_config_mismatch": {
+      "en": "bin/%s was built for %s, but the preset needs %s",
+      "zh_CN": "bin/%s 的构建配置为 %s，与预设需要的 %s 不一致"
+    },
+    "auto.examples_arch_mismatch": {
+      "en": "bin/%s architecture does not match preset %s",
+      "zh_CN": "bin/%s 的架构与预设 %s 不一致"
+    },
     "auto.smoke_still_running": {
       "en": "still running 8 seconds after launch",
       "zh_CN": "启动后 8 秒仍在运行"
@@ -2295,6 +2307,10 @@
     "auto.exit_code_after_launch": {
       "en": "exit code %d after launch",
       "zh_CN": "启动后退出码 %d"
+    },
+    "auto.build_failed": {
+      "en": "build failed",
+      "zh_CN": "构建失败"
     },
     "auto.pack_failed": {
       "en": "packaging failed",
