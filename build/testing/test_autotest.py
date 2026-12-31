@@ -105,7 +105,8 @@ class PrereqTest(unittest.TestCase):
         for base in autotest.pack.LIB_BASENAMES:
             open(os.path.join(lib_dir, base + '.lib'), 'wb').close()
         os.makedirs(os.path.join(tmp, 'bin'), exist_ok=True)
-        open(os.path.join(tmp, 'bin', 'basic.exe'), 'wb').close()
+        exe_name = 'basic.exe' if os.name == 'nt' else 'basic'
+        open(os.path.join(tmp, 'bin', exe_name), 'wb').close()
         preset = autotest.PRESETS['pack-msvc-x64-release']
         with mock.patch.object(autotest, 'REPO_ROOT', tmp), \
             mock.patch.object(autotest.pack, 'detect_windows_toolchain',
