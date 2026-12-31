@@ -125,6 +125,7 @@ if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
 import pack  # noqa: E402 - 复用版本解析与包名规则，必须先把脚本目录加入 sys.path
+import vcpkg_versions  # noqa: E402 - 复用端口目录树哈希，判断同版本配方是否已同步
 
 from i18n import make_messages, set_console_utf8  # noqa: E402 - 同上
 
@@ -1473,7 +1474,13 @@ def _update_port_manifest(version):
     if match.group(2) == version:
         recorded = _max_baseline_port_version(version)
         if recorded is not None:
-            port_version = str(recorded + 1)
+            current_match = _PORT_VERSION_RE.search(text)
+            current = int(current_match.group(2)) if current_match else 0
+            if recorded == current and _baseline_port_tree_matches(version, current):
+                # 该 port-version 已写入 versions 且内容一致：重跑 flow 时保持不变
+                port_version = str(current)
+            else:
+                port_version = str(recorded + 1)
     for regex, value, field in ((_VERSION_STRING_RE, version, 'version-string'),
                                 (_PORT_VERSION_RE, port_version,
                                  'port-version')):
@@ -1481,6 +1488,28 @@ def _update_port_manifest(version):
                                      field, rel):
             return False
     return True
+
+
+def _baseline_port_tree_matches(version, port_version):
+    """基线中 (version, port_version) 已记录且 git-tree 与当前端口目录一致。"""
+    path = os.path.join(REPO_ROOT, VERSIONS_DIR, 'n-', 'nim-duilib.json')
+    if not os.path.isfile(path):
+        return False
+    try:
+        data = json.loads(read_text(path))
+        tree = vcpkg_versions.port_tree()
+    except Exception:
+        return False
+    for entry in data.get('versions', []):
+        recorded = str(entry.get('version-string',
+                                 entry.get('version', ''))).strip()
+        if recorded != version:
+            continue
+        if int(entry.get('port-version', 0)) != port_version:
+            continue
+        if entry.get('git-tree') == tree:
+            return True
+    return False
 
 
 def _max_baseline_port_version(version):
