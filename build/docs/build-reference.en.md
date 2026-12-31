@@ -79,7 +79,7 @@ otherwise Ninja sees `bin/` files newer than its own objects and skips the link 
 | `--cmake-arg <arg>` / `--build-arg <arg>` | forwarded to configure/build (repeatable); use `--cmake-arg=-DFOO=1` when the value starts with `-` |
 | `--vs-version N` | pin the Visual Studio major version (for example `17` or `18`); Windows only; without it the newest installed version is used |
 | `--cef-version 109\|latest` | CEF version: `109` is the legacy build, `latest` follows the manifest default (currently 156 and tracking manifest upgrades) |
-| `--skia-ref` / `--sdl-ref` | select a ref from the version manifest, e.g. `chrome/m142`, `main` or `release-3.4.18` |
+| `--skia-ref` / `--sdl-ref` | select a ref from the version manifest, e.g. `chrome/m142`, `preview-3.5.2` or `main` (SDL3 requires 3.5.2 or newer) |
 | `--sdl` / `--no-sdl` | Windows only; off by default on Windows, forced on elsewhere |
 | `--cef` / `--no-cef` | CEF switch: on by default for Windows MSVC, Linux and macOS; unsupported on MinGW/FreeBSD; `--no-cef` skips downloading and compiling CEF sources and examples, and keeps CEF out of packages (conflicts with `--with-cef`) |
 | `--md` | use the MSVC dynamic runtime (/MD, /MDd); Windows only |
@@ -249,9 +249,10 @@ Versions are pinned in [third_party_versions.json](../../cmake/third_party_versi
   `--skia-ref`), `deps` switches it to the manifest revision; a branch ref only
   requires the checkout to be on that branch and does not chase remote tip on every
   run.
-- **SDL3**: the default ref is the `main` branch (`sdl.default`; the
-  `release-3.4.18` tag remains in `refs` but does not compile, so do not select it
-  unless you need it via `--sdl-ref`). Disabled on Windows by default; when enabled,
+- **SDL3**: the default ref is the `main` branch (`sdl.default`; `refs` also
+  provides the `preview-3.5.2` tag as a pinned alternative selectable with
+  `--sdl-ref`; SDL3 3.5.2 or newer is required, and the incompatible older
+  `release-3.4.18` tag has been removed from the manifest). Disabled on Windows by default; when enabled,
   `deps` installs one prefix per arch × configuration × runtime under
   `<deps-root>/SDL3/<variant>` (MSVC: `msvc.<arch>.<debug|release>[.mdd|.md]`, with
   the suffix under `/MD` or DLL mode; MinGW reuses the Skia release variant names and

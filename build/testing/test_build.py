@@ -1417,9 +1417,9 @@ class GitRefTests(unittest.TestCase):
             repo = self._repo(Path(root))
             head = entry.git_head(repo)
             self.assertTrue(head)
-            missing = {"type": "tag", "value": "release-3.4.18"}
+            missing = {"type": "tag", "value": "preview-3.5.2"}
             self.assertEqual(entry.resolve_git_ref(repo, missing), "")
-            self._git(repo, "tag", "release-3.4.18")
+            self._git(repo, "tag", "preview-3.5.2")
             self.assertEqual(entry.resolve_git_ref(repo, missing), head)
             self.assertEqual(entry.resolve_git_ref(repo, {"type": "commit", "value": head}), head)
 

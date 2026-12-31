@@ -74,7 +74,7 @@ Debug 与 Release 的示例输出同名，都写在共享的 `bin/`，而目标�
 | `--cmake-arg <arg>` / `--build-arg <arg>` | 透传给 configure / build（可重复）；值以 `-` 开头时写成 `--cmake-arg=-DFOO=1` |
 | `--vs-version N` | 显式指定 Visual Studio 主版本（如 `17`、`18`）；仅 Windows 有效；未指定时取机器上最新安装的版本 |
 | `--cef-version 109\|latest` | CEF 版本：`109` 为旧版，`latest` 取版本清单默认值（当前为 156，清单升级后自动跟随） |
-| `--skia-ref` / `--sdl-ref` | 选择版本清单中的 ref，如 `chrome/m142`、`main`、`release-3.4.18` |
+| `--skia-ref` / `--sdl-ref` | 选择版本清单中的 ref，如 `chrome/m142`、`preview-3.5.2`、`main`（SDL3 要求 3.5.2 及以上） |
 | `--sdl` / `--no-sdl` | 仅 Windows 有效；Windows 默认关闭，其他平台强制开启 |
 | `--cef` / `--no-cef` | CEF 开关：Windows MSVC/Linux/macOS 默认开启，MinGW/FreeBSD 不支持；`--no-cef` 时不下载、不编译 CEF 源码与示例，打包也不会包含 CEF（与 `--with-cef` 互斥） |
 | `--md` | 使用 MSVC 动态运行库（/MD、/MDd）；仅 Windows 有效 |
@@ -212,8 +212,9 @@ ninja，仍找不到时从归档解压到 `out/.duilib-tools/bin/ninja.exe` 并�
   本地 `skia/` 源码不在清单 commit（或 `--skia-ref` 指定的 tag/branch）上时，
   `deps` 会把工作区切到清单指定的提交；branch ref 只要求当前就在该分支上，
   不会每次都去追远端新提交。
-- **SDL3**：默认 ref 为 `main` 分支（`sdl.default`；`refs` 中也保留
-  `release-3.4.18` tag，源码编译报错时不要选用，需要时可用 `--sdl-ref` 切换）。
+- **SDL3**：默认 ref 为 `main` 分支（`sdl.default`；`refs` 中还提供
+  `preview-3.5.2` tag 作为固定版本备选，可用 `--sdl-ref` 切换；要求 3.5.2 及以上，
+  旧版 `release-3.4.18` 与当前集成不匹配，已从清单移除）。
   Windows 默认不启用；显式启用时由 `deps` 按“架构 × 配置 × 运行库”安装到
   `<deps-root>/SDL3/<变体>`（MSVC 为 `msvc.<arch>.<debug|release>[.mdd|.md]`，
   `/MD`/DLL 模式带后缀；MinGW 复用 Skia 的 release 变体名，Debug/Release 共用

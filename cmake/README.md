@@ -295,8 +295,10 @@ endif()
 #### 3.2 MSVC 编译选项
 ```cmake
 add_compile_options("/utf-8")                      # UTF-8 源码编码
-add_compile_options($<$<COMPILE_LANGUAGE:C>:/MP${CPU_CORES}>)   # 多核编译
-add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/MP${CPU_CORES}>)
+if(NOT CMAKE_GENERATOR MATCHES "Ninja")            # Ninja 已按 -j 并行，不再叠加 /MP
+    add_compile_options($<$<COMPILE_LANGUAGE:C>:/MP${CPU_CORES}>)   # 多核编译
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/MP${CPU_CORES}>)
+endif()
 ```
 
 #### 3.3 Unicode 编码

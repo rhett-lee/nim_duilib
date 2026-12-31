@@ -153,7 +153,7 @@ def _lib_ext(toolchain):
     return ('.lib',) if toolchain == 'msvc' else ('.a', '.dll.a')
 
 
-def check_prereq(preset):
+def check_prereq(preset, with_examples=False):
     """返回 (ok, reason)。只检查，不创建任何文件。"""
     kind = preset['kind']
     if kind in ('unit', 'synthetic-arm64'):
@@ -189,6 +189,20 @@ def check_prereq(preset):
             md_mode=(toolchain == 'msvc' and pack.detect_dll_mode()))
     except pack.PackageError as exc:
         return False, str(exc)
+
+    if with_examples:
+        # bin/ 被所有架构与配置共用；示例必须与当前预设的配置/架构一致，
+        # 否则 pack.py 会因找不到可打包示例或混入其它架构而失败。
+        exe_name = 'basic.exe' if os.name == 'nt' else 'basic'
+        exe = os.path.join(REPO_ROOT, 'bin', exe_name)
+        if not os.path.isfile(exe):
+            return False, T('auto.examples_bin_missing') % exe_name
+        if os.name == 'nt' and not pack.pe_arch_matches(exe, preset['arch']):
+            return False, T('auto.examples_arch_mismatch') % (exe_name, preset['arch'])
+        stamp = pack._read_build_stamp(exe_name)
+        if stamp and stamp.lower() != preset['config'].lower():
+            return False, T('auto.examples_config_mismatch') % (
+                exe_name, stamp, preset['config'])
     return True, ''
 
 
@@ -394,21 +408,28 @@ def _smoke(package, work_dir, host_arch, log_fp):
 def _run_pack_preset(name, preset, args, work_dir, log_fp):
     record = {'name': name, 'status': 'skipped', 'reason': '',
               'steps': [], 'assertions': [], 'package': {}}
-    ok, reason = check_prereq(preset)
-    if not ok:
-        record['reason'] = reason
-        return record
-
     if args.build:
+        # --build 用于在产物缺失时先构建，必须早于前置检查；
+        # 否则首次运行会因"库目录缺少库"直接跳过而永远不会执行构建。
         build_cmd, build_reason = _build_command(preset, args)
         if not build_cmd:
             record['status'] = 'skipped'
             record['reason'] = build_reason
             return record
-        record['steps'].append(_run_step(
+        build_step = _run_step(
             'build', build_cmd, log_fp, args.build_timeout,
             dry_run=args.dry_run,
-            env=dict(os.environ, DUILIB_BUILD_TYPE=preset['config'])))
+            env=dict(os.environ, DUILIB_BUILD_TYPE=preset['config']))
+        record['steps'].append(build_step)
+        if build_step['status'] == 'failed':
+            record['status'] = 'failed'
+            record['reason'] = T('auto.build_failed')
+            return record
+
+    ok, reason = check_prereq(preset, args.with_examples)
+    if not ok:
+        record['reason'] = reason
+        return record
 
     out_dir = os.path.join(work_dir, 'dist')
     before = set(os.listdir(out_dir)) if os.path.isdir(out_dir) else set()

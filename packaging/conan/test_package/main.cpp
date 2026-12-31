@@ -5,6 +5,10 @@
 #include <cstdio>
 #include <filesystem>
 
+#ifdef NIM_DUILIB_TEST_HAS_SDL3
+    #include <SDL3/SDL.h>
+#endif
+
 #ifdef _WIN32
     #include <windows.h>
 #endif
@@ -49,6 +53,19 @@ int main()
         return 1;
     }
     std::printf("resources ok: %s\n", theme.string().c_str());
+#ifdef NIM_DUILIB_TEST_HAS_SDL3
+    {
+        const int sdlVersion = SDL_GetVersion();
+        std::printf("SDL3 version: %d.%d.%d\n",
+                    SDL_VERSIONNUM_MAJOR(sdlVersion),
+                    SDL_VERSIONNUM_MINOR(sdlVersion),
+                    SDL_VERSIONNUM_MICRO(sdlVersion));
+        if (sdlVersion < SDL_VERSIONNUM(3, 5, 2)) {
+            std::printf("SDL3 version too old: 3.5.2 or newer required\n");
+            return 1;
+        }
+    }
+#endif
 #ifdef _WIN32
     const std::filesystem::path loader = ExecutableDir() / "WebView2Loader.dll";
     if (!std::filesystem::exists(loader)) {

@@ -312,8 +312,10 @@ endif()
 #### 3.2 MSVC compile options
 ```cmake
 add_compile_options("/utf-8")                      # UTF-8 source encoding
-add_compile_options($<$<COMPILE_LANGUAGE:C>:/MP${CPU_CORES}>)   # Multi-core compilation
-add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/MP${CPU_CORES}>)
+if(NOT CMAKE_GENERATOR MATCHES "Ninja")            # Ninja already parallelizes via -j; avoid stacking /MP
+    add_compile_options($<$<COMPILE_LANGUAGE:C>:/MP${CPU_CORES}>)   # Multi-core compilation
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/MP${CPU_CORES}>)
+endif()
 ```
 
 #### 3.3 Unicode encoding
