@@ -51,9 +51,10 @@ follow this page; neither applies -> do not add vcpkg/Conan just for this librar
 4. **CEF is not shipped**: for web controls use the SDK `-cef` package, or wire CEF up
    yourself as described in [CEF](CEF.en.md).
 5. **Debug and Release are different binaries** and must not be mixed (`LNK2038`).
-   Conan / NuGet build or reference them separately; for vcpkg Debug, install a
-   `VCPKG_BUILD_TYPE=debug` overlay triplet into a separate prefix as described in the
-   recipe guide.
+   Conan / NuGet build or reference them separately; for vcpkg Debug, install an
+   overlay triplet with `DUILIB_VCPKG_DEBUG_ONLY=ON` into a separate prefix as
+   described in the recipe guide (do not set `VCPKG_BUILD_TYPE=debug`, otherwise
+   SDL3 headers are missing when the `sdl3` feature is enabled).
 6. **Prefer a single-config generator** (Ninja / Unix Makefiles): the CMake package is
    installed single-config, so multi-config generators (Visual Studio solutions) emit a
    "single-config package" warning and may mix runtime libraries.

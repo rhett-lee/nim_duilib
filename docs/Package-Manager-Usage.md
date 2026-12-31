@@ -44,8 +44,9 @@
 4. **CEF 不随包提供**：需要网页控件时用 SDK 的 `-cef` 包，或按
    [CEF 文档](CEF.md) 自行接入。
 5. **Debug/Release 是不同二进制**：不能混链（否则 `LNK2038`）。Conan / NuGet 按配置分别
-   建包/引用；vcpkg 的 Debug 需按配方文档用 `VCPKG_BUILD_TYPE=debug` 的 overlay triplet
-   安装到独立前缀。
+   建包/引用；vcpkg 的 Debug 需按配方文档用设置 `DUILIB_VCPKG_DEBUG_ONLY=ON` 的
+   overlay triplet 安装到独立前缀（不要设置 `VCPKG_BUILD_TYPE=debug`，否则开启
+   `sdl3` 特性时依赖缺少 SDL3 头文件）。
 6. **建议单配置生成器**（Ninja / Unix Makefiles）：本库的 CMake 包配置按单配置安装，
    多配置生成器（VS 解决方案）会在配置阶段给出「单配置包」警告，链接可能混用运行库。
 

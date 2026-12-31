@@ -43,8 +43,8 @@ recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
    库产物固定落在 `lib/<arch>/<Config>`，一个 SDK 包只对应一种配置与一种工具链；
    这与 vcpkg “一个 triplet 同时提供 Release/Debug 两套”的默认模型冲突，
    也与 Conan 的多配置模型冲突。上游 `install()` 规则因此明确拒绝多配置生成器
-   （D-1），两个 recipe 都必须用单配置生成器：vcpkg 走 `VCPKG_BUILD_TYPE`，
-   Conan 走 Ninja。
+   （D-1），两个 recipe 都必须用单配置生成器：vcpkg 走 portfile 内的单配置
+   逻辑（Release 默认，Debug 用 `DUILIB_VCPKG_DEBUG_ONLY=ON`），Conan 走 Ninja。
 
 据此，portfile 采用的方案是：
 
@@ -64,7 +64,7 @@ recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
 | :-: | :--- | :--- | :--- |
 | 1 | ~~`SHA512` 占位值~~ | 已解决 | 已填入 tag `v1.0.2026.1225` 的真实校验值 |
 | 2 | ~~依赖靠预置路径（`skia-path.txt`）~~ | 已解决 | portfile 在 port 内下载并编译 Skia（`vcpkg_from_github` + 补丁归档 + gn/ninja），不再需要任何外部预置路径；`skia-path.txt` 与环境变量旁路已删除 |
-| 3 | 只安装单一配置（按设计） | `x64-windows` 默认要 Release + Debug | portfile 已按 `VCPKG_BUILD_TYPE` 强制单配置（未指定时只构建 Release），Debug 需 `VCPKG_BUILD_TYPE=debug` 另装一次；单配置 Debug 布局的两个缺陷已修并实测 |
+| 3 | 只安装单一配置（按设计） | `x64-windows` 默认要 Release + Debug | portfile 已强制单配置（未指定时只构建 Release），Debug 需在 overlay triplet 里写 `DUILIB_VCPKG_DEBUG_ONLY=ON` 另装一次；`sdl3` 开启时依赖保持标准多配置安装（否则 sdl3 会删掉 debug/include），portfile 再合并 SDL3 Debug 前缀并补齐 Debug 包布局。Debug + sdl3 已实测通过 |
 | 4 | CEF 未纳入 | 有 WebView 需求的用户拿不到 CEF 版本 | CEF 需要整包二进制发行版（约 300 MB）+ 编译 wrapper，建议先只在 SDK 发布包里提供，recipe 保持 `DUILIB_ENABLE_CEF=OFF` |
 | 5 | ~~平台范围限于 Windows~~ 已解决 | 补丁归档里的 `gn.exe` / `ninja.exe` 是 Windows 可执行文件，Linux/macOS 无法在 port 内直接复用 | `vcpkg.json` 的 `supports` 已放开为 `"windows | linux | osx"`：Unix 分支改用本机 `gn` + `vcpkg_find_acquire_program(NINJA)`，Skia 变体为 `<llvm|gcc>.<arch>.release`；Linux 字体后端换 fontconfig/freetype（需 `gn`、`pkg-config`、freetype/fontconfig 开发包），macOS 走 CoreText（gn 参数不带 fontconfig/freetype，`brew install gn` 即可）。Windows 的 x64/x86/arm64、Linux 的 `x64-linux`、macOS 的 `x64-osx` 均已实测；`arm64-osx` 为交叉编译通过（真机运行待补） |
 | 6 | ~~Conan 侧未提供 `test_package`~~ | 已解决 | `packaging/conan/test_package/` 已补：`find_package` + 链接 + 版本宏 + 资源检查，随 `conan create` 自动执行 |
@@ -108,9 +108,14 @@ port 内生成两个 Skia 变体目录，命名沿用 `cmake/duilib_skia_variant
 Debug 需独立的安装根（vcpkg 对同 triplet 同 ABI 只装一次）：
 
 ```powershell
-# VCPKG_BUILD_TYPE 是 triplet 变量，用环境变量设置无效；
-# 需要在 overlay triplet 里写 set(VCPKG_BUILD_TYPE debug)
-E:\develop\vcpkg\vcpkg.exe install nim-duilib `
+# overlay triplet（x64-windows-static-dbg.cmake）：
+#   set(VCPKG_TARGET_ARCHITECTURE x64)
+#   set(VCPKG_CRT_LINKAGE static)
+#   set(VCPKG_LIBRARY_LINKAGE static)
+#   set(DUILIB_VCPKG_DEBUG_ONLY ON)
+# 不要写 set(VCPKG_BUILD_TYPE debug)：开启 sdl3 时依赖会变成单配置 Debug，
+# vcpkg 的 sdl3 配方会删除 debug/include，下游拿不到 SDL3 头文件。
+E:\develop\vcpkg\vcpkg.exe install 'nim-duilib[sdl3]' `
   --overlay-ports=<仓库>\packaging\vcpkg\ports --overlay-triplets=<triplet 目录> `
   --triplet x64-windows-static-dbg --x-install-root=E:\develop\vcpkg\installed-debug
 ```
@@ -358,7 +363,7 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
 | 组合 | triplet | Skia 变体 | 结果 |
 | :--- | :--- | :--- | :--- |
 | Release /MT | `x64-windows-static` | `llvm.x64.release` | 通过：安装 539 文件，消费端编译 + 链接 + 运行通过 |
-| Debug /MTd | `x64-windows-static` + `VCPKG_BUILD_TYPE=debug` + 独立 `--x-install-root` | `llvm.x64.debug` | 通过：安装 539 文件，消费端 Debug 编译 + 运行通过（exit 0） |
+| Debug /MTd | `x64-windows-static-dbg`（overlay，`DUILIB_VCPKG_DEBUG_ONLY=ON`）+ 独立 `--x-install-root` | `llvm.x64.debug` | 通过：含 `sdl3` 特性时安装成功，消费端 Debug 编译 + 运行通过（SDL3 3.5.2，exit 0） |
 | Release /MD | `x64-windows-static-md` | `llvm.x64.release.md` | 通过：安装 539 文件，消费端编译 + 链接 + 运行通过（exit 0） |
 | 动态库 | `x64-windows` | `llvm.x64.release.md` | 通过：安装 539 文件（`bin/duilib.dll` + 导入库），消费端运行 exit 0 |
 | 无 Skia 预置 | — | — | 按预期报 “需要预置 Skia 源码树” 的 FATAL_ERROR |

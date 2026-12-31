@@ -52,10 +52,20 @@ set(nim_duilib_INCLUDE_DIR "${nim_duilib_ROOT}/include")
 set(nim_duilib_LIB_DIR "${nim_duilib_ROOT}/lib")
 set(nim_duilib_BIN_DIR "${nim_duilib_ROOT}/bin")
 # 单配置 Debug 包（vcpkg 的 VCPKG_BUILD_TYPE=debug）：include/share/bin 在包根，
-# 只有静态库/导入库留在 debug/lib，这里按存在性切换一次。
-if(NOT EXISTS "${nim_duilib_LIB_DIR}" AND EXISTS "${nim_duilib_ROOT}/debug/lib")
-    set(nim_duilib_LIB_DIR "${nim_duilib_ROOT}/debug/lib")
+# 静态库/导入库留在 debug/lib。不能只看根 lib 是否存在：开启 sdl3 时依赖会把
+# SDL3 的 Release 库装进根 lib，此时仍应选 debug/lib；以根 lib 是否包含 duilib
+# 本体库为准切换一次。
+set(_nim_debug_lib_dir "${nim_duilib_ROOT}/debug/lib")
+if(EXISTS "${_nim_debug_lib_dir}"
+   AND NOT EXISTS "${nim_duilib_LIB_DIR}/duilib.lib"
+   AND NOT EXISTS "${nim_duilib_LIB_DIR}/libduilib.a"
+   AND NOT EXISTS "${nim_duilib_LIB_DIR}/libduilib.dll.a"
+   AND (EXISTS "${_nim_debug_lib_dir}/duilib.lib"
+        OR EXISTS "${_nim_debug_lib_dir}/libduilib.a"
+        OR EXISTS "${_nim_debug_lib_dir}/libduilib.dll.a"))
+    set(nim_duilib_LIB_DIR "${_nim_debug_lib_dir}")
 endif()
+unset(_nim_debug_lib_dir)
 set(nim_duilib_VERSION "${NIM_DUILIB_PACKAGE_VERSION}")
 set(NIM_DUILIB_VERSION "${NIM_DUILIB_PACKAGE_VERSION}")
 set(NIM_DUILIB_MANIFEST "${nim_duilib_ROOT}/MANIFEST.txt")

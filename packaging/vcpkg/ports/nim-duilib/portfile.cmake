@@ -29,9 +29,22 @@
 cmake_minimum_required(VERSION 3.25)
 
 # 上游安装规则是单配置的：未指定 VCPKG_BUILD_TYPE 时只构建/安装 Release。
-# Debug 需在 overlay triplet 里设置 VCPKG_BUILD_TYPE=debug 并装到独立安装根。
-if(NOT DEFINED VCPKG_BUILD_TYPE)
+# Debug 需在 overlay triplet 里设置 DUILIB_VCPKG_DEBUG_ONLY=ON 并装到独立安装根。
+# 不在 triplet 里直接写 VCPKG_BUILD_TYPE=debug：那样 sdl3 等依赖也会进入单配置
+# Debug 构建，而 vcpkg 的 sdl3 配方会删除 debug/include，导致下游拿不到 SDL3 头文件。
+# 不设置 VCPKG_BUILD_TYPE 时依赖按标准多配置构建（头文件在 include，Debug 库在
+# debug/lib），本 port 再仅构建 Debug 并合并出可用的 SDL3 前缀。
+if(DUILIB_VCPKG_DEBUG_ONLY)
+    set(VCPKG_BUILD_TYPE debug)
+elseif(NOT DEFINED VCPKG_BUILD_TYPE)
     set(VCPKG_BUILD_TYPE release)
+endif()
+if(VCPKG_BUILD_TYPE STREQUAL "debug" AND NOT DUILIB_VCPKG_DEBUG_ONLY
+   AND "sdl3" IN_LIST FEATURES)
+    message(FATAL_ERROR
+        "Debug + sdl3 不能用 triplet 的 VCPKG_BUILD_TYPE=debug："
+        "vcpkg 的 sdl3 单配置 Debug 包会删除 debug/include。"
+        "请把 overlay triplet 改为 set(DUILIB_VCPKG_DEBUG_ONLY ON)。")
 endif()
 
 vcpkg_from_github(
@@ -272,11 +285,29 @@ file(REMOVE_RECURSE "${SOURCE_PATH}/lib")
 # vcpkg.json 里带条件的顶层依赖引入，这里始终按“已开启”配置。
 # ---------------------------------------------------------------------------
 set(_duilib_sdl_options "")
+set(_duilib_sdl_prefix "${CURRENT_INSTALLED_DIR}")
 if(VCPKG_TARGET_IS_WINDOWS)
     if("sdl3" IN_LIST FEATURES)
+        if(VCPKG_BUILD_TYPE STREQUAL "debug" AND DUILIB_VCPKG_DEBUG_ONLY)
+            # 标准多配置安装中头文件在 <root>/include、Debug 库在 <root>/debug/lib；
+            # 上游单前缀查找要求两者同目录，这里在 buildtrees 下合并临时前缀。
+            if(NOT EXISTS "${CURRENT_INSTALLED_DIR}/include/SDL3/SDL.h")
+                message(FATAL_ERROR "sdl3 缺少头文件：${CURRENT_INSTALLED_DIR}/include/SDL3/SDL.h")
+            endif()
+            if(NOT EXISTS "${CURRENT_INSTALLED_DIR}/debug/lib")
+                message(FATAL_ERROR "sdl3 缺少 Debug 库目录：${CURRENT_INSTALLED_DIR}/debug/lib")
+            endif()
+            set(_duilib_sdl_prefix "${CURRENT_BUILDTREES_DIR}/sdl3-debug-prefix")
+            file(REMOVE_RECURSE "${_duilib_sdl_prefix}")
+            file(MAKE_DIRECTORY "${_duilib_sdl_prefix}/lib")
+            file(COPY "${CURRENT_INSTALLED_DIR}/include"
+                 DESTINATION "${_duilib_sdl_prefix}")
+            file(COPY "${CURRENT_INSTALLED_DIR}/debug/lib/"
+                 DESTINATION "${_duilib_sdl_prefix}/lib")
+        endif()
         list(APPEND _duilib_sdl_options
             -DDUILIB_ENABLE_SDL=ON
-            -DDUILIB_SDL_ROOT=${CURRENT_INSTALLED_DIR}
+            -DDUILIB_SDL_ROOT=${_duilib_sdl_prefix}
             # SDL3 的库与头由 sdl3 port 安装在同一前缀，duilib 不再复制一份（会冲突）
             -DDUILIB_SDL_INSTALL=OFF
         )
@@ -348,10 +379,13 @@ endif()
 #    debug/share/<name> 里的 *Config.cmake / *ConfigVersion.cmake / *Targets.cmake；
 # 3. 导入目标的 INTERFACE_INCLUDE_DIRECTORIES 是 ${_IMPORT_PREFIX}/include，
 #    在 debug-only 布局下并不存在。
-# 因此把 include / bin / share 复制一份到包根（lib 仍留在 debug/lib，由 fixup 把
-# *_DEBUG 的导入位置改写到 debug/lib）。不做这一步时下游 find_package 直接失败（实测）。
+# 因此把 include / bin / share / lib 复制一份到包根（lib 同时留在 debug/lib，由 fixup
+# 把 *_DEBUG 的导入位置改写到 debug/lib）。lib 也要复制：开启 sdl3 时依赖会把
+# SDL3 的 Release 库放进包根 lib，Config 的存在性判断会停在根 lib 而不是 debug/lib，
+# 从而找不到 duilib 或链到 Release SDL3；复制后包根 lib 也是完整的 Debug 库。
+# 不做这一步时下游 find_package 直接失败（实测）。
 if(VCPKG_BUILD_TYPE STREQUAL "debug")
-    foreach(_duilib_dir IN ITEMS include bin share)
+    foreach(_duilib_dir IN ITEMS include bin share lib)
         if(EXISTS "${CURRENT_PACKAGES_DIR}/debug/${_duilib_dir}")
             file(COPY "${CURRENT_PACKAGES_DIR}/debug/${_duilib_dir}"
                  DESTINATION "${CURRENT_PACKAGES_DIR}")
