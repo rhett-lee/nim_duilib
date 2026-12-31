@@ -369,16 +369,19 @@ skip it; the manual commands below are then still required.
     --overlay-ports=<repo root>\packaging\vcpkg\ports --triplet x64-windows-static
   ```
 
-- [ ] The Windows Debug variant needs a second installation (`VCPKG_BUILD_TYPE`
-      is a triplet variable, an environment variable has no effect, so it must
-      go into an overlay triplet), with its own install root:
+- [ ] The Windows Debug variant needs a second installation
+      (`DUILIB_VCPKG_DEBUG_ONLY` must be set in an overlay triplet; an environment
+      variable has no effect), with its own install root. Do not set
+      `VCPKG_BUILD_TYPE=debug`: dependencies would also become single-config Debug,
+      and the vcpkg sdl3 recipe deletes `debug/include`, so SDL3 headers are missing
+      when the `sdl3` feature is enabled:
 
   ```cmake
   # <triplet dir>\x64-windows-static-dbg.cmake
   set(VCPKG_TARGET_ARCHITECTURE x64)
-  set(VCPKG_CRT_LINKAGE dynamic)
+  set(VCPKG_CRT_LINKAGE static)
   set(VCPKG_LIBRARY_LINKAGE static)
-  set(VCPKG_BUILD_TYPE debug)
+  set(DUILIB_VCPKG_DEBUG_ONLY ON)
   ```
 
   ```powershell

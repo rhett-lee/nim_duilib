@@ -289,15 +289,17 @@ Windows 上 `flow` 在配方同步与推送之后**默认执行本节的安装�
     --overlay-ports=<仓库根>\packaging\vcpkg\ports --triplet x64-windows-static
   ```
 
-- [ ] Windows 的 Debug 版要另装一次（`VCPKG_BUILD_TYPE` 是 triplet 变量，
-      环境变量无效，必须写进 overlay triplet），并给独立安装根：
+- [ ] Windows 的 Debug 版要另装一次（`DUILIB_VCPKG_DEBUG_ONLY` 要写进
+      overlay triplet，环境变量无效），并给独立安装根。不要设置
+      `VCPKG_BUILD_TYPE=debug`：它会让依赖也进入单配置 Debug，而 vcpkg 的 sdl3
+      配方会删掉 `debug/include`，开启 `sdl3` 特性时缺少 SDL3 头文件：
 
   ```cmake
   # <triplet目录>\x64-windows-static-dbg.cmake
   set(VCPKG_TARGET_ARCHITECTURE x64)
-  set(VCPKG_CRT_LINKAGE dynamic)
+  set(VCPKG_CRT_LINKAGE static)
   set(VCPKG_LIBRARY_LINKAGE static)
-  set(VCPKG_BUILD_TYPE debug)
+  set(DUILIB_VCPKG_DEBUG_ONLY ON)
   ```
 
   ```powershell

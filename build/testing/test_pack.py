@@ -1778,7 +1778,7 @@ class VcpkgPortDefaultsTests(unittest.TestCase):
 
     def test_portfile_forces_single_config_release(self):
         # 上游安装规则只支持单配置；默认只建 Release，Debug 由 overlay triplet 指定
-        self.assertIn('if(NOT DEFINED VCPKG_BUILD_TYPE)', self.portfile)
+        self.assertIn('elseif(NOT DEFINED VCPKG_BUILD_TYPE)', self.portfile)
         self.assertIn('set(VCPKG_BUILD_TYPE release)', self.portfile)
         # 两配置共用的头文件/share 不能留在 debug 树里，否则 post-build 校验告警
         self.assertIn(
@@ -1787,6 +1787,19 @@ class VcpkgPortDefaultsTests(unittest.TestCase):
         self.assertIn(
             'file(REMOVE_RECURSE "${CURRENT_PACKAGES_DIR}/debug/share")',
             self.portfile)
+
+    def test_debug_only_keeps_multiconfig_sdl3_prefix(self):
+        # sdl3 单配置 Debug 包会删 debug/include；调试构建改用
+        # DUILIB_VCPKG_DEBUG_ONLY 让依赖按多配置安装，再合并头文件/Debug 库前缀
+        self.assertIn('if(DUILIB_VCPKG_DEBUG_ONLY)', self.portfile)
+        with open(os.path.join(os.path.dirname(BUILD_DIR), 'docs',
+                               'Release-Checklist.md'), encoding='utf-8') as fp:
+            self.assertIn('set(DUILIB_VCPKG_DEBUG_ONLY ON)', fp.read())
+        self.assertIn('sdl3-debug-prefix', self.portfile)
+        self.assertIn('${CURRENT_INSTALLED_DIR}/debug/lib/', self.portfile)
+        self.assertIn('foreach(_duilib_dir IN ITEMS include bin share lib)', self.portfile)
+        self.assertIn('Debug + sdl3 不能用 triplet 的 VCPKG_BUILD_TYPE=debug',
+                      self.portfile)
 
 
 class VcpkgUnixTripletTests(unittest.TestCase):
