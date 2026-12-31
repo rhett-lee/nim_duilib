@@ -99,6 +99,56 @@ class PrereqTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn('duilib', reason)
 
+    def _examples_repo(self, tmp, stamp, arch_ok=True):
+        lib_dir = os.path.join(tmp, 'lib', 'x64', 'Release')
+        os.makedirs(lib_dir, exist_ok=True)
+        for base in autotest.pack.LIB_BASENAMES:
+            open(os.path.join(lib_dir, base + '.lib'), 'wb').close()
+        os.makedirs(os.path.join(tmp, 'bin'), exist_ok=True)
+        exe_name = 'basic.exe' if os.name == 'nt' else 'basic'
+        open(os.path.join(tmp, 'bin', exe_name), 'wb').close()
+        preset = autotest.PRESETS['pack-msvc-x64-release']
+        with mock.patch.object(autotest, 'REPO_ROOT', tmp), \
+            mock.patch.object(autotest.pack, 'detect_windows_toolchain',
+                              return_value='msvc'), \
+            mock.patch.object(autotest.pack, 'resolve_skia_lib_dir',
+                              return_value='skia'), \
+            mock.patch.object(autotest.pack, 'pe_arch_matches',
+                              return_value=arch_ok), \
+            mock.patch.object(autotest.pack, '_read_build_stamp',
+                              return_value=stamp):
+            return autotest.check_prereq(preset, with_examples=True)
+
+    def test_examples_require_matching_config(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ok, reason = self._examples_repo(tmp, 'Release')
+            self.assertTrue(ok, reason)
+            ok, reason = self._examples_repo(tmp, 'Debug')
+            self.assertFalse(ok)
+            self.assertIn('构建配置', reason)
+
+    def test_examples_require_matching_arch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ok, reason = self._examples_repo(tmp, 'Release', arch_ok=False)
+            self.assertFalse(ok)
+            self.assertIn('架构', reason)
+
+    def test_examples_absent_from_bin_is_skipped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lib_dir = os.path.join(tmp, 'lib', 'x64', 'Release')
+            os.makedirs(lib_dir)
+            for base in autotest.pack.LIB_BASENAMES:
+                open(os.path.join(lib_dir, base + '.lib'), 'wb').close()
+            preset = autotest.PRESETS['pack-msvc-x64-release']
+            with mock.patch.object(autotest, 'REPO_ROOT', tmp), \
+                mock.patch.object(autotest.pack, 'detect_windows_toolchain',
+                                  return_value='msvc'), \
+                mock.patch.object(autotest.pack, 'resolve_skia_lib_dir',
+                                  return_value='skia'):
+                ok, reason = autotest.check_prereq(preset, with_examples=True)
+        self.assertFalse(ok)
+        self.assertIn('没有示例程序', reason)
+
     def test_missing_lib_dir_reason_switches_to_english(self):
         """英文模式下原因文案不得含中文（非中文控制台不会乱码）。"""
         preset = dict(autotest.PRESETS['pack-msvc-x64-release'])
