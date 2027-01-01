@@ -113,7 +113,7 @@ skia_use_expat=true + skia_use_system_expat=false
 | # | 问题 | 事实依据 |
 | :--- | :--- | :--- |
 | 1 | ~~上游无 `install()` / `export()`~~ **已消解**（`Install-Export-Assessment.md` S1–S4） | 原本 grep 不到 `install(` / `export(`，portfile 只能手工 `file(INSTALL)` 并用 4 个 POLICY 跳过检查。现由 `cmake/duilib_install.cmake` 提供标准安装与导出目标（`nim_duilib::duilib`），portfile 改为 `vcpkg_cmake_install()` + `config_fixup`，两个 POLICY 已移除 |
-| 3 | ~~无 `versions` 基线~~ **已消解** | 已补 `packaging/vcpkg/versions/n-/nim-duilib.json` 与 `baseline.json`，由 `build/vcpkg_versions.py` 维护（`--check` / `--update`）；`git-tree` 已实测可被 vcpkg 从 git registry 解析 |
+| 3 | ~~无 `versions` 基线~~ **已消解** | 已补 `packaging/vcpkg/versions/n-/nim-duilib.json` 与 `baseline.json`，由 `build/vcpkg_versions.py` 维护（`--check` / `--update`）；完整 registry 布局的 `x-ci-verify-versions` 与 git registry 的实际安装/消费端验证均通过（2026-12-31） |
 | — | ~~已发布 tag 不含 `install()` 规则~~ **已消解**（2026-12-29） | `v1.0.2026.1229` 的 tarball 已含 `cmake/duilib_install.cmake` 与 `cmake/sdk_headers.json`；portfile 的 `REF "v${VERSION}"`、`SHA512`、`vcpkg.json` 的 `version-string` 与 `versions/` 均已同步到该 tag |
 
 ### 4.3 需 portfile 适配（可工作，但依赖现有绕行手段）
@@ -172,7 +172,7 @@ Windows 宿主可执行文件；Linux 改用本机 gn + vcpkg 的 ninja）。三
 | `x64-windows-static` | `/MT` + 静态库 | Skia 10 个静态库 + duilib 安装通过，`test_package` 运行通过 |
 | `x64-windows-static-md` | `/MD` + 静态库 | 同上（Skia 变体 `llvm.x64.release.md`） |
 | `x64-windows` | `/MD` + DLL | 包内 `bin/duilib.dll` + `WebView2Loader.dll`，`test_package` 自动复制并运行通过 |
-| `x64-windows-static-dbg`（`VCPKG_BUILD_TYPE=debug`） | `/MTd` + 静态库 | 单配置 Debug 布局正确（`include/share/bin` 在包根、库在 `debug/lib`），`test_package` 运行通过 |
+| `x64-windows-static-dbg`（overlay，`DUILIB_VCPKG_DEBUG_ONLY=ON`） | `/MTd` + 静态库 | 单配置 Debug 布局正确（`lib`/`debug/lib` 与 `include/share/bin` 齐备），含 `sdl3` 特性时 `test_package` 运行通过（SDL3 3.5.2，exit 0） |
 | `x86-windows-static-rel`（`VCPKG_BUILD_TYPE=release`） | `/MT` + 静态库 | 安装 17 个库 + 265 个头文件；消费端 `-A Win32` 编译运行通过（exit 0） |
 | `arm64-windows-static-rel`（同上） | `/MT` + 静态库 | 安装 17 个库；`dumpbin` 确认 `duilib.lib` 为 `AA64`；消费端 `-A ARM64` 编译链接出 `AA64` exe（无真机，未运行） |
 
@@ -185,6 +185,19 @@ Windows 宿主可执行文件；Linux 改用本机 gn + vcpkg 的 ninja）。三
   否则 `gn gen` 报 `Invalid token`（实测）。
 - 变体命名必须落在 `cmake/duilib_skia_variants.cmake` 的候选集合内
   （`llvm.<arch>.<cfg>[.md|.mdd]`），否则配置期的依赖检查直接报错（实测）。
+
+补充实测（2026-12-31）：
+
+- `nim-duilib[sdl3]` 的 `x64-windows-static-md`、`x64-windows`（DLL）、
+  `x86-windows-static-rel`、`arm64-windows-static-rel` 均完成安装 + 消费端 CMake
+  构建验证（消费端检测到 SDL3 3.5.2；arm64 仅编译链接，无真机运行）；Debug 组合
+  见上表 `x64-windows-static-dbg`。
+- 完整 registry 布局（官方 vcpkg 的 `ports/`、`versions/`、`scripts/` + 本仓库端口与
+  合并后的 `baseline.json`）执行 `vcpkg x-ci-verify-versions --vcpkg-root=... --verbose`
+  通过。
+- toolchain + manifest 模式消费端与本地 git registry（`file://` 仓库 + manifest，
+  未使用 `--overlay-ports`）实际安装 + 消费端编译运行通过（`nim-duilib` 1.0.2026.1230#3，
+  exit 0）。
 
 后续补充验证（原“未验证”清单，其中 Linux/macOS x64 已转为实测）：
 
@@ -236,7 +249,7 @@ x86 包的体积构成（安装后，未压缩）：`duilib` 系列 5 个库 + `
 | :--- | :--- | :--- | :--- |
 | 1 | ~~发一个含 `install()` 的新 tag~~ | **已完成**（2026-12-29） | `v1.0.2026.1229` 已打 tag 并推送，含 `cmake/duilib_install.cmake` 与 `cmake/sdk_headers.json` |
 | 2 | 向 microsoft/vcpkg 提 PR（fork 分支 + `versions/`） | **后续** | 需 GitHub 账号；提 PR 前建议用该 tag 跑一次三平台 `test_package` |
-| 3 | ~~真实 tag 的端到端构建/消费验证~~ | **待执行**（提 PR 前） | tag 已可用，验证动作从“等发版”变为“可直接跑” |
+| 3 | ~~真实 tag 的端到端构建/消费验证~~ | **部分完成**（2026-12-31） | Windows x64 已用当前 tag（`v1.0.2026.1230`）通过 git registry + manifest 实际安装并在消费端编译运行（exit 0）；提 PR 前建议补 Linux / macOS 真实 tag 验证 |
 | 4 | 二进制缓存命中时的包体积与还原耗时 | **已完成**（2026-12-28） | 见第 6.1 节：x86 528 MB / zip 115.7 MB / 还原 9.9 s（源构建 13 min）；arm64 568 MB / 120.2 MB / 9.1 s（14 min） |
 | 5 | CI 端到端（三 triplet + `test_package`） | **不做** | 2026-12-28 决定；六种 triplet 已本地实测 |
 | 6 | 平台扩展（Unix） | Linux 与 macOS x64 已完成、arm64 真机待补 | x86 / arm64 已于 2026-12-28 实测完成（见第 6 节）；Linux `x64-linux` 于 2026-12-29 在 openEuler + gcc 12.3.1 上实测通过；macOS `x64-osx` 同日实测通过（Intel + 虚拟机），`arm64-osx` 交叉编译通过、真机运行待补充（port-version 9） |

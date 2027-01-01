@@ -80,6 +80,11 @@ dotnet nuget push <nupkg> --source <feed>
 `PackageReference` 与 `NimDuilibCopyResources=1` → 编译运行，确认能链接、能加载资源
 （手写或命令行维护的 `.vcxproj` 还需设置 `NuGetTargetMoniker`，见第 5 节）。
 
+已用重建后的 Skia 对 `win-x86-debug` / `win-arm64-debug` 的 SDK 包重新生成 `.nupkg`，并在
+独立 NuGet 缓存中实际执行 `MSBuild /t:Restore` + 编译链接：x86 Debug 运行通过，arm64 Debug
+交叉链接通过（无 arm64 真机）。注意 `.nupkg` 必须用当前 SDK（含匹配的 Skia）重新生成，
+不能复用 Skia 更新前的旧包。
+
 ## 5. 限制
 
 - **只支持 Windows + MSVC**：NuGet 的自动导入只对 MSBuild 工程生效，MinGW 包

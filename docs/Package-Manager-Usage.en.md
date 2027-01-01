@@ -134,6 +134,13 @@ The recipe is not in the official registry yet, so vcpkg must read it from
 > An absolute path is the safest choice; if your project and this repository are
 > siblings, a relative path such as `../nim_duilib/packaging/vcpkg/ports` also works —
 > relative paths resolve against the directory holding this configuration file.
+>
+> Besides an overlay, you can also mirror `packaging/vcpkg/ports/nim-duilib` and `versions/`
+> into your own git registry (the repo root must contain `ports/`, `versions/` and
+> `versions/baseline.json`), declare it in `registries` of `vcpkg-configuration.json`, and
+> set `baseline` on both `default-registry` (including `builtin`) and the custom registry.
+> The full registry layout passes `vcpkg x-ci-verify-versions`, and manifest consumption
+> through a git registry has been verified.
 
 ### 4.2 Declare the dependency
 
@@ -357,6 +364,11 @@ runtime:
   <NimDuilibCopyResources>1</NimDuilibCopyResources>
 </PropertyGroup>
 ```
+
+The `.nupkg` files for `win-x86-debug` / `win-arm64-debug`
+(`nim_duilib.win-x86.debug` / `nim_duilib.win-arm64.debug`) have been verified with an actual
+`MSBuild /t:Restore` and compile/link in an isolated NuGet cache: x86 Debug builds and runs;
+arm64 Debug cross-links (not run on arm64 hardware).
 
 ### 6.4 Limitations
 

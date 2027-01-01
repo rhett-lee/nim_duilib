@@ -218,10 +218,13 @@ Unix 导出（D-4）需 Linux 环境；CI 端到端按 2026-12-28 的决定不�
   运行输出 `DUILIB_SDL=1`、`SDL version: 3005002`、`resources ok`，exit 0。
 - [ ] **B-3 CEF 特性**（`[-]` 暂不处理，保留说明）
   原因：CEF 运行时体积大、需要额外下载与版本矩阵，且与 vcpkg 缓存策略冲突；如需支持，单列 feature 且默认关闭，并在文档写明体积与网络要求。
-- [x] **B-4 Debug 双配置体验**（`[AI]`，2026-12-28 完成）
-  文档已给出标准做法：`VCPKG_BUILD_TYPE` 是 triplet 变量，用 overlay triplet
-  `set(VCPKG_BUILD_TYPE debug)` + 独立 `--x-install-root`；`debug/` 布局下的两个
-  真实缺陷（fixup 删除 Config、`debug/lib` 回退）已修并实测。
+- [x] **B-4 Debug 双配置体验**（`[AI]`，2026-12-28 完成；2026-12-31 补充 `sdl3` 兼容）
+  文档标准做法已更新为 overlay triplet 设置 `set(DUILIB_VCPKG_DEBUG_ONLY ON)` +
+  独立 `--x-install-root`（不要设置 triplet 级 `VCPKG_BUILD_TYPE=debug`，否则开启
+  `sdl3` 时上游 sdl3 配方会删除 `debug/include` 导致下游缺少 SDL3 头文件）；
+  portfile 内仅让 `nim-duilib` 构建 Debug，依赖保持标准多配置安装并合并 SDL3 Debug
+  前缀。修复后的 Debug 包布局（根 `lib` 与 `debug/lib`、`include/share/bin`）及
+  `nim-duilib[sdl3]` 的 Debug 消费端编译运行均通过（SDL3 3.5.2，exit 0）。
   验收：文档步骤可照做复现 Debug 安装与消费端运行——**已达成**。
 
 ### C. 跨平台与工程化（P2）
