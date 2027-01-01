@@ -192,6 +192,17 @@ registry 模式，需把 `ports/nim-duilib` 与 `versions/` 镜像到一个 git 
 - 注意：`vcpkg-configuration.json` 的 `default-registry`（包括 `builtin`）与自定义 registry
   均要求 `baseline` 字段，自定义 registry 仓库根还需包含 `versions/baseline.json`。
 
+以上流程已固化为回归脚本（需要 `VCPKG_ROOT` 或 `--vcpkg-root`）：
+
+```powershell
+python build\testing\vcpkg_registry_regression.py
+python build\testing\vcpkg_registry_regression.py --dry-run          # 只做 versions/x-ci/dry-run
+python build\testing\vcpkg_registry_regression.py --work-dir out --keep
+```
+
+脚本依次执行 `vcpkg_versions.py --check`、完整 registry 布局的 `x-ci-verify-versions`、
+本地 git registry 的 `vcpkg install --dry-run`，再用 vcpkg CMake toolchain 配置、编译并运行消费端。
+
 ## 六、Conan 本地验证
 
 一条命令即可，依赖由配方自动准备（没有任何手工编译步骤）：
