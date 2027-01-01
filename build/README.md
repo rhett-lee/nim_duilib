@@ -30,7 +30,7 @@ python3 build/build.py doctor
 
 | 路径 | 作用（了解即可） |
 | :--- | :--- |
-| `testing/` | 单元测试与自动化脚本（`test_*.py`、`autotest.py`、`sdk_package_test.py`），由 `build.py test` 或 `testing/autotest.py` 调用；内部回归测试文档在 `testing/docs/` |
+| `testing/` | 单元测试与自动化脚本（`test_*.py`、`autotest.py`、`sdk_package_test.py`、`nuget_consumer_regression.py`、`vcpkg_registry_regression.py`），由 `build.py test` 或 `testing/autotest.py` 调用；内部回归测试文档在 `testing/docs/` |
 | `testing/tests/` | CMake 规则测试夹具 `skia_variants_check.cmake`，仅由 `testing/test_cmake_scripts.py` 以 `cmake -P` 执行 |
 | `*.sln` | Visual Studio 解决方案，供 IDE 打开；命令行构建请用 `build.py` |
 | `sdk_test/` | SDK 消费者用例工程，只被 `testing/sdk_package_test.py` 使用 |
@@ -58,6 +58,8 @@ build/
 │   ├── test_*.py             # 单元测试（由 build.py test 发现）
 │   ├── autotest.py           # 本地打包自动化
 │   ├── sdk_package_test.py   # SDK 包结构与产物测试
+│   ├── nuget_consumer_regression.py  # NuGet 重新打包与消费端还原/链接回归
+│   ├── vcpkg_registry_regression.py  # vcpkg 完整 registry 校验与 git registry 消费回归
 │   └── tests/                # CMake 规则夹具 skia_variants_check.cmake
 ├── sdk_test/                 # SDK 消费者用例工程
 ├── skia_patch/               # Skia 补丁归档
@@ -229,6 +231,14 @@ python3 build/testing/autotest.py --preset pack-msvc-x64-release --with-examples
 `--build` 的超时由 `--build-timeout` 控制（默认 3600 秒），`--with-sdl` /
 `--with-examples` 原样传给 `pack.py`；`--smoke` 需要包内带示例，只对 Release 预设执行
 （解包后启动 `bin/basic.exe` 观察 8 秒，示例架构与主机不一致时跳过）。
+
+包管理器回归脚本（不接入 CI，需对应平台/依赖已就绪）：
+
+```bash
+python3 build/testing/nuget_consumer_regression.py        # Windows: x86/arm64 Debug 重新打包 + 还原/链接/运行
+python3 build/testing/vcpkg_registry_regression.py        # 完整 registry x-ci 校验 + git registry 消费端
+python3 build/testing/vcpkg_registry_regression.py --dry-run  # 只做 versions / x-ci / vcpkg --dry-run
+```
 
 `build.py`、`pack.py`、`release.py`、`testing/autotest.py`、`testing/sdk_package_test.py`
 都支持 `--lang auto|zh_CN|en`（默认跟随系统，也读取 `DUILIB_LANG`；重复给出时以最后一个为准），

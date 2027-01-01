@@ -31,7 +31,7 @@ Start `python3 build/build.py` only after there is no `[ERROR]`. Install command
 
 | Path | Purpose (for reference only) |
 | :--- | :--- |
-| `testing/` | unit tests and automation scripts (`test_*.py`, `autotest.py`, `sdk_package_test.py`), driven by `build.py test` or `testing/autotest.py`; internal regression documents live in `testing/docs/` |
+| `testing/` | unit tests and automation scripts (`test_*.py`, `autotest.py`, `sdk_package_test.py`, `nuget_consumer_regression.py`, `vcpkg_registry_regression.py`), driven by `build.py test` or `testing/autotest.py`; internal regression documents live in `testing/docs/` |
 | `testing/tests/` | CMake rule fixture `skia_variants_check.cmake`, run only by `testing/test_cmake_scripts.py` through `cmake -P` |
 | `*.sln` | Visual Studio solutions for opening in the IDE; use `build.py` for command-line builds |
 | `sdk_test/` | SDK consumer test projects, used only by `testing/sdk_package_test.py` |
@@ -59,6 +59,8 @@ build/
 │   ├── test_*.py             # unit tests (discovered by build.py test)
 │   ├── autotest.py           # local packaging automation
 │   ├── sdk_package_test.py   # SDK package layout and artifact tests
+│   ├── nuget_consumer_regression.py  # NuGet repack + restore/link consumer regression
+│   ├── vcpkg_registry_regression.py  # full vcpkg registry and git registry consumer regression
 │   └── tests/                # CMake rule fixture skia_variants_check.cmake
 ├── sdk_test/                 # SDK consumer test projects
 ├── skia_patch/               # Skia patch archive
@@ -228,6 +230,14 @@ Exit codes: 0 some preset passed and none failed; 1 a failure; 2 all skipped.
 `pack.py`, and `--smoke` requires examples inside the package and runs only for
 Release presets (it unpacks and launches `bin/basic.exe` for 8 seconds, skipping
 when the example architecture differs from the host).
+
+Package-manager regression scripts (not wired into CI; platforms/dependencies must be ready):
+
+```bash
+python3 build/testing/nuget_consumer_regression.py        # Windows: repack x86/arm64 Debug, restore/link/run
+python3 build/testing/vcpkg_registry_regression.py        # full registry x-ci check + git registry consumer
+python3 build/testing/vcpkg_registry_regression.py --dry-run  # only versions / x-ci / vcpkg --dry-run
+```
 
 `build.py`, `pack.py`, `release.py`, `testing/autotest.py` and
 `testing/sdk_package_test.py` all accept

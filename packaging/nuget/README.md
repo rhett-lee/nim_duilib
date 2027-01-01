@@ -85,6 +85,18 @@ dotnet nuget push <nupkg> --source <feed>
 交叉链接通过（无 arm64 真机）。注意 `.nupkg` 必须用当前 SDK（含匹配的 Skia）重新生成，
 不能复用 Skia 更新前的旧包。
 
+回归脚本（Windows + MSBuild，需先有对应架构/配置的库与 Skia 产物）：
+
+```bash
+# 默认覆盖 x86/arm64 的 Debug：重新 pack SDK -> make_nuget -> 隔离缓存还原/编译链接/运行
+python build/testing/nuget_consumer_regression.py
+python build/testing/nuget_consumer_regression.py --archs x86,arm64 --keep
+python build/testing/nuget_consumer_regression.py --config Release --archs x64
+```
+
+脚本会校验 `.nupkg` 与新鲜 SDK 的 `skia.lib` 哈希一致、还原缓存中的 `skia.lib` 一致、
+输出 PE 架构正确且 `NimDuilibCopyResources` 已复制资源；arm64 在 x64 主机上跳过运行。
+
 ## 5. 限制
 
 - **只支持 Windows + MSVC**：NuGet 的自动导入只对 MSBuild 工程生效，MinGW 包
