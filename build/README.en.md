@@ -55,7 +55,8 @@ build/
 │   ├── docs/                 # internal regression documents (Chinese, not shipped)
 │   │   ├── test-matrix.md
 │   │   ├── sdk-package-test.md
-│   │   └── arm64-test-plan.md
+│   │   ├── arm64-test-plan.md
+│   │   └── manual-verification-handoff.md  # real-machine/clean-machine/release/upstream-PR handoff checklist
 │   ├── test_*.py             # unit tests (discovered by build.py test)
 │   ├── autotest.py           # local packaging automation
 │   ├── sdk_package_test.py   # SDK package layout and artifact tests

@@ -54,7 +54,8 @@ build/
 │   ├── docs/                 # 内部回归测试文档（中文，不随用户文档发布）
 │   │   ├── test-matrix.md
 │   │   ├── sdk-package-test.md
-│   │   └── arm64-test-plan.md
+│   │   ├── arm64-test-plan.md
+│   │   └── manual-verification-handoff.md  # 真机/干净机/远端发布/上游 PR 交接清单
 │   ├── test_*.py             # 单元测试（由 build.py test 发现）
 │   ├── autotest.py           # 本地打包自动化
 │   ├── sdk_package_test.py   # SDK 包结构与产物测试
