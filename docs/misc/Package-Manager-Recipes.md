@@ -62,7 +62,7 @@ recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
 
 | # | 差距 | 影响 | 建议做法 |
 | :-: | :--- | :--- | :--- |
-| 1 | ~~`SHA512` 占位值~~ | 已解决 | 已填入 tag `v1.0.2026.1225` 的真实校验值 |
+| 1 | ~~`SHA512` 占位值~~ | 已解决 | 已填入当前版本 tag（`v1.0.2026.1230`）的真实校验值（早期为 `v1.0.2026.1225`） |
 | 2 | ~~依赖靠预置路径（`skia-path.txt`）~~ | 已解决 | portfile 在 port 内下载并编译 Skia（`vcpkg_from_github` + 补丁归档 + gn/ninja），不再需要任何外部预置路径；`skia-path.txt` 与环境变量旁路已删除 |
 | 3 | 只安装单一配置（按设计） | `x64-windows` 默认要 Release + Debug | portfile 已强制单配置（未指定时只构建 Release），Debug 需在 overlay triplet 里写 `DUILIB_VCPKG_DEBUG_ONLY=ON` 另装一次；`sdl3` 开启时依赖保持标准多配置安装（否则 sdl3 会删掉 debug/include），portfile 再合并 SDL3 Debug 前缀并补齐 Debug 包布局。Debug + sdl3 已实测通过 |
 | 4 | CEF 未纳入 | 有 WebView 需求的用户拿不到 CEF 版本 | CEF 需要整包二进制发行版（约 300 MB）+ 编译 wrapper，建议先只在 SDK 发布包里提供，recipe 保持 `DUILIB_ENABLE_CEF=OFF` |
@@ -71,7 +71,7 @@ recipe 复用了仓库已有的两套能力，不重复实现打包逻辑：
 | 7 | ~~上游 `install()` 规则缺失~~ | 已解决 | 上游已补 `install()`/`install(EXPORT)`（见 `docs/misc/Install-Export-Assessment.md` S1–S4）；portfile 改用 `vcpkg_cmake_install()` + `vcpkg_cmake_config_fixup(PACKAGE_NAME nim_duilib)`，不再经 `pack.py` 中转 |
 | 8 | ~~运行库与 triplet 的匹配~~ | 已解决 | 按 `VCPKG_CRT_LINKAGE` 传 `DUILIB_MD`；库类型由 triplet 的 `BUILD_SHARED_LIBS` 驱动（上游 `DUILIB_DLL` 默认跟随它，仅 Windows MSVC 生效；非 Windows 始终静态），portfile 不再人工翻译；Skia 变体由 portfile 按 `VCPKG_CRT_LINKAGE` + 配置自行编译 |
 | 9 | ~~vcpkg post-build 检查 6 项告警~~ | 已解决 | 安装 `usage`、声明 `VCPKG_POLICY_DLLS_IN_STATIC_LIBRARY` / `MISMATCHED_NUMBER_OF_BINARIES`；CMake 配置改落 `share/nim_duilib`，`vcpkg_cmake_config_fixup` 可正常处理，不再需要跳过 `lib/cmake` 位置检查 |
-| 10 | ~~port 只能对上“含 install() 的发版”~~ | 已解决 | 已发布 `v1.0.2026.1229`（含 S1–S6 的 install/export 与 `cmake/sdk_headers.json`），portfile 的 `REF "v${VERSION}"`、`SHA512`、`vcpkg.json` 的 `version-string` 与 `versions/` 基线均已同步到该 tag |
+| 10 | ~~port 只能对上“含 install() 的发版”~~ | 已解决 | 当前 `v1.0.2026.1230`（port-version 3）已含 S1–S6 的 install/export 与 `cmake/sdk_headers.json`，portfile 的 `REF "v${VERSION}"`、`SHA512`、`vcpkg.json` 的 `version-string` 与 `versions/` 基线均已同步 |
 
 状态汇总：1、2、6、7、8、9、10 已完成；3 按设计保留（单配置）；4（CEF）是有意限制；
 5 已放开到 Linux 与 macOS（`x64-linux`、`x64-osx` 均于 2026-12-29 实测通过，arm64-osx
@@ -92,13 +92,19 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
 port 内生成两个 Skia 变体目录，命名沿用 `cmake/duilib_skia_variants.cmake` 的候选规则
 （`llvm` 前缀是上游对“MSVC ABI + Windows”变体的既有命名，与实际编译器无关）：
 
-| triplet | 运行库 | Skia 变体（Release / Debug） | 实测（2026-12-28） |
+| triplet | 运行库 | Skia 变体（Release / Debug） | 实测（2026-12-28，2026-12-31 补充） |
 | :--- | :--- | :--- | :--- |
 | `x64-windows-static` | `/MT` | `llvm.x64.release` / `llvm.x64.debug` | 安装 + 消费端运行 |
 | `x64-windows-static-md` | `/MD` | `llvm.x64.release.md` / `llvm.x64.debug.mdd` | 安装 + 消费端运行 |
 | `x64-windows`（DLL） | `/MD` | `llvm.x64.release.md` / `llvm.x64.debug.mdd` | 安装 + 消费端运行 |
+| `x64-windows-static-dbg`（overlay，`DUILIB_VCPKG_DEBUG_ONLY=ON`） | `/MTd` | `llvm.x64.debug` | 安装 + Debug 消费端运行（含 `sdl3`，SDL3 3.5.2，exit 0） |
 | `x86-windows-static-rel`（overlay，`VCPKG_BUILD_TYPE=release`） | `/MT` | `llvm.x86.release` | 安装 + 消费端运行（exit 0） |
 | `arm64-windows-static-rel`（同上） | `/MT` | `llvm.arm64.release` | 安装 + 消费端编译链接（无真机，未运行） |
+
+`sdl3` 特性组合实测（2026-12-31）：`x64-windows-static-md`、`x64-windows`（DLL）、
+`x86-windows-static-rel`、`arm64-windows-static-rel` 的 `nim-duilib[sdl3]` 均完成安装
+与消费端 CMake 构建验证（消费端检测到 SDL3 3.5.2；arm64 仅编译链接，无真机运行）；
+Debug 组合见上表 `x64-windows-static-dbg`。
 
 `x86` / `arm64` 的 triplet 名带 `-rel` 后缀，是为了用 overlay triplet 固定
 `set(VCPKG_BUILD_TYPE release)` 只构一个配置（portfile 里 Skia 与 duilib 都是单配置）。
@@ -174,6 +180,17 @@ registry 模式，需把 `ports/nim-duilib` 与 `versions/` 镜像到一个 git 
 
 `vcpkg install --dry-run` 能列出 `nim-duilib:x64-windows-static@<版本> -- git+<镜像仓库>@<git-tree>`
 即表示两个文件正确。
+
+验证结果（2026-12-31）：
+
+- 完整 registry 布局（官方 vcpkg 的 `ports/`、`versions/`、`scripts/` + 本仓库端口与合并后的
+  `baseline.json`）执行 `vcpkg x-ci-verify-versions --vcpkg-root=<完整 registry 根> --verbose`
+  通过；
+- 本地 git registry（`file://` 仓库 + manifest 配置，未使用 `--overlay-ports`）实际安装
+  `nim-duilib:x64-windows-static@1.0.2026.1230#3`，并完成消费端 CMake 配置、编译与运行
+  （exit 0）；
+- 注意：`vcpkg-configuration.json` 的 `default-registry`（包括 `builtin`）与自定义 registry
+  均要求 `baseline` 字段，自定义 registry 仓库根还需包含 `versions/baseline.json`。
 
 ## 六、Conan 本地验证
 
@@ -338,6 +355,9 @@ GlobalManager address: 00007FF...
 
 ### 6.3 真实 vcpkg 验证（2026-12-26 实测）
 
+> 本节正文保留 2026-12-26 的早期验证记录（当时依赖 `skia-path.txt` 旁路）；
+> 该旁路已删除，当前 portfile 自行下载并编译 Skia（见第四节）。
+
 **环境**：`E:\develop\vcpkg`（vcpkg 2026-11-30）、MSVC 14.44、CMake 4.5.1、Ninja 1.13.2。
 
 **准备 Skia**：vcpkg 构建 port 时会过滤环境变量，`NIM_DUILIB_SKIA_ROOT` 在 portfile 中
@@ -366,7 +386,7 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
 | Debug /MTd | `x64-windows-static-dbg`（overlay，`DUILIB_VCPKG_DEBUG_ONLY=ON`）+ 独立 `--x-install-root` | `llvm.x64.debug` | 通过：含 `sdl3` 特性时安装成功，消费端 Debug 编译 + 运行通过（SDL3 3.5.2，exit 0） |
 | Release /MD | `x64-windows-static-md` | `llvm.x64.release.md` | 通过：安装 539 文件，消费端编译 + 链接 + 运行通过（exit 0） |
 | 动态库 | `x64-windows` | `llvm.x64.release.md` | 通过：安装 539 文件（`bin/duilib.dll` + 导入库），消费端运行 exit 0 |
-| 无 Skia 预置 | — | — | 按预期报 “需要预置 Skia 源码树” 的 FATAL_ERROR |
+| 无 Skia 预置 | — | — | 历史：当时按预期报 “需要预置 Skia 源码树” 的 FATAL_ERROR；当前 portfile 已自行准备 Skia，见第四节 |
 
 **踩坑与已修正项**：
 
@@ -392,8 +412,9 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
 **当前限制**：
 
 - `x64-windows`（DLL + `/MD`）、`x64-windows-static`（`/MT`）、
-  `x64-windows-static-md`（静态库 + `/MD`）在 Release 下均可用，Debug 已验证
-  `x64-windows-static`；
+  `x64-windows-static-md`（静态库 + `/MD`）在 Release 下均可用；Debug 已验证
+  `x64-windows-static`（含 `sdl3`，`DUILIB_VCPKG_DEBUG_ONLY=ON`），`sdl3` 其他
+  Windows 组合见第四节；
 - `sdl3` 在 Windows 是可选特性（默认关闭）：`nim-duilib[sdl3]` 会依赖 vcpkg 的
   `sdl3` port，portfile 把 `<installed>/<triplet>` 作为上游要求的单前缀传入，并关掉
   `DUILIB_SDL_INSTALL` 避免与 `sdl3` port 重复安装同一批文件；非 Windows 上上游强制
@@ -409,7 +430,8 @@ E:\develop\vcpkg\vcpkg.exe install nim-duilib `
   需要构建机自备 `gn`、`pkg-config`、freetype/fontconfig 开发包；
 - macOS（`x64-osx` / `arm64-osx`，同样只支持静态 triplet）：gn 参数走 Skia 原生
   CoreText（不设 fontconfig/freetype，也不需要这些开发包），静态链路与 Linux 相同；
-  但 `supports` 暂未放开 `osx`（无真机实测）。
+  `supports` 已放开为 `windows | linux | osx`，`x64-osx` 实测通过，`arm64-osx`
+  交叉编译通过、真机运行待补充。
 
 ### 6.4 尚未覆盖的部分
 
@@ -595,3 +617,4 @@ E:\develop\vcpkg\vcpkg.exe install skia:x64-windows-static-md `
 | 6 | Conan 侧改走 `DUILIB_INSTALL` + `cmake.install()` | **已完成**（2026-12-28） | 用单配置生成器 Ninja 绕开 D-1（与 `CMakePresets.json` 默认生成器一致），`package()` 只保留许可证复制；本地 `conan create` + `test_package` 已验证 |
 | 7 | 二进制缓存命中时的包体积与还原耗时 | **已完成**（2026-12-28） | 见 `Vcpkg-Integration-Gaps.md` 第 6.1 节：x86 528 MB / zip 115.7 MB / 还原 9.9 s（源构建 13 min）；arm64 568 MB / 120.2 MB / 9.1 s（14 min） |
 | 8 | vcpkg / Conan 的 recipe 差异复核（新增 feature 时） | **已加守护**（2026-12-28） | `test_pack.py::ConanRecipeConsistencyTests` 比对 recipe 的静态库清单、`skia` 链接顺序、是否走 `DUILIB_INSTALL` + `cmake.install()`、`DUILIB_*` 宏键名；新增依赖时测试会直接失败 |
+| 9 | vcpkg 完整 registry 校验与 git registry 消费 | **已完成**（2026-12-31） | 完整 registry 布局执行 `vcpkg x-ci-verify-versions` 通过；本地 git registry（非 overlay）manifest 安装 + 消费端 CMake 编译运行通过（exit 0），详见第五节 |

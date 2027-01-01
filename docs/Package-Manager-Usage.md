@@ -122,6 +122,12 @@ loader 需要的 `WebView2Loader.dll`）复制到可执行文件旁，可直接�
 
 > 这里写绝对路径最稳妥；如果你的工程与本仓库是兄弟目录，也可以写相对路径
 > （如 `../nim_duilib/packaging/vcpkg/ports`），但要注意相对的是该配置文件所在目录。
+>
+> 除 overlay 外，也可把 `packaging/vcpkg/ports/nim-duilib` 与 `versions/` 放入自有 git registry
+> （仓库根需包含 `ports/`、`versions/` 与 `versions/baseline.json`），在
+> `vcpkg-configuration.json` 的 `registries` 中声明；`default-registry`（包括 `builtin`）与
+> 自定义 registry 都要填写 `baseline`。完整 registry 布局已通过 `vcpkg x-ci-verify-versions`，
+> git registry 的 manifest 消费端已验证。
 
 ### 4.2 声明依赖
 
@@ -329,6 +335,10 @@ include/lib/manifest、MSVC 运行库对齐、`bin/*.dll` 复制规则与解压 
   <NimDuilibCopyResources>1</NimDuilibCopyResources>
 </PropertyGroup>
 ```
+
+已用 `win-x86-debug` / `win-arm64-debug` 对应的 `.nupkg`（`nim_duilib.win-x86.debug` /
+`nim_duilib.win-arm64.debug`）在独立 NuGet 缓存中实际执行 `MSBuild /t:Restore` 与编译链接：
+x86 Debug 生成并运行通过，arm64 Debug 交叉链接通过（无 arm64 真机运行）。
 
 ### 6.4 限制
 
