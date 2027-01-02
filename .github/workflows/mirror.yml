@@ -1,0 +1,96 @@
+# 将 GitHub 仓库镜像同步到 GitCode 与 Gitee。
+#
+# 触发时机：
+#   - 任意分支/标签的 push（含强推）
+#   - 分支/标签删除
+#   - 每天定时兜底校准（补上漏触发或失败的重试）
+#   - 手动触发（首次全量同步或立即校准）
+#
+# 同步方式：裸克隆 GitHub 后 `git push --mirror`，会自动强制更新所有分支/标签，
+# 并删除镜像端多余的分支/标签。镜像仓库应保持只读，不要直接提交。
+#
+# Gitee 与 GitCode 使用独立 job 并行推送，互不阻塞；单个目标推送失败会自动重试，
+# 单次推送超过 10 分钟无响应会被终止并重试（避免整个 job 卡到 30 分钟超时）。
+#
+# 需要在仓库 Settings -> Secrets and variables -> Actions 中配置：
+#   GITEE_USERNAME / GITEE_TOKEN
+#   GITCODE_USERNAME / GITCODE_TOKEN
+name: Mirror to GitCode and Gitee
+
+on:
+  push:
+    branches: ['**']
+    tags: ['**']
+  delete:
+  schedule:
+    - cron: '17 3 * * *'   # 每天 UTC 03:17（北京时间 11:17）兜底全量校准
+  workflow_dispatch:
+
+concurrency:
+  group: repo-mirror
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    name: 推送到 ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Gitee
+            host: gitee.com
+            repo: rhett-lee/nim_duilib.git
+            user_secret: GITEE_USERNAME
+            token_secret: GITEE_TOKEN
+          - name: GitCode
+            host: gitcode.com
+            repo: rhett-lee/nim_duilib.git
+            user_secret: GITCODE_USERNAME
+            token_secret: GITCODE_TOKEN
+    steps:
+      - name: 检查目标站点连通性
+        run: |
+          curl -sS -o /dev/null --max-time 20 \
+            -w "connect=%{time_connect}s tls=%{time_appconnect}s total=%{time_total}s http=%{http_code}\n" \
+            "https://${{ matrix.host }}/" || true
+
+      - name: 裸克隆 GitHub 仓库
+        run: |
+          set -euo pipefail
+          git clone --bare "https://github.com/${GITHUB_REPOSITORY}.git" repo.git
+
+      - name: 推送到 ${{ matrix.name }}
+        env:
+          GIT_USER: ${{ secrets[matrix.user_secret] }}
+          GIT_TOKEN: ${{ secrets[matrix.token_secret] }}
+          TARGET_HOST: ${{ matrix.host }}
+          TARGET_REPO: ${{ matrix.repo }}
+        run: |
+          set -euo pipefail
+          # 禁用交互式账号密码提示：凭据无效时立即报错，而不是等待输入直到超时
+          export GIT_TERMINAL_PROMPT=0
+          cd repo.git
+          # 凭据通过 credential helper 从环境变量读取，不出现在命令行和日志中
+          git config credential.helper '!f() { echo "username=${GIT_USER}"; echo "password=${GIT_TOKEN}"; }; f'
+          # Gitee 大仓库推送建议：避免 HTTP/2 推送异常，放宽单次上传缓冲
+          git config http.version HTTP/1.1
+          git config http.postBuffer 524288000
+          # 连续 60 秒传输速度低于 1KB/s 视为网络卡死，主动中止本次推送
+          git config http.lowSpeedLimit 1000
+          git config http.lowSpeedTime 60
+          for attempt in 1 2; do
+            echo "=== 第 ${attempt} 次尝试推送到 ${TARGET_HOST} ==="
+            if timeout 600 git push --mirror --progress "https://${TARGET_HOST}/${TARGET_REPO}"; then
+              echo "=== 推送到 ${TARGET_HOST} 成功 ==="
+              exit 0
+            fi
+            echo "=== 第 ${attempt} 次推送失败，10 秒后重试 ==="
+            sleep 10
+          done
+          echo "=== 推送到 ${TARGET_HOST} 最终失败 ==="
+          exit 1
