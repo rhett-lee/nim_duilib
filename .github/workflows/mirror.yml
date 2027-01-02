@@ -1,0 +1,72 @@
+# 将 GitHub 仓库镜像同步到 GitCode 与 Gitee。
+#
+# 触发时机：
+#   - 任意分支/标签的 push（含强推）
+#   - 分支/标签删除
+#   - 每天定时兜底校准（补上漏触发或失败的重试）
+#   - 手动触发（首次全量同步或立即校准）
+#
+# 同步方式：裸克隆 GitHub 后 `git push --mirror`，会自动强制更新所有分支/标签，
+# 并删除镜像端多余的分支/标签。镜像仓库应保持只读，不要直接提交。
+#
+# 需要在仓库 Settings -> Secrets and variables -> Actions 中配置：
+#   GITEE_USERNAME / GITEE_TOKEN
+#   GITCODE_USERNAME / GITCODE_TOKEN
+name: Mirror to GitCode and Gitee
+
+on:
+  push:
+    branches: ['**']
+    tags: ['**']
+  delete:
+  schedule:
+    - cron: '17 3 * * *'   # 每天 UTC 03:17（北京时间 11:17）兜底全量校准
+  workflow_dispatch:
+
+concurrency:
+  group: repo-mirror
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 裸克隆 GitHub 仓库
+        run: |
+          set -euo pipefail
+          git clone --bare "https://github.com/${GITHUB_REPOSITORY}.git" repo.git
+
+      - name: 推送到 Gitee
+        id: gitee
+        continue-on-error: true
+        env:
+          USER: ${{ secrets.GITEE_USERNAME }}
+          TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd repo.git
+          git push --mirror "https://${USER}:${TOKEN}@gitee.com/rhett-lee/nim_duilib.git"
+
+      - name: 推送到 GitCode
+        id: gitcode
+        continue-on-error: true
+        env:
+          USER: ${{ secrets.GITCODE_USERNAME }}
+          TOKEN: ${{ secrets.GITCODE_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd repo.git
+          git push --mirror "https://${USER}:${TOKEN}@gitcode.com/rhett-lee/nim_duilib.git"
+
+      - name: 检查同步结果
+        if: always()
+        run: |
+          echo "Gitee:   ${{ steps.gitee.outcome }}"
+          echo "GitCode: ${{ steps.gitcode.outcome }}"
+          if [ "${{ steps.gitee.outcome }}" != "success" ] || [ "${{ steps.gitcode.outcome }}" != "success" ]; then
+            exit 1
+          fi
