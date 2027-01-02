@@ -1,10 +1,19 @@
-# String resources in English 
+﻿# String resources in English 
 # comment symbol："#"
 
 # The following are the texts used by each example program
 # ========================================================
 # examples/basic
-STRID_BASIC_TEXT = A simple window with a title bar and standard control buttons.
+STRID_BASIC_TITLE      = Basic Sample
+STRID_BASIC_HEADLINE   = Basic Window Sample
+STRID_BASIC_TEXT       = A simple window with a title bar and standard control buttons.
+STRID_BASIC_CARD1_TITLE = Standard title bar
+STRID_BASIC_CARD1_DESC  = Includes the app icon, title, and minimize, maximize, restore and close buttons.
+STRID_BASIC_CARD2_TITLE = Theme and language switching
+STRID_BASIC_CARD2_DESC  = Buttons on the right of the title bar switch between light/dark themes and UI languages in real time.
+STRID_BASIC_CARD3_TITLE = Cross-platform sample
+STRID_BASIC_CARD3_DESC  = The same code and XML skin resources build and run on Windows, Linux and macOS.
+STRID_BASIC_FOOTER     = This is the simplest sample; use it as the starting point for a new project.
 
 # cef/cef_browser Browser
 STRID_CEF_BROWSER_DEV_TOOL           =    Developer Tools
@@ -16,12 +25,13 @@ STRID_CEF_BROWSER_BROWSE_TO          =    Go
 STRID_CEF_BROWSER_REFRESH            =    Refresh
 STRID_CEF_BROWSER_STOP               =    Stop
 STRID_CEF_BROWSER_NEW_TAB            =    New Tab
-STRID_CEF_BROWSER_HELLO_JS           =    Hello JS！
+STRID_CEF_BROWSER_HELLO_JS           =    Hello JS!
 STRID_CEF_BROWSER_INPUT_TEXT         =    Input text sending to JS
 STRID_CEF_BROWSER_SEND_TO_JS         =    Send to JS
 STRID_CEF_BROWSER_OFF_SCREEN_MODE    =    Off-screen Rendering Cef Browser Component Test
 STRID_CEF_BROWSER_RECEIVE_JS_MSG     =    Received Msg From JS: %s
 STRID_CEF_BROWSER_MULTI_TAB          =    Multi Tab Browser
+STRID_CEF_BROWSER_NEW_TAB_PAGE       =    New tab
 STRID_CEF_BROWSER_OPEN_LINK_IN_NEW_TAB    = Open link in new tab
 STRID_CEF_BROWSER_OPEN_LINK_IN_NEW_WINDOW = Open link in new window
 STRID_CEF_BROWSER_COPY_LINK               = Copy link
@@ -35,72 +45,236 @@ STRID_WEBVIEW2_BROWSER_BROWSE_TO         =    Go
 STRID_WEBVIEW2_BROWSER_REFRESH           =    Refresh
 STRID_WEBVIEW2_BROWSER_STOP              =    Stop
 STRID_WEBVIEW2_BROWSER_NEW_TAB           =    New Tab
+STRID_WEBVIEW2_BROWSER_NEW_TAB_PAGE      =    New tab
 STRID_WEBVIEW2_BROWSER_MULTI_TAB         =    Multi Tab Browser
+STRID_WEBVIEW2_TITLE                     =    WebView2 Control Test Program
 
 # examples/MultiLang
-MULTI_LANG_WINDOW_TEXT               =   Support for multilingual windows
-MULTI_LANG_LABEL_TEXT                =   This is a program that supports multiple languages.
-MULTI_LANG_RICH_TEXT                 =   <font color="#8B0000">This is</font> a <b>program </b>that <bgcolor color="#6495ED">supports multiple languages </bgcolor>.
+MULTI_LANG_WINDOW_TEXT              = Support for multilingual windows
+MULTI_LANG_LABEL_TEXT               =   This is a program that supports multiple languages.
+MULTI_LANG_RICH_TEXT                =   <font color="#C0392B">This is</font> a <b>program </b>that <bgcolor color="#3A6FA8">supports multiple languages </bgcolor>.
+MULTI_LANG_SECTION_CURRENT          = Current language
+MULTI_LANG_FIELD_NAME               = Display name
+MULTI_LANG_FIELD_FILE               = Language file
+MULTI_LANG_SECTION_RENDER           = Three ways to render the same text
+MULTI_LANG_ITEM_LABEL               = Label (plain text)
+MULTI_LANG_ITEM_RICHTEXT            = RichText control
+MULTI_LANG_ITEM_LABEL_RICH          = Label (rich_text)
+MULTI_LANG_HINT                     = Click the globe icon at the top right to switch languages: every language file in the language folder is listed in the menu, and all windows refresh their text immediately, no restart needed.
+MULTI_LANG_SECTION_LABEL            = Label bilingual check (auto width / vertical fallback / tooltip)
+MULTI_LANG_ITEM_RICH_AUTO           = Rich text + auto width
+MULTI_LANG_LABEL_RICH_AUTO          = <b>Auto width</b> follows the language
+MULTI_LANG_LABEL_AUTO_WIDTH_HINT    = Width recalculated
+MULTI_LANG_ITEM_RICH_VERTICAL       = Rich text + vertical text
+MULTI_LANG_LABEL_RICH_VERTICAL      = <b>Rich</b>
+MULTI_LANG_LABEL_VERTICAL_HINT      = No rich text; markup removed
+MULTI_LANG_ITEM_RICH_TOOLTIP        = Rich text + auto tooltip
+MULTI_LANG_LABEL_RICH_TOOLTIP       = <b>Hover to see the tooltip</b>: this text is long enough to verify that the tooltip of rich text contains no markup.
+MULTI_LANG_LABEL_TOOLTIP_HINT       = Tooltip shows plain text
 
 # examples/chat
 STRID_CHAT_SIGN_UP  = Sign Up
 STRID_CHAT_SIGN_IN  = Sign In
 STRID_CHAT_ACCOUNT  = Account
 STRID_CHAT_PASSWORD = Password
+STRID_CHAT_SEARCH_PLACEHOLDER = Search
+STRID_CHAT_NAV_CHAT       = Chats
+STRID_CHAT_NAV_CONTACTS   = Contacts
+STRID_CHAT_NAV_FAVORITES  = Favorites
+STRID_CHAT_NAV_SETTINGS   = Settings
+STRID_CHAT_TOOL_VIDEO     = Video call
+STRID_CHAT_TOOL_PHONE     = Voice call
+STRID_CHAT_TOOL_MORE      = More
+STRID_CHAT_TOOL_EMOJI     = Emoji
+STRID_CHAT_TOOL_IMAGE     = Image
+STRID_CHAT_TOOL_QUOTE     = Quote
+STRID_CHAT_TOOL_HISTORY   = History
+STRID_CHAT_SEND           = Send
+STRID_CHAT_TITLE          = UI Demo
+STRID_CHAT_SESSION_NAME_1 = Alex Chen
+STRID_CHAT_SESSION_NAME_2 = Design Team
+STRID_CHAT_SESSION_NAME_3 = Nina Li
+STRID_CHAT_SESSION_TIME_1 = 10:24 AM
+STRID_CHAT_SESSION_TIME_2 = Yesterday
+STRID_CHAT_SESSION_TIME_3 = Monday
+STRID_CHAT_SESSION_MSG_1  = The new mockups are in your inbox, please take a look
+STRID_CHAT_SESSION_MSG_2 = [Image]
+STRID_CHAT_SESSION_MSG_3  = Sure, I will join the meeting on Wednesday afternoon
+STRID_CHAT_MSG_RECV_1     = Good afternoon, the new interface is ready
+STRID_CHAT_MSG_SENT_1     = Great, I will take a look now
+STRID_CHAT_MSG_RECV_2     = Got it, thanks for your work
+STRID_CHAT_MSG_RECV_3     = The new mockups have been uploaded to the shared folder
+STRID_CHAT_MSG_SYSTEM_1   = You have joined the Design Team group
+STRID_CHAT_MSG_RECV_4     = Sure, I will join the meeting on Wednesday afternoon
+STRID_CHAT_MSG_SENT_2     = Got it, see you then
+STRID_CHAT_MSG_REPLY_AUTO  = Sure, let me take a look and get back to you
+STRID_CHAT_MSG_EMOJI_SMILE = [Smile]
+STRID_CHAT_AVATAR_SELF    = Me
+STRID_CHAT_TIP_AVATAR_CLICK = Click an avatar to switch between text and image
+STRID_CHAT_TIP_COPY_MESSAGE = Message copied
+STRID_CHAT_MENU_RECALL       = Recall
+STRID_CHAT_MSG_RECALLED_SELF = You recalled a message
+STRID_CHAT_MSG_IMAGE_PLACEHOLDER = [Image]
+STRID_CHAT_MSG_QUOTE_BODY    = Sure, let me take a look
+STRID_CHAT_TIP_NO_QUOTE      = No message to quote
+STRID_CHAT_TIP_JUMP_QUOTE    = Jumped to the quoted message
+STRID_CHAT_TIP_RECALL_DONE   = Message recalled
+STRID_CHAT_MENU_QUOTE       = Quote
+STRID_CHAT_TIP_QUOTE_DONE   = Quoted the message
+STRID_CHAT_IMAGE_ITEM_1     = Sample image - Landscape
+STRID_CHAT_IMAGE_ITEM_2     = Sample image - Sunset
+STRID_CHAT_LOGIN_TITLE    = Welcome back
+STRID_CHAT_LOGIN_SUBTITLE = Sign in to start chatting with friends
+STRID_CHAT_LOGIN_FOOTER   = nim_duilib · UI layout demo
+STRID_CHAT_LOGIN_HINT    = Tip: any username and password will sign you in
+STRID_CHAT_APP_NAME         = nim_duilib Chat Demo
+STRID_CHAT_PANEL_CHATS      = Chats
+STRID_CHAT_PANEL_CONTACTS   = Contacts
+STRID_CHAT_PANEL_FAVORITES  = Favorites
+STRID_CHAT_TOOL_ADD         = New chat
+STRID_CHAT_INPUT_HINT       = Enter to send, Ctrl+Enter for a new line
+STRID_CHAT_LOGIN_EMPTY      = Please enter both account and password
+STRID_CHAT_REGISTER_TIP     = The sign-up feature is under development, please stay tuned
+STRID_CHAT_CONTACT_1        = Alex Chen
+STRID_CHAT_CONTACT_1_DESC   = Colleague: Design
+STRID_CHAT_CONTACT_2        = Nina Li
+STRID_CHAT_CONTACT_2_DESC   = Product Manager
+STRID_CHAT_CONTACT_3        = Daniel Wang
+STRID_CHAT_CONTACT_3_DESC   = Development Team
+STRID_CHAT_FAVORITE_1       = Design Team
+STRID_CHAT_FAVORITE_1_DESC  = 12 members
+STRID_CHAT_FAVORITE_2       = Design Docs
+STRID_CHAT_FAVORITE_2_DESC  = Updated yesterday
 
 # examples/ChildWindow
 STRID_CHILDWINDOW_TITLE  = ChildWindow Test Program
 STRID_CHILDWINDOW_FPS    = FPS
 STRID_CHILDWINDOW_PAINT  = Paint
 STRID_CHILDWINDOW_FULLSCREEN  = Fullscreen
+STRID_CHILDWINDOW_HEADLINE  = Child Window Rendering Demo
+STRID_CHILDWINDOW_DESC  = Native child windows are embedded in the window and painted in real time by the application; enable "Paint" to check the redraw performance.
 
 # examples/DpiAware
-STRID_DPIAWARE_TITLE  = Examples of applications that support DPI awareness
-STRID_DPIAWARE_CURRENT_AWARENESS  = Current DPI awareness:
-STRID_DPIAWARE_CURRENT_DPI_SCALE  = Primary monitor display scale:
-STRID_DPIAWARE_WINDOW_DISPLAY_SCALE  = Window display scale:
-STRID_DPIAWARE_WINDOW_SIZE  = Window size:
-STRID_DPIAWARE_WINDOW_CLIENT_SIZE  = Window client size:
-STRID_DPIAWARE_RICHTEXT  = RichText：<b>Bold, <font color="#FF0000">Red Font</font></b>
-STRID_DPIAWARE_MODIFY_DPI  = Adjust DPI scale (60-500):
-STRID_DPIAWARE_MODIFY_DPI_BTN  = DPI Scale
-STRID_DPIAWARE_NEW_WINDOW  = New Window
+STRID_DPIAWARE_TITLE  = DPI-aware application example (high-DPI support)
+STRID_DPIAWARE_CURRENT_AWARENESS  = DPI awareness
+STRID_DPIAWARE_CURRENT_DPI_SCALE  = Monitor scale
+STRID_DPIAWARE_WINDOW_DISPLAY_SCALE  = Window scale
+STRID_DPIAWARE_WINDOW_SIZE  = Window (px)
+STRID_DPIAWARE_WINDOW_CLIENT_SIZE  = Client (px)
+STRID_DPIAWARE_RICHTEXT  = RichText:<b>Bold, <font color="#FF0000">Red Font</font></b>
+STRID_DPIAWARE_MODIFY_DPI  = Display scale
+STRID_DPIAWARE_MODIFY_DPI_BTN  = Apply
+STRID_DPIAWARE_NEW_WINDOW  = New window
+STRID_DPIAWARE_CONTENT_SIZE  = Content (dip)
+STRID_DPIAWARE_RICHTEXT_TITLE  = Rich text scaling
+STRID_DPIAWARE_RICHTEXT_TIP  = Fonts, line spacing and markup all scale with DPI.
+STRID_DPIAWARE_IMAGE_TITLE  = Multi-resolution source
+STRID_DPIAWARE_IMAGE_TIP  = 8 sources from 100% to 300%; the closest one is used for the current scale. The number in the picture shows which source.
+STRID_DPIAWARE_AWARENESS_UNAWARE  = (DPI unaware)
+STRID_DPIAWARE_AWARENESS_SYSTEM  = (system aware)
+STRID_DPIAWARE_AWARENESS_PER_MONITOR  = (per-monitor aware)
+STRID_DPIAWARE_AWARENESS_PER_MONITOR_V2  = (per-monitor aware V2)
 
 # examples/ListBox
-STRID_LISTBOX_TITLE  = ListBox（VTileListBox | HTileListBox | VListBox | HListBox）
+STRID_LISTBOX_TITLE  = ListBox
 STRID_LISTBOX_DELETE  = Delete
+STRID_LISTBOX_TYPE  = Type:
+STRID_LISTBOX_ITEM_COUNT  = Items:
+STRID_LISTBOX_SEL_COUNT  = Selected:
+STRID_LISTBOX_MULTI  = Multi-select
+STRID_LISTBOX_LOG_TITLE  = Event log
+STRID_LISTBOX_LOG_CLEAR  = Clear
+STRID_LISTBOX_SHOW_LOG  = Show log
+STRID_LISTBOX_MULTI_ON  = Multi-select: enabled
+STRID_LISTBOX_MULTI_OFF  = Multi-select: disabled
+STRID_LISTBOX_LOG_HINT  = Change the container tag in list_box.xml (VListBox / HListBox / VTileListBox / HTileListBox) to switch the layout; no code changes needed
 
 # examples/MoveControl
 STRID_MOVECONTROL_APP_LIST  = Application List
 STRID_MOVECONTROL_APP_COMMON  = Common Applications
 STRID_MOVECONTROL_MY_APP  = My Applications
+STRID_MOVECONTROL_HINT_DRAG  = Drag an icon between the two areas; the change is saved when you drop it
 STRID_MOVECONTROL_TEST_01  = Test01
 STRID_MOVECONTROL_TEST_02  = Test02
 STRID_MOVECONTROL_TEST_03  = Test03
 STRID_MOVECONTROL_TEST_04  = Test04
-STRID_MOVECONTROL_TEST_05  = Test05
-STRID_MOVECONTROL_TEST_06  = Test06
-STRID_MOVECONTROL_TEST_07  = Test07
-STRID_MOVECONTROL_TEST_08  = Test08
-STRID_MOVECONTROL_TEST_09  = Test09
-STRID_MOVECONTROL_TEST_10  = Test10
+STRID_MOVECONTROL_TEST_05  = Mail
+STRID_MOVECONTROL_TEST_06  = Calendar
+STRID_MOVECONTROL_TEST_07  = Cloud Drive
+STRID_MOVECONTROL_TEST_08  = Contacts
+STRID_MOVECONTROL_TEST_09  = Approval
+STRID_MOVECONTROL_TEST_10  = Report
 
 # examples/threads
 STRID_THREADS_TITLE  = Duilib multithreading example program
 STRID_THREADS_START  = Start Threads
 STRID_THREADS_STOP  = Stop Threads
-STRID_THREADS_EXECUTE_IN_THREAD_INFO  = Execute tasks in thread，TID:
+STRID_THREADS_EXECUTE_IN_THREAD_INFO  = Execute tasks in thread,TID:
 STRID_THREADS_EXECUTE_IN_THREAD  = Execute tasks in thread
-STRID_THREADS_EXECUTE_LOG_01_1  = System TID
+STRID_THREADS_EXECUTE_LOG_01_1  = OS TID
 STRID_THREADS_EXECUTE_LOG_01_2  = Thread Identifier
 STRID_THREADS_EXECUTE_LOG_01_3  = Execute in thread
 STRID_THREADS_EXECUTE_LOG_02_1  = Caller TID
 STRID_THREADS_EXECUTE_LOG_02_2  = TID
 STRID_THREADS_EXECUTE_LOG_02_3  = ThreadName
 STRID_THREADS_EXECUTE_LOG_02_4  = Thread Identifier
+STRID_THREADS_POOL_SIZE  = Threads
+STRID_THREADS_RUNNING_TIME  = Uptime
+STRID_THREADS_THREAD_LIST  = Thread Status
+STRID_THREADS_COL_ID  = TID
+STRID_THREADS_COL_NAME  = Name
+STRID_THREADS_COL_STATE  = State
+STRID_THREADS_COL_OSTID  = OS TID
+STRID_THREADS_COL_TASKS  = Tasks
+STRID_THREADS_THREAD_UI  = UI thread
+STRID_THREADS_STATE_RUNNING  = Running
+STRID_THREADS_STATE_STOPPED  = Stopped
+STRID_THREADS_TASK_GROUP  = Thread Task Test
+STRID_THREADS_TASK_NOW  = Run Now
+STRID_THREADS_TASK_DELAYED  = Delay 500ms
+STRID_THREADS_TASK_REPEATED  = Repeat x5
+STRID_THREADS_TASK_LONG  = Long 300ms
+STRID_THREADS_TASK_CONCURRENT  = Concurrency
+STRID_THREADS_TASK_CANCEL  = Cancel Task
+STRID_THREADS_TIMER_GROUP  = Timer Test
+STRID_THREADS_TIMER_INTERVAL  = Interval(ms)
+STRID_THREADS_TIMER_TIMES  = Times(0=inf)
+STRID_THREADS_TIMER_ADD  = Add Timer
+STRID_THREADS_TIMER_REMOVE  = Stop Last
+STRID_THREADS_TIMER_CLEAR  = Stop All
+STRID_THREADS_TIMER_ACTIVE  = Active timers
+STRID_THREADS_TIMER_INTERVAL_SHORT  = Interval
+STRID_THREADS_TIMER_TIMES_SHORT  = Times
+STRID_THREADS_LOG_TITLE  = Log
+STRID_THREADS_LOG_CLEAR  = Clear
+STRID_THREADS_LOG_TARGET  = Target
+STRID_THREADS_LOG_ACTUAL  = Actual
+STRID_THREADS_LOG_NO_TARGET  = No worker thread, start the pool first
+STRID_THREADS_LOG_POSTED  = Task posted
+STRID_THREADS_LOG_TASK_ID  = Task ID
+STRID_THREADS_LOG_CANCELED  = Task canceled
+STRID_THREADS_LOG_NO_TASK  = No task to cancel
+STRID_THREADS_LOG_CONCURRENT  = Concurrency tasks posted
+STRID_THREADS_LOG_CONCURRENT_ABORT  = Concurrency aborted
+STRID_THREADS_TASK_CONCURRENT_TIP  = Posts 5 short tasks to every worker thread to check whether they really run in parallel, then reports measured time against the serial baseline.
+STRID_THREADS_LOG_CONCURRENT_PLAN  = [Concurrency]Goal: check whether tasks run in parallel; %d threads x %d tasks (%dms each), serial baseline about %dms
+STRID_THREADS_LOG_CONCURRENT_DONE  = [Concurrency done]%d tasks, measured %dms, serial baseline %dms, speedup %.2fx
+STRID_THREADS_LOG_POOL_STARTED  = Pool started, threads
+STRID_THREADS_LOG_POOL_STOPPED  = Pool stopped
+STRID_THREADS_LOG_POOL_STOPPING  = Stopping pool
+STRID_THREADS_LOG_POOL_RUNNING  = Pool already running, threads
+STRID_THREADS_LOG_POOL_RESTART  = Pool restarted, threads
+STRID_THREADS_LOG_TIMER_ADDED  = Timer added
+STRID_THREADS_LOG_TIMER_ID  = Timer ID
+STRID_THREADS_LOG_TIMER_REMOVED  = Timer stopped
+STRID_THREADS_LOG_TIMER_REMOVED_ALL  = All timers stopped
+STRID_THREADS_LOG_TIMER_FAILED  = Failed to add timer
+STRID_THREADS_LOG_TIMER_TICK  = Timer tick
+STRID_THREADS_LOG_TIMER_TICK_COUNT  = Ticks
+STRID_THREADS_LOG_NO_TIMER  = No active timer
 
 # examples/VirtualListBox
-STRID_VIRTUALLISTBOX_TITLE  = VirtualListBox（VirtualHTileListBox | VirtualVTileListBox | VirtualHListBox | VirtualVListBox）
+STRID_VIRTUALLISTBOX_TITLE  = VirtualListBox Sample
 STRID_VIRTUALLISTBOX_DELETE  = Delete
 STRID_VIRTUALLISTBOX_BOX_TYPE  = VirtualListBox Type:
 STRID_VIRTUALLISTBOX_ROW_COLS  = Rows/Cols:
@@ -124,16 +298,40 @@ STRID_VIRTUALLISTBOX_DATA_UPDATE  = Update
 STRID_VIRTUALLISTBOX_DATA_DELETE  = Delete:
 STRID_VIRTUALLISTBOX_BTN_DELETE  = Delete
 STRID_VIRTUALLISTBOX_TASK_NAME  = Task
+STRID_VIRTUALLISTBOX_SUBTITLE  = Virtual list for large data sets: scroll, multi-select, add/edit/delete, themed colors
+STRID_VIRTUALLISTBOX_LIST_PANEL_TITLE  = Virtual list preview
+STRID_VIRTUALLISTBOX_SELECTION_STATS  = Selected %zu / %zu
+STRID_VIRTUALLISTBOX_SELECT_ALL  = Select all
+STRID_VIRTUALLISTBOX_SELECT_NONE  = Clear selection
+STRID_VIRTUALLISTBOX_ADD_TASK  = Add task
+STRID_VIRTUALLISTBOX_EVENT_LOG  = Event log
+STRID_VIRTUALLISTBOX_SHOW_LOG  = Show log
+STRID_VIRTUALLISTBOX_CLEAR_LOG  = Clear
+STRID_VIRTUALLISTBOX_INVALID_INDEX  = Index %zu is out of range (total %zu)
+STRID_VIRTUALLISTBOX_INVALID_INPUT  = Please enter a valid item index
+STRID_VIRTUALLISTBOX_LOG_READY  = Ready: scroll or click the list to see events here
+STRID_VIRTUALLISTBOX_CHILD_MARGIN  = Child margin
+STRID_VIRTUALLISTBOX_INPUT_MARGIN  = Empty for default
+STRID_VIRTUALLISTBOX_DATA_SETTINGS  = Data settings
 
 # examples/XmlPreview
-STRID_XMLPREVIEW_TITLE  = XML file preview function test
-STRID_XMLPREVIEW_XML_PATH  = XML Path:
-STRID_XMLPREVIEW_XML_LOAD_RESULT  = XML Load Result:
-STRID_XMLPREVIEW_XML_DRAG_PROMPT  = Drag the XML file into the display area below for preview
+STRID_XMLPREVIEW_TITLE  = XML UI Preview
+STRID_XMLPREVIEW_HEADLINE  = XML UI Preview
+STRID_XMLPREVIEW_SUBTITLE  = Open or drop an XML file to preview its UI in real time, with auto refresh
+STRID_XMLPREVIEW_XML_PATH  = XML file:
+STRID_XMLPREVIEW_XML_LOAD_RESULT  = Status:
+STRID_XMLPREVIEW_XML_DRAG_PROMPT  = Drop an XML file into the preview area below
 STRID_XMLPREVIEW_XML_AUTO_REFRESH  = Auto Refresh
-STRID_XMLPREVIEW_XML_REFRESH_MS  = Refresh Interval(ms):
-STRID_XMLPREVIEW_XML_CLEAR_PREVIEW  = Clear Preview
-STRID_XMLPREVIEW_XML_OPEN_XML  = Open Xml ...
+STRID_XMLPREVIEW_XML_REFRESH_MS  = Interval (s):
+STRID_XMLPREVIEW_XML_CLEAR_PREVIEW  = Clear
+STRID_XMLPREVIEW_XML_OPEN_XML  = Open XML
+STRID_XMLPREVIEW_RELOAD  = Reload
+STRID_XMLPREVIEW_STATUS_SUCCESS  = Loaded
+STRID_XMLPREVIEW_STATUS_FAILED  = Load failed
+STRID_XMLPREVIEW_STATUS_EMPTY  = Waiting
+STRID_XMLPREVIEW_FILE_MISSING  = File not found or unreadable:
+STRID_XMLPREVIEW_PREVIEW_AREA  = Preview
+STRID_XMLPREVIEW_PREVIEW_HINT  = Drop an XML file here to preview it live
 
 # examples/TreeView
 STRID_TREEVIEW_WIN_NAME = Name
@@ -167,13 +365,14 @@ STRID_TREEVIEW_EXPLORER_FILE_TYPE = File Type
 STRID_TREEVIEW_EXPLORER_FILE_SIZE = File Size
 
 STRID_TREEVIEW_TITLE  = TreeView Control Test Program
-STRID_TREEVIEW_FUNCTION_CONTROL  = Function Control:
-STRID_TREEVIEW_SHOW_EXPAND_ICON  = Show expand icon
-STRID_TREEVIEW_SHOW_CHECKBOX  = Show CheckBox
-STRID_TREEVIEW_SHOW_ICON  = Show Icon
-STRID_TREEVIEW_MULTI_SELECT  = Multi Select
-STRID_TREEVIEW_SHOW_HIDEN_FILES  = Show hidden files
-STRID_TREEVIEW_SHOW_SYSTEM_FILES  = Show system files
+STRID_TREEVIEW_FUNCTION_CONTROL  = Tree Control:
+STRID_TREEVIEW_FILE_LIST_FUNCTION_CONTROL  = File List Control:
+STRID_TREEVIEW_SHOW_EXPAND_ICON  = Expand icon
+STRID_TREEVIEW_SHOW_CHECKBOX  = CheckBox
+STRID_TREEVIEW_SHOW_ICON  = Show icon
+STRID_TREEVIEW_MULTI_SELECT  = Multi-select
+STRID_TREEVIEW_SHOW_HIDEN_FILES  = Hidden files
+STRID_TREEVIEW_SHOW_SYSTEM_FILES  = System files
 STRID_TREEVIEW_VIEW_UP  = Move up to parent directory
 STRID_TREEVIEW_VIEW_LEFT  = Backward
 STRID_TREEVIEW_VIEW_RIGHT  = Forward
@@ -206,14 +405,34 @@ STRID_TREEVIEW_FILE_TYPE = File Type
 STRID_TREEVIEW_FILE_SIZE = File Size
 STRID_TREEVIEW_SORT_ASCENDING = Sort Ascending
 STRID_TREEVIEW_SORT_DESCENDING = Sort Descending
+STRID_TREEVIEW_SEARCH_PROMPT = Search in current folder
+STRID_TREEVIEW_EMPTY_TIP = Select a folder or drive to view its contents
+STRID_TREEVIEW_SEARCH_NO_MATCH = No matching items found
+STRID_TREEVIEW_SEARCH_TOO_SHORT = Type at least %d characters to search
+STRID_TREEVIEW_VIEW_TYPE_DISK = Disk view
+STRID_TREEVIEW_STATUS_DISK_SPACE = Disk view · Total %s, Free %s
+STRID_TREEVIEW_STATUS_COMPUTER = This PC
+STRID_TREEVIEW_MY_COMPUTER = This PC
+STRID_TREEVIEW_STATUS_ITEMS = %d items (%d folders, %d files)
+STRID_TREEVIEW_STATUS_FILTERED = %d items, %d matched
+STRID_TREEVIEW_STATUS_LOADING = Loading...
+STRID_TREEVIEW_STATUS_DISKS = %d drives
+STRID_TREEVIEW_STATUS_FILTERED_DISKS = %d drives, %d matched
+STRID_TREEVIEW_STATUS_SELECTED = %d selected
+STRID_TREEVIEW_STATUS_SELECTED_SIZE = %d selected (%s)
+STRID_TREEVIEW_ERROR_TITLE = Error
+STRID_TREEVIEW_PATH_NOT_EXISTS = Path not exists: %s
+STRID_TREEVIEW_STATUS_ASC = Ascending
+STRID_TREEVIEW_STATUS_DESC = Descending
+STRID_TREEVIEW_MENU_OPEN = Open
+STRID_TREEVIEW_MENU_REVEAL = Show in File Explorer
+STRID_TREEVIEW_MENU_COPY_PATH = Copy Full Path
+STRID_TREEVIEW_MENU_OPEN_NEW_WINDOW = Open in New Window
+STRID_TREEVIEW_MENU_REFRESH = Refresh
 
 # examples/RichEdit
 # Window Title/Basic Controls
 STRID_RICHEDIT_TEST_TITLE = RichEdit Control Test Program
-STRID_RICHEDIT_MINIMIZE = Minimize
-STRID_RICHEDIT_MAXIMIZE = Maximize
-STRID_RICHEDIT_RESTORE = Restore
-STRID_RICHEDIT_CLOSE = Close
 
 # Password Related
 STRID_RICHEDIT_PASSWORD_FUNC = Password Related Functions
@@ -225,6 +444,7 @@ STRID_RICHEDIT_PASSWORD_CHAR_HASH = Password Char is # :
 # Basic Functions
 STRID_RICHEDIT_BASIC_FUNC = Basic Functions
 STRID_RICHEDIT_SINGLE_LINE_EDIT = Single Line Edit:  
+STRID_RICHEDIT_SINGLE_LINE_EDIT_PADDING = Single Line Edit (Padding):  
 STRID_RICHEDIT_PROMPT_MODE = Prompt Mode:  
 STRID_RICHEDIT_INPUT_TEXT_HERE = Enter text here
 STRID_RICHEDIT_NUMBER_MODE = Number Mode:  
@@ -240,6 +460,12 @@ STRID_RICHEDIT_MAX_CHAR_8 = Max Chars: 8:
 STRID_RICHEDIT_COMMON_FUNC = Common Functions
 STRID_RICHEDIT_SPIN_FUNC = Spin Function:  
 STRID_RICHEDIT_NUMBER_RANGE_64 = (Number Range: -64 - 64)
+STRID_RICHEDIT_SPINBOX_STEP = SpinBox Control:
+STRID_RICHEDIT_SPINBOX_STEP_DESC = (Step: 5, Range: 0 - 100)
+STRID_RICHEDIT_SPINBOX_DECIMAL = SpinBox Decimal & Format:
+STRID_RICHEDIT_SPINBOX_DECIMAL_DESC = (Decimals: 2, Grouped, Prefix/Suffix, Step: 0.25)
+STRID_RICHEDIT_SEARCH_BOX = SearchBox:  
+STRID_RICHEDIT_SEARCH_PROMPT = Type to search
 STRID_RICHEDIT_CLEAR_TEXT = Clear Text:  
 
 # Scrollbar Related
@@ -248,8 +474,26 @@ STRID_RICHEDIT_HORIZONTAL_SCROLLBAR = Horizontal Scrollbar:
 STRID_RICHEDIT_VERTICAL_SCROLLBAR = Vertical Scrollbar:  
 STRID_RICHEDIT_HORIZONTAL_VERTICAL_SCROLLBAR = Horizontal & Vertical Scrollbar:  
 
+# RichEdit2 Defect Regression Tests
+STRID_RICHEDIT2_DEFECT_TESTS = RichEdit2 Defect Regression Tests
+STRID_RICHEDIT2_PASSWORD_SCROLL = Password Horizontal Scroll:  
+STRID_RICHEDIT2_SINGLELINE_PASTE = Single Line Paste/Word Move:  
+STRID_RICHEDIT2_PASTE_MULTILINE = Paste Multiline
+STRID_RICHEDIT2_NUMBER_CLAMP = Paste Out-of-Range Number:  
+STRID_RICHEDIT2_PASTE_NUMBER = Paste 999
+STRID_RICHEDIT2_KEY_BUBBLE = Key Bubbling (F5):  
+STRID_RICHEDIT2_FOCUS_BORDER = Rounded Focus Bottom Border:  
+STRID_RICHEDIT2_CURRENT_ROW = Current Row Highlight:  
+STRID_RICHEDIT2_CENTER = Scrollbar Reserve/Center:  
+STRID_RICHEDIT2_IME = IME Candidate Position:  
+STRID_RICHEDIT2_IME_TEXT = Switch to a Chinese IME and type here
+STRID_RICHEDIT2_SINGLELINE_PASTE_DONE = Single line paste test: text should be "ab cd" without newline
+STRID_RICHEDIT2_NUMBER_CLAMP_DONE = Number clamp test: pasting 999 should become 64
+STRID_RICHEDIT2_KEY_BUBBLE_DONE = Key bubbling test: F5 bubbled from the edit box to the window
+
 # File Operations
 STRID_RICHEDIT_FILE = File:
+STRID_RICHEDIT_NEW_FILE = New(Ctrl+N)
 STRID_RICHEDIT_OPEN_FILE = Open(Ctrl+O)
 STRID_RICHEDIT_SAVE_FILE = Save(Ctrl+S)
 STRID_RICHEDIT_SAVE_AS_FILE = Save As(Ctrl+Shift+S)
@@ -281,6 +525,9 @@ STRID_RICHEDIT_FONT_UNDERLINE = Underline: Draw a line under text
 STRID_RICHEDIT_FONT_STRIKEOUT = Strikeout: Draw a line through text
 STRID_RICHEDIT_INCREASE_FONT_SIZE = Increase font size
 STRID_RICHEDIT_DECREASE_FONT_SIZE = Decrease font size
+STRID_RICHEDIT_FONT_COLOR = Font color: Set the color of the text
+STRID_RICHEDIT_APPLY_TO_ALL = Apply to all
+STRID_RICHEDIT_APPLY_TO_ALL_TIPS = Apply the font settings to the whole document instead of the selection (rich text mode only)
 STRID_RICHEDIT_RICH_TEXT_FORMAT_TIPS = (Rich text mode sets format for selected text)
 STRID_RICHEDIT_RICH_TEXT_FORMAT_TIPS_DETAIL = Rich text mode sets format for selected text# plain text mode sets format for all text.
 
@@ -288,9 +535,11 @@ STRID_RICHEDIT_RICH_TEXT_FORMAT_TIPS_DETAIL = Rich text mode sets format for sel
 STRID_RICHEDIT_ZOOM = Zoom:
 STRID_RICHEDIT_CURRENT_ZOOM_RATIO = Current Zoom Ratio:
 STRID_RICHEDIT_ZOOM_100_PERCENT = 100.0%
+STRID_RICHEDIT_ZOOM_SELECT_TIPS = Zoom ratio (Ctrl+Wheel to zoom, Ctrl+0 resets to 100%)
 STRID_RICHEDIT_ZOOM_IN = Zoom In+
 STRID_RICHEDIT_ZOOM_OUT = Zoom Out-
 STRID_RICHEDIT_RESET_ZOOM = Reset to 100%
+STRID_RICHEDIT_ZOOM_RESET_TIPS = Reset to 100% (shortcut: Ctrl+0)
 STRID_RICHEDIT_RESET_FONT_SIZE = Reset font size to 100%
 
 # Other Settings
@@ -325,10 +574,47 @@ STRID_RICHEDIT_FIND_SEARCH_DOWN = Search Down
 STRID_RICHEDIT_FIND_CASE_SENSITIVE = Match Case
 STRID_RICHEDIT_FIND_MATCH_WHOLE_WORD = Match Whole Word
 STRID_RICHEDIT_FIND_CANCEL = Cancel
+STRID_RICHEDIT_FIND_RESULT_INDEX = Match %d of %d
+STRID_RICHEDIT_FIND_RESULT_TOTAL = %d matches
 
 STRID_RICHEDIT_ALL_FILES = All Files(*.*)
 STRID_RICHEDIT_TXT_FILES = Text Files(*.txt)
 STRID_RICHEDIT_RTF_FILES = RTF Files(*.rtf)
+
+# Status bar and tips
+STRID_RICHEDIT_STATUS_POSITION_LABEL = Line:Col
+STRID_RICHEDIT_STATUS_CHARS_LABEL = Chars
+STRID_RICHEDIT_STATUS_SELECTED_LABEL = Sel
+STRID_RICHEDIT_STATUS_ZOOM_LABEL = Zoom
+STRID_RICHEDIT_STATUS_ENCODING_LABEL = Encoding
+STRID_RICHEDIT_STATUS_POSITION_TIPS = Caret position (line:column)
+STRID_RICHEDIT_STATUS_CHARS_TIPS = Character count (selected characters)
+STRID_RICHEDIT_STATUS_ZOOM_TIPS = Current zoom ratio
+STRID_RICHEDIT_STATUS_ENCODING_TIPS = Current file encoding
+STRID_RICHEDIT_UNTITLED = Untitled document
+STRID_RICHEDIT_MODE_RICH_TEXT = Rich text
+STRID_RICHEDIT_MODE_PLAIN_TEXT = Plain text
+STRID_RICHEDIT_WRAP_ON = Word wrap
+STRID_RICHEDIT_WRAP_OFF = No wrap
+
+# Message boxes
+STRID_RICHEDIT_UNSAVED_TITLE = Unsaved changes
+STRID_RICHEDIT_UNSAVED_TEXT = The current document has been modified. Do you want to save the changes?\nChoose "No" to discard them, or "Cancel" to return to editing.
+STRID_RICHEDIT_OPEN_FAILED_TITLE = Open file failed
+STRID_RICHEDIT_OPEN_FAILED_TEXT = Unable to open the selected file. Please make sure it exists and has a valid format.
+STRID_RICHEDIT_SAVE_FAILED_TITLE = Save file failed
+STRID_RICHEDIT_SAVE_FAILED_TEXT = Unable to save the file. Please make sure the path is valid and writable.
+STRID_RICHEDIT_RICHTEXT_SWITCH_TITLE = Disable rich text mode
+STRID_RICHEDIT_RICHTEXT_SWITCH_TEXT = Disabling rich text mode will remove all formatting and undo history from the current text. Continue?
+STRID_RICHEDIT_FIND_NOT_FOUND = The search text was not found
+STRID_RICHEDIT_REPLACE_DONE = Replaced %d occurrence(s)
+STRID_RICHEDIT_REPLACE_ALL_DONE = Replaced %d occurrence(s) in total
+STRID_RICHEDIT_SAMPLE_TITLE = RichEdit Control Demo
+STRID_RICHEDIT_SAMPLE_BODY = This demo shows common RichEdit features: file operations, editing, find/replace, font styles, colors, zoom, word wrap, rich text mode and line spacing. You can also drop a .txt or .rtf file here to open it.
+STRID_RICHEDIT_SAMPLE_SHORTCUTS_TITLE = Shortcuts
+STRID_RICHEDIT_SAMPLE_SHORTCUTS = Ctrl+N New    Ctrl+O Open    Ctrl+S Save    Ctrl+Shift+S Save As\nCtrl+Z Undo    Ctrl+Y Redo    Ctrl+A Select All    Del Delete\nCtrl+F Find    Ctrl+H Replace    F3 Find Next    Ctrl+0 Reset Zoom
+STRID_RICHEDIT_SAMPLE_LINE_SPACING_TITLE = Line spacing
+STRID_RICHEDIT_SAMPLE_LINE_SPACING = This paragraph demonstrates line spacing: the whole sample uses 1.25x line spacing. The UI refreshes immediately when you switch language, theme or zoom.
 
 # examples/ListCtrl
 # Window Basic
@@ -338,6 +624,21 @@ STRID_LISTCTRL_REPORT = Report
 STRID_LISTCTRL_ICON = Icon
 STRID_LISTCTRL_LIST = List
 STRID_LISTCTRL_SUPPORT_MULTI_SELECT = Multi-Select
+STRID_LISTCTRL_ALL_COLUMNS_EDITABLE = All Columns Editable
+STRID_LISTCTRL_COMBO_EDITOR = Combo Editor (2nd Last Column)
+STRID_LISTCTRL_SELECTION_MODE = Selection Mode:
+STRID_LISTCTRL_SELECTION_MODE_TIPS = Select by row or by cell (cell mode is only supported in the Report view)
+STRID_LISTCTRL_SELECTION_ROW = By Row
+STRID_LISTCTRL_SELECTION_CELL = By Cell
+
+# Group Titles (Layout)
+STRID_LISTCTRL_VIEW_GROUP = View & Data
+STRID_LISTCTRL_HEADER_GROUP = Header
+STRID_LISTCTRL_COLUMN_GROUP = Columns
+STRID_LISTCTRL_CELL_LEVEL_GROUP = Column / Row CheckBox & Icon
+STRID_LISTCTRL_TABLE_GROUP = Appearance
+STRID_LISTCTRL_SELECTION_GROUP = Selection Mode & Operations
+STRID_LISTCTRL_LOADING_GROUP = Loading Tests
 
 # Report Type Core Config
 STRID_LISTCTRL_REPORT_TYPE = Report Type
@@ -379,6 +680,16 @@ STRID_LISTCTRL_TABLE_PROPERTIES = Table Attr:
 STRID_LISTCTRL_HORIZONTAL_GRID = H Grid:
 STRID_LISTCTRL_VERTICAL_GRID = V Grid:
 STRID_LISTCTRL_ROW_HEIGHT = Row H:
+STRID_LISTCTRL_FROZEN_COLUMN = Freeze First Col:
+STRID_LISTCTRL_FROZEN_COLUMN_TIPS = Freeze the first column on the left; it stays fixed when scrolling horizontally
+STRID_LISTCTRL_COLUMN_VISIBLE_API = Column 2 Visible:
+STRID_LISTCTRL_COLUMN_VISIBLE_API_TIPS = Hide or show column 2 (column index 1) using ListCtrl::SetColumnVisible/IsColumnVisible
+
+# Cell Word Wrap
+STRID_LISTCTRL_CELL_WORD_WRAP = Cell Wrap:
+STRID_LISTCTRL_CELL_WORD_WRAP_TIPS = Enable word wrap for cells of the selected column (Report view); adjust row height accordingly, otherwise text is clipped
+STRID_LISTCTRL_SINGLE_LINE = Single Line
+STRID_LISTCTRL_WORD_WRAP = Word Wrap
 
 # Row-Level CheckBox/Icon
 STRID_LISTCTRL_ROW_LEVEL_CHECKBOX = Row CheckBox:
@@ -397,9 +708,81 @@ STRID_LISTCTRL_LOADING_TEST3 = Loading Test 3
 STRID_LISTCTRL_LOADING_TEST4 = Loading Test 4
 STRID_LISTCTRL_LOADING_TEST5 = Loading Test 5
 STRID_LISTCTRL_LOADING_TEST6 = Loading Test 6
+STRID_LISTCTRL_LOADING_TEST_SKELETON_LIST = Skeleton Test (List)
+STRID_LISTCTRL_LOADING_TEST_SKELETON_CARD = Skeleton Test (Card)
+STRID_LISTCTRL_LOADING_TEST_STOP = Stop Loading
+
+# Stress Test (Phase 0 performance baseline)
+STRID_LISTCTRL_STRESS_TEST = Stress Test
+STRID_LISTCTRL_STRESS_LOAD = Load Stress Data (100k x 10)
+STRID_LISTCTRL_STRESS_LOAD_SPARSE = Load Sparse Data (100k rows, 1000 cells)
+STRID_LISTCTRL_STRESS_INSERT = Insert 1000 Rows at Middle
+STRID_LISTCTRL_STRESS_DELETE = Delete 500 Rows
+STRID_LISTCTRL_STRESS_DELETE_BATCH = Delete 500 Rows (Batch, unordered)
+STRID_LISTCTRL_STRESS_COMPACT = Compact Storage
+STRID_LISTCTRL_COPY_SELECTION = Copy Selection (Ctrl+C)
+STRID_LISTCTRL_EXPORT_CSV = Export CSV
+STRID_LISTCTRL_ENTER_CELL_EDIT = Enter Cell Edit (F2)
+STRID_LISTCTRL_COPY_EXPORT_TITLE = Copy / Export
+STRID_LISTCTRL_STRESS_SORT = Sort
+STRID_LISTCTRL_STRESS_REPAINT = Scroll & Repaint
+STRID_LISTCTRL_STRESS_RESTORE = Restore Demo Data
+STRID_LISTCTRL_STRESS_MEMORY = Memory Readout
+STRID_LISTCTRL_STRESS_NEED_LOAD = Please load the stress data first
 
 STRID_LISTCTRL_DATA_COLUMN = Column %d
 STRID_LISTCTRL_DATA_ROW_COLUMN = Row %03d / Column %02d
+
+# Checking operations
+STRID_LISTCTRL_CELL_SELECTION_GROUP = Checking Operations
+STRID_LISTCTRL_CELL_SET_CURRENT = Set Current Cell
+STRID_LISTCTRL_CELL_QUERY_CURRENT = Query Current Cell
+STRID_LISTCTRL_CELL_CLEAR = Clear Cell Selection
+STRID_LISTCTRL_CELL_SET_SELECTION = Set Selection Range
+STRID_LISTCTRL_CELL_ADD_SELECTION = Add Selection Range
+STRID_LISTCTRL_CELL_QUERY_SELECTION = Query Selection Range
+STRID_LISTCTRL_CELL_SET_SELECTED_CELLS = Set Selected Cells
+STRID_LISTCTRL_CELL_QUERY_STATE = Query Cell State
+STRID_LISTCTRL_CHECK_FIRST5 = Check First 5 Rows
+STRID_LISTCTRL_CHECK_QUERY = Read Checked Set
+STRID_LISTCTRL_AUTO_CHECK_SELECT = Check To Select
+
+# Copy & export
+STRID_LISTCTRL_CHECK_COPY_GROUP = Copy & Export
+STRID_LISTCTRL_COPY_AS_CSV = Copy as CSV
+STRID_LISTCTRL_EXPORT_ALL_CSV = Export All CSV
+STRID_LISTCTRL_ENABLE_COPY = Enable Copy
+STRID_LISTCTRL_ENABLE_CSV_EXPORT = Enable CSV Export
+
+# Progress
+STRID_LISTCTRL_PROGRESS_EDITOR_GROUP = Progress
+STRID_LISTCTRL_PROGRESS_TEXT_POS = Progress Text Pos:
+STRID_LISTCTRL_POS_CENTER = Center
+STRID_LISTCTRL_POS_LEFT = Left
+STRID_LISTCTRL_POS_RIGHT = Right
+STRID_LISTCTRL_POS_OUTSIDE = Outside
+STRID_LISTCTRL_PROGRESS_COLOR = Progress Color:
+STRID_LISTCTRL_COLOR_DEFAULT = Default
+STRID_LISTCTRL_COLOR_GREEN = Green
+STRID_LISTCTRL_COLOR_RED = Red
+STRID_LISTCTRL_SET_CELL_PROGRESS = Set Row1 Progress
+
+# Fill callback & cell refresh
+STRID_LISTCTRL_FILL_REFRESH_GROUP = Fill & Cell Refresh
+STRID_LISTCTRL_ENABLE_REPORT_ITEM_FILLED = Fill callback (hover button)
+STRID_LISTCTRL_ENABLE_REFRESH_SUBITEM = Cell refresh demo
+
+# Cell editing
+STRID_LISTCTRL_CELL_EDIT_GROUP = Cell Editing
+STRID_LISTCTRL_EDITOR_TYPE = Editor Type:
+STRID_LISTCTRL_EDITOR_TEXT = Text
+STRID_LISTCTRL_EDITOR_NUMBER = Number
+STRID_LISTCTRL_EDITOR_DATE = Date
+STRID_LISTCTRL_EDITOR_COMBO = Combo
+
+# Event & state
+STRID_LISTCTRL_EVENT_STATE_GROUP = Event & State
+STRID_LISTCTRL_CUSTOM_SORT = Custom Sort
 
 # examples/controls
 
@@ -415,6 +798,50 @@ STRID_CONTROLS_OPTION_2 = Radio 2
 STRID_CONTROLS_OPTION_3 = Radio 3
 STRID_CONTROLS_SWITCH_1 = Tray Icon
 STRID_CONTROLS_SWITCH_2 = Switch 2
+STRID_CONTROLS_SWITCH_3 = Switch
+STRID_CONTROLS_BADGE = Badge
+STRID_CONTROLS_BADGE_MSG = Messages
+STRID_CONTROLS_TAG_INPUT = TagInput
+STRID_CONTROLS_TAG_INPUT_PROMPT = Type and press Enter to add a tag
+STRID_CONTROLS_TAG_INPUT_PROMPT2 = Press Enter or comma to add a tag
+STRID_CONTROLS_TAG_ADD = Add Tag
+STRID_CONTROLS_AUTO_COMPLETE = AutoComplete
+STRID_CONTROLS_AUTO_COMPLETE_PROMPT = Type a city prefix, e.g. b / sh
+STRID_CONTROLS_AUTO_COMPLETE_PROMPT2 = Contains match, e.g. git
+STRID_CONTROLS_TABCTRL = TabCtrl
+STRID_CONTROLS_CONTEXT_MENU = Context Menu
+STRID_CONTROLS_CONTEXT_MENU_HINT = Right-click on this control
+STRID_CONTROLS_TAB_MSG = Messages
+STRID_CONTROLS_TAB_NOTIFY = Notifications
+STRID_CONTROLS_TAB_FEED = Feed
+STRID_CONTROLS_TAB_SETTINGS = Settings
+STRID_FLYOUT_DEMO_GROUP = Flyout
+STRID_FLYOUT_DEMO_BOTTOM = Bottom
+STRID_FLYOUT_DEMO_TOP = Top
+STRID_FLYOUT_DEMO_LEFT = Left
+STRID_FLYOUT_DEMO_RIGHT = Right
+STRID_CALENDAR_DEMO_GROUP = Calendar
+STRID_CALENDAR_DEMO_SINGLE = Single
+STRID_CALENDAR_DEMO_RANGE = Range
+STRID_FLYOUT_DEMO_TITLE = Flyout Title
+STRID_FLYOUT_DEMO_DESC = This is a general-purpose flyout container for arbitrary content. Click outside or press Esc to close.
+STRID_FLYOUT_DEMO_ACTION1 = Primary Action
+STRID_FLYOUT_DEMO_ACTION2 = Secondary Action
+STRID_FLYOUT_DEMO_CLOSE = Close
+STRID_FLYOUT_TOAST_ACTION1 = Primary action executed
+STRID_FLYOUT_TOAST_ACTION2 = Secondary action executed
+STRID_CONTROLS_MASK = Mask / Overlay
+STRID_CONTROLS_MASK_MODAL = Modal Mask
+STRID_CONTROLS_MASK_GUIDE = Onboarding
+STRID_CONTROLS_MASK_GUIDE_TARGET = Target
+STRID_CONTROLS_MASK_LOADING = Loading Mask
+STRID_CONTROLS_MASK_MODAL_TITLE = Modal Dialog
+STRID_CONTROLS_MASK_MODAL_DESC = The mask covers the whole window and blocks mouse input,\ncreating a modal effect.
+STRID_CONTROLS_MASK_CLOSE = Close
+STRID_CONTROLS_MASK_GUIDE_HINT = Click the highlighted button to continue
+STRID_CONTROLS_MASK_GUIDE_DONE = Onboarding finished
+STRID_CONTROLS_MASK_GUIDE_TIP = Click "Onboarding" first, then click this button to finish the guide
+STRID_CONTROLS_MASK_LOADING_TEXT = Loading, please wait...
 STRID_CONTROLS_MONDAY   = Monday
 STRID_CONTROLS_TUESDAY  = Tuesday
 STRID_CONTROLS_WEDNESDAY= Wednesday
@@ -427,13 +854,15 @@ STRID_CONTROLS_RICHEDIT_SINGLE_LINE = ui::RichEdit: Single Line
 STRID_CONTROLS_FULLSCREEN_RICHEDIT = Fullscreen RichEdit
 STRID_CONTROLS_DATE = Date
 STRID_CONTROLS_TIME = Time
+STRID_CONTROLS_DATE_TIME = Date Time
+STRID_CONTROLS_CALENDAR = Calendar
 STRID_CONTROLS_IP_ADDRESS = IP Address
 
 STRID_CONTROLS_NONE = None
 STRID_CONTROLS_SET_WINDOW_HOTKEY = SetWinHotkey
 STRID_CONTROLS_SET_SYSTEM_HOTKEY = SetSysHotkey
 
-# 超链接/RichText
+# Hyperlink/RichText
 STRID_CONTROLS_BAIDU_HOME = Baidu Home
 STRID_CONTROLS_TEXT_BUTTON = Text Button
 STRID_CONTROLS_HYPERLINK_CONTROL = A HyperLink control
@@ -447,6 +876,30 @@ STRID_CONTROLS_ANI_CURRENT_TOTAL_FRAME = Frame/Total:
 STRID_CONTROLS_ANI_GOTO = Goto
 STRID_CONTROLS_ANI_THE = 
 STRID_CONTROLS_ANI_FRAME = Frame
+
+# Image animation test: image selection and load parameters
+STRID_CONTROLS_ANI_IMAGE_LIST = Test Image:
+STRID_CONTROLS_ANI_IMAGE_APNG = APNG Animation
+STRID_CONTROLS_ANI_IMAGE_GIF = GIF Animation
+STRID_CONTROLS_ANI_IMAGE_FAN = GIF Animation (Fan)
+STRID_CONTROLS_ANI_IMAGE_WEBP = WEBP Animation
+STRID_CONTROLS_ANI_IMAGE_ICO = ICO Multi-Frame Animation
+STRID_CONTROLS_ANI_IMAGE_PAG = PAG Animation
+STRID_CONTROLS_ANI_IMAGE_LOTTIE = LOTTIE Animation
+STRID_CONTROLS_ANI_RELOAD = Reload
+STRID_CONTROLS_ANI_AUTO_PLAY = Auto Play
+STRID_CONTROLS_ANI_PLAY_COUNT = Play Count
+
+# Image animation test: frame control and status
+STRID_CONTROLS_ANI_STOP = Stop
+STRID_CONTROLS_ANI_PREV_FRAME = Prev Frame
+STRID_CONTROLS_ANI_NEXT_FRAME = Next Frame
+STRID_CONTROLS_ANI_INFO_FORMAT = Image Size: %d x %d    Frames: %d    Loop Count: %d    Frame Delay: %d ms
+STRID_CONTROLS_ANI_LOAD_ERROR = Failed to load image (file not found or format not supported)
+STRID_CONTROLS_ANI_EVENT_FORMAT = Events: Start %d, Stop %d, Frames %d
+STRID_CONTROLS_ANI_EVENT_START = Last Event: Animation Started
+STRID_CONTROLS_ANI_EVENT_STOP = Last Event: Animation Stopped
+STRID_CONTROLS_ANI_EVENT_FRAME = Last Event: Frame %d/%d
 
 # First-level menu items
 STRID_CONTROLS_MENU_FIRST_LEVEL_1 = Menu Item 1
@@ -482,6 +935,717 @@ STRID_CONTROLS_TRAY_MENU_03 = Menu Item 3
 STRID_CONTROLS_TRAY_MENU_04 = Menu Item 4
 STRID_CONTROLS_TRAY_MENU_05 = Exit
 
+# controls/NavigationView
+STRID_CONTROLS_NAVIGATION_TEST = Nav Test
+STRID_CONTROLS_CHART_TEST = Chart Test
+STRID_CONTROLS_MARQUEE_TEST = Marquee Test
+STRID_CONTROLS_TIMELINE_TEST = Timeline Test
+STRID_CONTROLS_STATUSBAR_TEST = StatusBar Test
+STRID_CONTROLS_TOOLBAR_TEST = ToolBar Test
+STRID_CONTROLS_RANGESLIDER_TEST = RangeSlider Test
+STRID_CONTROLS_STEPPER_TEST = Stepper Test
+STRID_CONTROLS_RATING_TEST = Rating Test
+STRID_CONTROLS_CAROUSEL_TEST = Carousel / Pagination Test
+STRID_CONTROLS_TREE_GRID_TEST = TreeGrid Test
+# controls/Switch
+STRID_SWITCH_TEST = Switch Demo
+STRID_SWITCH_WINDOW_TITLE = Switch Demo
+STRID_SWITCH_HINT = Hint: common states inspired by Ant Design Switch; toggle to see animation, text and icons
+STRID_SWITCH_GROUP_BASIC = Basic
+STRID_SWITCH_GROUP_DISABLED = Disabled
+STRID_SWITCH_GROUP_TEXT = Text and icon
+STRID_SWITCH_GROUP_SIZE = Two sizes
+STRID_SWITCH_GROUP_LOADING = Loading
+STRID_SWITCH_GROUP_CUSTOM = Custom style
+STRID_SWITCH_GROUP_EVENT = Event log
+STRID_SWITCH_BASIC_DESC = Click the switch to toggle its state
+STRID_SWITCH_DISABLED_DESC = Disabled state is not interactive and uses disabled colors
+STRID_SWITCH_TEXT_DESC = Checked/unchecked text and icons are shown on the opposite side of the thumb
+STRID_SWITCH_TEXT_TIP = Icons and text fade out when disabled
+STRID_SWITCH_SIZE_DESC = Use the switch_small class for a smaller size
+STRID_SWITCH_LOADING_DESC = A spinner is shown inside the thumb and clicking is blocked while loading
+STRID_SWITCH_CUSTOM_DESC = Customize appearance with track colors and built-in style classes
+STRID_SWITCH_LOADING_ON = Start loading
+STRID_SWITCH_LOADING_OFF = Stop loading
+STRID_SWITCH_EVENT_NONE = Event: none
+STRID_SWITCH_EVENT_SELECTED = Event: selected
+STRID_SWITCH_EVENT_UNSELECTED = Event: unselected
+STRID_SWITCH_DEFAULT = Default
+STRID_SWITCH_SMALL = Small
+# controls/ButtonCheckBox (Button / CheckBox / Option demo)
+STRID_BCB_TEST = Buttons / Checks / Radios
+STRID_BCB_WINDOW_TITLE = Button / CheckBox / Option Demo
+STRID_BCB_HINT = Hint: button types and sizes, icons, CheckBox tri-state and toggle styles, Option groups and event log
+STRID_BCB_GROUP_BTN_TYPE = Button types and states
+STRID_BCB_BTN_TYPE_DESC = Primary/secondary/image/danger/gray buttons, plus outline, link and disabled states
+STRID_BCB_BTN_PRIMARY = Primary
+STRID_BCB_BTN_SECONDARY = Secondary
+STRID_BCB_BTN_IMAGE = Image
+STRID_BCB_BTN_DANGER = Danger
+STRID_BCB_BTN_GRAY = Gray
+STRID_BCB_BTN_GHOST = Outline
+STRID_BCB_BTN_LINK = Link
+STRID_BCB_BTN_DISABLED = Disabled
+STRID_BCB_GROUP_BTN_SIZE = Button sizes and icons
+STRID_BCB_BTN_SIZE_DESC = Three sizes; icons can be combined with text or used alone
+STRID_BCB_BTN_LARGE = Large
+STRID_BCB_BTN_MEDIUM = Medium
+STRID_BCB_BTN_SMALL = Small
+STRID_BCB_BTN_ICON_TEXT = Download file
+STRID_BCB_BTN_DOWNLOAD = Download now
+STRID_BCB_BTN_ICON_SETTINGS = Settings
+STRID_BCB_BTN_ICON_DELETE = Delete
+STRID_BCB_GROUP_CHECK_BASIC = CheckBox basics
+STRID_BCB_CHECK_BASIC_DESC = checkbox_fill / checkbox_outline styles, including disabled state and custom icons
+STRID_BCB_CHECK_1 = Filled
+STRID_BCB_CHECK_2 = Outline
+STRID_BCB_CHECK_DISABLED = Disabled
+STRID_BCB_CHECK_HEART = Favorite
+STRID_BCB_CHECK_STAR = Follow
+STRID_BCB_CHECK_BELL = Notify
+STRID_BCB_GROUP_CHECK_STATE = CheckBox tri-state and toggles
+STRID_BCB_CHECK_STATE_DESC = support_check_mode provides all/partial/none states; the buttons below switch them directly
+STRID_BCB_CHECK_TRISTATE = Select all children
+STRID_BCB_TRISTATE_ALL = All
+STRID_BCB_TRISTATE_PART = Partial
+STRID_BCB_TRISTATE_NONE = None
+STRID_BCB_TRISTATE_ALL_TEXT = State: all selected
+STRID_BCB_TRISTATE_PART_TEXT = State: partially selected
+STRID_BCB_TRISTATE_NONE_TEXT = State: none selected
+STRID_BCB_CHECK_TOGGLE_1 = Toggle style 1
+STRID_BCB_CHECK_TOGGLE_2 = Toggle style 2
+STRID_BCB_GROUP_OPTION = Option radios
+STRID_BCB_OPTION_DESC = radio_default / radio_small styles; mutually exclusive within a group, independent across groups
+STRID_BCB_OPTION_A = Option A
+STRID_BCB_OPTION_B = Option B
+STRID_BCB_OPTION_C = Option C
+STRID_BCB_OPTION_X = Option X
+STRID_BCB_OPTION_Y = Option Y
+STRID_BCB_OPTION_Z = Option Z
+STRID_BCB_OPTION_DISABLED = Disabled option
+STRID_BCB_GROUP_FORM = Composite form
+STRID_BCB_FORM_DESC = A settings panel mixing toggles, checkboxes and radios
+STRID_BCB_FORM_NOTIFY = Receive update notifications
+STRID_BCB_FORM_AUTO_UPDATE = Check for updates at startup
+STRID_BCB_FORM_CHANNEL = Update channel
+STRID_BCB_FORM_STABLE = Stable
+STRID_BCB_FORM_BETA = Beta
+STRID_BCB_FORM_SAVE = Save
+STRID_BCB_FORM_CANCEL = Cancel
+STRID_BCB_FORM_HINT = Change settings, then click Save
+STRID_BCB_FORM_SAVED = Settings saved
+STRID_BCB_GROUP_EVENT = Event log
+STRID_BCB_EVENT_CLICK_BTN = Click me
+STRID_BCB_EVENT_CLICK_NONE = Button clicks: 0
+STRID_BCB_EVENT_CLICK_COUNT = Button clicks:
+STRID_BCB_EVENT_NONE = Event: none
+STRID_BCB_EVENT_CHECKED = Event: checked
+STRID_BCB_EVENT_UNCHECKED = Event: unchecked
+STRID_BCB_EVENT_OPTION = Event: option selected
+# controls/Timeline
+STRID_TIMELINE_WINDOW_TITLE = Timeline Control Test
+STRID_TIMELINE_HINT = Hint: click a node to fire the callback
+STRID_TIMELINE_CARD_APPROVAL = Approval Flow (data binding · multi-status)
+STRID_TIMELINE_CARD_TASK = Task Flow (reverse · dashed)
+STRID_TIMELINE_BTN_ADD = Add Node
+STRID_TIMELINE_BTN_REMOVE = Remove Last
+STRID_TIMELINE_BTN_CLEAR = Clear
+STRID_TIMELINE_BTN_REVERSE = Toggle Reverse
+STRID_TIMELINE_ADD_TIME = 2026-10-11 10:00
+STRID_TIMELINE_ADD_TITLE = New Task
+STRID_TIMELINE_ADD_CONTENT = A dynamically appended in-progress task node.
+STRID_TIMELINE_EMPTY = No data (cleared)
+# Timeline data binding (multi-language IDs)
+STRID_TIMELINE_A_TITLE_1 = Submitted
+STRID_TIMELINE_A_TITLE_2 = Initial Review
+STRID_TIMELINE_A_TITLE_3 = Re-review
+STRID_TIMELINE_A_TITLE_4 = Approval Done
+STRID_TIMELINE_A_CONTENT_1 = Leave request submitted, awaiting approval.
+STRID_TIMELINE_A_CONTENT_2 = Department initial review passed.
+STRID_TIMELINE_A_CONTENT_3 = HR re-review in progress, please wait.
+STRID_TIMELINE_A_CONTENT_4 = Approval fully completed.
+STRID_TIMELINE_T_TITLE_1 = Started
+STRID_TIMELINE_T_TITLE_2 = Running
+STRID_TIMELINE_T_TITLE_3 = Waiting
+STRID_TIMELINE_T_TITLE_4 = Completed
+STRID_TIMELINE_T_CONTENT_1 = Task started.
+STRID_TIMELINE_T_CONTENT_2 = Core logic running.
+STRID_TIMELINE_T_CONTENT_3 = Waiting for upstream data.
+STRID_TIMELINE_T_CONTENT_4 = Task completed and archived.
+# controls/Progress
+STRID_PROGRESS_WINDOW_TITLE = Progress Control Test
+STRID_PROGRESS_BTN_ANIMATE = Animate
+STRID_PROGRESS_BTN_SPIN = Toggle Spin
+STRID_PROGRESS_EVENT_NONE = Event: none
+STRID_PROGRESS_CARD_HORIZ = Horizontal (image / radius+percent / float+animation / slider / marquee)
+STRID_PROGRESS_CARD_VERT = Vertical
+STRID_PROGRESS_CARD_CIRCLE = Circular (gradient / CCW / indeterminate)
+STRID_PROGRESS_CARD_SLIDER = Slider Interaction (keyboard accessibility / ticks / track click-to-jump)
+STRID_PROGRESS_SLIDER_KEYBOARD = Keyboard: Tab to focus, then use arrow keys
+STRID_PROGRESS_SLIDER_TIP_KEY = Left/Right: step 5 - Shift+Arrow / PgUp/PgDn: step 25 - Home/End: endpoints - value: 50
+STRID_PROGRESS_SLIDER_TICKS = Ticks: 6 marks, major ticks longer and labeled
+STRID_PROGRESS_SLIDER_TIP_TICKS = Common for volume bars / timelines: ticks + labels, custom text via SetTickLabelCallback
+STRID_PROGRESS_SLIDER_CLICK = Track click-to-jump comparison (step=1)
+STRID_PROGRESS_SLIDER_TIP_CLICK = Top: jumps on mouse down - Bottom: jumps on mouse up
+STRID_PROGRESS_CARD_GAUGE = CircleProgress Shapes (gauge/gap ring / custom center content / indeterminate tuning)
+STRID_PROGRESS_CARD_ROBUST = Robustness and Consistency (runtime min/max clamping / marquee radius / configurable easing)
+STRID_PROGRESS_ROBUST_MARQUEE = Marquee radius (top: radius=10 / bottom: radius=0)
+STRID_PROGRESS_ROBUST_TIP_MARQUEE = Marquee now shares progress_radius with the main progress, so styles match
+STRID_PROGRESS_ROBUST_EASING = animation_easing (click the buttons above to set random values and observe)
+STRID_PROGRESS_ROBUST_TIP_EASING = Top: EaseLinear / Middle: EaseOutQuad (default) / Bottom: EaseOutElastic
+STRID_PROGRESS_ROBUST_CLAMP = Runtime min/max clamping (value=80, max=100)
+STRID_PROGRESS_ROBUST_BTN_SHRINK = Set max to 50
+STRID_PROGRESS_ROBUST_BTN_RESTORE = Restore max to 100
+STRID_PROGRESS_ROBUST_TIP_CLAMP = Click to set max to 50; the value should fall back to 50 instead of staying at 80.
+STRID_PROGRESS_ROBUST_REVERSE = reverse comparison (min=10, non-zero)
+STRID_PROGRESS_ROBUST_TIP_REVERSE = Top value=min should be full / Bottom value=max should be empty
+STRID_PROGRESS_GAUGE_HALF = 180 deg half-round gauge (span_angle=180)
+STRID_PROGRESS_GAUGE_GAP = 270 deg gap ring (start_angle=135)
+STRID_PROGRESS_GAUGE_CENTER = Custom center content (SetCenterCallback)
+STRID_PROGRESS_GAUGE_INDET = Indeterminate tuning (arc 240 deg / 3 deg per 24ms)
+# controls/Marquee
+STRID_MARQUEE_WINDOW_TITLE = Marquee Control Test
+STRID_MARQUEE_HINT = Hint: hover over a marquee to pause scrolling
+STRID_MARQUEE_CARD_H_LEFT = Horizontal · Left (hover pause)
+STRID_MARQUEE_CARD_H_RIGHT = Horizontal · Right (no hover pause)
+STRID_MARQUEE_CARD_V_UP = Vertical · Up
+STRID_MARQUEE_CARD_V_DOWN = Vertical · Down
+STRID_MARQUEE_CARD_STATIC = Static (fits, no scroll)
+STRID_MARQUEE_BTN_PAUSE = Pause
+STRID_MARQUEE_BTN_RESUME = Resume
+STRID_MARQUEE_BTN_UPDATE = Update Text
+STRID_MARQUEE_TEXT_H_LEFT = This is a left-scrolling announcement: welcome to the nim_duilib cross-platform UI library! The Marquee control supports both horizontal and vertical scrolling, with customizable speed and direction, pause/resume, hover pause and dynamic text updates. When the text exceeds the display area it loops automatically and seamlessly.
+STRID_MARQUEE_TEXT_H_RIGHT = Right-scrolling demo: text loops automatically when it exceeds the display area, with two copies joined end-to-end for a seamless loop; whether hovering pauses the scroll is controlled by the hover_pause attribute, and the speed can be adjusted at runtime via SetScrollSpeed.
+STRID_MARQUEE_TEXT_V_UP = This is a vertical text announcement scrolling upward.
+STRID_MARQUEE_TEXT_V_DOWN = Vertical downward scroll: vertical text loops from bottom to top.
+STRID_MARQUEE_TEXT_STATIC = Short text
+STRID_MARQUEE_TEXT_UPDATE_1 = This is a left-scrolling announcement: welcome to the nim_duilib cross-platform UI library! The Marquee control supports both horizontal and vertical scrolling with customizable speed and direction.
+STRID_MARQUEE_TEXT_UPDATE_2 = Text updated dynamically: the marquee resets its scroll position automatically when the content changes, and the speed can be adjusted at runtime via SetScrollSpeed. This demo switches to a medium speed.
+STRID_MARQUEE_TEXT_UPDATE_3 = Third content: speed, direction, pause and resume can all be adjusted via the API in real time; the text loops automatically when it exceeds the display area and is centered statically when it fits.
+# controls/StatusBar
+STRID_STATUSBAR_WINDOW_TITLE = StatusBar Control Test
+STRID_STATUSBAR_HINT = Hint: a status bar is a set of status panes; separators are drawn automatically between adjacent panes
+STRID_STATUSBAR_BTN_STATE = Toggle State
+STRID_STATUSBAR_BTN_CONN = Toggle Connection
+STRID_STATUSBAR_BTN_ADVANCE = Advance Progress
+STRID_STATUSBAR_BTN_PANEL = Set Text by Pane Index
+STRID_STATUSBAR_BTN_GRIP = Toggle Grip Drag
+STRID_STATUSBAR_CONTENT_TITLE = Main content area (simulated editor / IDE)
+STRID_STATUSBAR_CONTENT_BODY = The status bar sits at the bottom of the window and shows status hints such as cursor position, character count, connection state and background progress. It is a common element in editors, IDEs and communication apps. StatusBar derives from the horizontal container (HBox); each child control is a status pane, and vertical separators are drawn automatically between adjacent panes. Set separator_width to 0 to hide them, and use separator_color to change the color. An optional size grip (size_grip) can be drawn at the bottom-right corner. When the status bar sits at the bottom-right corner of the window, the grip is merged into the window's draggable resize area, so you can drag it to resize the window directly (set size_grip_resize="false" to disable). Panes can also be addressed by index via GetPanelCount / GetPanel / SetPanelText, with no need to FindControl the child controls. Click the buttons above to update the panes dynamically.
+STRID_STATUSBAR_STATUS_READY = State: Ready
+STRID_STATUSBAR_STATUS_BUSY = State: Busy
+STRID_STATUSBAR_CONN_ON = Link: Connected
+STRID_STATUSBAR_CONN_OFF = Link: Disconnected
+STRID_STATUSBAR_POS_TEXT = Line 128, Col 24 · 2048 chars
+STRID_STATUSBAR_BACKEND = Background:
+STRID_STATUSBAR_PLAIN_TEXT = Second status bar: separator_width="0" (no separators)
+# controls/ToolBar
+STRID_TOOLBAR_WINDOW_TITLE = ToolBar Control Test
+STRID_TOOLBAR_HINT = Hint: drag the window edge to change the width; items that no longer fit are collapsed into the "»" button at the right end, click it to see them
+STRID_TOOLBAR_NEW = New
+STRID_TOOLBAR_OPEN = Open
+STRID_TOOLBAR_SAVE = Save
+STRID_TOOLBAR_UNDO = Undo
+STRID_TOOLBAR_REDO = Redo
+STRID_TOOLBAR_CUT = Cut
+STRID_TOOLBAR_COPY = Copy
+STRID_TOOLBAR_PASTE = Paste
+STRID_TOOLBAR_FIND = Find
+STRID_TOOLBAR_REPLACE = Replace
+STRID_TOOLBAR_ZOOM_IN = Zoom In
+STRID_TOOLBAR_ZOOM_OUT = Zoom Out
+STRID_TOOLBAR_FULLSCREEN = Full Screen
+STRID_TOOLBAR_CONTENT_TITLE = ToolBar container
+STRID_TOOLBAR_CONTENT_BODY = ToolBar inherits HBox and hosts a row of tool buttons; use the Line control to draw vertical separators between button groups. When the available width is not enough, the trailing items are automatically collapsed (hidden) and a "»" button is shown at the right end; clicking it opens a flyout listing the collapsed items. When this happens, the callback registered by AttachOverflowItemActivated receives the name of the clicked item, so the application can dispatch the command.
+STRID_TOOLBAR_EVENT_NONE = No collapsed item has been clicked yet
+STRID_TOOLBAR_EVENT_ITEM = Last activated overflow item:
+STRID_TOOLBAR_DYNAMIC_HINT = Dynamic toolbar:
+STRID_TOOLBAR_DYN_BOLD = Bold
+STRID_TOOLBAR_DYN_ITALIC = Italic
+STRID_TOOLBAR_DYN_UNDERLINE = Underline
+STRID_TOOLBAR_DYN_ALIGN_LEFT = Align Left
+STRID_TOOLBAR_DYN_ALIGN_CENTER = Center
+STRID_TOOLBAR_DYN_MORE = More Items
+STRID_TOOLBAR_DYN_REMOVE = Remove Item
+STRID_TOOLBAR_EVENT_TOOL = Tool item:
+STRID_TOOLBAR_EVENT_CHECKED = Check state:
+STRID_TOOLBAR_EVENT_CHECKED_ON = checked
+STRID_TOOLBAR_EVENT_CHECKED_OFF = unchecked
+# controls/RangeSlider
+STRID_RANGESLIDER_WINDOW_TITLE = RangeSlider Control Test
+STRID_RANGESLIDER_HINT = Hint: drag the two thumbs to adjust the range; the highlighted part is the selected range
+STRID_RANGESLIDER_PRICE = Price range (horizontal)
+STRID_RANGESLIDER_RESET = Reset range
+STRID_RANGESLIDER_FULL = Full range
+STRID_RANGESLIDER_EVENT_NONE = Current range: 200 ~ 800
+STRID_RANGESLIDER_EVENT_PREFIX = Current range: 
+STRID_RANGESLIDER_MARKS = Marks and value tooltip (horizontal, shown while dragging)
+STRID_RANGESLIDER_MARKS_HINT = Hint: the dots on the track are marks; the tooltip appears while dragging or hovering and hides shortly after release; the 100°C label uses a custom color
+STRID_RANGESLIDER_EXCLUDED = Excluded range and snapping (included=false)
+STRID_RANGESLIDER_EXCLUDED_HINT = Hint: the two outer segments are highlighted, and values snap to the marks 0, 25, 50, 75 and 100
+STRID_RANGESLIDER_LEVEL = Vertical examples (volume / thermometer)
+STRID_RANGESLIDER_LEVEL_HINT = Hint: left is the volume range with visible mark dots; right is a thermometer with temperature labels and a °C tooltip shown while dragging
+# controls/Stepper
+STRID_STEPPER_WINDOW_TITLE = Stepper Control Test
+STRID_STEPPER_HINT = Hint: click a step to jump, or use the buttons below (Prev / Next / GoTo / Reset)
+STRID_STEPPER_HORIZONTAL_TITLE = Horizontal steps (install wizard)
+STRID_STEPPER_VERTICAL_TITLE = Vertical steps (config wizard)
+STRID_STEPPER_S1_TITLE = Choose location
+STRID_STEPPER_S2_TITLE = License
+STRID_STEPPER_S3_TITLE = Installing
+STRID_STEPPER_S4_TITLE = Finish
+STRID_STEPPER_S1_DESC = Select target folder
+STRID_STEPPER_S2_DESC = Read and accept
+STRID_STEPPER_S3_DESC = Writing files
+STRID_STEPPER_S4_DESC = Done
+STRID_STEPPER_V1_TITLE = Basic info
+STRID_STEPPER_V2_TITLE = Network
+STRID_STEPPER_V3_TITLE = Confirm
+STRID_STEPPER_V1_DESC = Name and purpose
+STRID_STEPPER_V2_DESC = Address and port
+STRID_STEPPER_V3_DESC = Review and submit
+STRID_STEPPER_PREV = Previous
+STRID_STEPPER_NEXT = Next
+STRID_STEPPER_GOTO = Go to step 3
+STRID_STEPPER_RESET = Reset
+STRID_STEPPER_EVENT_NONE = Current step: 2 / 4
+STRID_STEPPER_EVENT_PREFIX = Current step: 
+# controls/Rating
+STRID_RATING_WINDOW_TITLE = Rating Control Test
+STRID_RATING_HINT = Hint: when not read-only, click or drag stars to rate; hover to preview; read-only rows are display only
+STRID_RATING_READONLY_TITLE = Read-only average (4.5, with half star)
+STRID_RATING_READONLY_DESC = Average rating 4.5 / 5
+STRID_RATING_INTERACTIVE_TITLE = Interactive rating (integer mode)
+STRID_RATING_HALF_TITLE = Half-star mode (step 0.5)
+STRID_RATING_CLEAR = Clear
+STRID_RATING_SET45 = Set to 4.5
+STRID_RATING_EVENT_NONE = Rating: 3 / 5
+STRID_RATING_EVENT_PREFIX = Rating: 
+# controls/Carousel
+STRID_CAROUSEL_WINDOW_TITLE = Carousel / Pagination Control Test
+STRID_CAROUSEL_HINT = Hint: the carousel supports auto-play, infinite loop, prev/next, indicator click and drag; the pager navigates by page number or prev/next
+STRID_CAROUSEL_AUTO_TITLE = Auto play + infinite loop (switch every 2.5s, pause on hover)
+STRID_CAROUSEL_MANUAL_TITLE = Manual switch (no loop, with slide animation)
+STRID_CAROUSEL_DOTS_TITLE = Indicator only (nav buttons hidden)
+STRID_CAROUSEL_EVENT_NONE = Current index: 0 / 3
+STRID_CAROUSEL_EVENT_PREFIX = Current index: 
+STRID_CAROUSEL_PREV = Previous
+STRID_CAROUSEL_NEXT = Next
+STRID_CAROUSEL_GOTO_FIRST = Go to first
+STRID_PAGINATION_BASIC_TITLE = Pagination (10 pages, current page 3)
+STRID_PAGINATION_MANY_TITLE = Pagination (derived: 995 items / 20 per page, with first/last and ellipsis)
+STRID_PAGINATION_EVENT_NONE = Current page: 3 / 10
+STRID_PAGINATION_EVENT_PREFIX = Current page:
+STRID_PAGINATION_PAGESIZE_TITLE = Pagination (optional page-size selector, 995 items)
+STRID_PAGINATION_PAGE_SIZE_FORMAT = %d / page
+STRID_PAGINATION_PAGESIZE_EVENT_NONE = Status: page 1 / 100, 10 per page
+STRID_PAGINATION_PAGESIZE_EVENT_PREFIX = Status:
+STRID_PAGINATION_PAGESIZE_EVENT_INFO = page %d / %d, %d per page 
+# controls/TreeGrid
+STRID_TREE_GRID_WINDOW_TITLE = TreeGrid Control Test
+STRID_TREE_GRID_HINT = Hint: fixed header with vertically scrolling body; click the arrow to expand/collapse, with multi-select and parent/child check cascade
+STRID_TREE_GRID_BASIC_TITLE = Basic tree grid (multi-column / expand & collapse / click event)
+STRID_TREE_GRID_CHECK_TITLE = Check cascade (checkbox / tri-state parent / multi-select)
+STRID_TREE_GRID_COL_NAME = Name
+STRID_TREE_GRID_COL_SIZE = Size
+STRID_TREE_GRID_COL_TYPE = Type
+STRID_TREE_GRID_TYPE_FOLDER = Folder
+STRID_TREE_GRID_TYPE_FILE = File
+STRID_TREE_GRID_EXPAND_ALL = Expand All
+STRID_TREE_GRID_COLLAPSE_ALL = Collapse All
+STRID_TREE_GRID_CHECK_ALL = Check All
+STRID_TREE_GRID_CHECK_NONE = Uncheck All
+STRID_TREE_GRID_EVENT_NONE = Ready, click any row to see the event
+STRID_TREE_GRID_CHECK_EVENT_NONE = Ready, check or click a row to see the event
+STRID_TREE_GRID_EVENT_CLICK_PREFIX = Row clicked: 
+STRID_TREE_GRID_EVENT_CHECK_PREFIX = Check changed: 
+STRID_TREE_GRID_EVENT_SELECT_PREFIX = Row selected: 
+STRID_TREE_GRID_STATE_CHECKED = checked
+STRID_TREE_GRID_STATE_UNCHECKED = unchecked
+# controls/Breadcrumb
+STRID_CONTROLS_BREADCRUMB_TEST = Breadcrumb Test
+STRID_BREADCRUMB_WINDOW_TITLE = Breadcrumb Control Test
+STRID_BREADCRUMB_HINT = Hint: click an ancestor item to change the current item, or use the buttons below (Up / Root / Add / Remove)
+STRID_BREADCRUMB_BASIC_TITLE = Basic breadcrumb (current item follows the last one by default)
+STRID_BREADCRUMB_CUSTOM_TITLE = Custom form (separator > / explicit current / disabled items)
+STRID_BREADCRUMB_ITEM_HOME = Home
+STRID_BREADCRUMB_ITEM_PRODUCTS = Products
+STRID_BREADCRUMB_ITEM_DOCS = Docs
+STRID_BREADCRUMB_ITEM_CONTROLS = Controls
+STRID_BREADCRUMB_ITEM_SYSTEM = System
+STRID_BREADCRUMB_ITEM_NETWORK = Network
+STRID_BREADCRUMB_ITEM_PROXY = Proxy
+STRID_BREADCRUMB_ITEM_DETAIL = Details
+STRID_BREADCRUMB_UP = Up
+STRID_BREADCRUMB_ROOT = Go to root
+STRID_BREADCRUMB_ADD = Add item
+STRID_BREADCRUMB_REMOVE = Remove last
+STRID_BREADCRUMB_EVENT_NONE = Current item: 4 / 4
+STRID_BREADCRUMB_EVENT_PREFIX = Current item: 
+STRID_BREADCRUMB_NEW_ITEM = New item
+# controls/CascadingSelect
+STRID_CONTROLS_CASCADING_SELECT_TEST = CascadingSelect Test
+STRID_CASCADING_SELECT_WINDOW_TITLE = CascadingSelect Control Test
+STRID_CASCADING_SELECT_HINT = Hint: after picking a parent column, child columns filter automatically and deeper selections reset; wheel scrolling and disabled paths are supported
+STRID_CASCADING_SELECT_BASIC_TITLE = Basic form (three levels, localized with items_id)
+STRID_CASCADING_SELECT_CUSTOM_TITLE = Custom form (path separator > / fixed column width / disabled path)
+STRID_CASCADING_SELECT_EVENT_NONE = Selection: (none)
+STRID_CASCADING_SELECT_EMPTY = (none)
+STRID_CASCADING_SELECT_EVENT_PREFIX = Selection: 
+STRID_CASCADING_SELECT_BTN_SELECT = Select Pudong
+STRID_CASCADING_SELECT_BTN_CLEAR = Clear
+STRID_CASCADING_SELECT_BTN_ADD = Add Wuhan
+STRID_CASCADING_SELECT_BTN_DISABLE = Disable Shanghai
+STRID_CASCADING_SELECT_BTN_ENABLE = Enable all
+STRID_CASCADING_SELECT_BTN_READ = Read selection
+STRID_CASCADING_SELECT_DROPDOWN_TITLE = Dropdown form (trigger box + multi-column flyout / clear / custom display / expand on hover / disabled)
+STRID_CASCADING_SELECT_PLACEHOLDER = Please select province / city / district
+STRID_CASCADING_SELECT_PLACEHOLDER_CUSTOM = Please select system / network / proxy
+STRID_CASCADING_SELECT_PLACEHOLDER_HOVER = Expand on hover: please select province / city / district
+STRID_CASCADING_SELECT_PLACEHOLDER_NO_CLEAR = Not clearable: please select a city
+STRID_CASCADING_SELECT_BTN_DROPDOWN_SELECT = Select Pudong
+STRID_CASCADING_SELECT_BTN_DROPDOWN_CLEAR = Clear
+STRID_CASCADING_SELECT_BTN_DROPDOWN_DISPLAY = Toggle custom display
+STRID_CASCADING_SELECT_EVENT_DROPDOWN_NONE = (none)
+STRID_CASCADING_SELECT_EVENT_DROPDOWN_PREFIX = Dropdown: 
+STRID_CASCADING_SELECT_DISPLAY_PREFIX = Selected: 
+STRID_CS_EAST = East China
+STRID_CS_SOUTH = South China
+STRID_CS_NORTH = North China
+STRID_CS_CENTRAL = Central China
+STRID_CS_SHANGHAI = Shanghai
+STRID_CS_HANGZHOU = Hangzhou
+STRID_CS_GUANGZHOU = Guangzhou
+STRID_CS_SHENZHEN = Shenzhen
+STRID_CS_BEIJING = Beijing
+STRID_CS_WUHAN = Wuhan
+STRID_CS_PUDONG = Pudong
+STRID_CS_XUHUI = Xuhui
+STRID_CS_XIHU = West Lake
+STRID_CS_TIANHE = Tianhe
+STRID_CS_NANSHAN = Nanshan
+STRID_CS_HAIDIAN = Haidian
+STRID_CS_WUCHANG = Wuchang
+STRID_CS_SYSTEM = System
+STRID_CS_NETWORK = Network
+STRID_CS_PROXY = Proxy
+STRID_CS_DNS = DNS
+STRID_CS_DISPLAY = Display
+STRID_CS_THEME = Theme
+STRID_CS_DPI = Scaling
+# controls/Popover
+STRID_CONTROLS_POPOVER_TEST = Popover Test
+STRID_CONTROLS_POPCONFIRM_TEST = Popconfirm Test
+STRID_POPOVER_WINDOW_TITLE = Popover Control Test
+STRID_POPOVER_HINT = Hint: hover, focus or click the anchor to open the card; click outside the card or press Esc to dismiss it
+STRID_POPOVER_BASIC_TITLE = Basic
+STRID_POPOVER_BASIC_DESC = The simplest usage: hover the anchor to open the card; width follows card_width and height follows the content.
+STRID_POPOVER_ANCHOR_HOVER_ME = Hover me
+STRID_POPOVER_BASIC_CONTENT_1 = First line: the title comes from title_id and the body comes from content_xml.
+STRID_POPOVER_BASIC_CONTENT_2 = Second line: multi-line bodies are inserted as several Labels.
+STRID_POPOVER_TITLE = Title
+STRID_POPOVER_TRIGGER_TITLE = Three trigger modes (hover / focus / click) + manual
+STRID_POPOVER_TRIGGER_DESC = Hover, focus and click each open the card; manual only responds to the API, try the button on the right (Show() / Toggle()).
+STRID_POPOVER_ANCHOR_HOVER = Hover me
+STRID_POPOVER_ANCHOR_FOCUS = Focus me
+STRID_POPOVER_ANCHOR_CLICK = Click me
+STRID_POPOVER_ANCHOR_MANUAL = Manual (API)
+STRID_POPOVER_MANUAL_BTN = Open card
+STRID_POPOVER_HOVER_CONTENT = The card opens 100ms after the pointer enters the anchor and closes 200ms after it leaves both anchor and card.
+STRID_POPOVER_FOCUS_CONTENT = The card opens when the anchor receives focus and closes when focus is lost.
+STRID_POPOVER_CLICK_CONTENT = Clicking the anchor opens the card; clicking the anchor again, clicking outside or pressing Esc closes it.
+STRID_POPOVER_MANUAL_CONTENT = This card only responds to Show() / Hide() / Toggle(); clicking the anchor does nothing.
+STRID_POPOVER_PLACEMENT_TITLE = Placement
+STRID_POPOVER_PLACEMENT_DESC = 12 placements; the card flips to the opposite side and stays inside the work area when space is not enough.
+STRID_POPOVER_PLACEMENT_CONTENT = Observe how the card aligns to the anchor; drag the window to a screen edge to see the automatic flip.
+STRID_POPOVER_ANCHOR_TOP = Top
+STRID_POPOVER_ANCHOR_TOP_LEFT = TL
+STRID_POPOVER_ANCHOR_TOP_RIGHT = TR
+STRID_POPOVER_ANCHOR_BOTTOM = Bottom
+STRID_POPOVER_ANCHOR_BOTTOM_LEFT = BL
+STRID_POPOVER_ANCHOR_BOTTOM_RIGHT = BR
+STRID_POPOVER_ANCHOR_LEFT = Left
+STRID_POPOVER_ANCHOR_LEFT_TOP = LT
+STRID_POPOVER_ANCHOR_LEFT_BOTTOM = LB
+STRID_POPOVER_ANCHOR_RIGHT = Right
+STRID_POPOVER_ANCHOR_RIGHT_TOP = RT
+STRID_POPOVER_ANCHOR_RIGHT_BOTTOM = RB
+STRID_POPOVER_CONTROLLED_TITLE = Controlled mode (Show / Hide / Toggle)
+STRID_POPOVER_CONTROLLED_DESC = Clicking the anchor does nothing; the card is fully controlled by the buttons, and its state and close reason are reported below.
+STRID_POPOVER_CONTROLLED_ANCHOR = Controlled anchor
+STRID_POPOVER_CONTROLLED_CONTENT = This card is controlled by Show() / Hide() / Toggle(); clicking the anchor does nothing.
+STRID_POPOVER_BTN_SHOW = Show
+STRID_POPOVER_BTN_HIDE = Hide
+STRID_POPOVER_BTN_TOGGLE = Toggle
+STRID_POPOVER_BTN_STYLE = Width / placement
+STRID_POPOVER_STATE_NONE = Card state: (closed)
+STRID_POPOVER_STATE_PREFIX = Card state: {0}
+STRID_POPOVER_STATE_OPEN = opened
+STRID_POPOVER_STATE_CLOSED = closed (
+STRID_POPOVER_REASON_MANUAL = manual
+STRID_POPOVER_REASON_CLICK_OUTSIDE = clicked outside
+STRID_POPOVER_REASON_ESCAPE = escape pressed
+STRID_POPOVER_REASON_ANCHOR_LOST = anchor lost
+STRID_POPOVER_REASON_UNKNOWN = unknown
+STRID_POPOVER_RICH_TITLE = Rich content (content_xml)
+STRID_POPOVER_RICH_DESC = The card body is assembled from content_xml: multi-line text, link-colored text and buttons, and it can be closed from inside the card.
+STRID_POPOVER_RICH_ANCHOR = Open rich content card
+STRID_POPOVER_RICH_HINT = This line uses the link color (text_link_normal), suitable for "learn more" style entries.
+STRID_POPOVER_RICH_CLOSE_BTN = Close from inside
+STRID_POPOVER_RICH_NOTE = Clicking the button above closes the card from inside (the Ant Design "close from inside" demo).
+STRID_POPCONFIRM_WINDOW_TITLE = Popconfirm Control Test
+STRID_POPCONFIRM_HINT = Hint: click the anchor to open the confirmation card; click OK / Cancel to dismiss it, or click outside / press Esc to cancel
+STRID_POPCONFIRM_BASIC_TITLE = Basic
+STRID_POPCONFIRM_BASIC_DESC = Click the anchor to open the card (icon + title + description + Cancel/OK); the label below echoes the card state and close reason.
+STRID_POPCONFIRM_QUESTION = Are you sure you want to do this?
+STRID_POPCONFIRM_QUESTION_DANGER = Are you sure you want to delete this record?
+STRID_POPCONFIRM_DESCRIPTION = The change takes effect immediately, please confirm to continue.
+STRID_POPCONFIRM_DESCRIPTION_DANGER = This action cannot be undone.
+STRID_POPCONFIRM_DESCRIPTION_LONG = A longer description: the card width follows card_width and the text wraps automatically; when space is not enough the card flips to the other side of the anchor and stays inside the work area.
+STRID_POPCONFIRM_ANCHOR_BASIC = Basic confirm
+STRID_POPCONFIRM_ICON_TITLE = Icon
+STRID_POPCONFIRM_ICON_DESC = Pick the icon semantic with the icon attribute: warning (default) / info / success / error / none; colors follow the theme.
+STRID_POPCONFIRM_ANCHOR_WARNING = warning
+STRID_POPCONFIRM_ANCHOR_INFO = info
+STRID_POPCONFIRM_ANCHOR_SUCCESS = success
+STRID_POPCONFIRM_ANCHOR_ERROR = error
+STRID_POPCONFIRM_ANCHOR_NONE = none
+STRID_POPCONFIRM_OKTYPE_TITLE = OK button style
+STRID_POPCONFIRM_OKTYPE_DESC = ok_type can be primary (default) / default / danger; show_cancel="false" hides the Cancel button.
+STRID_POPCONFIRM_ANCHOR_PRIMARY = Primary button
+STRID_POPCONFIRM_ANCHOR_DEFAULT = Default button
+STRID_POPCONFIRM_ANCHOR_DANGER = Danger action
+STRID_POPCONFIRM_ANCHOR_NO_CANCEL = OK only
+STRID_POPCONFIRM_OK_DELETE = Delete
+STRID_POPCONFIRM_LONG_TITLE = Long description
+STRID_POPCONFIRM_LONG_DESC = Long descriptions wrap automatically and the card height follows the content.
+STRID_POPCONFIRM_ANCHOR_LONG = Open long card
+STRID_POPCONFIRM_KEEP_TITLE = Keep open (close_on_ok="false")
+STRID_POPCONFIRM_KEEP_DESC = Clicking OK inside the card does not close it; use the buttons on the right to call Confirm() / Cancel() from code.
+STRID_POPCONFIRM_ANCHOR_KEEP = Controlled confirm
+STRID_POPCONFIRM_BTN_CONFIRM = Call Confirm()
+STRID_POPCONFIRM_BTN_CANCEL = Call Cancel()
+STRID_POPCONFIRM_STATE_NONE = Card state: (not open)
+STRID_POPCONFIRM_STATE_PREFIX = Card state: {0}
+STRID_POPCONFIRM_STATE_OPEN = open
+STRID_POPCONFIRM_STATE_CLOSED = closed (
+STRID_POPCONFIRM_REASON_MANUAL = hidden by API
+STRID_POPCONFIRM_REASON_CLICK_OUTSIDE = clicked outside
+STRID_POPCONFIRM_REASON_ESCAPE = Esc pressed
+STRID_POPCONFIRM_REASON_ANCHOR_LOST = anchor lost
+STRID_POPCONFIRM_REASON_CONFIRM = OK clicked
+STRID_POPCONFIRM_REASON_CANCEL = Cancel clicked
+STRID_POPCONFIRM_REASON_UNKNOWN = unknown reason
+STRID_POPCONFIRM_RESULT_NONE = Last result: (nothing yet)
+STRID_POPCONFIRM_RESULT_PREFIX = Last result: {0}
+STRID_POPCONFIRM_RESULT_CONFIRM = confirmed
+STRID_POPCONFIRM_RESULT_CANCEL = cancelled
+STRID_TREE_GRID_ROW_SOURCE = Source Files
+STRID_TREE_GRID_ROW_MAIN = main.cpp
+STRID_TREE_GRID_ROW_RENDERER = Renderer.cpp
+STRID_TREE_GRID_ROW_RESOURCES = Resources
+STRID_TREE_GRID_ROW_IMAGES = Images
+STRID_TREE_GRID_ROW_LOGO = logo.png
+STRID_TREE_GRID_ROW_THEMES = themes.xml
+STRID_TREE_GRID_ROW_README = README.md
+STRID_TREE_GRID_ROW_DESIGN = Design
+STRID_TREE_GRID_ROW_SPEC = spec.md
+STRID_TREE_GRID_ROW_MOCK = mockup.svg
+STRID_TREE_GRID_ROW_DEVELOPMENT = Development
+STRID_TREE_GRID_ROW_CORE = Core
+STRID_TREE_GRID_ROW_WIDGET = Widget.cpp
+STRID_TREE_GRID_ROW_BUILD = build.bat
+STRID_TREE_GRID_TEST_TITLE = Functional Test (dynamic add/remove, mode toggles, read back)
+STRID_TREE_GRID_ADD_NODE = Add Top Node
+STRID_TREE_GRID_ADD_CHILD = Add Child
+STRID_TREE_GRID_REMOVE_NODE = Remove Selected
+STRID_TREE_GRID_TOGGLE_CHECK_MODE = Toggle Check Mode
+STRID_TREE_GRID_TOGGLE_CASCADE = Toggle Cascade
+STRID_TREE_GRID_TOGGLE_MULTI = Toggle Multi-Select
+STRID_TREE_GRID_SHOW_CHECKED = Show Checked
+STRID_TREE_GRID_EXPAND_LEVEL2 = Expand To Level 2
+STRID_TREE_GRID_TEST_NONE = Ready, click the buttons below to run functional tests
+STRID_TREE_GRID_ROW_NEW = NewNode
+STRID_TREE_GRID_TEST_ADDED = Node added: 
+STRID_TREE_GRID_TEST_REMOVED = Node removed: 
+STRID_TREE_GRID_TEST_NO_SELECT = Please select a node in the check tree first
+STRID_TREE_GRID_TEST_CHECK_MODE = Check mode: 
+STRID_TREE_GRID_TEST_CASCADE = Cascade: 
+STRID_TREE_GRID_TEST_MULTI = Multi-select: 
+STRID_TREE_GRID_TEST_CHECKED = Checked nodes: 
+STRID_TREE_GRID_TEST_EXPANDED2 = Expanded to level 2
+STRID_TREE_GRID_TEST_ON = ON
+STRID_TREE_GRID_TEST_OFF = OFF
+STRID_TREE_GRID_TEST_EMPTY = (none)
+# controls/Chart
+STRID_CHART_WINDOW_TITLE = Chart Control Test
+STRID_CHART_CARD_LINE = Line · Multi-series
+STRID_CHART_CARD_AREA = Line · Curve + Area
+STRID_CHART_CARD_BAR = Bar · Grouped (negative)
+STRID_CHART_CARD_PIE = Pie · Donut (percent)
+STRID_CHART_BTN_ADD = Append
+STRID_CHART_BTN_CLEAR = Clear
+STRID_CHART_BTN_SWITCH = Switch Data
+STRID_CHART_LINE_TITLE = Quarterly Sales Trend
+STRID_CHART_AXIS_QUARTER = Quarter
+STRID_CHART_AXIS_SALES = Sales (10k)
+STRID_CHART_AREA_TITLE = Website Visits Trend
+STRID_CHART_AXIS_DATE = Date
+STRID_CHART_AXIS_VISITS = Visits
+STRID_CHART_BAR_TITLE = Quarterly Income & Expense
+STRID_CHART_AXIS_AMOUNT = Amount (10k)
+STRID_CHART_PIE_TITLE = Traffic Source Share
+STRID_CHART_SLICE_SE = Search Engine
+STRID_CHART_SLICE_DIRECT = Direct
+STRID_CHART_SLICE_SOCIAL = Social Media
+STRID_CHART_SLICE_EMAIL = Email
+STRID_CHART_SLICE_OTHER = Others
+STRID_CHART_SERIES_THISYEAR = This Year
+STRID_CHART_SERIES_LASTYEAR = Last Year
+STRID_CHART_SERIES_INCOME = Income
+STRID_CHART_SERIES_EXPENSE = Expense
+STRID_CHART_MONTH_1 = Jan
+STRID_CHART_MONTH_2 = Feb
+STRID_CHART_MONTH_3 = Mar
+STRID_CHART_MONTH_4 = Apr
+STRID_CHART_MONTH_5 = May
+STRID_CHART_MONTH_6 = Jun
+STRID_CHART_REGION_EAST = East China
+STRID_CHART_REGION_SOUTH = South China
+STRID_CHART_REGION_NORTH = North China
+STRID_NAV_SETTINGS = Settings
+STRID_NAV_DEMO_TITLE = Demo App
+STRID_NAV_PAGE_HOME = Home
+STRID_NAV_PAGE_DASHBOARD = Dashboard
+STRID_NAV_PAGE_TOOLS = Tools
+STRID_NAV_GROUP_SYSTEM = System
+STRID_NAV_HOME_DESC = This is the Home page. Click an item in the left pane to switch pages; click the hamburger button at the top-left to expand/collapse the pane. When collapsed, only icons are shown and hover tooltips reveal the text.
+STRID_NAV_DASHBOARD_DESC = This is the Dashboard page for summary content.
+STRID_NAV_TOOLS_DESC = This is the Tools page for tool entries.
+STRID_NAV_SETTINGS_DESC = This is the Settings page, opened from the settings item pinned at the bottom of the pane.
+STRID_NAV_JUMP_TOOLS = Jump to Tools via C++
+STRID_NAV_PAGE_NOTIFICATIONS = Notifications
+STRID_NAV_PAGE_PROJECTS = Projects
+STRID_NAV_PAGE_DOCS = Docs
+STRID_NAV_PAGE_TASKS = Tasks
+STRID_NAV_PAGE_CALENDAR = Calendar
+STRID_NAV_PAGE_FAVORITES = Favorites
+STRID_NAV_PAGE_HELP = Help
+STRID_NAV_PAGE_DISABLED = Disabled item (not clickable)
+STRID_NAV_GROUP_WORKSPACE = Workspace
+STRID_NAV_NOTIFICATIONS_DESC = This is the Notifications page. With many items, the left nav list scrolls vertically inside the pane.
+STRID_NAV_PROJECTS_DESC = This is the Projects page.
+STRID_NAV_DOCS_DESC = This is the Docs page.
+STRID_NAV_TASKS_DESC = This is the Tasks page.
+STRID_NAV_CALENDAR_DESC = This is the Calendar page.
+STRID_NAV_FAVORITES_DESC = This is the Favorites page.
+STRID_NAV_HELP_DESC = This is the Help page.
+STRID_NAV_STATUS = Selected:
+STRID_NAV_BTN_ADD_ITEM = Add nav item
+STRID_NAV_BTN_REMOVE_ITEM = Remove last dynamic item
+STRID_NAV_BTN_TOGGLE = Toggle collapsed
+
+# controls/MessageBox
+# Main window UI
+STRID_MSGBOX_MAIN_TITLE          = MessageBox Demo
+STRID_MSGBOX_MAIN_HINT           = Click a button below to show a message box:
+STRID_MSGBOX_MAIN_RESULT_PREFIX  = Last result:
+STRID_MSGBOX_MAIN_RESULT_NONE    = Last result: (none)
+
+# Demo button text
+STRID_MSGBOX_BTN_OK             = OK
+STRID_MSGBOX_BTN_OK_CANCEL      = OK + Cancel
+STRID_MSGBOX_BTN_YES_NO         = Yes + No
+STRID_MSGBOX_BTN_YES_NO_CANCEL  = Yes + No + Cancel
+STRID_MSGBOX_BTN_RETRY_CANCEL   = Retry + Cancel
+STRID_MSGBOX_BTN_ICONS          = Four standard icons
+STRID_MSGBOX_BTN_LONG_TEXT      = Long text (auto-wrap, adaptive height)
+STRID_MSGBOX_BTN_CUSTOM_TEXT    = Custom button text (Save/Don't Save/Cancel)
+STRID_MSGBOX_BTN_DIALOG         = Generic Dialog (any content + custom buttons)
+
+# Generic Dialog demo
+STRID_DIALOG_DEMO_TITLE = Generic Dialog
+STRID_DIALOG_DEMO_TEXT  = The content area accepts any XML control combination; footer buttons are defined by the caller.
+STRID_DIALOG_DEMO_CHECK = This is a CheckBox example
+
+# Demo: OK
+STRID_MSGBOX_DEMO_OK_TEXT   = This is a normal informational message.
+STRID_MSGBOX_DEMO_OK_TITLE  = Information
+
+# Demo: OK + Cancel
+STRID_MSGBOX_DEMO_OK_CANCEL_TEXT   = The file has been modified. Save changes?
+STRID_MSGBOX_DEMO_OK_CANCEL_TITLE  = Save File
+
+# Demo: Yes + No
+STRID_MSGBOX_DEMO_YES_NO_TEXT   = Are you sure you want to perform this operation?
+STRID_MSGBOX_DEMO_YES_NO_TITLE  = Confirm Operation
+
+# Demo: Yes + No + Cancel
+STRID_MSGBOX_DEMO_YES_NO_CANCEL_TEXT   = Deleted items cannot be restored. Continue deleting the selected items?
+STRID_MSGBOX_DEMO_YES_NO_CANCEL_TITLE  = Delete Confirmation
+
+# Demo: Retry + Cancel
+STRID_MSGBOX_DEMO_RETRY_CANCEL_TEXT   = Network connection failed. Check your network and retry.
+STRID_MSGBOX_DEMO_RETRY_CANCEL_TITLE  = Connection Failed
+
+# Demo: Four icons
+STRID_MSGBOX_DEMO_ICONS_TEXT            = Four standard icons: Information, Warning, Error, Question.
+STRID_MSGBOX_DEMO_ICONS_TITLE_INFO      = Icon Type - Info
+STRID_MSGBOX_DEMO_ICONS_TITLE_WARNING   = Icon Type - Warning
+STRID_MSGBOX_DEMO_ICONS_TITLE_ERROR     = Icon Type - Error
+STRID_MSGBOX_DEMO_ICONS_TITLE_QUESTION  = Icon Type - Question
+
+# Demo: Long text
+STRID_MSGBOX_DEMO_LONG_TEXT_TITLE = Long Text
+STRID_MSGBOX_DEMO_LONG_TEXT_TEXT  = This is a long message used to verify multi-line text auto-wrap and adaptive window height.\n\nExplicit line breaks are also supported. The window width is fixed at 420 and the height grows with the number of lines, while buttons stay at the bottom.
+
+# Demo: Custom button text
+STRID_MSGBOX_DEMO_CUSTOM_TEXT    = Button text can be customized, useful for multilingual scenarios.
+STRID_MSGBOX_DEMO_CUSTOM_TITLE   = Custom Button Text
+STRID_MSGBOX_CUSTOM_YES          = Save
+STRID_MSGBOX_CUSTOM_NO           = Don't Save
+STRID_MSGBOX_CUSTOM_CANCEL       = Cancel
+
+# Result names
+STRID_MSGBOX_RESULT_OK      = OK (IDOK=1)
+STRID_MSGBOX_RESULT_CANCEL  = Cancel (IDCANCEL=2)
+STRID_MSGBOX_RESULT_RETRY   = Retry (IDRETRY=4)
+STRID_MSGBOX_RESULT_YES     = Yes (IDYES=6)
+STRID_MSGBOX_RESULT_NO      = No (IDNO=7)
+
+# controls/Toast
+# Main window UI
+STRID_TOAST_MAIN_TITLE = Toast Control Demo
+STRID_TOAST_MAIN_HINT  = Click a button below to show a notification at the top of this window. \nClick to dismiss instantly; hover to pause the auto-close timer:
+
+# Demo buttons
+STRID_TOAST_BTN_INFO     = Info toast (3 seconds)
+STRID_TOAST_BTN_SUCCESS  = Success toast (3 seconds)
+STRID_TOAST_BTN_WARNING  = Warning toast (5 seconds)
+STRID_TOAST_BTN_ERROR    = Error toast (5 seconds)
+STRID_TOAST_BTN_STACK    = Show 4 toasts in a row (stacked, auto reflow)
+STRID_TOAST_BTN_LONG     = Long text (auto wrap, 6 seconds)
+STRID_TOAST_BTN_MANUAL   = No auto close (0 ms, click to dismiss)
+STRID_TOAST_BTN_POS_TOP          = Top
+STRID_TOAST_BTN_POS_CENTER       = Center
+STRID_TOAST_BTN_POS_BOTTOM       = Bottom
+STRID_TOAST_BTN_POS_TOPRIGHT     = Top Right
+STRID_TOAST_BTN_POS_BOTTOMRIGHT  = Bottom Right
+STRID_TOAST_BTN_ACTION   = With action buttons (Undo / View details)
+
+# Demo toast contents
+STRID_TOAST_DEMO_INFO_TEXT     = This is an information message.
+STRID_TOAST_DEMO_SUCCESS_TEXT  = Done. Your changes have been saved.
+STRID_TOAST_DEMO_WARNING_TEXT  = Warning: the current settings may be risky.
+STRID_TOAST_DEMO_ERROR_TEXT    = The operation failed. Please try again later.
+STRID_TOAST_DEMO_LONG_TEXT     = This is a longer notification used to verify multi-line text wrapping and automatic height adjustment.\nThe toast width is fixed at 360 and its height grows with the number of lines; explicit line breaks are also supported.
+STRID_TOAST_DEMO_MANUAL_TEXT   = This toast stays until you click it.
+STRID_TOAST_DEMO_ACTION_TEXT   = This is a demo notification used to showcase the Toast action buttons (ActionButton).
+
+# Action button labels
+STRID_TOAST_ACTION_GOTIT   = Got it
+STRID_TOAST_ACTION_DETAIL  = View details
+
 # examples/render
 # Window core title
 STRID_RENDER_WINDOW_TITLE = Render Engine Test
@@ -493,10 +1657,11 @@ STRID_RENDER_TAB_IMAGE2 = Image 2
 STRID_RENDER_TAB_IMAGE3 = Image 3
 STRID_RENDER_TAB_TEXT_HORIZONTAL = Text - Horizontal
 STRID_RENDER_TAB_TEXT_VERTICAL = Text - Vertical
-STRID_RENDER_TAB_DRAW = Draw
-STRID_RENDER_TAB_PAINT = Paint
+STRID_RENDER_TAB_DRAW = Draw Image
+STRID_RENDER_TAB_PAINT = Draw Shapes
+STRID_RENDER_TAB_BOX_SHADOW = Box Shadow
 STRID_RENDER_TAB_PROPERTY_TAB = Property & Tab Page
-STRID_RENDER_TAB_WINDOW_SHADOW = Window Shadow
+STRID_RENDER_TAB_WINDOW_SHADOW = Window options
 STRID_RENDER_TAB_BITMAP_CTRL = Bitmap Ctrl
 STRID_RENDER_TAB_CONTROL_TEST = Ctrl Test
 STRID_RENDER_TAB_CONTROL_ANI = Ctrl Animation
@@ -507,10 +1672,10 @@ STRID_RENDER_PAGE2_DESC = Page2: Test image properties (SVG supports vector scal
 STRID_RENDER_PAGE3_DESC = Page3: Test image properties (Non-SVG formats do not support vector scaling)
 STRID_RENDER_PAGE4_DESC = Page4: Text Drawing - Horizontal Text
 STRID_RENDER_PAGE5_DESC = Page5: Text Drawing - Vertical Text
-STRID_RENDER_PAGE6_DESC = Page6: IRender image drawing API test (DrawImage, BitBlt, StretchBlt, AlphaBlend, 9-grid, tiling, etc.)
-STRID_RENDER_PAGE7_DESC = Page7: IRender basic shape drawing test (Line, Rect, Filled Rect, etc.)
+STRID_RENDER_PAGE6_DESC = Page6: IRender image drawing APIs (DrawImage, fade, scale & sampling quality, rotate, clip, BitBlt, StretchBlt, AlphaBlend, tiling, 9-slice, window shadow mode, etc.)
+STRID_RENDER_PAGE7_DESC = Page7: IRender shape drawing APIs (line & dash, rect, round rect, circle, ellipse, arc, polygon, path, gradient fill, box shadow, etc.)
 STRID_RENDER_PAGE8_DESC = Page8: DrawBoxShadow Test
-STRID_RENDER_PAGE10_DESC = Page10: Window Shadow Test
+STRID_RENDER_PAGE10_DESC = Page10: Window attribute switching (shadow, caption, render backend)
 STRID_RENDER_PAGE11_DESC = Page11: Bitmap Control Test
 STRID_RENDER_PAGE12_DESC = Page12: Control Comprehensive Test
 STRID_RENDER_PAGE13_DESC = Page13: Control Animation Test
@@ -534,30 +1699,76 @@ STRID_RENDER_P1_ANI_PAG = PAG Animation
 # Interactive prompt text
 STRID_RENDER_P1_HOVER_PLAY = Play on mouse hovered
 
-STRID_RENDER_SHADOW_BIG = Shadow:big
-STRID_RENDER_SHADOW_BIG_ROUND = Shadow:big_round
-STRID_RENDER_SHADOW_SMALL = Shadow:small
-STRID_RENDER_SHADOW_SMALL_ROUND = Shadow:small_round
-STRID_RENDER_SHADOW_MENU = Shadow:menu
-STRID_RENDER_SHADOW_MENU_ROUND = Shadow:menu_round
+STRID_RENDER_SHADOW_BIG = big
+STRID_RENDER_SHADOW_BIG_ROUND = big_round
+STRID_RENDER_SHADOW_SMALL = small
+STRID_RENDER_SHADOW_SMALL_ROUND = small_round
+STRID_RENDER_SHADOW_MENU = menu
+STRID_RENDER_SHADOW_MENU_ROUND = menu_round
 STRID_RENDER_SHADOW_TEST_TITLE = Window shadow function test:
-STRID_RENDER_SHADOW_TYPE_DEFAULT = Shadow type: default, Default shadow
-STRID_RENDER_SHADOW_TYPE_BIG = Shadow type: big, Big shadow (right angle, suitable for normal windows)
-STRID_RENDER_SHADOW_TYPE_BIG_ROUND = Shadow type: big_round, Big shadow (rounded corner, suitable for normal windows)
-STRID_RENDER_SHADOW_TYPE_SMALL = Shadow type: small, Small shadow (right angle, suitable for normal windows)
-STRID_RENDER_SHADOW_TYPE_SMALL_ROUND = Shadow type: small_round, Small shadow (rounded corner, suitable for normal windows)
-STRID_RENDER_SHADOW_TYPE_MENU = Shadow type: menu, Small shadow (right angle, suitable for pop-up windows like menus)
-STRID_RENDER_SHADOW_TYPE_MENU_ROUND = Shadow type: menu_round, Small shadow (rounded corner, suitable for pop-up windows like menus)
-STRID_RENDER_SHADOW_TYPE_NONE = Shadow type: none, No shadow (with border, right angle)
-STRID_RENDER_SHADOW_TYPE_NONE_ROUND = Shadow type: none_round, No shadow (with border, rounded corner)
-STRID_RENDER_SHADOW_TYPE_SYSTEM_DEFAULT = Shadow type: system_default, use system default shadow
-STRID_RENDER_SHADOW_TYPE_SYSTEM_NOT_ROUND = Shadow type: system_not_round, system shadow, not round
-STRID_RENDER_SHADOW_TYPE_SYSTEM_ROUND = Shadow type: system_round, system shadow, round
-STRID_RENDER_SHADOW_TYPE_SYSTEM_SMALL_ROUND = Shadow type: system_small_round, system shadow, small round
+STRID_RENDER_SHADOW_TYPE_BIG = big: large, right angle, for normal windows
+STRID_RENDER_SHADOW_TYPE_BIG_ROUND = big_round: large, rounded, for normal windows
+STRID_RENDER_SHADOW_TYPE_SMALL = small: small, right angle, for normal windows
+STRID_RENDER_SHADOW_TYPE_SMALL_ROUND = small_round: small, rounded, for normal windows
+STRID_RENDER_SHADOW_TYPE_MENU = menu: small, right angle, for pop-up menus
+STRID_RENDER_SHADOW_TYPE_MENU_ROUND = menu_round: small, rounded, for pop-up menus
+STRID_RENDER_SHADOW_TYPE_NONE = none: no shadow, with border, right angle
+STRID_RENDER_SHADOW_TYPE_NONE_ROUND = none_round: no shadow, with border, rounded
+STRID_RENDER_SHADOW_TYPE_SYSTEM_DEFAULT = system_default: use system default shadow
+STRID_RENDER_SHADOW_TYPE_SYSTEM_NOT_ROUND = system_not_round: system shadow, square
+STRID_RENDER_SHADOW_TYPE_SYSTEM_ROUND = system_round: system shadow, rounded
+STRID_RENDER_SHADOW_TYPE_SYSTEM_SMALL_ROUND = system_small_round: system shadow, small rounded
 STRID_RENDER_SHADOW_CLOSE_FUNC = Turn off shadow function
 STRID_RENDER_SYSTEM_CAPTION_TEST_TITLE = Window System Title Bar Function Test:
-STRID_RENDER_SYSTEM_CAPTION_ON = Enable System Title Bar
-STRID_RENDER_SYSTEM_CAPTION_OFF = Disable System Title Bar
+STRID_RENDER_SYSTEM_CAPTION_ON = System caption
+STRID_RENDER_SYSTEM_CAPTION_OFF = Custom caption
+
+# Window attribute switching
+STRID_RENDER_SHADOW_TYPE_TITLE = Shadow type
+STRID_RENDER_WINDOW_EFFECT_TITLE = Window effects
+STRID_RENDER_CAPTION_TITLE = Title bar
+STRID_RENDER_SHADOW_AND_ROUND_TITLE = Shadow and snapping
+STRID_RENDER_LAYERED_TITLE = Layered window and transparency
+STRID_RENDER_SHADOW_CUSTOM_GROUP = Shadow styles
+STRID_RENDER_SHADOW_SYSTEM_GROUP = No shadow / system
+STRID_RENDER_SHADOW_DEFAULT_BTN = Restore default
+STRID_RENDER_SHADOW_DEFAULT_RESOLVED = default resolves to:
+STRID_RENDER_SHADOW_TYPE_HINT = Applied immediately; with a system shadow, corners and snapping follow the system.
+STRID_RENDER_SHADOW_ITEM_BIG = big
+STRID_RENDER_SHADOW_ITEM_BIG_ROUND = big_round
+STRID_RENDER_SHADOW_ITEM_SMALL = small
+STRID_RENDER_SHADOW_ITEM_SMALL_ROUND = small_round
+STRID_RENDER_SHADOW_ITEM_MENU = menu
+STRID_RENDER_SHADOW_ITEM_MENU_ROUND = menu_round
+STRID_RENDER_SHADOW_ITEM_NONE = none
+STRID_RENDER_SHADOW_ITEM_NONE_ROUND = none_round
+STRID_RENDER_SHADOW_ITEM_SYSTEM_DEFAULT = system_default
+STRID_RENDER_SHADOW_ITEM_SYSTEM_NOT_ROUND = system_not_round
+STRID_RENDER_SHADOW_ITEM_SYSTEM_ROUND = system_round
+STRID_RENDER_SHADOW_ITEM_SYSTEM_SMALL_ROUND = system_small_round
+STRID_RENDER_EFFECT_SHADOW_ON = Enable shadow
+STRID_RENDER_EFFECT_SHADOW_OFF = No shadow
+STRID_RENDER_EFFECT_SNAP_ON = Snap on
+STRID_RENDER_EFFECT_SNAP_OFF = Snap off
+STRID_RENDER_EFFECT_LAYERED_ON = Layered on
+STRID_RENDER_EFFECT_LAYERED_OFF = Layered off
+STRID_RENDER_EFFECT_ALPHA_220 = alpha 220
+STRID_RENDER_EFFECT_ALPHA_255 = alpha 255
+STRID_RENDER_EFFECT_OPACITY_220 = opacity 220
+STRID_RENDER_EFFECT_OPACITY_255 = opacity 255
+STRID_RENDER_EFFECT_HINT = alpha needs a layered window; on SDL opacity does not.
+STRID_RENDER_RENDER_BACKEND_TITLE = Render backend
+STRID_RENDER_BACKEND_MODE_TITLE = Render mode
+STRID_RENDER_BACKEND_MSAA_TITLE = Anti-aliasing
+STRID_RENDER_BACKEND_CPU = CPU
+STRID_RENDER_BACKEND_GL = GL/GPU
+STRID_RENDER_BACKEND_MSAA_OFF = MSAA 0
+STRID_RENDER_BACKEND_MSAA_4 = MSAA 4x
+STRID_RENDER_BACKEND_MSAA_8 = MSAA 8x
+STRID_RENDER_BACKEND_VSYNC_TITLE = VSync
+STRID_RENDER_BACKEND_VSYNC_ON = VSync on
+STRID_RENDER_BACKEND_VSYNC_OFF = VSync off
+STRID_RENDER_BACKEND_HINT = Windows non-SDL only; falls back to CPU with a system caption or layered window; anti-aliasing and VSync apply to GL/GPU only; changing MSAA from >0 to 0 recreates the render object.
 
 STRID_RENDER_CTRL_TEST_MENUBAR_DESC =  MenuBar Example:
 STRID_RENDER_CTRL_TEST_MOVABLE_DESC = Draggable controls and containers
@@ -608,6 +1819,8 @@ STRID_RENDER_PROPGRID_GROUP_7=Group 7
 STRID_RENDER_PROPGRID_DESC_GROUP_7=Description Info 7
 STRID_RENDER_PROPGRID_GROUP_8=Group 8
 STRID_RENDER_PROPGRID_DESC_GROUP_8=Description Info 8
+STRID_RENDER_PROPGRID_GROUP_9=Group 9
+STRID_RENDER_PROPGRID_DESC_GROUP_9=Description Info 9: boolean, number and multi-line text
 
 # Property Items
 STRID_RENDER_PROPGRID_PROPERTY_1=Property 1
@@ -674,6 +1887,16 @@ STRID_RENDER_PROPGRID_DESC_FILE_PATH=Description: File Path
 STRID_RENDER_PROPGRID_FOLDER=Folder
 STRID_RENDER_PROPGRID_DESC_FOLDER=Description: Folder
 
+# Boolean/Number/Multi-line Text
+STRID_RENDER_PROPGRID_PROPERTY_BOOL=Boolean
+STRID_RENDER_PROPGRID_DESC_PROPERTY_BOOL=Description: Boolean property (edit with a check box)
+STRID_RENDER_PROPGRID_PROPERTY_INT=Integer
+STRID_RENDER_PROPGRID_DESC_PROPERTY_INT=Description: Integer property (range -100 to 100, step 5)
+STRID_RENDER_PROPGRID_PROPERTY_FLOAT=Float
+STRID_RENDER_PROPGRID_DESC_PROPERTY_FLOAT=Description: Float property (range -100 to 100, 2 decimal places)
+STRID_RENDER_PROPGRID_PROPERTY_MULTILINE=Multi-line Text
+STRID_RENDER_PROPGRID_DESC_PROPERTY_MULTILINE=Description: Multi-line text (Enter for new line, Ctrl+Enter to submit)
+
 # PropertyGrid XML Tab Text
 STRID_RENDER_PROPGRID_TAB_1_1=Tab 1-1
 STRID_RENDER_PROPGRID_TAB_1_2=Tab 1-2
@@ -683,7 +1906,7 @@ STRID_RENDER_PROPGRID_TAB_2_1=Tab 2-1
 STRID_RENDER_PROPGRID_TAB_2_2=Tab 2-2
 STRID_RENDER_PROPGRID_TAB_2_3=Tab 2-3
 STRID_RENDER_PROPGRID_TAB_2_4=Tab 2-4
-STRID_RENDER_PROPGRID_TAB_3_1_NO_DRAG=Tab 3-1: Drag sort not supported
+STRID_RENDER_PROPGRID_TAB_3_1_NO_DRAG=Tab 3-1 (no drag)
 STRID_RENDER_PROPGRID_TAB_3_1=Tab 3-1
 STRID_RENDER_PROPGRID_TAB_3_2=Tab 3-2
 STRID_RENDER_PROPGRID_TAB_3_3=Tab 3-3
@@ -746,6 +1969,13 @@ STRID_LAYOUT_PAGE_27 = Container child_halign: Not supported, set on child
 STRID_LAYOUT_PAGE_28 = Child alignment: halign: Yes, valign: No
 STRID_LAYOUT_PAGE_29 = (Child width < display area width)
 STRID_LAYOUT_PAGE_30 = (Aligned in same column)
+STRID_LAYOUT_PAGE_31 = Main-axis distribution (justify):
+STRID_LAYOUT_PAGE_32 = Space between
+STRID_LAYOUT_PAGE_33 = Space around
+STRID_LAYOUT_PAGE_34 = Space evenly
+STRID_LAYOUT_PAGE_35 = Default (start)
+STRID_LAYOUT_PAGE_36 = (Overrides child_halign / child_valign when set)
+STRID_LAYOUT_PAGE_37 = Not set (original logic)
 
 # examples/ColorTheme
 STRID_COLORTHEME_BTN_OPEN_THEME_MGR    = Open Theme Color Manager
@@ -755,13 +1985,46 @@ STRID_COLORTHEME_ENABLE_GEN_THEME = Enable Theme Color Generation
 STRID_COLORTHEME_SHOW_ALL_COLORS = Show All Colors
 STRID_COLORTHEME_LIGHT_THEME = Light Theme
 STRID_COLORTHEME_DARK_THEME = Dark Theme
+STRID_COLORTHEME_TOGGLE_1 = Toggle 1:
+STRID_COLORTHEME_TOGGLE_2 = Toggle 2:
+STRID_COLORTHEME_SWITCH_IOS = Switch(iOS):
+STRID_COLORTHEME_SWITCH_FLUENT = Switch(Fluent):
+STRID_COLORTHEME_SWITCH_MATERIAL = Switch(Material):
+STRID_COLORTHEME_BADGE_NUMBER = Badge(Count):
+STRID_COLORTHEME_BADGE_DOT = Badge(Dot):
+STRID_COLORTHEME_BADGE_BUTTON = Badge on Button:
+STRID_COLORTHEME_BADGE_MSG = Messages
+STRID_COLORTHEME_SWITCH_BADGE_GROUP = Switches & Badges
+STRID_COLORTHEME_FLYOUT_GROUP = Flyout
+STRID_COLORTHEME_FLYOUT_BOTTOM = Show at Bottom
+STRID_COLORTHEME_FLYOUT_RIGHT = Show at Right
+STRID_COLORTHEME_CALENDAR_GROUP = Calendar
+STRID_COLORTHEME_CALENDAR_DATE_PICKER = Date picker flyout:
+STRID_COLORTHEME_FLYOUT_TITLE = Flyout Title
+STRID_COLORTHEME_FLYOUT_DESC = This is a general-purpose flyout container for arbitrary content. Click outside or press Esc to close it.
+STRID_COLORTHEME_FLYOUT_CLOSE = Close
 STRID_COLORTHEME_GEN_NEUTRAL_MODE = Neutral Colors Only
-STRID_COLORTHEME_COPY_XML = Copty Xml Data
+STRID_COLORTHEME_COPY_XML = Copy XML Data
+STRID_COLORTHEME_WINDOW_TITLE = Theme Color Test - All Controls All States
+STRID_COLORTHEME_ACTIONS_GROUP = Theme & Windows
+STRID_COLORTHEME_GEN_GROUP = Color Generation
+STRID_COLORTHEME_BTN_SAVE_XML = Save XML
+STRID_COLORTHEME_BTN_RESET = Reset
+STRID_COLORTHEME_PARAM_BG_LIGHT_L = Background Light L
+STRID_COLORTHEME_PARAM_BG_DARK_L = Background Dark L
+STRID_COLORTHEME_PARAM_FG_LIGHT_L = Foreground Light L
+STRID_COLORTHEME_PARAM_FG_DARK_L = Foreground Dark L
+STRID_COLORTHEME_PARAM_SURFACE_LIGHT_OFFSET = Surface Light Offset
+STRID_COLORTHEME_PARAM_SURFACE_DARK_OFFSET = Surface Dark Offset
+STRID_COLORTHEME_PARAM_ACCENT_L = Accent Lightness
+STRID_COLORTHEME_PARAM_ACCENT_C = Accent Chroma
 STRID_COLORTHEME_COLOR_HUE = Hue:
 STRID_COLORTHEME_COLOR_BASE_L = Base Luminance:
 STRID_COLORTHEME_COLOR_PREVIEW     = Primary Color Preview
 STRID_COLORTHEME_COLOR_BACKGROUND  = Background Color
+STRID_COLORTHEME_COLOR_FOREGROUND  = Foreground Color
 STRID_COLORTHEME_COLOR_ACCENT      = Accent Color
+STRID_COLORTHEME_COLOR_ACCENT_FOREGROUND = Accent Foreground Color
 STRID_COLORTHEME_COLOR_SUCCESS     = Success Color
 STRID_COLORTHEME_COLOR_WARNING     = Warning Color
 STRID_COLORTHEME_COLOR_ERROR       = Error Color
@@ -772,3 +2035,889 @@ STRID_COLORTHEME_COLOR_SURFACE_4   = Surface Level 4
 STRID_COLORTHEME_COLOR_SURFACE_5   = Surface Level 5
 STRID_COLORTHEME_COLOR_SURFACE_6   = Surface Level 6
 STRID_COLORTHEME_COLOR_SURFACE_7   = Surface Level 7
+STRID_COLORTHEME_URLBAR_DESC = UrlBar: url_bar, url_bar_icon_secure, url_bar_icon_insecure, url_bar_edit, url_bar_clear_btn, url_bar_fav_btn
+STRID_COLORTHEME_GROUPBOX_COLLAPSIBLE = Collapsible GroupBox
+STRID_COLORTHEME_GROUPBOX_COLLAPSIBLE_CONTENT = Content area (click the title to collapse or expand)
+
+# examples/panel
+# Window and title bar
+STRID_PANEL_WINDOW_TITLE = Panel Control Example
+STRID_PANEL_APP_NAME = Panel
+
+# Panel titles (Panel does not support text_id; the sample sets them on language change)
+STRID_PANEL_TITLE_BASIC = Basic Panel (Static)
+STRID_PANEL_TITLE_COLLAPSIBLE = Collapsible Panel (Click Title Bar to Toggle)
+STRID_PANEL_TITLE_NESTED = Nested Panels (Outer Panel Contains Inner Panels)
+STRID_PANEL_TITLE_NESTED_INNER = Inner Panel (Collapsible)
+STRID_PANEL_TITLE_NESTED_HLAYOUT = Inner Panel (Horizontal Layout)
+STRID_PANEL_TITLE_CPP = C++ Controlled Panel (Collapsible)
+STRID_PANEL_TITLE_CPP_MODIFIED_FMT = C++ Controlled Panel (Modified %d Times)
+STRID_PANEL_TITLE_V = VPanel Demo (Vertical Box Layout)
+STRID_PANEL_TITLE_H = HPanel Demo (Horizontal Box Layout)
+STRID_PANEL_TITLE_STRETCH_A = Stretch Panel A
+STRID_PANEL_TITLE_STRETCH_B = Stretch Panel B (Initially Collapsed)
+STRID_PANEL_TITLE_VISIBLE = Child Visibility Retention (Rounded Corner Clipping)
+STRID_PANEL_TITLE_ARROW_ONLY = Arrow-Only Collapse (Title Text Does Not React)
+STRID_PANEL_TITLE_ACCORDION = Accordion Mode (group=settings)
+STRID_PANEL_TITLE_PROFILE = Profile
+STRID_PANEL_TITLE_NOTIFY = Notifications
+STRID_PANEL_TITLE_ABOUT = About
+STRID_PANEL_TITLE_CUSTOM_ARROW = Custom Arrow Images (Hover for Hover State)
+STRID_PANEL_TITLE_ARROW_LEFT = Arrow on the Left, Centered Title
+STRID_PANEL_TITLE_SLOT = Title Bar Slot (Right-Side Buttons Always Available)
+STRID_PANEL_TITLE_VETO = Protected Panel (Collapse Event Can Be Cancelled)
+
+# Description texts
+STRID_PANEL_DESC_BASIC = Note: The basic panel defines title bar styles through the XML attributes title / title_height / title_bk_color.
+STRID_PANEL_DESC_COLLAPSIBLE = Note: With collapsible='true', click the title bar to collapse or expand.
+STRID_PANEL_DESC_NESTED = Note: Panels can be nested; each inner panel has its own title bar and collapse state.
+STRID_PANEL_DESC_CPP = Note: The collapse animation duration (300ms) and event listeners of this panel are set in C++; 'Toggle Collapse' plays the animation, while 'Toggle Now' skips it (bPlayAnim=false of SetCollapsed).
+STRID_PANEL_DESC_V = Note: PanelVBox inherits VBox; children are arranged vertically and stretch to fill the width and height.
+STRID_PANEL_DESC_H = Note: PanelHBox inherits HBox; children are arranged horizontally.
+STRID_PANEL_DESC_STRETCH_A = After collapsing/expanding, this panel should refill the left half height (stretch mode must not be changed to a fixed height).
+STRID_PANEL_DESC_STRETCH_B = Initially collapsed; after expanding it should fill the right half, and collapse back to the title bar height.
+STRID_PANEL_DESC_VISIBLE = Steps: collapse then expand; the green label should stay hidden until 'Toggle Label' is clicked. The background must not overflow at the rounded corners of the title bar.
+STRID_PANEL_DESC_ARROW_ONLY = Steps: clicking the title text area does not collapse the panel; only the arrow on the far right toggles it.
+STRID_PANEL_DESC_ACCORDION = The following three panels share group=settings: expanding one automatically collapses the others; rapid clicks smoothly reverse the animation midway. All of them can be collapsed.
+STRID_PANEL_DESC_PROFILE = Profile settings such as nickname, avatar and signature.
+STRID_PANEL_DESC_NOTIFY = Notification preferences such as desktop notifications, sounds and do-not-disturb hours.
+STRID_PANEL_DESC_ABOUT = About information such as version number, update checks and open-source licenses.
+STRID_PANEL_DESC_CUSTOM_ARROW = The arrow uses normal/hovered state images instead of a glyph; the title text automatically avoids the arrow area, and an overly long title ends with an ellipsis.
+STRID_PANEL_DESC_ARROW_LEFT = arrow_align='left' places the arrow on the left of the title bar (like VSCode tree nodes); title_text_align='hcenter' centers the title. The arrow can show an accent color when hovered.
+STRID_PANEL_DESC_SLOT = Steps: click the empty area of the title bar to collapse/expand; clicking the 'Settings/Refresh' buttons on the right does not collapse it. The buttons remain on the title bar and stay clickable after collapsing.
+STRID_PANEL_DESC_VETO = How it works: the AttachCollapsing callback reads the checkbox state and returns false to cancel collapsing; expanding is unrestricted.
+
+# Buttons/options/labels
+STRID_PANEL_BTN_1 = Button 1
+STRID_PANEL_BTN_2 = Button 2
+STRID_PANEL_BTN_3 = Button 3
+STRID_PANEL_OPTION_A = Option A
+STRID_PANEL_OPTION_B = Option B
+STRID_PANEL_OPTION_C = Option C
+STRID_PANEL_SUB_OPTION_1 = Sub-option 1
+STRID_PANEL_SUB_OPTION_2 = Sub-option 2
+STRID_PANEL_SUB_OPTION_3 = Sub-option 3
+STRID_PANEL_ACTION_1 = Action 1
+STRID_PANEL_ACTION_2 = Action 2
+STRID_PANEL_ACTION_3 = Action 3
+STRID_PANEL_BTN_TOGGLE = Toggle Collapse
+STRID_PANEL_BTN_TOGGLE_NOANIM = Toggle Now
+STRID_PANEL_BTN_SET_TITLE = Change Title
+STRID_PANEL_ITEM_1 = Item 1
+STRID_PANEL_ITEM_2 = Item 2
+STRID_PANEL_ITEM_3 = Item 3
+STRID_PANEL_BTN_TOGGLE_LABEL = Toggle Label
+STRID_PANEL_HIDDEN_CHILD = I am a child control initially with visible=false
+STRID_PANEL_BTN_NO_COLLAPSE = A normal button below the title bar; clicking it does not collapse the panel
+STRID_PANEL_BTN_SLOT_SETTINGS = Settings
+STRID_PANEL_BTN_SLOT_REFRESH = Refresh
+STRID_PANEL_CHK_ALLOW_COLLAPSE = Allow collapsing this panel (when unchecked, clicking the title bar does nothing)
+
+# Dynamic status bar texts
+STRID_PANEL_STATUS_PREFIX = Status:
+STRID_PANEL_STATUS_READY = Ready
+STRID_PANEL_STATUS_CPP_EXPANDED = panel_cpp: Expanded (kEventExpand)
+STRID_PANEL_STATUS_CPP_COLLAPSED = panel_cpp: Collapsed (kEventCollapse)
+STRID_PANEL_STATUS_SLOT_SETTINGS = Title bar slot: 'Settings' clicked (panel not collapsed)
+STRID_PANEL_STATUS_SLOT_REFRESH = Title bar slot: 'Refresh' clicked (panel not collapsed)
+STRID_PANEL_STATUS_VETO_CANCELLED = Collapse cancelled: check 'Allow collapsing this panel' first
+STRID_PANEL_STATUS_VETO_COLLAPSED = Protected panel collapsed (the before-collapse event allowed it)
+
+# ============================================================
+# TabCtrl test window (examples/controls/TabCtrlForm)
+# Skin: controls/tabctrl.xml - key set must match zh_CN-examples.txt
+# ============================================================
+STRID_TABCTRL_WINDOW_TITLE = TabCtrl Test
+
+# Card titles
+STRID_TABCTRL_CARD_ORIENT = (1) Layout Orientation (switch horizontal / vertical at runtime)
+STRID_TABCTRL_CARD_FIXED = (2) Fixed Tabs (not draggable, no close button, always at the front)
+STRID_TABCTRL_CARD_HOVERFLOW = (3) Horizontal Overflow Scroll (bar width 300, tab width 96)
+STRID_TABCTRL_CARD_VOVERFLOW = (4) Vertical Overflow Scroll (bar height 110, tab height 36)
+STRID_TABCTRL_CARD_BADGE = (5) Tab Badges (count / 99+ / red dot / close button)
+
+# Buttons
+STRID_TABCTRL_BTN_VERT = Switch to Vertical
+STRID_TABCTRL_BTN_HORZ = Switch to Horizontal
+STRID_TABCTRL_BTN_OVERFLOW_ON = Overflow Scroll: On
+STRID_TABCTRL_BTN_OVERFLOW_OFF = Overflow Scroll: Off
+STRID_TABCTRL_BTN_FIX_ADD = Add Fixed Tab
+STRID_TABCTRL_BTN_FIX_TOGGLE = Fix / Unfix Selected
+STRID_TABCTRL_BTN_FIX_REMOVE = Remove Selected
+STRID_TABCTRL_BTN_RESET = Reset
+STRID_TABCTRL_BTN_FILL10 = Fill to 10
+STRID_TABCTRL_BTN_FILL8 = Fill to 8
+STRID_TABCTRL_BTN_HOME_LEFT = Scroll to Start
+STRID_TABCTRL_BTN_END_RIGHT = Scroll to End
+STRID_TABCTRL_BTN_PAGE_RIGHT = Page Right
+STRID_TABCTRL_BTN_HOME_UP = Scroll to Top
+STRID_TABCTRL_BTN_END_DOWN = Scroll to Bottom
+STRID_TABCTRL_BTN_PAGE_DOWN = Page Down
+STRID_TABCTRL_BTN_CLEAR = Clear
+
+# Tab titles (shared by cards 1/2/4/5 and programmatic creation)
+STRID_TAB_CTRL_HOME = Home
+STRID_TAB_CTRL_FAVORITE = Favorites
+STRID_TAB_CTRL_MSG = Messages
+STRID_TAB_CTRL_NOTIFY = Notifications
+STRID_TAB_CTRL_FEED = Feed
+STRID_TAB_CTRL_SETTINGS = Settings
+STRID_TABCTRL_TAB_1 = Tab 1
+STRID_TABCTRL_TAB_2 = Tab 2
+STRID_TABCTRL_TAB_3 = Tab 3
+STRID_TABCTRL_TAB_N = Tab %d
+STRID_TABCTRL_FIXED_N = Fixed%d
+
+# Initial state texts (refreshed by code once layout is done)
+STRID_TABCTRL_STATE_HORZ = Orientation: Horizontal
+STRID_TABCTRL_STATE_FIXED_INIT = Fixed tabs: 0
+STRID_TABCTRL_STATE_COUNT0 = Tabs: 0
+STRID_TABCTRL_RANGE_H_INIT = Visible width: 0  |  Content width: 0  |  Overflow: 0
+STRID_TABCTRL_RANGE_V_INIT = Visible height: 0  |  Content height: 0  |  Overflow: 0
+STRID_TABCTRL_POS_H_INIT = Scroll pos: 0 / 0  |  Scrollbar: none
+STRID_TABCTRL_POS_V_INIT = Scroll pos: 0 / 0  |  Scrollbar: none
+
+# Dynamic state texts (formatted by code, keep %d / %s order)
+STRID_TABCTRL_STATE_ORIENT = Orientation: %s
+STRID_TABCTRL_STATE_SCROLLBAR =  |  %s scrollbar: %s
+STRID_TABCTRL_STATE_DIR_VERT = Vertical
+STRID_TABCTRL_STATE_DIR_HORZ = Horizontal
+STRID_TABCTRL_STATE_AXIS_VERT = Vertical
+STRID_TABCTRL_STATE_AXIS_HORZ = Horizontal
+STRID_TABCTRL_STATE_BAR_SHOWN = shown (content overflows)
+STRID_TABCTRL_STATE_BAR_NONE = none
+STRID_TABCTRL_STATE_BAR_DISABLED = none (overflow scroll disabled)
+STRID_TABCTRL_STATE_FIXED = Tabs: %d  |  Fixed: %d
+STRID_TABCTRL_STATE_SELECTED =  |  Selected: %s (%s)
+STRID_TABCTRL_STATE_KIND_FIXED = Fixed
+STRID_TABCTRL_STATE_KIND_NORMAL = Normal
+STRID_TABCTRL_STATE_COUNT = Tabs: %d
+STRID_TABCTRL_STATE_OVERFLOW_OFF =  |  Overflow scroll disabled
+STRID_TABCTRL_RANGE_H = Visible width: %d  |  Content width: %d  |  Overflow: %d
+STRID_TABCTRL_RANGE_V = Visible height: %d  |  Content height: %d  |  Overflow: %d
+STRID_TABCTRL_POS = Scroll pos: %d / %d  |  Scrollbar: %s
+STRID_TABCTRL_BAR_SHOWN_SHORT = shown
+
+# Hints
+STRID_TABCTRL_TIP_ORIENT = Hint: in vertical mode tabs stretch to fill the bar width, height stays fixed
+STRID_TABCTRL_TIP_FIXED = Hint: drag grey normal tabs to reorder; fixed tabs on the left cannot be dragged
+STRID_TABCTRL_TIP_BADGE = Four badge types: count / 99+ overflow / red dot / close button on hover
+STRID_TABCTRL_TIP_CARD_ORIENT = Switch layout direction at runtime via SetTabCtrlOrientation
+STRID_TABCTRL_TIP_CARD_FIXED = Fixed tabs: not draggable, no close button
+STRID_TABCTRL_TIP_CARD_HOVERFLOW = A floating scrollbar appears on overflow; dragging a tab near the right edge auto-scrolls
+STRID_TABCTRL_TIP_CARD_VOVERFLOW = Vertical tab bar: a vertical floating scrollbar appears on overflow
+STRID_TABCTRL_TIP_CARD_VOVERFLOW2 = Hint: SetTabCtrlOrientation switches the overflow scrollbar axis automatically
+STRID_TABCTRL_TIP_CARD_BADGE = ui::TabCtrl + ui::TabCtrlItem (badge)
+
+# Cards ⑥–⑭: C1–C10 features
+STRID_TABCTRL_CARD_C1 = C1 TabBox ↔ TabCtrl two-way sync
+STRID_TABCTRL_CARD_C2 = C2 Close request / closable / middle click
+STRID_TABCTRL_CARD_C3 = C3 Selected tab auto scroll into view
+STRID_TABCTRL_CARD_C4 = C4 Keyboard navigation
+STRID_TABCTRL_CARD_C5 = C5 Wheel switches tabs / drag reorder
+STRID_TABCTRL_CARD_C6 = C6 Overflow arrow buttons (instead of scrollbar)
+STRID_TABCTRL_CARD_C7 = C7 Justified tabs / min-max width
+STRID_TABCTRL_CARD_C8 = C8 New tab button
+STRID_TABCTRL_CARD_C9 = C9 Convenience APIs
+
+# Shared switch text
+STRID_TABCTRL_SWITCH_ON = On
+STRID_TABCTRL_SWITCH_OFF = Off
+STRID_TABCTRL_STATE_NONE = none
+STRID_TABCTRL_STATE_FOCUS_YES = yes
+STRID_TABCTRL_STATE_FOCUS_NO = no
+STRID_TABCTRL_STATE_SHOWN = visible
+STRID_TABCTRL_STATE_HIDDEN = hidden
+
+# Toggle buttons (format string, %s = On/Off)
+STRID_TABCTRL_BTN_CLOSABLE = Closable: %s
+STRID_TABCTRL_BTN_MIDDLE = Middle click close: %s
+STRID_TABCTRL_BTN_WHEEL = Wheel switches tabs: %s
+STRID_TABCTRL_BTN_DRAG = Drag reorder: %s
+STRID_TABCTRL_BTN_BUTTONS = Overflow arrows: %s
+STRID_TABCTRL_BTN_JUSTIFY = Justified: %s
+STRID_TABCTRL_BTN_NEWTAB = New tab button: %s
+
+# C1 buttons and text
+STRID_TABCTRL_BTN_C1_CTRL_1 = TabCtrl select #1
+STRID_TABCTRL_BTN_C1_CTRL_2 = TabCtrl select #2
+STRID_TABCTRL_BTN_C1_CTRL_3 = TabCtrl select #3
+STRID_TABCTRL_BTN_C1_BOX_1 = TabBox select page 1
+STRID_TABCTRL_BTN_C1_BOX_2 = TabBox select page 2
+STRID_TABCTRL_BTN_C1_BOX_3 = TabBox select page 3
+STRID_TABCTRL_C1_TAB_1 = Tab A
+STRID_TABCTRL_C1_TAB_2 = Tab B
+STRID_TABCTRL_C1_TAB_3 = Tab C
+STRID_TABCTRL_C1_PAGE_1 = Page 1 content (TabBox child)
+STRID_TABCTRL_C1_PAGE_2 = Page 2 content (TabBox child)
+STRID_TABCTRL_C1_PAGE_3 = Page 3 content (TabBox child)
+
+# C2–C9 buttons and tab titles
+STRID_TABCTRL_BTN_REMOVE_SEL = Remove selected
+STRID_TABCTRL_BTN_REMOVE_LAST = Remove last
+STRID_TABCTRL_BTN_C3_FIRST = Select first
+STRID_TABCTRL_BTN_C3_LAST = Select last
+STRID_TABCTRL_BTN_C3_PREV = Previous
+STRID_TABCTRL_BTN_C3_NEXT = Next
+STRID_TABCTRL_BTN_C4_FOCUS = Focus the tab bar
+STRID_TABCTRL_BTN_C9_ADD = AddTabItemToEnd
+STRID_TABCTRL_BTN_C9_GET = GetSelectedTabItem
+STRID_TABCTRL_BTN_C9_SET = SetSelectedTabItem(#2)
+
+# C1–C9 initial status text (refreshed by code after layout)
+STRID_TABCTRL_STATE_C1_INIT = TabCtrl index: - | TabBox index: - | TabBox select events: 0
+STRID_TABCTRL_STATE_C2_INIT = Tabs: 4 | Selected: none | Closable: none | Close requests: 0 (index -1)
+STRID_TABCTRL_STATE_C3_INIT = Selected: none | Scroll position: 0 / 0
+STRID_TABCTRL_STATE_C4_INIT = Selected: none | Focus: no
+STRID_TABCTRL_STATE_C5_INIT = Selected: none | Wheel switches tabs: Off
+STRID_TABCTRL_STATE_C6_INIT = Arrows: On | Scrollbar: hidden | Overflow: 0 | Position: 0
+STRID_TABCTRL_STATE_C7_INIT = Justified: Off | Tab widths: -
+STRID_TABCTRL_STATE_C8_INIT = Tabs: 3 | New tab events: 0
+STRID_TABCTRL_STATE_C9_INIT = Tabs: 4 | Selected: none | Last action: none
+
+# C1–C9 dynamic status text (formatted in code, placeholders in order)
+STRID_TABCTRL_STATE_C1 = TabCtrl index: %d | TabBox index: %d | TabBox select events: %d
+STRID_TABCTRL_STATE_C2 = Tabs: %d | Selected: %s | Closable: %s | Close requests: %d (index %d)
+STRID_TABCTRL_STATE_C3 = Selected: %s | Scroll position: %d / %d
+STRID_TABCTRL_STATE_C4 = Selected: %s | Focus: %s
+STRID_TABCTRL_STATE_C5 = Selected: %s | Wheel switches tabs: %s
+STRID_TABCTRL_STATE_C6 = Arrows: %s | Scrollbar: %s | Overflow: %d | Position: %d
+STRID_TABCTRL_STATE_C7 = Justified: %s | Tab widths: %s
+STRID_TABCTRL_STATE_C8 = Tabs: %d | New tab events: %d
+STRID_TABCTRL_STATE_C9 = Tabs: %d | Selected: %s | Last action: %s
+
+# C1–C9 hints
+STRID_TABCTRL_TIP_C1 = Switch on either side and the other side follows; TabBox events increase by 1 each time
+STRID_TABCTRL_TIP_C2 = The close button only raises a close request (the tab is not removed); tab #2 is not closable
+STRID_TABCTRL_TIP_C3 = After selecting the first / last tab the bar scrolls so the selection stays visible
+STRID_TABCTRL_TIP_C4 = Ctrl+Tab / Ctrl+Shift+Tab / Ctrl+1..9 / Left-Right arrows
+STRID_TABCTRL_TIP_C5 = By default the wheel scrolls the bar; when enabled it switches tabs; drag a tab to see the insert marker
+STRID_TABCTRL_TIP_C6 = The floating scrollbar is hidden while arrows are on; clicking an arrow scrolls by one page
+STRID_TABCTRL_TIP_C7 = Justified tabs share the width evenly, limited by min_width / max_width
+STRID_TABCTRL_TIP_C8 = Clicking the "+" at the end raises kEventTabNew; the app creates the tab
+STRID_TABCTRL_TIP_C9 = AddTabItemToEnd / GetSelectedTabItem / SetSelectedTabItem / SelectNext(Prev)Tab
+STRID_TABCTRL_TIP_CARD_C1 = TabCtrl is bound to TabBox via tab_box_name
+STRID_TABCTRL_TIP_CARD_C2 = kEventTabClose only requests a close; removal is up to the app
+STRID_TABCTRL_TIP_CARD_C3 = The bar auto-scrolls to keep the selected tab visible
+STRID_TABCTRL_TIP_CARD_C4 = Keyboard navigation requires the tab bar to have focus
+STRID_TABCTRL_TIP_CARD_C5 = wheel_switch defaults to off; drag_insert_color sets the insert marker color
+STRID_TABCTRL_TIP_CARD_C6 = overflow_buttons and the floating scrollbar are mutually exclusive
+STRID_TABCTRL_TIP_CARD_C7 = tab_item_justify shares the width, limited by min_width / max_width
+STRID_TABCTRL_TIP_CARD_C8 = new_tab_button shows a "+" button at the end
+STRID_TABCTRL_TIP_CARD_C9 = Demonstrates the convenience APIs of the tab bar
+
+# Cards 15-22: appearance and interaction
+STRID_TABCTRL_CARD_C15 = 15 Indicator sliding animation
+STRID_TABCTRL_CARD_C16 = 16 Selected state hierarchy (bold / tint)
+STRID_TABCTRL_CARD_C17 = 17 Selected + hover feedback
+STRID_TABCTRL_CARD_C18 = 18 Vertical mode separators
+STRID_TABCTRL_CARD_C19 = 19 Bottom line break mode
+STRID_TABCTRL_CARD_C20 = 20 Focus rect / disabled state
+STRID_TABCTRL_CARD_C21 = 21 Floating badge
+STRID_TABCTRL_CARD_C22 = 22 Close button show mode
+
+# Cards 15-22: buttons
+STRID_TABCTRL_BTN_ANIM = Indicator animation: %s
+STRID_TABCTRL_BTN_ANIM_DURATION = Duration: %d ms
+STRID_TABCTRL_BTN_ANIM_NEXT = Select next tab
+STRID_TABCTRL_BTN_SEL_FONT = Selected bold: %s
+STRID_TABCTRL_BTN_SEL_BG = Selected tint: %s
+STRID_TABCTRL_BTN_HOVER_TITLE = Selected+hover color: %s
+STRID_TABCTRL_BTN_LINE_VERT = Vertical
+STRID_TABCTRL_BTN_LINE_HORZ = Horizontal
+STRID_TABCTRL_BTN_BOTTOM_LINE = Switch line mode
+STRID_TABCTRL_BTN_FOCUS_CTRL = Focus the tab bar
+STRID_TABCTRL_BTN_DISABLE = Disabled: %s
+STRID_TABCTRL_BTN_BADGE_FLOAT = Floating badge: %s
+STRID_TABCTRL_BTN_BADGE_ADD = Badge count +10
+STRID_TABCTRL_BTN_CLOSE_MODE = Switch show mode
+
+# Cards 15-22: enum texts
+STRID_TABCTRL_STATE_LINE_HORZ = Horizontal
+STRID_TABCTRL_STATE_LINE_VERT = Vertical
+STRID_TABCTRL_STATE_LINE_BREAK = broken
+STRID_TABCTRL_STATE_LINE_CONTINUOUS = continuous
+STRID_TABCTRL_MODE_AUTO = auto
+STRID_TABCTRL_MODE_BREAK = always break
+STRID_TABCTRL_MODE_FULL = always full
+STRID_TABCTRL_MODE_CLOSE_AUTO = auto
+STRID_TABCTRL_MODE_CLOSE_HOVER = hover only
+STRID_TABCTRL_MODE_CLOSE_ALWAYS = always
+STRID_TABCTRL_STATE_CLOSE_ALWAYS_SHOWN = always visible
+STRID_TABCTRL_STATE_CLOSE_HOVER_ONLY = hover only
+
+# Cards 15-22: state labels
+STRID_TABCTRL_STATE_C15_INIT = Indicator animation: on | Duration: 200 ms | Selected: none
+STRID_TABCTRL_STATE_C15 = Indicator animation: %s | Duration: %d ms | Selected: %s
+STRID_TABCTRL_STATE_C16_INIT = Selected bold: on | Selected tint: off
+STRID_TABCTRL_STATE_C16 = Selected bold: %s | Selected tint: %s | Selected: %s
+STRID_TABCTRL_STATE_C17_INIT = Selected+hover color: on | Selected: none
+STRID_TABCTRL_STATE_C17 = Selected+hover color: %s | Selected: %s
+STRID_TABCTRL_STATE_C18_INIT = Direction: vertical | Separator: horizontal | Item: -
+STRID_TABCTRL_STATE_C18 = Direction: %s | Separator: %s | Item: %s
+STRID_TABCTRL_STATE_C19_INIT = Mode: auto | At selected: continuous
+STRID_TABCTRL_STATE_C19 = Mode: %s | At selected: %s
+STRID_TABCTRL_STATE_C20_INIT = Focus: no | Disabled: off | Focus rect: hidden
+STRID_TABCTRL_STATE_C20 = Focus: %s | Disabled: %s | Focus rect: %s
+STRID_TABCTRL_STATE_C21_INIT = Floating badge: off | Badge count: 120 | Selected: none
+STRID_TABCTRL_STATE_C21 = Floating badge: %s | Badge count: %d | Selected: %s
+STRID_TABCTRL_STATE_C22_INIT = Mode: auto | Selected tab: close button always visible
+STRID_TABCTRL_STATE_C22 = Mode: %s | Selected tab: %s
+
+# Card 21: long title used to verify that the badge does not squeeze the title
+STRID_TABCTRL_LONG_TITLE = A very long tab title used to verify badges do not squeeze the text
+
+# Cards 15-22: operation tips
+STRID_TABCTRL_TIP_C15 = When the selection changes, the indicator should slide smoothly instead of jumping
+STRID_TABCTRL_TIP_C16 = In indicator style, use selected_title_font (bold) and selected_normal_color (tint) to add hierarchy
+STRID_TABCTRL_TIP_C17 = Hover the already selected tab: the hover background and title color should still respond
+STRID_TABCTRL_TIP_C18 = In vertical mode the separator should become a bottom line with proper spacing, not misaligned
+STRID_TABCTRL_TIP_C19 = auto: break when a selected background is drawn; always break; always continuous
+STRID_TABCTRL_TIP_C20 = After getting focus, the selected tab shows a focus rect (you can also use the Tab key)
+STRID_TABCTRL_TIP_C21 = A flow badge squeezes a long title; a floating badge sits at the top-right without taking title space
+STRID_TABCTRL_TIP_C22 = auto keeps auto_hide_close_button; hover only hides the close button on the selected tab too
+
+# TabCtrl standalone test window entry (controls/test.xml)
+STRID_CONTROLS_TABCTRL_FULL = TabCtrl: Vertical / Fixed / Overflow / Badge
+STRID_CONTROLS_TABCTRL_TEST_BTN = TabCtrl Test
+STRID_CONTROLS_TABCTRL_TEST_TIP = Vertical tabs / Fixed tabs / Overflow scroll / Badges / Programmatic add-remove
+
+# Avatar control (controls/avatar.xml)
+STRID_CONTROLS_AVATAR_TEST = Avatar Test
+STRID_AVATAR_WINDOW_TITLE = Avatar Control Test
+STRID_AVATAR_HINT = Hint: an avatar shows an image / icon / text in a circle or rounded square; the buttons in "Dynamic changes" change size, shape and content at runtime
+STRID_AVATAR_SIZE_TITLE = Size
+STRID_AVATAR_SIZE_DESC = size accepts the small(24) / default(32) / large(40) presets or a pixel value (e.g. 64); avatars always keep a square layout and are never stretched by the parent box.
+STRID_AVATAR_SHAPE_TITLE = Shape
+STRID_AVATAR_SHAPE_DESC = shape="circle" (default) draws a circle or an ellipse inside the control rect; shape="square" draws a rounded square whose radius follows corner.
+STRID_AVATAR_CONTENT_TITLE = Content types
+STRID_AVATAR_CONTENT_DESC = image fills the avatar with cover scaling and is clipped by the shape; icon is contained and centered; text / text_id renders text; with no content only the background is painted.
+STRID_AVATAR_PALETTE_TITLE = Auto palette
+STRID_AVATAR_PALETTE_DESC = Text avatars pick one of bg_avatar_1..6 from a stable hash of the text (the same text keeps the same color); palette="false" falls back to bg_avatar.
+STRID_AVATAR_COLOR_TITLE = Custom colors
+STRID_AVATAR_COLOR_DESC = The color attribute takes a semantic color name with the highest priority and overrides the auto palette; the glyph color comes from text_color.
+STRID_AVATAR_DYNAMIC_TITLE = Dynamic changes
+STRID_AVATAR_DYNAMIC_DESC = Change the avatar at runtime with SetSize / SetShape / SetText / SetImage / SetAutoPalette; the control repaints immediately.
+STRID_AVATAR_LABEL_CIRCLE = Circle
+STRID_AVATAR_LABEL_SQUARE = Rounded square
+STRID_AVATAR_LABEL_CORNER = Large radius
+STRID_AVATAR_LABEL_ELLIPSE = Ellipse
+STRID_AVATAR_LABEL_IMAGE = Image (cover)
+STRID_AVATAR_LABEL_ICON = Icon (contain)
+STRID_AVATAR_LABEL_TEXT = Text
+STRID_AVATAR_LABEL_TEXT_ID = Text (text_id)
+STRID_AVATAR_LABEL_BOLD = Bold text
+STRID_AVATAR_LABEL_EMPTY = Empty
+STRID_AVATAR_SAMPLE_TEXT = i18n
+STRID_AVATAR_BTN_SIZE = Change size
+STRID_AVATAR_BTN_SHAPE = Change shape
+STRID_AVATAR_BTN_TEXT = Change text
+STRID_AVATAR_BTN_IMAGE = Toggle image
+STRID_AVATAR_BTN_CLEAR = Clear content
+STRID_AVATAR_BTN_PALETTE = Toggle palette
+STRID_AVATAR_STATE_INIT = Size 40px · Shape Circle · Content Text(Tom) · Palette on
+STRID_AVATAR_STATE_FORMAT = Size {0}px · Shape {1} · Content {2} · Palette {3}
+STRID_AVATAR_STATE_CONTENT_TEXT = Text({0})
+STRID_AVATAR_STATE_CONTENT_EMPTY = empty
+STRID_AVATAR_STATE_PALETTE_ON = on
+STRID_AVATAR_STATE_PALETTE_OFF = off
+STRID_COLORPICKER_DEMO_CURRENT  = Current color
+STRID_COLORPICKER_DEMO_TITLE  = ColorPicker
+STRID_COLORPICKER_DEMO_OPEN  = Open picker
+STRID_COLORPICKER_DEMO_LOG  = Event log
+STRID_COLORPICKER_DEMO_CLEAR  = Clear
+STRID_COLORPICKER_DEMO_HINT  = While dragging in the picker, AttachSelectColor fires continuously and this window previews the color; AttachWindowClose delivers the final color only when you press OK, while Cancel or Esc discards it.
+STRID_COLORPICKER_DEMO_SELECT  = [select]
+STRID_COLORPICKER_DEMO_CLOSED  = [close]
+STRID_COLORPICKER_DEMO_RESULT_OK  = OK
+STRID_COLORPICKER_DEMO_RESULT_CANCEL  = Cancel
+STRID_COLORPICKER_DEMO_RESULT_CLOSE  = close button
+STRID_CHAT_MENU_NEW_CHAT          = New Chat
+STRID_CHAT_MENU_CONTACTS          = Contacts
+STRID_CHAT_MENU_ABOUT             = About This Demo
+STRID_CHAT_MENU_LOGOUT            = Sign Out
+STRID_CHAT_TIP_NEW_SESSION        = Click a friend in Contacts to start a new chat
+STRID_CHAT_TIP_VIDEO              = Video calls are not supported in this demo
+STRID_CHAT_TIP_PHONE              = Voice calls are not supported in this demo
+STRID_CHAT_TIP_MORE               = More actions are not supported in this demo
+STRID_CHAT_TIP_IMAGE              = The demo can only send built-in sample images
+STRID_CHAT_TIP_HISTORY            = Chat history is not supported in this demo
+STRID_CHAT_TIP_ABOUT              = nim_duilib chat layout demo
+STRID_CHAT_TIP_START_CHAT         = New chat started, try sending a message
+STRID_CHAT_TIP_NO_SESSION_SLOT    = The session list is full, no more new chats
+STRID_CHAT_MSG_SESSION_START      = You started a new conversation
+STRID_CHAT_SEARCH_EMPTY           = No matching results
+
+# ========================================================
+# examples/controls (Controls Gallery)
+STRID_GALLERY_HERO_SUBTITLE       = Live previews and dedicated test pages for the most common controls. Everything is interactive and adapts to light/dark themes.
+STRID_GALLERY_HERO_TAG1           = Common controls
+STRID_GALLERY_HERO_TAG2           = Light / Dark
+STRID_GALLERY_HERO_TAG3           = Manual test
+STRID_GALLERY_OPEN_TEST           = Open test page
+STRID_GALLERY_FOOTER              = Tip: every card is interactive. Click "Open test page" for the full feature set. Toggle the switch on the right to try the system tray icon.
+STRID_GALLERY_STAT_BASIC          = Basic
+STRID_GALLERY_STAT_BASIC_DESC     = Buttons, checkboxes, switches, badges and elements
+STRID_GALLERY_STAT_INPUT          = Input
+STRID_GALLERY_STAT_INPUT_DESC     = Text, combo, date time, search and hotkeys
+STRID_GALLERY_STAT_DATA           = Data display
+STRID_GALLERY_STAT_DATA_DESC      = Progress, lists, trees, charts and rating
+STRID_GALLERY_STAT_FEEDBACK       = Feedback
+STRID_GALLERY_STAT_FEEDBACK_DESC  = Dialogs, toasts, popovers and masks
+STRID_GALLERY_SEC_BASIC           = Basic controls
+STRID_GALLERY_SEC_BASIC_DESC      = The most frequently used interactive elements
+STRID_GALLERY_SEC_INPUT           = Input controls
+STRID_GALLERY_SEC_INPUT_DESC      = Text input, selection, date and time
+STRID_GALLERY_SEC_DATA            = Data display
+STRID_GALLERY_SEC_DATA_DESC       = Progress, lists, tables and charts
+STRID_GALLERY_SEC_FEEDBACK        = Feedback and overlays
+STRID_GALLERY_SEC_FEEDBACK_DESC   = Notifications, popovers and masks
+STRID_GALLERY_SEC_NAV             = Navigation and layout
+STRID_GALLERY_SEC_NAV_DESC        = Tabs, navigation, breadcrumb and containers
+STRID_GALLERY_CARD_BUTTON_DESC    = Primary, secondary and danger buttons with hover/pressed states.
+STRID_GALLERY_CARD_CHECK_DESC     = Checkboxes are independent; options are mutually exclusive.
+STRID_GALLERY_CARD_SWITCH_DESC    = Switches support selected, disabled, loading and custom track colors.
+STRID_GALLERY_CARD_BADGE_DESC     = Badges support numbers, a 99+ cap, red dots and floating positioning.
+STRID_GALLERY_CARD_ELEMENT_DESC   = Labels, hyperlinks, rich text and separator lines.
+STRID_GALLERY_ELEMENT_RICHTEXT_TEXT = RichText: <a href="www.baidu.com">Baidu</a> / <a href="www.qq.com">Tencent</a>, <b>bold</b>, <i>italic</i>.
+STRID_GALLERY_RICHTEXT_TITLE      = RichText Typography Sample
+STRID_GALLERY_RICHTEXT_SAMPLE     = <h3>Heading level 3</h3><p>Body text supports <b>bold</b>, <i>italic</i>, <u>underline</u>, <s>strikethrough</s>, <font color="#FF0078D4">custom color</font> and <bgcolor color="#220078D4">inline background</bgcolor>.</p><p>Link group: <a href="https://www.example.com">Plain link</a> and <a href="https://www.example.org" title="Example site">link with tooltip</a> keep natural spacing.</p><ul><li>List item one: list layout check</li><li>List item two with <a href="https://www.example.net">inline link</a></li></ul>
+STRID_GALLERY_RICHTEXT_WRAP_TITLE = Word wrap (word_wrap=true)
+STRID_GALLERY_RICHTEXT_WRAP_TEXT  = Word wrap sample: when a line does not fit, the text wraps by control width and keeps the paragraph complete.
+STRID_GALLERY_RICHTEXT_TRUNC_TITLE = Truncate (word_wrap=false)
+STRID_GALLERY_RICHTEXT_TRUNC_TEXT = Truncate sample: when a line does not fit, the text is clipped with an ellipsis and never overflows into neighbors.
+
+# controls/RichText test page
+STRID_RICHTEXT_WINDOW_TITLE = RichText Test
+STRID_RICHTEXT_HINT = Hint: this page covers inline formatting, links (tooltip and visited color), paragraphs and block tags, layout control, inline images and text selection.
+STRID_RICHTEXT_SEC_INLINE = Inline formatting
+STRID_RICHTEXT_INLINE_EXAMPLE = <b>bold</b> · <i>italic</i> · <u>underline</u> · <s>strike</s> · <ins>inserted</ins> · superscript x<sup>2</sup> · subscript H<sub>2</sub>O · <font color="#FF0078D4" size="15">font color and size</font> · <bgcolor color="#220078D4">inline background</bgcolor> · <span color="#FFE85854">span color</span>
+STRID_RICHTEXT_SEC_LINK = Links and tooltips
+STRID_RICHTEXT_LINK_EXAMPLE = Link rules: <a href="https://www.example.com">normal link</a>, <a href="https://www.example.org" title="Custom tooltip: example site">link with title</a>, <a href="https://www.example.net">https://www.example.net</a> (display text equals URL, so no tooltip).
+STRID_RICHTEXT_LINK_NOUNDERLINE_EXAMPLE = link_font_underline=false: <a href="https://www.baidu.com">Baidu</a> has no underline by default; hovering and pressing draw an underline and change the color; visited links use the visited color.
+STRID_RICHTEXT_LINK_EVENT_NONE = Link events: hover or click the links above to see the event output.
+STRID_RICHTEXT_LINK_EVENT_CLICK = Link event (click): %s
+STRID_RICHTEXT_LINK_EVENT_HOVER = Link event (hover): %s
+STRID_RICHTEXT_LINK_EVENT_LEAVE = Link event (leave): %s
+STRID_RICHTEXT_SEC_BLOCK = Paragraphs and block tags
+STRID_RICHTEXT_BLOCK_EXAMPLE = <h1>H1 heading</h1><h2>H2 heading</h2><h3>H3 heading</h3><p align="left">Left aligned: paragraph spacing is controlled by paragraph_spacing.</p><p align="center">Centered paragraph: p align="center".</p><p align="right">Right aligned paragraph: p align="right".</p><p align="justify">Justified paragraph: shows how justify distributes spaces on both ends of the line.</p><ul><li>Unordered list item with a bullet</li><li>Unordered list item with a <a href="https://www.example.com">link inside a list</a></li></ul><ol><li>Ordered list item</li></ol><hr color="#FFD0D7DE"/>
+STRID_RICHTEXT_SEC_LAYOUT = Layout control
+STRID_RICHTEXT_LAYOUT_WRAP_TITLE = Word wrap (word_wrap=true)
+STRID_RICHTEXT_LAYOUT_WRAP_TEXT = Word wrap sample: when a line does not fit, the text wraps by control width and keeps the paragraph complete.
+STRID_RICHTEXT_LAYOUT_NOWRAP_TITLE = Single-line clip and multi-line clip
+STRID_RICHTEXT_LAYOUT_NOWRAP_TEXT = Single-line clip sample: text wider than the control is clipped with an ellipsis and never overflows into neighbors.
+STRID_RICHTEXT_LAYOUT_MAXLINES_TEXT = Multi-line clip sample (max_lines=3, text_overflow=clip): content beyond three lines is clipped and no longer painted.
+STRID_RICHTEXT_LAYOUT_SPACING_TEXT = <p>Sample paragraph with 1.6x row spacing, 1px letter spacing, 24px first-line indent and 8,6,8,6 text padding: verifies the combination of row_spacing_mul, letter_spacing, text_indent and text_padding.</p>
+STRID_RICHTEXT_SEC_INTERACTIVE = Inline image and interaction
+STRID_RICHTEXT_IMAGE_EXAMPLE = Inline image: <img src="public/slider/slider_blue_fg.png" width="18" height="18"/> the bottom of the image aligns with the text baseline.
+STRID_RICHTEXT_INTERACTIVE_EXAMPLE = Interactive text: <a href="https://www.example.com">sample link</a>, supports mouse text selection, select-all/copy and link clicks.
+STRID_RICHTEXT_STATUS_EMPTY = Status: waiting for input
+STRID_RICHTEXT_STATUS_FMT = Status: align=%s  links=%d  selected chars=%d  word wrap=%s
+STRID_RICHTEXT_STATUS_COPIED = Status: the selected text has been copied to the clipboard
+STRID_RICHTEXT_STATUS_NO_SELECTION = Status: no text is currently selected
+STRID_RICHTEXT_ALIGN_LEFT = left
+STRID_RICHTEXT_ALIGN_CENTER = center
+STRID_RICHTEXT_ALIGN_RIGHT = right
+STRID_RICHTEXT_ALIGN_JUSTIFY = justify
+STRID_RICHTEXT_ON = on
+STRID_RICHTEXT_OFF = off
+STRID_RICHTEXT_BTN_ALIGN = Cycle align
+STRID_RICHTEXT_BTN_WRAP = Toggle wrap
+STRID_RICHTEXT_BTN_LINK_COLOR = Link colors
+STRID_RICHTEXT_BTN_APPEND = Append text
+STRID_RICHTEXT_BTN_CLEAR = Clear text
+STRID_RICHTEXT_BTN_RESTORE = Restore text
+STRID_RICHTEXT_BTN_SELECT_ALL = Select all
+STRID_RICHTEXT_BTN_COPY = Copy selection
+STRID_RICHTEXT_BTN_CLEAR_SELECTION = Clear selection
+STRID_RICHTEXT_APPEND_TEXT = Appended text: <b>AppendText</b> accepts formatted tags, so the link count increases after appending <a href="https://www.example.com/append">appended link</a>.
+
+# controls/Label test page
+STRID_GALLERY_LABEL_TITLE = Label Text Control
+STRID_GALLERY_LABEL_DESC = Single/multi-line text, alignment, state colors, vertical text, ellipsis, padding and RichText mode.
+STRID_GALLERY_LABEL_SAMPLE = Multi-line text combined with line and word spacing, plus automatic ellipsis and tooltip.
+STRID_GALLERY_LABEL_ALIGN_SAMPLE = Centered horizontally and vertically
+STRID_GALLERY_LABEL_VERTICAL_SAMPLE = Vertical
+STRID_LABEL_WINDOW_TITLE = Label Test
+STRID_LABEL_HINT = Hint: this page covers text content, alignment, multi-line and spacing, state colors, vertical text, ellipsis, padding, RichText mode and runtime APIs.
+STRID_LABEL_SEC_BASIC = Basic text
+STRID_LABEL_BASIC_DEFAULT = Default text: default font and text color, single line.
+STRID_LABEL_BASIC_COLOR = Font and color: font="system_bold_15", text_color="color_accent".
+STRID_LABEL_BASIC_PADDING = Text padding: text_padding="8,4,8,4" with a border.
+STRID_LABEL_SEC_MULTILINE = Multi-line text and spacing
+STRID_LABEL_MULTI_DEFAULT_TITLE = Multi-line text (multi_line=true)
+STRID_LABEL_MULTI_DEFAULT = Multi-line text wraps by control width, and the \n escape also starts a new line.
+STRID_LABEL_MULTI_SPACING_TITLE = Line and word spacing (spacing_mul=1.5, spacing_add=4, word_spacing=1)
+STRID_LABEL_MULTI_SPACING = Line spacing is 1.5x the font size plus 4 pixels, with 1 pixel word spacing.
+STRID_LABEL_SEC_ALIGN = Text alignment
+STRID_LABEL_ALIGN_H_TITLE = Horizontal alignment: left / hcenter / right
+STRID_LABEL_ALIGN_H_LEFT = Left
+STRID_LABEL_ALIGN_H_CENTER = Center
+STRID_LABEL_ALIGN_H_RIGHT = Right
+STRID_LABEL_ALIGN_V_TITLE = Vertical alignment: top / vcenter / bottom
+STRID_LABEL_ALIGN_V_TOP = Top
+STRID_LABEL_ALIGN_V_CENTER = Center
+STRID_LABEL_ALIGN_V_BOTTOM = Bottom
+STRID_LABEL_ALIGN_JUSTIFY_SAMPLE = Justified (hjustify): every line is stretched across the width, and the last line stays left aligned.
+STRID_LABEL_SEC_STATE = State text colors
+STRID_LABEL_STATE_NORMAL = Text color changes on hover and press
+STRID_LABEL_STATE_DISABLED = Text color when the control is disabled
+STRID_LABEL_STATE_HOVER = Green on hover, orange when pressed
+STRID_LABEL_SEC_VERTICAL = Vertical text
+STRID_LABEL_VERTICAL_DEFAULT = Vertical text (vertical_text=true)
+STRID_LABEL_VERTICAL_FONT_HEIGHT = Equal glyph height (use_font_height=true)
+STRID_LABEL_VERTICAL_ASCII = Rotated ASCII (ascii_rotate_90=true)
+STRID_LABEL_VERTICAL_SAMPLE = Vertical sample
+STRID_LABEL_VERTICAL_ASCII_SAMPLE = Win2026
+STRID_LABEL_SEC_ELLIPSIS = Ellipsis and clipping
+STRID_LABEL_ELLIPSIS_DEFAULT_TITLE = End ellipsis (end_ellipsis=true, tooltip shown automatically)
+STRID_LABEL_ELLIPSIS_SAMPLE = This is a long piece of text used to verify the trailing ellipsis when the control is too narrow.
+STRID_LABEL_ELLIPSIS_PATH_TITLE = Path ellipsis (path_ellipsis=true)
+STRID_LABEL_ELLIPSIS_PATH_SAMPLE = C:\\Program Files\\nim_duilib\\bin\\resources\\themes\\default\\controls\\label.xml
+STRID_LABEL_ELLIPSIS_NONE_TITLE = No ellipsis (end_ellipsis=false)
+STRID_LABEL_SEC_INTERACTIVE = Runtime API tests
+STRID_LABEL_INTERACTIVE_TEXT = This is an interactive Label. The buttons below change single/multi-line mode, alignment, vertical text, newline replacement, RichText mode, padding, tooltip and font.
+STRID_LABEL_RICH_SAMPLE = The label supports <b>bold</b>, <i>italic</i>, <u>underline</u> and <font color="#FF0078D4">colored text</font>.
+STRID_LABEL_STATUS_EMPTY = Status: waiting for input
+STRID_LABEL_STATUS_FMT = Status: align=%s  single line=%s  vertical=%s  newline=%s  RichText=%s
+STRID_LABEL_ALIGN_LEFT = left
+STRID_LABEL_ALIGN_CENTER = center
+STRID_LABEL_ALIGN_RIGHT = right
+STRID_LABEL_ALIGN_JUSTIFY = justify
+STRID_LABEL_ON = on
+STRID_LABEL_OFF = off
+STRID_LABEL_BTN_SINGLE = Single line
+STRID_LABEL_BTN_ALIGN = Cycle align
+STRID_LABEL_BTN_VERTICAL = Vertical text
+STRID_LABEL_BTN_NEWLINE = Newline
+STRID_LABEL_BTN_RICH = RichText
+STRID_LABEL_BTN_PADDING = Padding
+STRID_LABEL_BTN_TOOLTIP = ToolTip
+STRID_LABEL_BTN_FONT = Cycle font
+STRID_GALLERY_CARD_RICHEDIT_DESC  = Single/multi-line editing, prompts, numeric spin, password and drag-drop.
+STRID_GALLERY_CARD_PROGRESS_DESC  = Linear progress, slider and circular progress demo.
+STRID_GALLERY_CARD_SHOW_DESC      = Rating, stepper, avatar and carousel components.
+STRID_GALLERY_CARD_FEEDBACK_DESC  = Message boxes, toasts and non-intrusive notifications.
+STRID_GALLERY_CARD_POPOVER_DESC   = Popover and popconfirm with four placement directions.
+STRID_GALLERY_CARD_FLYOUT_DESC    = Flyout, calendar and mask demos in one page.
+STRID_GALLERY_CARD_MODAL_DESC     = Modal dialogs and the color picker.
+STRID_GALLERY_CARD_TAB_DESC       = Tab control and range slider.
+STRID_GALLERY_CARD_NAV_DESC       = Navigation view, breadcrumb and cascading select.
+STRID_TEST_TITLE                  = Interaction and Elements Test
+STRID_TEST_HINT                   = This page gathers flyouts, calendars, tag input, auto complete, search box, context menus, masks and basic elements for manual testing.
+STRID_TEST_SEC_FEEDBACK           = Feedback and notifications
+STRID_TEST_SEC_POPUP              = Overlays and menus
+STRID_TEST_SEC_INPUT              = Enhanced input
+STRID_TEST_SEC_ELEMENT            = Basic elements
+STRID_TEST_NOTIFY_DESC            = Native system notifications appear in the OS notification center and require permission.
+STRID_TEST_FLYOUT_DESC            = Show a flyout from the anchor button in four directions.
+STRID_TEST_CALENDAR_DESC          = Calendar flyout with single date and range selection.
+STRID_TEST_CONTEXT_DESC           = Attach a context menu to a button and echo the selected item.
+STRID_TEST_HOTKEY_DESC            = Set a window hotkey, then press the combination while the window is active.
+STRID_TEST_MASK_DESC              = Demonstrates modal masks, onboarding highlight, click-through and loading masks.
+STRID_BCB_GROUP_BADGE             = Badge
+STRID_BCB_BADGE_DESC              = Badges show unread counts, status dots or quantities.
+STRID_BCB_BADGE_COUNT             = Number
+STRID_BCB_BADGE_DOT               = Dot
+STRID_BCB_BADGE_FLOAT             = Floating
+STRID_BCB_BADGE_FLOAT_BTN         = Messages
+
+STRID_COMBO_WINDOW_TITLE          = Combo Drop-down
+STRID_COMBO_DESC                  = Demonstrates the three Combo styles, FilterCombo filtering, CheckCombo multi-select and the disabled state; the selection is echoed below in real time.
+STRID_COMBO_BASIC                 = Basic Combo Styles
+STRID_COMBO_DROP_LIST             = drop_list (not editable)
+STRID_COMBO_DROP_DOWN             = drop_down (editable)
+STRID_COMBO_DISABLED              = Disabled
+STRID_COMBO_FILTER                = FilterCombo (filter by keyword)
+STRID_COMBO_CHECK                 = CheckCombo (multi-select)
+STRID_COMBO_CHECK_PROMPT          = Please select (multi-select)
+STRID_COMBO_SCROLL_HINT           = The drop-down list supports scrolling and suits large data sets.
+STRID_COMBO_EVENT                 = Event Echo
+STRID_COMBO_EVENT_DEFAULT         = Select any drop-down item above...
+STRID_COMBO_EVENT_DROP_LIST       = drop_list selected: %s
+STRID_COMBO_EVENT_DROP_DOWN       = drop_down selected: %s
+STRID_COMBO_EVENT_FILTER          = FilterCombo selected: %s
+STRID_LISTVIEW_WINDOW_TITLE       = ListBox / TreeView Lists and Trees
+STRID_LISTVIEW_DESC               = Demonstrates the vertical VListBox, horizontal HListBox, a basic ListBox and a multi-level TreeView; single and double clicks are echoed.
+STRID_LISTVIEW_VLIST              = VListBox (vertical list + scrollbar)
+STRID_LISTVIEW_HLIST              = HListBox / ListBox (horizontal)
+STRID_LISTVIEW_LISTBOX_DEFAULT    = ListBox (horizontal layout by default)
+STRID_LISTVIEW_TREE               = TreeView (multi-level tree)
+STRID_LISTVIEW_EVENT              = Event Echo
+STRID_LISTVIEW_EVENT_DEFAULT      = Select an item in a list or tree...
+STRID_LISTVIEW_EVENT_VLIST        = VListBox item %d selected: %s
+STRID_LISTVIEW_TOAST_DOUBLE_CLICK = Double click: %s
+STRID_LISTVIEW_EVENT_TREE         = TreeView selected: %s
+STRID_DATETIME_WINDOW_TITLE       = DateTime
+STRID_DATETIME_DESC               = Demonstrates date/time edit formats: up/down buttons, calendar popup, time popup, seconds display, min/max dates and disabled dates.
+STRID_DATETIME_FORMATS            = Edit Formats
+STRID_DATETIME_CALENDAR_SECONDS   = date_time_calendar + seconds
+STRID_DATETIME_LIMIT              = Date Limits
+STRID_DATETIME_LIMIT_DESC         = min_date / max_date restrict the selectable range; disabled_dates marks unavailable dates; first_day_of_week sets the first day of the week.
+STRID_DATETIME_RANGE              = Range 2026-01-01 ~ 2026-12-31
+STRID_DATETIME_DISABLED_WEEKEND   = Weekend disabled (sample date string)
+STRID_DATETIME_NOW                = Current Time
+STRID_DATETIME_EVENT              = Event Echo
+STRID_DATETIME_EVENT_DEFAULT      = Change any date or time and the latest value is shown here in real time.
+STRID_DATETIME_EVENT_VALUE        = %s current value: %s
+STRID_RICHEDIT_WINDOW_TITLE       = RichEdit Text Input
+STRID_RICHEDIT_DESC               = Demonstrates single-line/multi-line editing, scrollbar styles, placeholder text, numeric Spin, password mode and the context menu; txt/md files can be dropped into the editor.
+STRID_RICHEDIT_SINGLE_LINE        = Single-line Input
+STRID_RICHEDIT_PLAIN_PROMPT       = Plain single line + placeholder + clear button
+STRID_RICHEDIT_PROMPT_INPUT       = Enter text; use the clear button to reset
+STRID_RICHEDIT_SPIN               = Numeric Spin (range -64 ~ 64)
+STRID_RICHEDIT_PASSWORD           = Password mode (click the eye icon to toggle visibility)
+STRID_RICHEDIT_PROMPT_PASSWORD    = Please enter password
+STRID_RICHEDIT_MULTI_LINE         = Multi-line Input
+STRID_RICHEDIT_MULTI_DEFAULT      = RichEdit (default scrollbar)
+STRID_RICHEDIT_MULTI_SELF_DRAWN   = RichEdit2 (cross-platform, self-drawn)
+STRID_RICHEDIT_EVENT              = Event Echo
+STRID_RICHEDIT_EVENT_DEFAULT      = Edit any input box and the character count is shown here.
+STRID_RICHEDIT_EVENT_PASSWORD     = Password box: %d characters entered
+STRID_RICHEDIT_EVENT_CHARS        = RichEdit character count: %d
+STRID_RICHEDIT_EVENT_CHARS2       = RichEdit2 character count: %d
+STRID_RICHEDIT_EVENT_SINGLE       = Single-line input: %s
+STRID_CHART_REALTIME_TITLE        = Realtime Monitoring (incremental update + scrolling window + axis formatting)
+STRID_CHART_REALTIME_START        = Start
+STRID_CHART_REALTIME_PAUSE        = Pause
+STRID_CHART_REALTIME_CLEAR        = Clear
+STRID_CHART_REALTIME_JITTER       = Jitter
+STRID_CHART_REALTIME_CHART_TITLE  = Realtime Monitoring: CPU Usage (simulated)
+STRID_CHART_REALTIME_X_AXIS       = Time
+STRID_CHART_REALTIME_Y_AXIS       = Usage
+STRID_AVATAR_NAME_ZHANGWEI        = Zhang Wei
+STRID_AVATAR_NAME_LINA            = Li Na
+STRID_AVATAR_NAME_WANGQIANG       = Wang Qiang
+STRID_AVATAR_NAME_ZHAOMIN         = Zhao Min
+STRID_CONTROLS_RICHEDIT_PROMPT_HINT = Enter text
+STRID_CONTROLS_SEARCHBOX_PROMPT_HINT = Search controls...
+STRID_CONTROLS_TAGINPUT_PROMPT_HINT = Add tag
+STRID_CONTROLS_AUTOCOMPLETE_PROMPT_HINT = Autocomplete input
+STRID_CONTROLS_BALLOON_CARD       = Balloon Card
+STRID_CONTROLS_OPEN_FLYOUT_PAGE   = Open interaction page
+STRID_CONTROLS_MORE_COMPONENTS    = More: Timeline / Marquee / Animation / StatusBar / ToolBar
+STRID_CONTROLS_TRAY_BALLOON_TITLE = Tip
+STRID_CONTROLS_TRAY_BALLOON_TEXT  = Application started!
+STRID_TEST_SEARCH_TITLE           = SearchBox (suggestions + history)
+STRID_TEST_SEARCH_PROMPT          = Search controls / press Enter to save history
+STRID_TEST_RICHTEXT_DEMO          = RichText supports rich text and hyperlinks: <a href="www.baidu.com">Baidu</a> <a href="www.bing.com">Bing</a>
+STRID_NAVIGATION_STATUS_NONE      = (none)
+STRID_NAVIGATION_STATUS_INFO      = index=%zu, page=%s
+STRID_NAVIGATION_STATUS_ITEM_CLICK = item clicked: %zu
+STRID_NAVIGATION_STATUS_PANE_COLLAPSED = pane collapsed
+STRID_NAVIGATION_STATUS_PANE_EXPANDED = pane expanded
+STRID_NAVIGATION_DYNAMIC_PAGE     = Dynamic page: %s
+STRID_RENDER_IMG_01               = dpi_scale='false' halign='center' valign='center' \nNo stretch
+STRID_RENDER_IMG_02               = dpi_scale='true' \nhalign='center' valign='center'\nNo stretch
+STRID_RENDER_IMG_03               = dpi_scale='true' \nOriginal (stretched)
+STRID_RENDER_IMG_04               = src='12,10,36,34' \nhalign='center' \nvalign='center'\nNo stretch
+STRID_RENDER_IMG_05               = src='12,10,36,34'\nStretch
+STRID_RENDER_IMG_06               = src='12,10,36,34' \ndpi_scale='false' \nStretch
+STRID_RENDER_IMG_07               = src='12,10,36,34' \nmargin='10,10,10,10' \nStretch
+STRID_RENDER_IMG_08               = src='12,10,36,34' \nmargin='10,0,0,0' \nStretch
+STRID_RENDER_IMG_09               = src='12,10,36,34' \nmargin='0,10,0,0' \nStretch
+STRID_RENDER_IMG_10               = src='12,10,36,34' \nmargin='0,0,10,0' \nStretch
+STRID_RENDER_IMG_11               = src='12,10,36,34' \nmargin='0,0,0,10' \nStretch
+STRID_RENDER_IMG_12               = src='12,10,36,34' \nhalign='left' \nvalign='top' \nNo stretch
+STRID_RENDER_IMG_13               = src='12,10,36,34' \nhalign='center' \nvalign='center \nNo stretch'
+STRID_RENDER_IMG_14               = src='12,10,36,34' \nhalign='right' \nvalign='bottom' \nNo stretch
+STRID_RENDER_IMG_15               = src='12,10,36,34' \ndest='12,12,48,48' \nStretch
+STRID_RENDER_IMG_16               = src='12,10,36,34' \ndest='12,12,48,48' \ndest_scale='false' \nStretch
+STRID_RENDER_IMG_17               = src='12,10,36,34' \ndest='24,24' \nNo stretch
+STRID_RENDER_IMG_18               = src='12,10,36,34' \ndest='24,24' \ndest_scale='false' \nNo stretch
+STRID_RENDER_IMG_19               = src='12,10,36,34' dpi_scale='false' \ndest='24,24' \ndest_scale='false' \nNo stretch
+STRID_RENDER_IMG_20               = Original (not stretched)
+STRID_RENDER_IMG_21               = width='150' \nheight='150' \ndest='0,0' No stretch
+STRID_RENDER_IMG_22               = width='150' \nheight='150' \nStretch
+STRID_RENDER_IMG_23               = width='500%' \nhalign='center' \nvalign='center' \nLarge image, auto-fit
+STRID_RENDER_IMG_24               = src='12,10,36,34' \nStretch
+STRID_RENDER_IMG_25               = src='12,10,36,34' \nadaptive_dest_rect='true' \nAuto-fit
+STRID_RENDER_IMG_26               = Original: width 100 height 100 \ndpi_scale='false'
+STRID_RENDER_IMG_27               = Original: width 100 height 100 \ndpi_scale='true'
+STRID_RENDER_IMG_28               = Nine-patch \ndpi_scale='false' \ndest='0,0,180,180' \ndest_scale='false' \ncorner='13,13,13,13'
+STRID_RENDER_IMG_29               = Original (14*14) \nNo stretch \ndpi_scale='false' \nhalign='center' \nvalign='center'
+STRID_RENDER_IMG_30               = Nine-patch \nOriginal\ndpi_scale='false' \ncorner='6,6,6,6'
+STRID_RENDER_IMG_31               = Original (14*14) \nDPI auto-fit \ndpi_scale='true' \nhalign='center' \nvalign='center'
+STRID_RENDER_IMG_32               = Nine-patch \nDPI auto-fit image\ndpi_scale='true' \ncorner='6,6,6,6'
+STRID_RENDER_IMG_33               = Nine-patch \nManual upscale\ndpi_scale='false' \nwidth='28' \ncorner='12,12,12,12'
+STRID_RENDER_IMG_34               = Original (14*14) stretched\ndpi_scale='false' 
+STRID_RENDER_IMG_35               = fade='64' \nalpha = 64
+STRID_RENDER_IMG_36               = Nine-patch stretch (default)
+STRID_RENDER_IMG_37               = Nine-patch tile\nxtiled='true' \nfull_xtiled='true'
+STRID_RENDER_IMG_38               = Nine-patch tile\nxtiled='true' \nfull_xtiled='false'
+STRID_RENDER_IMG_39               = Nine-patch tile\nytiled='true' \nfull_ytiled='true'
+STRID_RENDER_IMG_40               = Nine-patch tile\nytiled='true' \nfull_ytiled='false'
+STRID_RENDER_IMG_41               = Nine-patch tile\nxtiled='true' \nfull_xtiled='true' \nytiled='true' \nfull_ytiled='true'
+STRID_RENDER_IMG_42               = Nine-patch tile\nxtiled='true' \nfull_xtiled='false' \nytiled='true' \nfull_ytiled='true'
+STRID_RENDER_IMG_43               = Nine-patch tile\nxtiled='true' \nfull_xtiled='true' \nytiled='true' \nfull_ytiled='false'
+STRID_RENDER_IMG_44               = Nine-patch tile\nxtiled='true' \nfull_xtiled='false' \nytiled='true' \nfull_ytiled='false'
+STRID_RENDER_IMG_45               = Nine-patch tile\nxtiled='true' \nfull_xtiled='false' \nytiled='true' \nfull_ytiled='false' \ntiled_margin='1'
+STRID_RENDER_IMG_46               = Nine-patch tile\nxtiled='true' \nfull_xtiled='false' \nytiled='true' \nfull_ytiled='false' \ntiled_margin='1' \ntiled_padding='1,1,1,1'
+STRID_RENDER_TEXT1_01             = Text (H: left, V: top)
+STRID_RENDER_TEXT1_02             = Text (H: left, V: middle)
+STRID_RENDER_TEXT1_03             = Text (H: left, V: bottom)
+STRID_RENDER_TEXT1_04             = Text (H: center, V: top)
+STRID_RENDER_TEXT1_05             = Text (H: center, V: middle)
+STRID_RENDER_TEXT1_06             = Text (H: center, V: bottom)
+STRID_RENDER_TEXT1_07             = Text (H: right, V: top)
+STRID_RENDER_TEXT1_08             = Text (H: right, V: middle)
+STRID_RENDER_TEXT1_09             = Text (H: right, V: bottom)
+STRID_RENDER_TEXT1_10             = MeasureString result 1, MeasureString result 2, MeasureString result 3,
+STRID_RENDER_TEXT1_11             = Text align (H: justify, V: middle)\nMulti-line text test, newline characters
+STRID_RENDER_TEXT1_12             = Text align (H: left, V: middle)\nLine spacing is set for this case.\nNormal line spacing
+STRID_RENDER_TEXT1_13             = Text align (H: left, V: middle)\nLine spacing is set for this case.\nspacing_mul='1.2'
+STRID_RENDER_TEXT1_14             = Long text drawing\nTest, single line, no auto ellipsis, 1234567890-.qwertyuiopasdfghjkl;lmnozxccvb.NBVCXZASDFGHJKLPOIUYTREWQ.
+STRID_RENDER_TEXT1_15             = Long text drawing\nTest, single line, auto ellipsis, 1234567890-.qwertyuiopasdfghjkl;lmnozxccvb.NBVCXZASDFGHJKLPOIUYTREWQ.
+STRID_RENDER_TEXT1_16             = Long text drawing\nTest, multi-line text, text is 1234567890-.qwertyuiopasdfghjkl-v.
+STRID_RENDER_TEXT1_17             = Long text drawing\nTest, multi-line text, auto ellipsis, long text test good bad test text is 1234567890-.qwertyuiopasdfghjkl;lmnozxccvb.NBVCXZASDFGHJKLPOIUYTREWQ. long text test, long text test, long text test, long text test, long text test, long text test, long text test, long text test, long text test, long text test, long text test, long text test
+STRID_RENDER_TEXT1_18             = Long text drawing\nTest, multi-line text, no auto ellipsis, 1234567890NBVCXZASDFGHJKLPOIUYTREWQNBVCXZASDFGHJKLPOIUYTREWQ long text test good bad test text is -.qwertyuiopasdfghjkl;lmnozxccvb.NBVCXZASDFGHJKLPOIUYTREWQ. long text test, long text test, long text test, long text test, long text test, long text test, long text test, long text test, long text test, long text test, long text test, long text test
+STRID_RENDER_TEXT1_19             = C:\develop\DevStudy\WindowsKernelAndImplementation\Dev\TestDevDevDev.txt
+STRID_RENDER_TEXT1_20             = Text - underlined
+STRID_RENDER_TEXT1_21             = Text - bold
+STRID_RENDER_TEXT1_22             = Text - strikethrough
+STRID_RENDER_TEXT1_23             = Text - italic
+STRID_RENDER_TEXT1_24             = Text - all styles\nSecond column content
+STRID_RENDER_TEXT1_25             = Text align (H: left, V: middle)\nLine spacing is set for this case.\nword_spacing='6'
+STRID_RENDER_TEXT1_26             = Text align (H: left, V: middle)\nLine spacing is set for this case.\nspacing_mul='1.2' spacing_add='6'
+STRID_RENDER_TEXT1_27             = Emoji fallback test: 😀 🚀 👍🏽 👨‍👩‍👧‍👦
+STRID_RENDER_TEXT1_28             = Rare CJK characters test
+STRID_RENDER_TEXT1_29             = Supplementary plane test (surrogate pairs)
+STRID_RENDER_TEXT1_30             = Mixed text test: Chinese ABC
+STRID_RENDER_TEXT2_01             = Align L/T
+STRID_RENDER_TEXT2_02             = Align L/M
+STRID_RENDER_TEXT2_03             = Align L/B
+STRID_RENDER_TEXT2_04             = Align C/T
+STRID_RENDER_TEXT2_05             = Align C/M
+STRID_RENDER_TEXT2_06             = Align C/B
+STRID_RENDER_TEXT2_07             = Align R/T
+STRID_RENDER_TEXT2_08             = Align R/M
+STRID_RENDER_TEXT2_09             = Align R/B
+STRID_RENDER_TEXT2_10             = Align C/J
+STRID_RENDER_TEXT2_11             = Long text test, single column, 1234567890-.qwertyuiopasdfghjkl;lmnozxccvb.NBVCXZASDFGHJKLPOIUYTREWQ.
+STRID_RENDER_TEXT2_12             = Long text test, multi-column, text is 1234567890-.Long text test: 1+2=3, 8/4=2, multi-column qwertyuiopasdfghjkl-v. Long text test, multi-column end.
+STRID_RENDER_TEXT2_13             = Text - normal
+STRID_RENDER_TEXT2_14             = Text - bold
+STRID_RENDER_TEXT2_15             = Text - italic
+STRID_RENDER_TEXT2_16             = 123Text - strikethrough
+STRID_RENDER_TEXT2_17             = AText - underlined
+STRID_RENDER_TEXT2_18             = Text - all styles\nSecond column content
+STRID_RENDER_TEXT2_19             = Text align (H: right, V: middle)\nLine spacing is set for this case.\nNormal line spacing
+STRID_RENDER_TEXT2_20             = Text align (H: right, V: middle)\nLine spacing is set for this case.\nspacing_mul='1.2'
+STRID_RENDER_TEXT2_21             = Text align (H: right, V: middle)\nLine spacing is set for this case.\nword_spacing='6'
+STRID_RENDER_TEXT2_22             = Text align (H: right, V: middle)\nLine spacing is set for this case.\nspacing_mul='1.2' spacing_add='6'
+STRID_RENDER_TEXT2_23             = Text align (H: center, V: justify)\nMulti-line test, newline characters\nLong text test:1+2=3, 8/4=2 multi-column end.
+STRID_RENDER_TEXT2_24             = Letters and digits are not rotated 90 degrees, 1234567890-.qwertyuiopasdfghjkl;lmnozxccvb.NBVCXZASDFGHJKLPOIUYTREWQ.
+STRID_RENDER_TEXT2_25             = Text height follows actual height, no fixed font height: 1234567890-.Long text test: 1+2=3, 8/4=2, multi-column qwertyuiopasdfghjkl-v. Long text test, multi-column end.
+STRID_RENDER_TEXT2_26             = Text height follows actual height, no fixed font height, vertical word spacing: 1234567890-.Long text test: 1+2=3, 8/4=2, multi-column qwertyuiopasdfghjkl-v. Long text test, multi-column end.
+STRID_RENDER_TEXT2_27             = Text height follows actual height, no fixed font height, vertical word spacing, column spacing: 1234567890-.Long text test: 1+2=3, 8/4=2, multi-column qwertyuiopasdfghjkl-v. Long text test, multi-column end.
+STRID_RENDER_TEXT2_28             = Emoji test: 😀 🚀 👍🏽 🌈
+STRID_RENDER_TEXT2_29             = Rare CJK test
+STRID_RENDER_TEXT2_30             = Supplementary plane test
+STRID_RENDER_TEXT2_31             = Mixed text test
+STRID_RENDER_TEXT1_RICHTEXT_ALL   = RichText text<br/>content 1<b>bold<bgcolor color="#FFFFFF"><u><a href="www.baidu.com">Hyperlink: visit Baidu</a></u></bgcolor><font color="#FF0000">bold red</font></b><font face="SimSun" size="12">SimSun 12pt demo 1<font face="KaiTi" size="18">KaiTi 18pt demo</font>SimSun 12pt demo 2</font><a href="www.sohu.com">Hyperlink: visit Sohu</a><font face="SimSun" size="8">SimSun 8pt demo</font><i>italic demo</i><b>bold demo</b><s>strikeout demo</s><u>underline demo</u><font face="Microsoft YaHei" size="14">Microsoft YaHei 14pt demo</font><bgcolor color="#802378">background color demo</bgcolor>RichText content 2RichText content 3RichText content 4RichText content 5RichText content 6RichText content 7RichText content 8RichText content 9RichText content 10
+STRID_RENDER_TEXT1_RICHTEXT_SCROLL = Line 1: RichText in ScrollBox<br/>Line 2: RichText text<br/>Line 3: RichText text<br/>Line 4: RichText text<br/>Line 5: RichText text<br/>Line 6: RichText text<br/>Line 7: RichText text<br/>Line 8: RichText text<br/>Line 9: RichText text<br/>Line 10: RichText content 2RichText content 3RichText content 4RichText content 5RichText content 6RichText content 7RichText content 8RichText content 9RichText content 10
+STRID_RENDER_TEXT1_RICHTEXT_01    = Left-top: the first sunlight lands on the windowsill and a new day begins.<br/><a href="www.sohu.com">Visit Sohu</a>
+STRID_RENDER_TEXT1_RICHTEXT_02    = Left-middle: reading flows from left to right, so left alignment feels natural.<br/><a href="www.sohu.com">Visit Sohu</a>
+STRID_RENDER_TEXT1_RICHTEXT_03    = Left-bottom: the last line hugs the left edge and keeps the paragraph tidy.<br/><a href="www.sohu.com">Visit Sohu</a>
+STRID_RENDER_TEXT1_RICHTEXT_04    = Center-top: a centered heading makes the visual weight more stable.<br/><a href="www.sohu.com">Visit Sohu</a>
+STRID_RENDER_TEXT1_RICHTEXT_05    = Center-middle: centered text stays balanced no matter how long it is.<br/><a href="www.sohu.com">Visit Sohu</a>
+STRID_RENDER_TEXT1_RICHTEXT_06    = Center-bottom: a centered caption at the card bottom reads calmly.<br/><a href="www.sohu.com">Visit Sohu</a>
+STRID_RENDER_TEXT1_RICHTEXT_07    = Right-top: right-aligned numbers and units are easier to compare.<br/><a href="www.sohu.com">Visit Sohu</a>
+STRID_RENDER_TEXT1_RICHTEXT_08    = Right-middle: right-aligned amounts line up their decimal points.<br/><a href="www.sohu.com">Visit Sohu</a>
+STRID_RENDER_TEXT1_RICHTEXT_09    = Right-bottom: right-aligned notes keep the reading flow consistent.<br/><a href="www.sohu.com">Visit Sohu</a>
+STRID_RENDER_MENU_FILE            = File
+STRID_RENDER_MENU_EDIT            = Edit
+STRID_RENDER_MENU_SELECTION       = Selection
+STRID_RENDER_MENU_VIEW1           = View1
+STRID_RENDER_MENU_VIEW2           = View2
+STRID_CHAT_AVATAR_PLACEHOLDER     = A
+
+# Extra strings used by the other samples (color_theme / ListBox / controls / Progress)
+STRID_COLOR_THEME_SUBSTYLE_DESC = The following are sub-styles from global.xml used internally by controls (not referenced directly by this page before). They are instantiated per control family to verify the palette is complete.
+STRID_COLOR_THEME_SCROLLBAR_DESC = ScrollBar: scrollbar_base (base class, shown via vscrollbar/hscrollbar), vscrollbar, vscrollbar_with_button, hscrollbar, hscrollbar_with_button
+STRID_COLOR_THEME_TREEVIEW_DESC = TreeView: tree_node_checkbox, tree_node_expand; TreeGrid: tree_grid_expand, tree_grid_check, tree_grid_header_cell, tree_grid_cell, tree_grid_row (see the explicit attributes in Section 25 above)
+STRID_COLOR_THEME_POPOVER_CONTENT = popover_trigger demo
+STRID_LISTBOX_TASK_FMT = Task [%02d]
+STRID_RICHEDIT_MULTI_SAMPLE = nim_duilib RichEdit multiline sample:\n01. Supports multi-line editing, vertical scrollbar, context menu and text drag-and-drop.\n02. A scrollbar appears automatically when the text exceeds the visible height.\n03. Drag the scrollbar to view all content.\n04. Supports Ctrl+A select all, Ctrl+C copy and Ctrl+V paste.\n05. Supports Ctrl+Z undo and Ctrl+Y redo.\n06. The mouse wheel scrolls the text up and down.\n07. You can type anything here.\n08. The character count is shown below in real time.\n09. The scrollbar supports auto-hide and dragging.\n10. Text can be selected, deleted and replaced.\n11. txt/md files can be dropped into the editor.\n12. Enter inserts a newline in multiline mode.\n13. Tab inserts a tab character.\n14. Font, color and line spacing are controlled by the theme.\n15. This is sample text line 15.\n16. This is sample text line 16.\n17. This is sample text line 17.\n18. This is sample text line 18.\n19. This is sample text line 19.\n20. This is sample text line 20.\n21. This is sample text line 21.\n22. This is sample text line 22.\n23. This is sample text line 23.\n24. Last line: the scrollbar still works after scrolling to the bottom.
+STRID_RICHEDIT2_SAMPLE = RichEdit2 draws text with the built-in renderer (DirectWrite is used as the font backend on Windows):\n01. Suitable when better font typesetting is required.\n02. A vertical scrollbar appears when the text exceeds the visible height.\n03. Supports mouse wheel scrolling.\n04. Supports select, copy, paste and undo.\n05. Supports the context menu.\n06. Supports multi-line editing and line breaks.\n07. The scrollbar style can be customized with vscrollbar_class.\n08. This is sample text line 8.\n09. This is sample text line 9.\n10. This is sample text line 10.\n11. This is sample text line 11.\n12. This is sample text line 12.\n13. This is sample text line 13.\n14. This is sample text line 14.\n15. This is sample text line 15.\n16. This is sample text line 16.\n17. This is sample text line 17.\n18. Last line: drag the scrollbar down to view all content.
+STRID_TEST_SELECTED_FMT = Selected: %s
+STRID_TEST_SEARCH_FMT = Search: %s (history=%d)
+STRID_TEST_CONTEXT_MENU_FMT = Context menu item: %s
+STRID_CONTROLS_NOTIFY_UNSUPPORTED = System notifications are not supported on this platform
+STRID_CONTROLS_NOTIFY_FAILED = Failed to show the system notification
+STRID_CONTROLS_NOTIFY_TEXT = This is a native system notification.
+STRID_CONTROLS_LINK_CLICK_MSG = Text Button LinkClick Event!
+STRID_CONTROLS_HOTKEY_MSG = Received system hotkey command
+STRID_CONTROLS_TRAY_CLICK_MSG = Tray menu item clicked!
+STRID_CONTROLS_DYNAMIC_NODE_TOP = Dynamic Node 0 (top)
+STRID_CONTROLS_DYNAMIC_NODE_END = Dynamic Node 1 (end)
+STRID_CONTROLS_DYNAMIC_MENU_ITEM = Dynamically created
+STRID_PROGRESS_COMPLETED = Completed!
+
+# controls/AnimationDemo
+STRID_ANIM_TITLE = / Animation Features
+STRID_ANIM_HEADER_TITLE = Animation features
+STRID_ANIM_HEADER_DESC = All animations below are driven by one global 16 ms timer. Multiple properties and multiple controls are advanced with the same timestamp, so they stay in sync and the layout is merged into one pass per frame.
+STRID_ANIM_CARD1_TITLE = 1. Global settings
+STRID_ANIM_CARD1_DESC = duration and easing used by the demos below
+STRID_ANIM_DURATION_LABEL = Duration:
+STRID_ANIM_EASING_LABEL = Easing:
+STRID_ANIM_CARD2_TITLE = 2. Property animation: Alpha / Width / Height / Size
+STRID_ANIM_CARD2_DESC = Click a button to toggle the target control: Appear plays the animation forward, clicking again plays it backward.
+STRID_ANIM_BTN_ALPHA = Alpha
+STRID_ANIM_BTN_WIDTH = Width
+STRID_ANIM_BTN_HEIGHT = Height
+STRID_ANIM_BTN_SIZE = Size
+STRID_ANIM_CARD2_NOTE = Alpha: 0 - 255\nWidth/Height: 0 - natural size\nSize: 0% - 100% (width + height together)
+STRID_ANIM_CARD3_TITLE = 3. Slide in/out: 4 directions
+STRID_ANIM_CARD3_DESC = The slide distance is taken from the real arranged size of the control, so it also works for stretch/auto controls.
+STRID_ANIM_BTN_SLIDE_IN = Play all (appear)
+STRID_ANIM_BTN_SLIDE_OUT = Hide all (disappear)
+STRID_ANIM_SLIDE_LEFT = top-left: XFromLeft
+STRID_ANIM_SLIDE_RIGHT = top-right: XFromRight
+STRID_ANIM_SLIDE_TOP = bottom-left: YFromTop
+STRID_ANIM_SLIDE_BOTTOM = bottom-right: YFromBottom
+STRID_ANIM_CARD4_TITLE = 4. Easing comparison
+STRID_ANIM_CARD4_DESC = Four width animations start at exactly the same moment with different easing functions: they share one timer, so frame alignment is identical.
+STRID_ANIM_BTN_EASING_COMPARE = Start together
+STRID_ANIM_CARD5_TITLE = 5. Retarget while playing
+STRID_ANIM_CARD5_DESC = Click another width while the bar is still animating: the animation continues from the current value (no jump back to the start).
+STRID_ANIM_BTN_RETARGET_120 = Width 120
+STRID_ANIM_BTN_RETARGET_240 = Width 240
+STRID_ANIM_BTN_RETARGET_360 = Width 360
+STRID_ANIM_BTN_RESTART = Restart
+STRID_ANIM_CARD6_TITLE = 6. Physics animation: spring / inertia
+STRID_ANIM_CARD6_DESC = Physics animations use spring and inertia integrators stepped by the shared scheduler in real time. Turn the master switch off below to fall back to easing animations and compare both behaviors.
+STRID_ANIM_BTN_PHYSICS_ON = Physics master switch (click to toggle)
+STRID_ANIM_BTN_PHYSICS_TEST = Run physics self-test
+STRID_ANIM_PHYSICS_TEST_RESULT = Self-test: %d/%d checks passed
+STRID_ANIM_PHYSICS_TEST_FAILED = (failed: %s)
+STRID_ANIM_PHYSICS_STATE_ON = Enabled
+STRID_ANIM_PHYSICS_STATE_OFF = Disabled (easing fallback)
+STRID_ANIM_PHYSICS_PANEL_LABEL = Spring: click the panel title to expand / collapse
+STRID_ANIM_PHYSICS_PANEL_TITLE = Collapsible panel (spring)
+STRID_ANIM_PHYSICS_PANEL_BODY = Expand / collapse uses a spring model: fast at first, decelerating near the target, with a slight overshoot, which looks more natural than a fixed-duration easing.
+STRID_ANIM_PHYSICS_LIST_LABEL = Inertia: scroll the wheel over the list below
+STRID_ANIM_PHYSICS_ITEM = Item
+STRID_ANIM_CARD7_TITLE = 7. Popup fade-in: Flyout / Popover / Menu / Combo
+STRID_ANIM_CARD7_DESC = Popups fade in by animating the layered window alpha, controlled by the global PopupAnimation switch. On by default and applied to Flyout/Popover/Popconfirm, Menu and Combo drop-downs; use the switch below to turn it off.
+STRID_ANIM_BTN_POPUP_ON = Popup animation master switch (click to toggle)
+STRID_ANIM_POPUP_STATE_ON = Enabled (about 200 ms fade)
+STRID_ANIM_POPUP_STATE_OFF = Disabled (instant show)
+STRID_ANIM_POPUP_TRIGGER = Click to open the Popover
+STRID_ANIM_POPUP_TITLE = Popup animation
+STRID_ANIM_POPUP_CONTENT = Flyouts fade in by default; open this flyout to see the whole window fade in, and turn the master switch off for instant show.
+STRID_ANIM_BTN_POPUP_MENU = Open menu
+STRID_ANIM_MENU_ITEM1 = Menu item 1
+STRID_ANIM_MENU_ITEM2 = Menu item 2
+STRID_ANIM_MENU_ITEM3 = Menu item 3
+STRID_ANIM_POPUP_COMBO_LABEL = Drop-down list (Combo)
+STRID_ANIM_POPUP_ITEM = Option
+STRID_ANIM_CARD8_TITLE = 8. Carousel transition easing
+STRID_ANIM_CARD8_DESC = Carousel supports the new transition_easing attribute for the slide transition. The default is EaseLinear, which matches the previous behavior. Switch the curve below, then use Previous / Next to compare.
+STRID_ANIM_BTN_CAROUSEL_LINEAR = Linear
+STRID_ANIM_BTN_CAROUSEL_PREV = Previous
+STRID_ANIM_BTN_CAROUSEL_NEXT = Next
+STRID_ANIM_CAROUSEL_EASING_FORMAT = Current easing: %s
+STRID_ANIM_CARD9_TITLE = 9. What is covered
+STRID_ANIM_CARD9_NOTE = Single global timer: every active animation is advanced with the same timestamp (perfect sync, N x 62.5 -> 62.5 timer messages per second).\nLayout merge: size animations request one layout per control per frame.\n31 easing functions with per-direction easing: appear uses EaseOutCubic, disappear uses EaseInCubic by default.\nRetarget: SetEndValue during playback restarts from the current value with the remaining duration (a spring retargets smoothly instead).\nReal slide distance: taken from the arranged rect, correct for stretch/auto controls.\nPhysics animation: spring (panel expand/collapse) and inertia (list scrolling) share the scheduler and can be disabled globally.\nPopup animation: Flyout/Popover/Menu/Combo drop-downs share one fade-in configuration and can be disabled globally.\nCarousel easing: the transition curve is configurable through transition_easing; the default is linear.\nAuto pause: when every window is minimized or hidden, the time base stops advancing, so no CPU is wasted.\nDefaults: all of the above (popup fade-in, panel collapse, list inertia, progress value changes) are on by default.

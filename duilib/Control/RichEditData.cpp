@@ -1,6 +1,7 @@
 #include "RichEditData.h"
 #include "duilib/Utils/PerformanceUtil.h"
 #include <unordered_set>
+#include <algorithm>
 
 namespace ui
 {
@@ -12,6 +13,7 @@ RichEditData::RichEditData(IRichTextData* pRichTextData):
     m_pRender(nullptr),
     m_pRenderFactory(nullptr),
     m_bCacheDirty(true),
+    m_bLastUndoCanMerge(false),
     m_nUndoLimit(64),
     m_bTextRectYOffsetUpdated(false),
     m_bTextRectXOffsetUpdated(false)
@@ -183,10 +185,10 @@ UiRect RichEditData::EstimateTextDisplayBounds(const UiRect& rcAvailable)
         GetTextView(textView);
         if (!textView.empty()) {
             bool bFirst = true;
-            std::vector<RichTextData> richTextDataList;
+            RichTextDataList richTextDataList;
             if (m_pRichText->GetRichTextForDraw(textView, richTextDataList)) {
                 std::vector<std::vector<UiRect>> richTextRects;
-                m_pRender->MeasureRichText(rcAvailable, UiSize(), m_pRenderFactory, richTextDataList, &richTextRects);
+                m_pRender->MeasureRichText(rcAvailable, UiSize(), richTextDataList, nullptr, nullptr, &richTextRects);
                 for (const std::vector<UiRect>& data : richTextRects) {
                     for (const UiRect& textRect : data) {
                         if (bFirst) {
@@ -214,7 +216,7 @@ void RichEditData::CalcCacheTextRects(UiRect& rcTextRect) const
         ASSERT(pLineInfo != nullptr);
         const size_t nRowCount = pLineInfo->m_rowInfo.size();
         for (size_t nRow = 0; nRow < nRowCount; ++nRow) {
-            const UiRectF& rowRect = pLineInfo->m_rowInfo[nRow]->m_rowRect;
+            const UiRectF& rowRect = pLineInfo->m_rowInfo[nRow].m_rowRect;
             if (bFirst) {
                 rowRects = rowRect;
                 bFirst = false;
@@ -239,7 +241,7 @@ void RichEditData::UpdateRowTextOffsetY(RichTextLineInfoList& lineTextInfo, int3
         ASSERT(pLineInfo != nullptr);
         const size_t nRowCount = pLineInfo->m_rowInfo.size();
         for (size_t nRow = 0; nRow < nRowCount; ++nRow) {
-            UiRectF& rowRect = pLineInfo->m_rowInfo[nRow]->m_rowRect;
+            UiRectF& rowRect = pLineInfo->m_rowInfo[nRow].m_rowRect;
             if (bFirstRow) {
                 //第一行
                 fRowHeight = rowRect.Height();
@@ -271,7 +273,7 @@ void RichEditData::UpdateRowTextOffsetX(RichTextLineInfoList& lineTextInfo, HorA
         ASSERT(pLineInfo != nullptr);
         const size_t nRowCount = pLineInfo->m_rowInfo.size();
         for (size_t nRow = 0; nRow < nRowCount; ++nRow) {
-            RichTextRowInfo& rowInfo = *pLineInfo->m_rowInfo[nRow];
+            RichTextRowInfo& rowInfo = pLineInfo->m_rowInfo[nRow];
             UiRectF& rowRect = rowInfo.m_rowRect;
             if (rowInfo.m_xOffset > 0) {
                 //恢复
@@ -391,6 +393,9 @@ void RichEditData::CalcTextRectsFull()
         m_rowXOffset.swap(temp);
         m_bTextRectXOffsetUpdated = false;
         m_bTextRectYOffsetUpdated = false;
+        ClearDrawRichTextCache();
+        m_lineRowBeginIndex.clear();
+        m_lineTop.clear();
         return;
     }
     //估算的时候，滚动条位置始终为(0,0)
@@ -401,30 +406,31 @@ void RichEditData::CalcTextRectsFull()
     lineInfoParam.m_pLineInfoList = &m_lineTextInfo;
 
     //绘制所有数据，清空行数据信息
-    std::vector<RichTextData> richTextDataList;
+    RichTextDataList richTextDataList;
     m_pRichText->GetRichTextForDraw(textView, richTextDataList);
-    if (richTextDataList.empty()) {
+    if (richTextDataList.IsEmpty()) {
         return;
     }
     m_spDrawRichTextCache.reset();
     if (m_pRichText->IsTextPasswordMode()) {
         //密码模式下，不使用绘制缓存
-        ASSERT(richTextDataList.size() == 1);
-        if (richTextDataList.size() == 1) {
-            RichTextData& richTextData = richTextDataList.front();
+        ASSERT(richTextDataList.Size() == 1);
+        if (richTextDataList.Size() == 1) {
+            RichTextData& richTextData = richTextDataList[0];
             DStringW text = GetText();
             m_pRichText->ReplacePasswordChar(text);
             ASSERT(!text.empty());
             richTextData.m_textView = text;
-            m_pRender->MeasureRichText2(rcDrawText, szScrollOffset, m_pRenderFactory, richTextDataList, &lineInfoParam, nullptr);
+            m_pRender->MeasureRichText(rcDrawText, szScrollOffset, richTextDataList, &lineInfoParam, nullptr, nullptr);
             richTextData.m_textView = std::wstring_view();
         }
         else {
-            m_pRender->MeasureRichText2(rcDrawText, szScrollOffset, m_pRenderFactory, richTextDataList, &lineInfoParam, nullptr);
+            m_pRender->MeasureRichText(rcDrawText, szScrollOffset, richTextDataList, &lineInfoParam, nullptr, nullptr);
         }
     }
     else {
-        m_pRender->MeasureRichText3(rcDrawText, szScrollOffset, m_pRenderFactory, richTextDataList, &lineInfoParam, m_spDrawRichTextCache, nullptr);
+        //全量排版时不构建绘制缓存：绘制缓存按可视区域懒构建（见 RichEdit2::Paint）
+        m_pRender->MeasureRichText(rcDrawText, szScrollOffset, richTextDataList, &lineInfoParam, nullptr, nullptr);
     }    
     SetTextDrawRect(rcDrawText, false);
     CalcCacheTextRects(m_rcTextRect);
@@ -440,6 +446,9 @@ void RichEditData::CalcTextRectsFull()
 
     //检查并按需插入空行
     AppendEmptyLine(m_lineTextInfo);
+
+    //更新物理行索引数据（行号范围与行顶部坐标），供绘制缓存按可视区域懒构建使用
+    UpdateLineIndexData(0);
 }
 
 void RichEditData::AppendEmptyLine(RichTextLineInfoList& lineTextInfo) const
@@ -463,17 +472,17 @@ void RichEditData::AppendEmptyLine(RichTextLineInfoList& lineTextInfo) const
         if ((pLastLine != nullptr) && (pLastLine->m_nLineTextLen == 0) &&
             (pPreLine != nullptr) && !pPreLine->m_rowInfo.empty()) {
             pLastLine->m_rowInfo.clear();
-            pLastLine->m_rowInfo.push_back(RichTextRowInfoPtr(new RichTextRowInfo));
-            pLastLine->m_rowInfo[0]->m_xOffset = pPreLine->m_rowInfo[0]->m_xOffset;
-            pLastLine->m_rowInfo[0]->m_rowRect = pPreLine->m_rowInfo[0]->m_rowRect;
-            pLastLine->m_rowInfo[0]->m_rowRect.Offset(0, pPreLine->m_rowInfo[0]->m_rowRect.Height()); //高度与上一行相同
-            pLastLine->m_rowInfo[0]->m_rowRect.right = pLastLine->m_rowInfo[0]->m_rowRect.left + m_pRichText->GetTextCaretWidth(); //宽度与光标宽度相同
-            pLastLine->m_rowInfo[0]->m_charInfo.push_back(RichTextCharInfo());
+            pLastLine->m_rowInfo.push_back(RichTextRowInfo());
+            pLastLine->m_rowInfo[0].m_xOffset = pPreLine->m_rowInfo[0].m_xOffset;
+            pLastLine->m_rowInfo[0].m_rowRect = pPreLine->m_rowInfo[0].m_rowRect;
+            pLastLine->m_rowInfo[0].m_rowRect.Offset(0, pPreLine->m_rowInfo[0].m_rowRect.Height()); //高度与上一行相同
+            pLastLine->m_rowInfo[0].m_rowRect.right = pLastLine->m_rowInfo[0].m_rowRect.left + m_pRichText->GetTextCaretWidth(); //宽度与光标宽度相同
+            pLastLine->m_rowInfo[0].m_charInfo.PushBack(0.0f, 0.0f, 0);
 
             //按对齐方式，重新计算m_xOffset的值和left值
             HorAlignType hAlignType = m_hAlignType;
             const int32_t nDrawRectWidth = m_rcTextDrawRect.Width();//矩形总宽度
-            RichTextRowInfo& rowInfo = *pLastLine->m_rowInfo[0];
+            RichTextRowInfo& rowInfo = pLastLine->m_rowInfo[0];
             UiRectF& rowRect = rowInfo.m_rowRect;
             if (rowInfo.m_xOffset > 0) {
                 //恢复
@@ -544,8 +553,7 @@ void RichEditData::CheckLineTextData(const RichTextLineInfoList& lineTextInfo, s
 
 void RichEditData::CalcTextRectsPart(size_t nStartLine,
                                      const std::vector<size_t>& modifiedLines,
-                                     const std::vector<size_t>& deletedLines,
-                                     size_t nDeletedRows)
+                                     const std::vector<size_t>& deletedLines)
 {
     PerformanceUtil statPerformance(_T("RichEditData::CalcTextRectsPart"));
     ASSERT(!m_pRichText->IsTextPasswordMode());//密码模式下，不应使用该函数
@@ -627,6 +635,9 @@ void RichEditData::CalcTextRectsPart(size_t nStartLine,
         m_rowXOffset.swap(temp);
         m_bTextRectXOffsetUpdated = false;
         m_bTextRectYOffsetUpdated = false;
+        ClearDrawRichTextCache();
+        m_lineRowBeginIndex.clear();
+        m_lineTop.clear();
         return;
     }
 
@@ -644,35 +655,22 @@ void RichEditData::CalcTextRectsPart(size_t nStartLine,
         }
     }
 
-    //当前最新的待绘制数据
-    std::vector<RichTextData> richTextDataListAll;
-    if (m_spDrawRichTextCache != nullptr) {
-        //比较绘制缓存是否失效，如果失效则清空
-        m_pRichText->GetRichTextForDraw(textView, richTextDataListAll);
+    //增量排版后，绘制缓存的处理：
+    //绘制缓存按可视区域懒构建，只覆盖一部分物理行；当修改/删除的行都位于缓存覆盖的范围之后时，
+    //缓存内的行内容、行号与行位置均不受影响，可以继续复用（避免每次输入都重建约 3 屏的缓存）；
+    //否则丢弃缓存，由 RichEdit2::Paint 按新的可视区域重新懒构建。
+    if ((m_spDrawRichTextCache == nullptr) || (nStartLine < (m_nDrawCacheFirstLine + m_nDrawCacheLineCount))) {
+        ClearDrawRichTextCache();
     }
-    //修改后的文本，重新生成的绘制缓存
-    std::shared_ptr<DrawRichTextCache> spDrawRichTextCacheUpdated;
 
-    size_t nModifiedRows = 0;//修改后的文本，计算后切分为几行（逻辑行）
     if (!modifiedLines.empty()) {
         //有修改的行，重新计算行数据
-        std::vector<RichTextData> richTextDataListModified;
+        RichTextDataList richTextDataListModified;
         m_pRichText->GetRichTextForDraw(textView, richTextDataListModified, nStartLine, modifiedLines);
-        if (richTextDataListModified.empty()) {
+        if (richTextDataListModified.IsEmpty()) {
             return;
         }
-        m_pRender->MeasureRichText3(rcDrawText, szScrollOffset, m_pRenderFactory, richTextDataListModified, &lineInfoParam, spDrawRichTextCacheUpdated, nullptr);
-        std::unordered_set<uint32_t> modifiedLineSet;
-        for (size_t nLine : modifiedLines) {
-            modifiedLineSet.insert((uint32_t)nLine);
-        }
-        const size_t nLineCount = m_lineTextInfo.size();
-        for (uint32_t nLine = 0; nLine < nLineCount; ++nLine) {
-            if (modifiedLineSet.find(nLine) != modifiedLineSet.end()) {
-                const RichTextLineInfo& lineInfo = *m_lineTextInfo[nLine];
-                nModifiedRows += (uint32_t)lineInfo.m_rowInfo.size();
-            }
-        }
+        m_pRender->MeasureRichText(rcDrawText, szScrollOffset, richTextDataListModified, &lineInfoParam, nullptr, nullptr);
     }
 
     //绘制后，增量绘制后的行高数据
@@ -684,25 +682,6 @@ void RichEditData::CalcTextRectsPart(size_t nStartLine,
     }
     UpdateRowTextOffsetX(m_lineTextInfo, HorAlignType::kAlignLeft, m_rowXOffset, m_bTextRectXOffsetUpdated);
     
-    //更新绘制缓存
-    if (m_spDrawRichTextCache != nullptr) {
-        std::vector<int32_t> rowRectTopList;
-        const size_t nLineCount = m_lineTextInfo.size();
-        rowRectTopList.reserve(nLineCount);
-        for (size_t nLineIndex = 0; nLineIndex < nLineCount; ++nLineIndex) {
-            const RichTextLineInfo& lineInfo = *m_lineTextInfo[nLineIndex];
-            const size_t nRowCount = lineInfo.m_rowInfo.size();
-            for (size_t nRow = 0; nRow < nRowCount; ++nRow) {
-                rowRectTopList.push_back((int32_t)lineInfo.m_rowInfo[nRow]->m_rowRect.top);
-            }
-        }
-        if (!m_pRender->UpdateDrawRichTextCache(m_spDrawRichTextCache, spDrawRichTextCacheUpdated, richTextDataListAll,
-                                                nStartLine, modifiedLines, nModifiedRows, deletedLines, nDeletedRows, rowRectTopList)) {
-            m_spDrawRichTextCache.reset();
-        }
-        //该数据已经交还给缓存，不能再使用
-        richTextDataListAll.clear();
-    }
     CalcCacheTextRects(m_rcTextRect);
 
     m_bTextRectYOffsetUpdated = false;
@@ -712,8 +691,14 @@ void RichEditData::CalcTextRectsPart(size_t nStartLine,
         m_bTextRectYOffsetUpdated = true;
     }
     UpdateRowTextOffsetX(m_lineTextInfo, GetHAlignType(), m_rowXOffset, m_bTextRectXOffsetUpdated);
-    
+
+    //更新物理行索引数据（从变化的行开始，后续行的行号与行顶部坐标可能变化）
+    UpdateLineIndexData(nStartLine);
+
 #ifdef _DEBUG
+    //增量布局结果与完整布局的一致性校验：开销较大（相当于再做一次全量排版），
+    //默认关闭；排查增量布局问题时，定义 DUILIB_RICHEDIT_DEBUG_FULL_LAYOUT_CHECK 开启
+    #ifdef DUILIB_RICHEDIT_DEBUG_FULL_LAYOUT_CHECK
     //比较与完整绘制时是否一致
     if (nStartLine != (size_t)-1) {
         std::vector<std::wstring_view> textView2;
@@ -726,10 +711,10 @@ void RichEditData::CalcTextRectsPart(size_t nStartLine,
             RichTextLineInfoPtr spLineInfo(new RichTextLineInfo);
             spLineInfo->m_nLineTextLen = pLineInfo->m_nLineTextLen;
             spLineInfo->m_lineText = pLineInfo->m_lineText;
-            textView2.push_back(std::wstring_view(spLineInfo->m_lineText.c_str(), spLineInfo->m_nLineTextLen));
+            textView2.push_back(spLineInfo->GetLineTextView());
             lineTextInfoList.push_back(spLineInfo);
         }
-        std::vector<RichTextData> richTextDataList2;
+        RichTextDataList richTextDataList2;
         m_pRichText->GetRichTextForDraw(textView2, richTextDataList2);
 
         std::shared_ptr<DrawRichTextCache> spDrawRichTextCacheNew;
@@ -738,7 +723,7 @@ void RichEditData::CalcTextRectsPart(size_t nStartLine,
         lineInfoParam2.m_pLineInfoList = &lineTextInfoList;
         lineInfoParam2.m_nStartLineIndex = 0;
         lineInfoParam2.m_nStartRowIndex = 0;
-        m_pRender->MeasureRichText3(rcDrawText, szScrollOffset, m_pRenderFactory, richTextDataList2, &lineInfoParam2, spDrawRichTextCacheNew, nullptr);
+        m_pRender->MeasureRichText(rcDrawText, szScrollOffset, richTextDataList2, &lineInfoParam2, &spDrawRichTextCacheNew, nullptr);
 
         if (nOffsetY > 0) {
             UpdateRowTextOffsetY(lineTextInfoList, nOffsetY);
@@ -754,16 +739,16 @@ void RichEditData::CalcTextRectsPart(size_t nStartLine,
         for (size_t nDataIndex = 0; nDataIndex < nDataCount; ++nDataIndex) {
             const RichTextLineInfo& infoOld = *m_lineTextInfo[nDataIndex];
             const RichTextLineInfo& infoNew = *lineTextInfoList[nDataIndex];
-            ASSERT(infoOld.m_lineText == infoNew.m_lineText);
+            ASSERT(infoOld.GetLineTextView() == infoNew.GetLineTextView());
             ASSERT(infoOld.m_nLineTextLen == infoNew.m_nLineTextLen);
             ASSERT(infoOld.m_rowInfo.size() == infoNew.m_rowInfo.size());
 
             const size_t nRowCount = infoOld.m_rowInfo.size();
             for (size_t nRow = 0; nRow < nRowCount; ++nRow) {
-                const RichTextRowInfo& rowOld = *infoOld.m_rowInfo[nRow];
-                const RichTextRowInfo& rowNew = *infoNew.m_rowInfo[nRow];
+                const RichTextRowInfo& rowOld = infoOld.m_rowInfo[nRow];
+                const RichTextRowInfo& rowNew = infoNew.m_rowInfo[nRow];
                 ASSERT(rowOld.m_rowRect == rowNew.m_rowRect);
-                ASSERT(rowOld.m_charInfo.size() == rowNew.m_charInfo.size());
+                ASSERT(rowOld.m_charInfo.CharCount() == rowNew.m_charInfo.CharCount());
                 ASSERT(rowOld.m_charInfo == rowNew.m_charInfo);
             }
         }
@@ -774,6 +759,7 @@ void RichEditData::CalcTextRectsPart(size_t nStartLine,
             ASSERT(bRet);
         }
     }
+    #endif
 #endif
 }
 
@@ -788,9 +774,10 @@ bool RichEditData::SetText(const DStringW& text)
     //清空追加的空行
     RemoveEmptyLine(m_lineTextInfo);
 
+    //整篇文本的来源（需要截断或者含L'\0'字符时，使用临时字符串）
+    const DStringW* pSourceText = &text;
     DStringW textLimit;
     DStringW validText;
-    std::vector<std::wstring_view> lineTextViewList;
     int32_t nLimitLength = m_pRichText->GetTextLimitLength();
     if ((nLimitLength > 0) && ((int32_t)text.size() > nLimitLength)){
         //截断字符串
@@ -800,20 +787,18 @@ bool RichEditData::SetText(const DStringW& text)
             textLimit = text.c_str();
         }
         TruncateLimitText(textLimit, nLimitLength);
-        std::wstring_view textView = textLimit;
-        SplitLines(textView, lineTextViewList);
+        pSourceText = &textLimit;
     }
-    else {
-        if (text.find(L'\0') != DStringW::npos) {
-            //如果包含L'\0'字符，需要截断处理
-            validText = text.c_str();
-            std::wstring_view textView = validText;
-            SplitLines(textView, lineTextViewList);
-        }
-        else {
-            std::wstring_view textView = text;
-            SplitLines(textView, lineTextViewList);
-        }        
+    else if (text.find(L'\0') != DStringW::npos) {
+        //如果包含L'\0'字符，需要截断处理
+        validText = text.c_str();
+        pSourceText = &validText;
+    }
+
+    std::vector<std::wstring_view> lineTextViewList;
+    {
+        std::wstring_view textView = *pSourceText;
+        SplitLines(textView, lineTextViewList);
     }
     
     const size_t nLineCount = lineTextViewList.size();
@@ -829,7 +814,7 @@ bool RichEditData::SetText(const DStringW& text)
         if (!bTextChanged) {
             //如果长度都一致，则比较字符串的内容
             for (size_t nIndex = 0; nIndex < nLineCount; ++nIndex) {
-                if (std::wstring_view(m_lineTextInfo[nIndex]->m_lineText.c_str(), m_lineTextInfo[nIndex]->m_nLineTextLen) != lineTextViewList[nIndex]) {
+                if (m_lineTextInfo[nIndex]->GetLineTextView() != lineTextViewList[nIndex]) {
                     bTextChanged = true;
                     break;
                 }
@@ -842,12 +827,18 @@ bool RichEditData::SetText(const DStringW& text)
     if (bTextChanged) {
         RichTextLineInfoList lineTextInfo;
         if (nLineCount > 0) {
+            //整篇文本只保存一份，各行文本通过偏移量共享这篇文本的存储，避免逐行复制
+            //(偏移量相对整篇文本的起始位置计算，这里的复制与来源文本的内容完全相同)
+            std::shared_ptr<UiStringW> spText = std::make_shared<UiStringW>(*pSourceText);
+            const DStringW::value_type* pSourceData = pSourceText->c_str();
+            const size_t nTextSize = pSourceText->size();
             lineTextInfo.resize(nLineCount);
             for (size_t nIndex = 0; nIndex < nLineCount; ++nIndex) {
                 const std::wstring_view& lineTextView = lineTextViewList[nIndex];
+                ASSERT_UNUSED_VARIABLE((lineTextView.data() >= pSourceData) && ((lineTextView.data() + lineTextView.size()) <= (pSourceData + nTextSize)));
                 RichTextLineInfoPtr& lineText = lineTextInfo[nIndex];
                 lineText.reset(new RichTextLineInfo);
-                lineText->m_lineText = lineTextView; //文本数据复制一份，保存起来
+                lineText->m_lineText.SetShareText(spText, (uint32_t)(lineTextView.data() - pSourceData));
                 lineText->m_nLineTextLen = (uint32_t)lineTextView.size();
                 CheckLineTextData(lineTextInfo, nIndex);
             }
@@ -932,6 +923,27 @@ void RichEditData::GetTextView(std::vector<std::wstring_view>& textView) const
 {
     const size_t nLineCount = m_lineTextInfo.size();
     for (size_t nIndex = 0; nIndex < nLineCount; ++nIndex) {
+        const RichTextLineInfo& lineText = *m_lineTextInfo[nIndex];
+        CheckLineTextData(m_lineTextInfo, nIndex);
+        if (lineText.m_nLineTextLen > 0) {
+            textView.push_back(std::wstring_view(lineText.m_lineText.data(), lineText.m_nLineTextLen));
+        }
+    }
+}
+
+void RichEditData::GetTextView(std::vector<std::wstring_view>& textView, size_t nFirstLine, size_t nLineCount) const
+{
+    textView.clear();
+    const size_t nTotalLineCount = m_lineTextInfo.size();
+    if ((nFirstLine >= nTotalLineCount) || (nLineCount == 0)) {
+        return;
+    }
+    size_t nEndLine = nFirstLine + nLineCount;
+    if (nEndLine > nTotalLineCount) {
+        nEndLine = nTotalLineCount;
+    }
+    textView.reserve(nEndLine - nFirstLine);
+    for (size_t nIndex = nFirstLine; nIndex < nEndLine; ++nIndex) {
         const RichTextLineInfo& lineText = *m_lineTextInfo[nIndex];
         CheckLineTextData(m_lineTextInfo, nIndex);
         if (lineText.m_nLineTextLen > 0) {
@@ -1051,7 +1063,7 @@ bool RichEditData::FindLineTextPos(int32_t nStartChar, int32_t nEndChar,
     return false;
 }
 
-bool RichEditData::ReplaceText(int32_t nStartChar, int32_t nEndChar, const DStringW& text, bool bCanUndo, bool bClearRedo)
+bool RichEditData::ReplaceText(int32_t nStartChar, int32_t nEndChar, const DStringW& text, bool bCanUndo, bool bClearRedo, bool bMergeUndo)
 {
     PerformanceUtil statPerformance(_T("RichEditData::ReplaceText"));
     ASSERT((nStartChar >= 0) && (nEndChar >= 0) && (nEndChar >= nStartChar));
@@ -1065,7 +1077,8 @@ bool RichEditData::ReplaceText(int32_t nStartChar, int32_t nEndChar, const DStri
         //字符串会变长，检查字符串长度是否超过限制
         int32_t nDestTextLen = (int32_t)GetTextLength() + nTextLenDiff;
         if (nDestTextLen > nLimitLength) {
-            //超过限制长度，返回错误
+            //超过限制长度：通知外部（用于触发文本超限事件），返回错误
+            m_pRichText->OnTextLimitExceeded();
             return false;
         }
     }
@@ -1101,7 +1114,7 @@ bool RichEditData::ReplaceText(int32_t nStartChar, int32_t nEndChar, const DStri
         //在相同行
         if (nStartLine < m_lineTextInfo.size()) {
             const RichTextLineInfo& lineText = *m_lineTextInfo[nStartLine];
-            std::wstring_view textView(lineText.m_lineText.c_str(), lineText.m_nLineTextLen);
+            std::wstring_view textView = lineText.GetLineTextView();
             startLineTextView = textView.substr(0, nStartCharLineOffset); //保留到行首的文本
             if (nEndCharLineOffset < textView.size()) {
                 endLineTextView = textView.substr(nEndCharLineOffset);        //保留到行尾的文本
@@ -1117,7 +1130,7 @@ bool RichEditData::ReplaceText(int32_t nStartChar, int32_t nEndChar, const DStri
         }
         for (size_t nIndex = nStartLine; nIndex <= nEndLine; ++nIndex) {
             const RichTextLineInfo& lineText = *m_lineTextInfo[nIndex];
-            std::wstring_view textView(lineText.m_lineText.c_str(), lineText.m_nLineTextLen);
+            std::wstring_view textView = lineText.GetLineTextView();
             if (nIndex == nStartLine) {
                 //首行，保留到行首的文本
                 startLineTextView = textView.substr(0, nStartCharLineOffset);
@@ -1143,14 +1156,11 @@ bool RichEditData::ReplaceText(int32_t nStartChar, int32_t nEndChar, const DStri
     for (size_t nIndex = nStartLine; nIndex <= nEndLine; ++nIndex) {
         deletedLines.push_back(nIndex);
     }
-    //删除了几行
-    size_t nDeletedRows = 0;
     //倒序删除
     if (!deletedLines.empty()) {
         int32_t nDelIndex = (int32_t)deletedLines.size() - 1;
         for (; nDelIndex >= 0; --nDelIndex) {
             if (deletedLines[nDelIndex] < m_lineTextInfo.size()) {
-                nDeletedRows += m_lineTextInfo[deletedLines[nDelIndex]]->m_rowInfo.size();
                 m_lineTextInfo.erase(m_lineTextInfo.begin() + deletedLines[nDelIndex]);
             }
         }
@@ -1187,13 +1197,13 @@ bool RichEditData::ReplaceText(int32_t nStartChar, int32_t nEndChar, const DStri
         else {
             //多行模式时，使用增量绘制
             RemoveEmptyLine(m_lineTextInfo);
-            CalcTextRectsPart(nStartLine, modifiedLines, deletedLines, nDeletedRows);
+            CalcTextRectsPart(nStartLine, modifiedLines, deletedLines);
             AppendEmptyLine(m_lineTextInfo);
         }
     }
     if (bCanUndo) {
         //生成撤销列表
-        AddToUndoList(nStartChar, text, oldText);
+        AddToUndoList(nStartChar, text, oldText, bMergeUndo);
     }
     else if (bClearRedo){
         ClearUndoList();
@@ -1220,7 +1230,7 @@ DStringW RichEditData::GetTextRange(int32_t nStartChar, int32_t nEndChar) const
     if (nStartLine == nEndLine) {
         //在相同行
         const RichTextLineInfo& lineText = *m_lineTextInfo[nStartLine];
-        DStringW newText = lineText.m_lineText.c_str();
+        DStringW newText(lineText.GetLineTextView());
         if (nEndCharLineOffset > nStartCharLineOffset) {
             //有选择的文本
             size_t nCharCount = nEndCharLineOffset - nStartCharLineOffset;
@@ -1232,21 +1242,21 @@ DStringW RichEditData::GetTextRange(int32_t nStartChar, int32_t nEndChar) const
         DStringW newText;
         for (size_t nIndex = nStartLine; nIndex <= nEndLine; ++nIndex) {
             const RichTextLineInfo& lineText = *m_lineTextInfo[nIndex];
-            newText = lineText.m_lineText.c_str();
+            newText = lineText.GetLineTextView();
             if (nIndex == nStartLine) {
                 //首行, 选择到行尾
                 selText = newText.substr(nStartCharLineOffset);
             }
             else if (nIndex == nEndLine) {
                 //末行，选择到行首
-                newText = lineText.m_lineText.c_str();
+                newText = lineText.GetLineTextView();
                 if (nEndCharLineOffset > 0) {
                     selText += newText.substr(0, nEndCharLineOffset);
                 }                    
             }
             else {
                 //中间行
-                selText += lineText.m_lineText.c_str();
+                selText += lineText.GetLineTextView();
             }
         }
     }
@@ -1320,12 +1330,11 @@ bool RichEditData::GetCharLineRowIndex(int32_t nCharIndex, size_t& nLineNumber, 
             size_t nRowTextLen = 0;
             const size_t nRowCount = lineTextInfo.m_rowInfo.size();
             for (size_t nRow = 0; nRow < nRowCount; ++nRow) {
-                ASSERT(lineTextInfo.m_rowInfo[nRow] != nullptr);
-                const RichTextRowInfo& rowInfo = *lineTextInfo.m_rowInfo[nRow];
-                nRowTextLen += rowInfo.m_charInfo.size();
+                const RichTextRowInfo& rowInfo = lineTextInfo.m_rowInfo[nRow];
+                nRowTextLen += rowInfo.m_charInfo.CharCount();
                 if (nStartLineOffset < nRowTextLen) {
                     //定位在本逻辑分行中
-                    const size_t nStartCharBaseLen = nRowTextLen - rowInfo.m_charInfo.size();
+                    const size_t nStartCharBaseLen = nRowTextLen - rowInfo.m_charInfo.CharCount();
                     bFound = true;
                     nStartCharRowOffset = (size_t)nStartLineOffset - nStartCharBaseLen;
                     nLineNumber = nLineIndex;
@@ -1339,8 +1348,8 @@ bool RichEditData::GetCharLineRowIndex(int32_t nCharIndex, size_t& nLineNumber, 
             //最后一行的最后一个字符之后的位置
             const size_t nRowCount = lineTextInfo.m_rowInfo.size();
             if (nRowCount > 0) {
-                const RichTextRowInfo& rowInfo = *lineTextInfo.m_rowInfo[nRowCount - 1];                
-                nStartCharRowOffset = rowInfo.m_charInfo.size();
+                const RichTextRowInfo& rowInfo = lineTextInfo.m_rowInfo[nRowCount - 1];                
+                nStartCharRowOffset = rowInfo.m_charInfo.CharCount();
                 nLineNumber = nLineIndex;
                 nLineRowIndex = nRowCount - 1;
                 bFound = true;
@@ -1359,10 +1368,10 @@ bool RichEditData::GetCharLineRowIndex(int32_t nCharIndex, size_t& nLineNumber, 
     return bFound;
 }
 
-RichTextRowInfoPtr RichEditData::GetRowInfoFromPoint(const UiPoint& pt) const
+const RichTextRowInfo* RichEditData::GetRowInfoFromPoint(const UiPoint& pt) const
 {
     ASSERT(!m_bCacheDirty);
-    RichTextRowInfoPtr spRowInfo;
+    const RichTextRowInfo* pRowInfo = nullptr;
     const RichTextLineInfoList& lineTextInfoList = m_lineTextInfo;
     const size_t nLineCount = lineTextInfoList.size();
     for (size_t nLineIndex = 0; nLineIndex < nLineCount; ++nLineIndex) {
@@ -1370,57 +1379,56 @@ RichTextRowInfoPtr RichEditData::GetRowInfoFromPoint(const UiPoint& pt) const
         const RichTextLineInfo& lineTextInfo = *lineTextInfoList[nLineIndex];
         const size_t nRowCount = lineTextInfo.m_rowInfo.size();
         for (size_t nRow = 0; nRow < nRowCount; ++nRow) {
-            ASSERT(lineTextInfo.m_rowInfo[nRow] != nullptr);
-            const RichTextRowInfo& rowInfo = *lineTextInfo.m_rowInfo[nRow];
+            const RichTextRowInfo& rowInfo = lineTextInfo.m_rowInfo[nRow];
             const UiRectF& rowRect = rowInfo.m_rowRect;
             if ((pt.y >= rowRect.top) && (pt.y < rowRect.bottom)) {
-                spRowInfo = lineTextInfo.m_rowInfo[nRow];
+                pRowInfo = &lineTextInfo.m_rowInfo[nRow];
                 break;
             }
         }
-        if (spRowInfo != nullptr) {
+        if (pRowInfo != nullptr) {
             break;
         }
     }
-    return spRowInfo;
+    return pRowInfo;
 }
 
-RichTextRowInfoPtr RichEditData::GetCharRowInfo(int32_t nCharIndex, size_t& nStartCharRowOffset) const
+const RichTextRowInfo* RichEditData::GetCharRowInfo(int32_t nCharIndex, size_t& nStartCharRowOffset) const
 {
     ASSERT(!m_bCacheDirty);
     size_t nLineNumber = 0;
     size_t nLineRowIndex = 0;
-    RichTextRowInfoPtr spRowInfo;
+    const RichTextRowInfo* pRowInfo = nullptr;
     if (GetCharLineRowIndex(nCharIndex, nLineNumber, nLineRowIndex, nStartCharRowOffset)) {
         if (nLineNumber < m_lineTextInfo.size()) {
             const RichTextLineInfo& lineTextInfo = *m_lineTextInfo[nLineNumber];
             if (nLineRowIndex < lineTextInfo.m_rowInfo.size()) {
-                spRowInfo = lineTextInfo.m_rowInfo[nLineRowIndex];
+                pRowInfo = &lineTextInfo.m_rowInfo[nLineRowIndex];
             }
         }
     }
-    return spRowInfo;
+    return pRowInfo;
 }
 
-RichTextRowInfoPtr RichEditData::GetFirstRowInfo() const
+const RichTextRowInfo* RichEditData::GetFirstRowInfo() const
 {
     ASSERT(!m_bCacheDirty);
-    RichTextRowInfoPtr spRowInfo;
+    const RichTextRowInfo* pRowInfo = nullptr;
     const RichTextLineInfoList& lineTextInfoList = m_lineTextInfo;
     if (!lineTextInfoList.empty()) {
         const RichTextLineInfo& lineTextInfo = *lineTextInfoList[0];
         ASSERT(!lineTextInfo.m_rowInfo.empty());
         if (!lineTextInfo.m_rowInfo.empty()) {
-            spRowInfo = lineTextInfo.m_rowInfo[0];
+            pRowInfo = &lineTextInfo.m_rowInfo[0];
         }
     }
-    return spRowInfo;
+    return pRowInfo;
 }
 
-RichTextRowInfoPtr RichEditData::GetLastRowInfo() const
+const RichTextRowInfo* RichEditData::GetLastRowInfo() const
 {
     ASSERT(!m_bCacheDirty);
-    RichTextRowInfoPtr spRowInfo;
+    const RichTextRowInfo* pRowInfo = nullptr;
     const RichTextLineInfoList& lineTextInfoList = m_lineTextInfo;
     const size_t nLineCount = lineTextInfoList.size();
     if (nLineCount != 0) {
@@ -1428,13 +1436,13 @@ RichTextRowInfoPtr RichEditData::GetLastRowInfo() const
         //ASSERT(!lineTextInfo.m_rowInfo.empty());
         const size_t nRowCount = lineTextInfo.m_rowInfo.size();
         if (nRowCount != 0) {
-            spRowInfo = lineTextInfo.m_rowInfo[nRowCount - 1];
+            pRowInfo = &lineTextInfo.m_rowInfo[nRowCount - 1];
         }
     }
-    return spRowInfo;
+    return pRowInfo;
 }
 
-size_t RichEditData::GetRowInfoStartIndex(const RichTextRowInfoPtr& spRowInfo) const
+size_t RichEditData::GetRowInfoStartIndex(const RichTextRowInfo* pRowInfo) const
 {
     ASSERT(!m_bCacheDirty);
     size_t nStartIndex = (size_t)-1;
@@ -1449,14 +1457,13 @@ size_t RichEditData::GetRowInfoStartIndex(const RichTextRowInfoPtr& spRowInfo) c
         size_t nRowTextLen = 0;
         const size_t nRowCount = lineTextInfo.m_rowInfo.size();
         for (size_t nRow = 0; nRow < nRowCount; ++nRow) {
-            ASSERT(lineTextInfo.m_rowInfo[nRow] != nullptr);
-            const RichTextRowInfo& rowInfo = *lineTextInfo.m_rowInfo[nRow];            
-            if (lineTextInfo.m_rowInfo[nRow] == spRowInfo) {
+            const RichTextRowInfo& rowInfo = lineTextInfo.m_rowInfo[nRow];
+            if (&lineTextInfo.m_rowInfo[nRow] == pRowInfo) {
                 //找到此行
                 nStartIndex = nTextLen + nRowTextLen;
                 break;
             }
-            nRowTextLen += rowInfo.m_charInfo.size();
+            nRowTextLen += rowInfo.m_charInfo.CharCount();
         }
 
         nTextLen += lineTextInfo.m_nLineTextLen;
@@ -1489,11 +1496,7 @@ void RichEditData::UpdateRowInfo(size_t nDrawStartLineIndex)
         const size_t nLineRowCount = lineTextInfoList[nLineIndex]->m_rowInfo.size();
         ASSERT((nLineRowCount > 0) || (nLineIndex == (nLineCount - 1)));
         for (size_t nLineRowIndex = 0; nLineRowIndex < nLineRowCount; ++nLineRowIndex) {
-            ASSERT(lineTextInfoList[nLineIndex]->m_rowInfo[nLineRowIndex] != nullptr);
-            if (lineTextInfoList[nLineIndex]->m_rowInfo[nLineRowIndex] == nullptr) {
-                continue;
-            }
-            UiRectF& rowRect = lineTextInfoList[nLineIndex]->m_rowInfo[nLineRowIndex]->m_rowRect;
+            UiRectF& rowRect = lineTextInfoList[nLineIndex]->m_rowInfo[nLineRowIndex].m_rowRect;
             if (nLineIndex >= nDrawStartLineIndex) {
                 //更新本行的纵向坐标值
                 fLastRowHeight = rowRect.bottom - rowRect.top;
@@ -1582,31 +1585,21 @@ UiPoint RichEditData::CaretPosFromChar(int32_t nCharIndex)
     }
     else {
         size_t nStartCharRowOffset = 0;
-        RichTextRowInfoPtr spRowInfo = GetCharRowInfo(nCharIndex, nStartCharRowOffset);
+        const RichTextRowInfo* spRowInfo = GetCharRowInfo(nCharIndex, nStartCharRowOffset);
         if (spRowInfo != nullptr) {
             const RichTextRowInfo& rowInfo = *spRowInfo;
             const size_t nIndexOffset = nStartCharRowOffset;
-            float xPos = rowInfo.m_rowRect.left;//左上角坐标
             cursorPos.y = (int32_t)rowInfo.m_rowRect.top;
-            for (size_t i = 0; i < nIndexOffset; ++i) {
-                const RichTextCharInfo& charInfo = rowInfo.m_charInfo[i];
-                xPos += charInfo.CharWidth();
-            }
-            cursorPos.x = (int32_t)xPos;
+            cursorPos.x = (int32_t)(rowInfo.m_rowRect.left + rowInfo.m_charInfo.CharX(nIndexOffset));
         }        
         else {
             //取最后一个字符的右上角坐标
             spRowInfo = GetLastRowInfo();
             if (spRowInfo != nullptr) {
                 const RichTextRowInfo& rowInfo = *spRowInfo;
-                float xPos = rowInfo.m_rowRect.left;
                 cursorPos.y = (int32_t)rowInfo.m_rowRect.top;
-                const size_t nCharCount = rowInfo.m_charInfo.size();
-                for (size_t i = 0; i < nCharCount; ++i) {
-                    const RichTextCharInfo& charInfo = rowInfo.m_charInfo[i];
-                    xPos += charInfo.CharWidth();//右上角坐标
-                }
-                cursorPos.x = (int32_t)ui::CEILF(xPos);
+                const size_t nCharCount = rowInfo.m_charInfo.CharCount();
+                cursorPos.x = (int32_t)ui::CEILF(rowInfo.m_rowRect.left + rowInfo.m_charInfo.CharX(nCharCount));
             }
         }
     }
@@ -1636,7 +1629,7 @@ UiRect RichEditData::GetCharRowRect(int32_t nCharIndex)
     }
     else {
         size_t nStartCharRowOffset = 0;
-        RichTextRowInfoPtr spRowInfo = GetCharRowInfo(nCharIndex, nStartCharRowOffset);
+        const RichTextRowInfo* spRowInfo = GetCharRowInfo(nCharIndex, nStartCharRowOffset);
         if (spRowInfo != nullptr) {
             const RichTextRowInfo& rowInfo = *spRowInfo;
             const UiRectF& rowRectF = rowInfo.m_rowRect;
@@ -1670,33 +1663,26 @@ UiPoint RichEditData::PosFromChar(int32_t nCharIndex)
     }
     else {     
         size_t nStartCharRowOffset = 0;
-        RichTextRowInfoPtr spRowInfo = GetCharRowInfo(nCharIndex, nStartCharRowOffset);
+        const RichTextRowInfo* spRowInfo = GetCharRowInfo(nCharIndex, nStartCharRowOffset);
         if (spRowInfo != nullptr) {
             const RichTextRowInfo& rowInfo = *spRowInfo;
             const size_t nIndexOffset = nStartCharRowOffset;
-            float xPos = rowInfo.m_rowRect.left;//左上角坐标
             pt.y = (int32_t)rowInfo.m_rowRect.top;
-            for (size_t i = 0; i < nIndexOffset; ++i) {
-                const RichTextCharInfo& charInfo = rowInfo.m_charInfo[i];
-                xPos += charInfo.CharWidth();
-            }
-            pt.x = (int32_t)xPos;
+            pt.x = (int32_t)(rowInfo.m_rowRect.left + rowInfo.m_charInfo.CharX(nIndexOffset));
         }
         else {
             //取最后一个字符的左上角坐标
             spRowInfo = GetLastRowInfo();
             if (spRowInfo != nullptr) {
                 const RichTextRowInfo& rowInfo = *spRowInfo;
-                float xPos = rowInfo.m_rowRect.left;
                 pt.y = (int32_t)rowInfo.m_rowRect.top;
-                if (!rowInfo.m_charInfo.empty()) {
-                    const size_t nIndexOffset = rowInfo.m_charInfo.size() - 1;
-                    for (size_t i = 0; i < nIndexOffset; ++i) {
-                        const RichTextCharInfo& charInfo = rowInfo.m_charInfo[i];
-                        xPos += charInfo.CharWidth();//左上角坐标
-                    }
+                if (!rowInfo.m_charInfo.Empty()) {
+                    const size_t nIndexOffset = rowInfo.m_charInfo.CharCount() - 1;
+                    pt.x = (int32_t)(rowInfo.m_rowRect.left + rowInfo.m_charInfo.CharX(nIndexOffset));
                 }
-                pt.x = (int32_t)xPos;
+                else {
+                    pt.x = (int32_t)rowInfo.m_rowRect.left;
+                }
             }
         }
     }
@@ -1708,6 +1694,13 @@ UiPoint RichEditData::PosFromChar(int32_t nCharIndex)
 
 int32_t RichEditData::CharFromPos(UiPoint pt)
 {
+    bool bAtRowEnd = false;
+    return CharFromPos(pt, bAtRowEnd);
+}
+
+int32_t RichEditData::CharFromPos(UiPoint pt, bool& bAtRowEnd)
+{
+    bAtRowEnd = false;
     const int32_t nTextLength = (int32_t)GetTextLength();
     if (nTextLength == 0) {
         return 0;
@@ -1726,8 +1719,8 @@ int32_t RichEditData::CharFromPos(UiPoint pt)
 
     //横向按字符边界对齐，纵向按行高对齐
     int32_t nCharPosIndex = -1;
-    RichTextRowInfoPtr spDestRow;
-    RichTextRowInfoPtr spFirstRow = GetFirstRowInfo();
+    const RichTextRowInfo* spDestRow = nullptr;
+    const RichTextRowInfo* spFirstRow = GetFirstRowInfo();
     if (spFirstRow != nullptr) {
         const UiRectF& rowRect = spFirstRow->m_rowRect;
         if (pt.y < rowRect.top) {
@@ -1736,7 +1729,7 @@ int32_t RichEditData::CharFromPos(UiPoint pt)
         }
     }
     if (spDestRow == nullptr) {
-        RichTextRowInfoPtr spLastRow = GetLastRowInfo();
+        const RichTextRowInfo* spLastRow = GetLastRowInfo();
         if (spLastRow != nullptr) {
             const UiRectF& rowRect = spLastRow->m_rowRect;
             if (pt.y >= rowRect.bottom) {
@@ -1752,54 +1745,54 @@ int32_t RichEditData::CharFromPos(UiPoint pt)
     ASSERT(spDestRow != nullptr);
     if (spDestRow != nullptr) {
         const RichTextRowInfo& rowInfo = *spDestRow;
-        const size_t nCharCount = rowInfo.m_charInfo.size();
-        ASSERT(!rowInfo.m_charInfo.empty());
+        const size_t nCharCount = rowInfo.m_charInfo.CharCount();
+        ASSERT(!rowInfo.m_charInfo.Empty());
 
         if (pt.x <= rowInfo.m_rowRect.left) {
             //该点在本行的左侧，指向本行的首字符
             nCharPosIndex = (int32_t)GetRowInfoStartIndex(spDestRow);
         }
         else if (pt.x >= rowInfo.m_rowRect.right) {
-            //该点在本行的右侧，指向本行的尾字符
-            if ((nCharCount >= 2) && rowInfo.m_charInfo[nCharCount - 1].IsNewLine() && rowInfo.m_charInfo[nCharCount - 2].IsReturn()){
+            //该点在本行内容的右侧，指向本行的尾字符
+            bAtRowEnd = true;
+            if ((nCharCount >= 2) && rowInfo.m_charInfo.IsNewLine(nCharCount - 1) && rowInfo.m_charInfo.IsReturn(nCharCount - 2)){
                 //该行以回车+换行结尾: 指向回车字符
-                nCharPosIndex = (int32_t)(GetRowInfoStartIndex(spDestRow) + rowInfo.m_charInfo.size() - 2);
+                nCharPosIndex = (int32_t)(GetRowInfoStartIndex(spDestRow) + rowInfo.m_charInfo.CharCount() - 2);
             }
-            else if ((nCharCount >= 1) && rowInfo.m_charInfo[nCharCount - 1].IsNewLine()) {
+            else if ((nCharCount >= 1) && rowInfo.m_charInfo.IsNewLine(nCharCount - 1)) {
                 //该行以换行结尾: 指向换行字符
-                nCharPosIndex = (int32_t)(GetRowInfoStartIndex(spDestRow) + rowInfo.m_charInfo.size() - 1);
+                nCharPosIndex = (int32_t)(GetRowInfoStartIndex(spDestRow) + rowInfo.m_charInfo.CharCount() - 1);
             }
             else {
                 //本行结尾无回车和换行符，指向该字符后面
-                nCharPosIndex = (int32_t)(GetRowInfoStartIndex(spDestRow) + rowInfo.m_charInfo.size());
+                nCharPosIndex = (int32_t)(GetRowInfoStartIndex(spDestRow) + rowInfo.m_charInfo.CharCount());
             }
         }
-        else if ((nCharCount == 2) && rowInfo.m_charInfo[nCharCount - 1].IsNewLine() && rowInfo.m_charInfo[nCharCount - 2].IsReturn()) {
+        else if ((nCharCount == 2) && rowInfo.m_charInfo.IsNewLine(nCharCount - 1) && rowInfo.m_charInfo.IsReturn(nCharCount - 2)) {
             //本行为空行，只有一个回车+换行: 指向回车字符
-            nCharPosIndex = (int32_t)(GetRowInfoStartIndex(spDestRow) + rowInfo.m_charInfo.size() - 2);
+            nCharPosIndex = (int32_t)(GetRowInfoStartIndex(spDestRow) + rowInfo.m_charInfo.CharCount() - 2);
         }
         else if (nCharCount == 1) {
             //该行只有一个字符
             nCharPosIndex = (int32_t)GetRowInfoStartIndex(spDestRow);
         }
         else {
-            float xRowPos = rowInfo.m_rowRect.left;
-            const size_t nCount = rowInfo.m_charInfo.size();
+            const size_t nCount = rowInfo.m_charInfo.CharCount();
             for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
-                const RichTextCharInfo& charInfo = rowInfo.m_charInfo[nIndex];
-                if (charInfo.IsIgnoredChar()) {
+                if (rowInfo.m_charInfo.IsIgnoredChar(nIndex)) {
                     continue;
                 }
-                if ((pt.x >= xRowPos) && (pt.x < (xRowPos + charInfo.CharWidth()))) {
-                    if (pt.x <= (xRowPos + charInfo.CharWidth() / 2)) {
+                const float fCharX = rowInfo.m_rowRect.left + rowInfo.m_charInfo.CharX(nIndex);
+                const float fCharWidth = rowInfo.m_charInfo.CharWidth(nIndex);
+                if ((pt.x >= fCharX) && (pt.x < (fCharX + fCharWidth))) {
+                    if (pt.x <= (fCharX + fCharWidth / 2)) {
                         //如果X坐标小于等于中心点，取当前字符
                         nCharPosIndex = (int32_t)(GetRowInfoStartIndex(spDestRow) + nIndex);
                     }
                     else {
                         //如果X坐标大于中心点，则取下一个字符
                         for (size_t i = nIndex + 1; i < nCount; ++i) {
-                            const RichTextCharInfo& nextCharInfo = rowInfo.m_charInfo[i];
-                            if (nextCharInfo.IsLowSurrogate()) {
+                            if (rowInfo.m_charInfo.IsLowSurrogate(i)) {
                                 continue;
                             }
                             nCharPosIndex = (int32_t)(GetRowInfoStartIndex(spDestRow) + i);
@@ -1811,7 +1804,6 @@ int32_t RichEditData::CharFromPos(UiPoint pt)
                     }
                     break;
                 }
-                xRowPos += charInfo.CharWidth();
             }
         }
     }
@@ -1861,7 +1853,7 @@ int32_t RichEditData::GetNextValidCharIndex(const int32_t nCharIndex)
             size_t i = nStartCharLineOffset + 1;
             while ( i < lineText.m_nLineTextLen) {
 #if defined(WCHAR_T_IS_UTF16)
-                const uint16_t* src = (const uint16_t*)(lineText.m_lineText.c_str() + i);
+                const uint16_t* src = (const uint16_t*)(lineText.m_lineText.data() + i);
                 if (SkUTF16_IsHighSurrogate(*src)) {
                     ASSERT(SkUTF16_IsLowSurrogate(*(src + 1)));
                     nNewCharIndex = (int32_t)(nStartCharBaseLen + i);
@@ -1932,7 +1924,7 @@ int32_t RichEditData::GetPrevValidCharIndex(int32_t nCharIndex)
             int32_t i = (int32_t)nStartCharLineOffset - 1;
             while (i >= 0) {
 #if defined(WCHAR_T_IS_UTF16)
-                const uint16_t* src = (const uint16_t*)(lineText.m_lineText.c_str() + i);
+                const uint16_t* src = (const uint16_t*)(lineText.m_lineText.data() + i);
                 if (SkUTF16_IsHighSurrogate(*src)) {
                     ASSERT(SkUTF16_IsLowSurrogate(*(src + 1)));
                     nNewCharIndex = (int32_t)(nStartCharBaseLen + i);
@@ -1957,7 +1949,12 @@ int32_t RichEditData::GetPrevValidCharIndex(int32_t nCharIndex)
                 CheckLineTextData(m_lineTextInfo, nIndex - 1);
                 if (prevLineText.m_nLineTextLen > 1) {
                     ASSERT(prevLineText.m_lineText.data()[prevLineText.m_nLineTextLen - 1] == L'\n');
-                    nNewCharIndex = nCharIndex - 2; //跳过最后一个'\n'字符
+                    if (prevLineText.m_lineText.data()[prevLineText.m_nLineTextLen - 2] == L'\r') {
+                        nNewCharIndex = nCharIndex - 2; //跳过"\r\n"两个字符
+                    }
+                    else {
+                        nNewCharIndex = nCharIndex - 1; //只有'\n'时，只跳过这一个字符
+                    }
                 }
                 else if (prevLineText.m_nLineTextLen == 1) {
                     nNewCharIndex = nCharIndex - 1; //指向此字符
@@ -2080,7 +2077,7 @@ int32_t RichEditData::GetNextValidWordIndex(int32_t nCharIndex)
                     break;
                 }
 #if defined(WCHAR_T_IS_UTF16)
-                const uint16_t* src = (const uint16_t*)(lineText.m_lineText.c_str() + i);
+                const uint16_t* src = (const uint16_t*)(lineText.m_lineText.data() + i);
                 if (SkUTF16_IsHighSurrogate(*src)) {
                     ASSERT(SkUTF16_IsLowSurrogate(*(src + 1)));
                     i += 2;//跳过该双字节字符
@@ -2153,7 +2150,7 @@ int32_t RichEditData::GetPrevValidWordIndex(int32_t nCharIndex)
 
 #if defined(WCHAR_T_IS_UTF16)
                 if (i > 0) {
-                    const uint16_t* src = (const uint16_t*)(lineText.m_lineText.c_str() + i);
+                    const uint16_t* src = (const uint16_t*)(lineText.m_lineText.data() + i);
                     if (SkUTF16_IsLowSurrogate(*src)) {
                         i -= 1;//跳过低代理字符
                     }
@@ -2186,7 +2183,12 @@ int32_t RichEditData::GetPrevValidWordIndex(int32_t nCharIndex)
                 CheckLineTextData(m_lineTextInfo, nIndex - 1);
                 if (prevLineText.m_nLineTextLen > 1) {
                     ASSERT(prevLineText.m_lineText.data()[prevLineText.m_nLineTextLen - 1] == L'\n');
-                    nNewCharIndex = nCharIndex - 2; //跳过最后一个'\n'字符
+                    if (prevLineText.m_lineText.data()[prevLineText.m_nLineTextLen - 2] == L'\r') {
+                        nNewCharIndex = nCharIndex - 2; //跳过"\r\n"两个字符
+                    }
+                    else {
+                        nNewCharIndex = nCharIndex - 1; //只有'\n'时，只跳过这一个字符
+                    }
                 }
                 else if (prevLineText.m_nLineTextLen == 1) {
                     nNewCharIndex = nCharIndex - 1; //指向此字符
@@ -2293,7 +2295,7 @@ bool RichEditData::GetCurrentWordIndex(int32_t nCharIndex, int32_t& nWordStartIn
                     break;
                 }
 #if defined(WCHAR_T_IS_UTF16)
-                const uint16_t* src = (const uint16_t*)(lineText.m_lineText.c_str() + i);
+                const uint16_t* src = (const uint16_t*)(lineText.m_lineText.data() + i);
                 if (SkUTF16_IsHighSurrogate(*src)) {
                     ASSERT(SkUTF16_IsLowSurrogate(*(src + 1)));
                     i += 2;//跳过该双字节字符
@@ -2393,8 +2395,15 @@ int32_t RichEditData::GetRowEndCharIndex(int32_t nCharIndex)
             //在本行中寻找
             const size_t nStartCharBaseLen = nTextLen - lineText.m_nLineTextLen;
             nNewCharIndex = (int32_t)(nTextLen - 1);
-            size_t nNewOffset = (size_t)nNewCharIndex - nStartCharBaseLen;
-            if ((nNewOffset == (lineText.m_nLineTextLen - 1)) && (lineText.m_lineText.data()[nNewOffset] == L'\n')) {
+            const size_t nNewOffset = (size_t)nNewCharIndex - nStartCharBaseLen;
+            const bool bHasLineBreak = (nNewOffset < lineText.m_nLineTextLen) &&
+                                       ((lineText.m_lineText.data()[nNewOffset] == L'\n') ||
+                                        (lineText.m_lineText.data()[nNewOffset] == L'\r'));
+            if (!bHasLineBreak) {
+                //最后一行没有换行符：行尾位置在最后一个字符之后，光标可以停在该位置
+                nNewCharIndex += 1;
+            }
+            else if (lineText.m_lineText.data()[nNewOffset] == L'\n') {
                 //如果已经指向换行符，那么跳到前面的回车符'\r'
                 if ((nNewOffset >= 1) && (lineText.m_lineText.data()[nNewOffset - 1] == L'\r')) {
                     nNewCharIndex -= 1;
@@ -2412,6 +2421,120 @@ int32_t RichEditData::GetRowEndCharIndex(int32_t nCharIndex)
     return nNewCharIndex;
 }
 
+int32_t RichEditData::GetVisualRowStartCharIndex(int32_t nCharIndex)
+{
+    ASSERT(nCharIndex >= 0);
+    if (nCharIndex < 0) {
+        return 0;
+    }
+    const int32_t nTextLength = (int32_t)GetTextLength();
+    if (nTextLength < 1) {
+        return 0;
+    }
+    if (nCharIndex > nTextLength) {
+        nCharIndex = nTextLength;
+    }
+    //检查并计算字符位置
+    CheckCalcTextRects();
+
+    size_t nStartCharRowOffset = 0;
+    const RichTextRowInfo* pRowInfo = GetCharRowInfo(nCharIndex, nStartCharRowOffset);
+    if (pRowInfo == nullptr) {
+        return GetRowStartCharIndex(nCharIndex);
+    }
+    const size_t nStartIndex = GetRowInfoStartIndex(pRowInfo);
+    if (nStartIndex == (size_t)-1) {
+        return GetRowStartCharIndex(nCharIndex);
+    }
+    return (int32_t)nStartIndex;
+}
+
+int32_t RichEditData::GetVisualRowEndCharIndex(int32_t nCharIndex)
+{
+    ASSERT(nCharIndex >= 0);
+    if (nCharIndex < 0) {
+        return 0;
+    }
+    const int32_t nTextLength = (int32_t)GetTextLength();
+    if (nTextLength < 1) {
+        return 0;
+    }
+    if (nCharIndex > nTextLength) {
+        nCharIndex = nTextLength;
+    }
+    //检查并计算字符位置
+    CheckCalcTextRects();
+
+    size_t nStartCharRowOffset = 0;
+    const RichTextRowInfo* pRowInfo = GetCharRowInfo(nCharIndex, nStartCharRowOffset);
+    if (pRowInfo == nullptr) {
+        return GetRowEndCharIndex(nCharIndex);
+    }
+    const size_t nStartIndex = GetRowInfoStartIndex(pRowInfo);
+    if (nStartIndex == (size_t)-1) {
+        return GetRowEndCharIndex(nCharIndex);
+    }
+    const size_t nCharCount = pRowInfo->m_charInfo.CharCount();
+    int32_t nEndIndex = (int32_t)(nStartIndex + nCharCount);
+    if ((nCharCount >= 1) && pRowInfo->m_charInfo.IsNewLine(nCharCount - 1)) {
+        //本可视行以换行符结尾（硬换行）：光标停在换行符之前
+        nEndIndex -= 1;
+        if ((nCharCount >= 2) && pRowInfo->m_charInfo.IsReturn(nCharCount - 2)) {
+            nEndIndex -= 1;
+        }
+    }
+    if (nEndIndex < 0) {
+        nEndIndex = 0;
+    }
+    if (nEndIndex > nTextLength) {
+        nEndIndex = nTextLength;
+    }
+    return nEndIndex;
+}
+
+bool RichEditData::IsSoftWrapRowStartCharIndex(int32_t nCharIndex)
+{
+    const int32_t nTextLength = (int32_t)GetTextLength();
+    if ((nCharIndex <= 0) || (nCharIndex >= nTextLength)) {
+        return false;
+    }
+    //检查并计算字符位置
+    CheckCalcTextRects();
+
+    size_t nLineNumber = 0;
+    size_t nLineRowIndex = 0;
+    size_t nStartCharRowOffset = 0;
+    if (!GetCharLineRowIndex(nCharIndex, nLineNumber, nLineRowIndex, nStartCharRowOffset)) {
+        return false;
+    }
+    //在物理行中不是第一个逻辑行，且位于该逻辑行的行首
+    return (nLineRowIndex > 0) && (nStartCharRowOffset == 0);
+}
+
+UiPoint RichEditData::CaretPosFromVisualRowEnd(int32_t nCharIndex)
+{
+    //检查并计算字符位置
+    CheckCalcTextRects();
+
+    if ((nCharIndex <= 0) || m_lineTextInfo.empty()) {
+        return CaretPosFromChar(nCharIndex);
+    }
+
+    UiPoint cursorPos;
+    size_t nStartCharRowOffset = 0;
+    const RichTextRowInfo* pRowInfo = GetCharRowInfo(nCharIndex - 1, nStartCharRowOffset);
+    if (pRowInfo == nullptr) {
+        return CaretPosFromChar(nCharIndex);
+    }
+    const RichTextRowInfo& rowInfo = *pRowInfo;
+    cursorPos.y = (int32_t)rowInfo.m_rowRect.top;
+    cursorPos.x = (int32_t)ui::CEILF(rowInfo.m_rowRect.left + rowInfo.m_charInfo.CharX(rowInfo.m_charInfo.CharCount()));
+
+    //转换为外部坐标
+    ConvertToExternal(cursorPos);
+    return cursorPos;
+}
+
 int32_t RichEditData::GetCharWidthValue(int32_t nCharIndex)
 {
     //检查并计算字符位置
@@ -2419,12 +2542,12 @@ int32_t RichEditData::GetCharWidthValue(int32_t nCharIndex)
 
     int32_t nCharWidth = 0;
     size_t nStartCharRowOffset = 0;
-    RichTextRowInfoPtr spRowInfo = GetCharRowInfo(nCharIndex, nStartCharRowOffset);
+    const RichTextRowInfo* spRowInfo = GetCharRowInfo(nCharIndex, nStartCharRowOffset);
     if (spRowInfo != nullptr) {
         const RichTextRowInfo& rowInfo = *spRowInfo;
-        ASSERT(nStartCharRowOffset <= rowInfo.m_charInfo.size());
-        if (nStartCharRowOffset < rowInfo.m_charInfo.size()) {
-            nCharWidth = (int32_t)ui::CEILF(rowInfo.m_charInfo[nStartCharRowOffset].CharWidth());
+        ASSERT(nStartCharRowOffset <= rowInfo.m_charInfo.CharCount());
+        if (nStartCharRowOffset < rowInfo.m_charInfo.CharCount()) {
+            nCharWidth = (int32_t)ui::CEILF(rowInfo.m_charInfo.CharWidth(nStartCharRowOffset));
         }
     }
     return nCharWidth;
@@ -2462,33 +2585,21 @@ void RichEditData::GetCharRangeRects(int32_t nStartChar, int32_t nEndChar, std::
         nRowTextLen = 0;
         const size_t nRowCount = lineTextInfo.m_rowInfo.size();
         for (size_t nRow = 0; nRow < nRowCount; ++nRow) {
-            ASSERT(lineTextInfo.m_rowInfo[nRow] != nullptr);
-
             nRowStartCharIndex = nTextLen + nRowTextLen;
-            const RichTextRowInfo& rowInfo = *lineTextInfo.m_rowInfo[nRow];
+            const RichTextRowInfo& rowInfo = lineTextInfo.m_rowInfo[nRow];
 
-            nEndRowIndex = (int32_t)(nRowStartCharIndex + rowInfo.m_charInfo.size());
+            nEndRowIndex = (int32_t)(nRowStartCharIndex + rowInfo.m_charInfo.CharCount());
             bool bFirstLine = (nStartChar >= (int32_t)nRowStartCharIndex) && (nStartChar < nEndRowIndex);
             bool bLastLine = (nEndChar >= (int32_t)nRowStartCharIndex) && (nEndChar < nEndRowIndex);
 
             if (bFirstLine && bLastLine) {
                 //首行和尾行是同一行
                 UiRectF rowRectF = rowInfo.m_rowRect;
-                rowRectF.right = rowRectF.left;
                 const size_t nStartCharIndex = (size_t)nStartChar - nRowStartCharIndex;
                 const size_t nEndCharIndex = (size_t)nEndChar - nRowStartCharIndex;
-                for (size_t i = 0; i < nEndCharIndex; ++i) {
-                    if (rowInfo.m_charInfo[i].IsIgnoredChar() || rowInfo.m_charInfo[i].IsNewLine()) {
-                        continue;
-                    }
-                    if (i < nStartCharIndex) {
-                        rowRectF.left += rowInfo.m_charInfo[i].CharWidth();
-                        rowRectF.right = rowRectF.left;
-                    }
-                    else {
-                        rowRectF.right += rowInfo.m_charInfo[i].CharWidth();
-                    }
-                }
+                //非绘制字符和换行符的宽度为 0，因此可以直接用字符的 x 偏移量定位选区边界
+                rowRectF.left = rowInfo.m_rowRect.left + rowInfo.m_charInfo.CharX(nStartCharIndex);
+                rowRectF.right = rowInfo.m_rowRect.left + rowInfo.m_charInfo.CharX(nEndCharIndex);
                 UiRectF& destRowRect = rowTextRectFs[nCurrentRowIndex];
                 if (destRowRect.IsZero()) {
                     destRowRect = rowRectF;
@@ -2503,21 +2614,9 @@ void RichEditData::GetCharRangeRects(int32_t nStartChar, int32_t nEndChar, std::
                 //首行: 选择到行尾
                 nStartRowIndex = nCurrentRowIndex;
                 UiRectF rowRectF = rowInfo.m_rowRect;
-                rowRectF.right = rowRectF.left;
                 const size_t nStartCharIndex = (size_t)nStartChar - nRowStartCharIndex;
-                const size_t nEndCharIndex = rowInfo.m_charInfo.size();
-                for (size_t i = 0; i < nEndCharIndex; ++i) {
-                    if (rowInfo.m_charInfo[i].IsIgnoredChar() || rowInfo.m_charInfo[i].IsNewLine()) {
-                        continue;
-                    }
-                    if (i < nStartCharIndex) {
-                        rowRectF.left += rowInfo.m_charInfo[i].CharWidth();
-                        rowRectF.right = rowRectF.left;
-                    }
-                    else {
-                        rowRectF.right += rowInfo.m_charInfo[i].CharWidth();
-                    }
-                }
+                rowRectF.left = rowInfo.m_rowRect.left + rowInfo.m_charInfo.CharX(nStartCharIndex);
+                rowRectF.right = rowInfo.m_rowRect.right;
                 UiRectF& destRowRect = rowTextRectFs[nCurrentRowIndex];
                 if (destRowRect.IsZero()) {
                     destRowRect = rowRectF;
@@ -2529,14 +2628,8 @@ void RichEditData::GetCharRangeRects(int32_t nStartChar, int32_t nEndChar, std::
             else if (bLastLine) {
                 //尾行：选择到行首
                 UiRectF rowRectF = rowInfo.m_rowRect;
-                rowRectF.right = rowRectF.left;
                 const size_t nEndCharIndex = (size_t)nEndChar - nRowStartCharIndex;
-                for (size_t i = 0; i < nEndCharIndex; ++i) {
-                    if (rowInfo.m_charInfo[i].IsIgnoredChar() || rowInfo.m_charInfo[i].IsNewLine()) {
-                        continue;
-                    }
-                    rowRectF.right += rowInfo.m_charInfo[i].CharWidth();
-                }
+                rowRectF.right = rowInfo.m_rowRect.left + rowInfo.m_charInfo.CharX(nEndCharIndex);
                 UiRectF& destRowRect = rowTextRectFs[nCurrentRowIndex];
                 if (destRowRect.IsZero()) {
                     destRowRect = rowRectF;
@@ -2559,7 +2652,7 @@ void RichEditData::GetCharRangeRects(int32_t nStartChar, int32_t nEndChar, std::
                 }
             }            
 
-            nRowTextLen += rowInfo.m_charInfo.size();
+            nRowTextLen += rowInfo.m_charInfo.CharCount();
             ++nCurrentRowIndex; //逻辑行号递增
         }
         nTextLen += lineTextInfo.m_nLineTextLen;
@@ -2623,6 +2716,10 @@ void RichEditData::SetCacheDirty(bool bDirty)
 void RichEditData::SetDrawRichTextCache(const std::shared_ptr<DrawRichTextCache>& spDrawRichTextCache)
 {
     m_spDrawRichTextCache = spDrawRichTextCache;
+    if (m_spDrawRichTextCache == nullptr) {
+        m_nDrawCacheFirstLine = 0;
+        m_nDrawCacheLineCount = 0;
+    }
 }
 
 const std::shared_ptr<DrawRichTextCache>& RichEditData::GetDrawRichTextCache() const
@@ -2633,6 +2730,114 @@ const std::shared_ptr<DrawRichTextCache>& RichEditData::GetDrawRichTextCache() c
 void RichEditData::ClearDrawRichTextCache()
 {
     m_spDrawRichTextCache.reset();
+    m_nDrawCacheFirstLine = 0;
+    m_nDrawCacheLineCount = 0;
+}
+
+void RichEditData::SetDrawRichTextCacheRange(size_t nFirstLine, size_t nLineCount)
+{
+    m_nDrawCacheFirstLine = nFirstLine;
+    m_nDrawCacheLineCount = nLineCount;
+}
+
+bool RichEditData::IsDrawRichTextCacheRangeMatched(size_t nFirstLine, size_t nLineCount) const
+{
+    return (m_spDrawRichTextCache != nullptr) &&
+           (m_nDrawCacheFirstLine == nFirstLine) &&
+           (m_nDrawCacheLineCount == nLineCount);
+}
+
+void RichEditData::UpdateLineIndexData(size_t nStartLine)
+{
+    const size_t nLineCount = m_lineTextInfo.size();
+
+    //行数变化后，之前的索引数据可能不完整，需要从头重新计算
+    if ((m_lineRowBeginIndex.size() != (nLineCount + 1)) || (m_lineTop.size() != nLineCount)) {
+        nStartLine = 0;
+    }
+    m_lineRowBeginIndex.resize(nLineCount + 1);
+    m_lineTop.resize(nLineCount);
+    if (nStartLine > nLineCount) {
+        nStartLine = nLineCount;
+    }
+    if (nStartLine == 0) {
+        m_lineRowBeginIndex[0] = 0;
+    }
+    //行矩形中是否已经包含垂直对齐的偏移
+    const int32_t nRowOffsetY = m_bTextRectYOffsetUpdated ? GetTextRectOfssetY() : 0;
+    for (size_t nLine = nStartLine; nLine < nLineCount; ++nLine) {
+        const RichTextLineInfo* pLineInfo = m_lineTextInfo[nLine].get();
+        size_t nRowCount = 0;
+        int32_t nLineTop = (nLine > 0) ? m_lineTop[nLine - 1] : 0;
+        if (pLineInfo != nullptr) {
+            nRowCount = pLineInfo->m_rowInfo.size();
+            if (nRowCount > 0) {
+                nLineTop = (int32_t)pLineInfo->m_rowInfo[0].m_rowRect.top - nRowOffsetY;
+            }
+        }
+        m_lineTop[nLine] = nLineTop;
+        m_lineRowBeginIndex[nLine + 1] = m_lineRowBeginIndex[nLine] + (uint32_t)nRowCount;
+    }
+}
+
+bool RichEditData::GetVisibleLineRange(const UiRect& rcDrawText, const UiSize& szScrollOffset, RichTextVisibleRange& range) const
+{
+    range = RichTextVisibleRange();
+    const size_t nLineCount = m_lineTextInfo.size();
+    if ((nLineCount == 0) || (m_lineTop.size() != nLineCount) || (m_lineRowBeginIndex.size() != (nLineCount + 1))) {
+        //行索引数据还未准备好
+        return false;
+    }
+    const int32_t nViewHeight = (int32_t)rcDrawText.Height();
+    if (nViewHeight <= 0) {
+        return false;
+    }
+
+    //上下各预取一屏，滚动时避免频繁重建绘制缓存
+    const int32_t nWindowTop = szScrollOffset.cy - nViewHeight;
+    const int32_t nWindowBottom = szScrollOffset.cy + 2 * nViewHeight;
+
+    //查找第一个顶部 >= 窗口顶部的行，其前一行可能跨越窗口顶部（需要包含）
+    size_t nFirstLine = (size_t)(std::lower_bound(m_lineTop.begin(), m_lineTop.end(), nWindowTop) - m_lineTop.begin());
+    if (nFirstLine > 0) {
+        --nFirstLine;
+    }
+    //查找第一个顶部 > 窗口底部的行，其前一行是最后一行需要构建的行
+    size_t nLastLine = (size_t)(std::upper_bound(m_lineTop.begin(), m_lineTop.end(), nWindowBottom) - m_lineTop.begin());
+    if (nLastLine > 0) {
+        --nLastLine;
+    }
+    if (nLastLine < nFirstLine) {
+        nLastLine = nFirstLine;
+    }
+    if (nLastLine >= nLineCount) {
+        nLastLine = nLineCount - 1;
+    }
+
+    range.m_nFirstLine = nFirstLine;
+    range.m_nLastLine = nLastLine;
+    range.m_nFirstRowIndex = m_lineRowBeginIndex[nFirstLine];
+    range.m_nFirstLineTop = m_lineTop[nFirstLine];
+    range.m_nTotalRowCount = m_lineRowBeginIndex[nLineCount];
+
+    //构建范围的内容底部坐标
+    if ((nLastLine + 1) < nLineCount) {
+        range.m_nBottom = m_lineTop[nLastLine + 1];
+    }
+    else {
+        const RichTextLineInfo* pLastLineInfo = m_lineTextInfo[nLineCount - 1].get();
+        const int32_t nRowOffsetY = m_bTextRectYOffsetUpdated ? GetTextRectOfssetY() : 0;
+        if ((pLastLineInfo != nullptr) && !pLastLineInfo->m_rowInfo.empty()) {
+            range.m_nBottom = (int32_t)pLastLineInfo->m_rowInfo.back().m_rowRect.bottom - nRowOffsetY;
+        }
+        else {
+            range.m_nBottom = m_lineTop[nLineCount - 1] + nViewHeight;
+        }
+    }
+    if (range.m_nBottom <= range.m_nFirstLineTop) {
+        range.m_nBottom = range.m_nFirstLineTop + nViewHeight;
+    }
+    return true;
 }
 
 void RichEditData::SetUndoLimit(uint32_t nUndoLimit)
@@ -2655,6 +2860,7 @@ void RichEditData::ClearUndoList()
 {
     m_undoList.clear();
     m_redoList.clear();
+    m_bLastUndoCanMerge = false;
 }
 
 void RichEditData::EmptyUndoBuffer()
@@ -2662,7 +2868,7 @@ void RichEditData::EmptyUndoBuffer()
     ClearUndoList();
 }
 
-void RichEditData::AddToUndoList(int32_t nStartChar, const DStringW& newText, const DStringW& oldText)
+void RichEditData::AddToUndoList(int32_t nStartChar, const DStringW& newText, const DStringW& oldText, bool bMergeUndo)
 {
     ASSERT(nStartChar >= 0);
     if (nStartChar < 0) {
@@ -2671,6 +2877,38 @@ void RichEditData::AddToUndoList(int32_t nStartChar, const DStringW& newText, co
     if (m_nUndoLimit == 0) {
         //禁止功能
         return;
+    }
+
+    //连续输入或连续删除时，与上一条撤销记录合并，避免逐字符撤销
+    if (bMergeUndo && m_bLastUndoCanMerge && !m_undoList.empty()) {
+        TUndoData& lastUndoData = m_undoList.back();
+        const int32_t nLastStartChar = lastUndoData.m_nStartChar;
+        const int32_t nLastNewTextLen = (int32_t)lastUndoData.m_newText.size();
+        if (lastUndoData.m_oldText.empty() && oldText.empty()) {
+            //连续插入：新文本紧接在上次插入的文本之后
+            if ((newText.find_first_of(L"\r\n") == DStringW::npos) &&
+                (nStartChar == nLastStartChar + nLastNewTextLen)) {
+                lastUndoData.m_newText += newText;
+                m_redoList.clear();
+                return;
+            }
+        }
+        else if (newText.empty() && lastUndoData.m_newText.empty()) {
+            //连续删除
+            if (nStartChar + (int32_t)oldText.size() == nLastStartChar) {
+                //向前删除(Backspace)：撤销记录向左扩展
+                lastUndoData.m_nStartChar = nStartChar;
+                lastUndoData.m_oldText = oldText + lastUndoData.m_oldText;
+                m_redoList.clear();
+                return;
+            }
+            if (nStartChar == nLastStartChar) {
+                //向后删除(Delete)：撤销记录向右扩展
+                lastUndoData.m_oldText += oldText;
+                m_redoList.clear();
+                return;
+            }
+        }
     }
 
     TUndoData undoData;
@@ -2684,6 +2922,11 @@ void RichEditData::AddToUndoList(int32_t nStartChar, const DStringW& newText, co
 
     //添加到Undo列表尾部
     m_undoList.emplace_back(std::move(undoData));
+
+    //只有纯插入（不含换行）或纯删除的记录，才允许后续记录与之合并
+    m_bLastUndoCanMerge = bMergeUndo &&
+        ((oldText.empty() && !newText.empty() && (newText.find_first_of(L"\r\n") == DStringW::npos)) ||
+         (newText.empty() && !oldText.empty()));
 
     //每次添加Undo后，清空Redo列表
     m_redoList.clear();
@@ -2699,24 +2942,28 @@ bool RichEditData::Undo(int32_t& nEndCharIndex)
     //检查并计算字符位置
     CheckCalcTextRects();
 
-    bool bRet = false;
-    if (!m_undoList.empty()) {
-        //取出Undo列表尾部的数据
-        TUndoData undoData = m_undoList.back();
-        m_undoList.pop_back();
-
-        //添加到redo列表
-        m_redoList.push_back(undoData);
-
-        //执行Undo操作
-        nEndCharIndex = undoData.m_nStartChar + (int32_t)undoData.m_newText.size();
-        bRet = ReplaceText(undoData.m_nStartChar, nEndCharIndex, undoData.m_oldText, false, false);
-        nEndCharIndex = undoData.m_nStartChar + (int32_t)undoData.m_oldText.size();
+    nEndCharIndex = -1;
+    if (m_undoList.empty()) {
+        return false;
     }
-    if (!bRet) {
-        nEndCharIndex = -1;
+
+    //取出Undo列表尾部的数据，但先不修改列表：
+    //只有文本替换成功后才迁移到Redo列表，避免替换失败时撤销链与文本不一致
+    const TUndoData undoData = m_undoList.back();
+    const int32_t nStartChar = undoData.m_nStartChar;
+    const int32_t nOldEndChar = nStartChar + (int32_t)undoData.m_newText.size();
+    if (!ReplaceText(nStartChar, nOldEndChar, undoData.m_oldText, false, false)) {
+        return false;
     }
-    return bRet;
+
+    //替换成功，迁移Undo列表到Redo列表
+    m_undoList.pop_back();
+    m_redoList.push_back(undoData);
+    //撤销后的输入应开启新的撤销记录，不与撤销前的记录合并
+    m_bLastUndoCanMerge = false;
+
+    nEndCharIndex = nStartChar + (int32_t)undoData.m_oldText.size();
+    return true;
 }
 
 bool RichEditData::CanRedo() const
@@ -2729,31 +2976,40 @@ bool RichEditData::Redo(int32_t& nEndCharIndex)
     //检查并计算字符位置
     CheckCalcTextRects();
 
-    bool bRet = false;
-    if (!m_redoList.empty()) {
-        //取出Redo列表尾部的数据
-        TUndoData undoData = m_redoList.back();
-        m_redoList.pop_back();
-
-        //添加到undo列表
-        m_undoList.push_back(undoData);
-
-        //执行Redo操作
-        nEndCharIndex = undoData.m_nStartChar + (int32_t)undoData.m_oldText.size();
-        bRet = ReplaceText(undoData.m_nStartChar, nEndCharIndex, undoData.m_newText, false, false);
-        nEndCharIndex = undoData.m_nStartChar + (int32_t)undoData.m_newText.size();
+    nEndCharIndex = -1;
+    if (m_redoList.empty()) {
+        return false;
     }
-    if (!bRet) {
-        nEndCharIndex = -1;
+
+    //取出Redo列表尾部的数据，但先不修改列表：
+    //只有文本替换成功后才迁移到Undo列表，避免替换失败时撤销链与文本不一致
+    const TUndoData redoData = m_redoList.back();
+    const int32_t nStartChar = redoData.m_nStartChar;
+    const int32_t nOldEndChar = nStartChar + (int32_t)redoData.m_oldText.size();
+    if (!ReplaceText(nStartChar, nOldEndChar, redoData.m_newText, false, false)) {
+        return false;
     }
-    return bRet;
+
+    //替换成功，迁移Redo列表到Undo列表
+    m_redoList.pop_back();
+    m_undoList.push_back(redoData);
+    //重做后的输入应开启新的撤销记录，不与重做前的记录合并
+    m_bLastUndoCanMerge = false;
+
+    nEndCharIndex = nStartChar + (int32_t)redoData.m_newText.size();
+    return true;
 }
 
 void RichEditData::Clear()
 {
     RichTextLineInfoList lineTextInfo;
     m_lineTextInfo.swap(lineTextInfo);
-    m_spDrawRichTextCache.reset();
+    ClearDrawRichTextCache();
+    //释放行索引与行顶部坐标的容量（文本清空时归还内存）
+    std::vector<uint32_t> lineRowBeginIndex;
+    m_lineRowBeginIndex.swap(lineRowBeginIndex);
+    std::vector<int32_t> lineTop;
+    m_lineTop.swap(lineTop);
     m_rcTextRect.Clear();
 
     std::vector<int32_t> temp;
@@ -2796,15 +3052,20 @@ DStringW RichEditData::GetRowText(int32_t nRowIndex)
         for (size_t nRow = 0; nRow < nRowCount; ++nRow) {
             if (nRows == nRowIndex) {
                 //定位到本行
-                ASSERT(!lineText.m_rowInfo[nRow]->m_charInfo.empty());
+                ASSERT(!lineText.m_rowInfo[nRow].m_charInfo.Empty());
                 size_t nStartIndex = 0;
                 for (size_t i = 0; i < nRow; ++i) {
-                    nStartIndex += lineText.m_rowInfo[i]->m_charInfo.size();
+                    nStartIndex += lineText.m_rowInfo[i].m_charInfo.CharCount();
                 }
-                if (!lineText.m_rowInfo[nRow]->m_charInfo.empty()) {
-                    ASSERT(nStartIndex < lineText.m_nLineTextLen);
-                    std::wstring_view lineView(lineText.m_lineText.c_str(), lineText.m_nLineTextLen);
-                    rowText = lineView.substr(nStartIndex, lineText.m_rowInfo[nRow]->m_charInfo.size());
+                if (!lineText.m_rowInfo[nRow].m_charInfo.Empty()) {
+                    //说明：文本以换行符结尾时，末尾会补一个空行（见AppendEmptyLine），
+                    //该空行的字符布局中包含1个仅用于定位光标的字符，但行文本长度为0，
+                    //此时起始下标等于行文本长度，属于正常情况，不做起始下标小于文本长度的断言
+                    ASSERT((lineText.m_nLineTextLen == 0) || (nStartIndex < lineText.m_nLineTextLen));
+                    std::wstring_view lineView = lineText.GetLineTextView();
+                    if (nStartIndex < lineView.size()) {
+                        rowText = lineView.substr(nStartIndex, lineText.m_rowInfo[nRow].m_charInfo.CharCount());
+                    }
                 }
                 bFound = true;
                 break;
@@ -2840,7 +3101,7 @@ int32_t RichEditData::RowIndex(int32_t nRowIndex)
                 break;
             }
             else {
-                nCharCount += (int32_t)lineText.m_rowInfo[nRow]->m_charInfo.size();
+                nCharCount += (int32_t)lineText.m_rowInfo[nRow].m_charInfo.CharCount();
             }
             ++nRows;
         }
@@ -2867,7 +3128,7 @@ int32_t RichEditData::RowLength(int32_t nRowIndex)
         for (size_t nRow = 0; nRow < nRowCount; ++nRow) {
             if (nRows == nRowIndex) {
                 //获取到本行的字符长度
-                nRowLength = (int32_t)lineText.m_rowInfo[nRow]->m_charInfo.size();
+                nRowLength = (int32_t)lineText.m_rowInfo[nRow].m_charInfo.CharCount();
                 bFound = true;
                 break;
             }
@@ -2882,8 +3143,8 @@ int32_t RichEditData::RowLength(int32_t nRowIndex)
 
 int32_t RichEditData::RowFromChar(int32_t nCharIndex)
 {
-    ASSERT(nCharIndex >= 0);
     if (nCharIndex < 0) {
+        //防御负值输入（LineFromChar(-1)的既有语义是返回第0行）
         return 0;
     }
     const int32_t nTextLength = (int32_t)GetTextLength();
@@ -2909,9 +3170,8 @@ int32_t RichEditData::RowFromChar(int32_t nCharIndex)
             size_t nRowTextLen = 0;
             const size_t nRowCount = lineText.m_rowInfo.size();
             for (size_t nRow = 0; nRow < nRowCount; ++nRow) {
-                ASSERT(lineText.m_rowInfo[nRow] != nullptr);
-                const RichTextRowInfo& rowInfo = *lineText.m_rowInfo[nRow];
-                nRowTextLen += rowInfo.m_charInfo.size();
+                const RichTextRowInfo& rowInfo = lineText.m_rowInfo[nRow];
+                nRowTextLen += rowInfo.m_charInfo.CharCount();
                 if (nStartLineOffset < nRowTextLen) {
                     //定位在本逻辑分行中
                     break;

@@ -50,11 +50,9 @@
         <ClCompile>
             <PreprocessorDefinitions>DUILIB_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
         </ClCompile>
-        <Link Condition="'$(Configuration)'=='Debug'">
-            <ImportLibrary>$(SolutionDir)\..\lib\$(Platform)\$(ProjectName)_d.lib</ImportLibrary>
-        </Link>
-        <Link Condition="'$(Configuration)'=='Release'">
-            <ImportLibrary>$(SolutionDir)\..\lib\$(Platform)\$(ProjectName).lib</ImportLibrary>
+        <!-- D-2：导入库输出到 lib/<arch>/<Configuration>/，库名不再带 _d -->
+        <Link>
+            <ImportLibrary>$(SolutionDir)\..\lib\$(DuilibLibPlatform)\$(Configuration)\$(ProjectName).lib</ImportLibrary>
         </Link>
     </ItemDefinitionGroup>
     
@@ -64,6 +62,14 @@
         <TargetName>$(ProjectName)</TargetName>
     </PropertyGroup>
     <PropertyGroup Condition="'$(EnableDuilibDll)' == '1' And '$(Configuration)|$(Platform)'=='Debug|x64'">
+        <OutDir>$(SolutionDir)\..\bin\</OutDir>
+        <TargetName>$(ProjectName)_d</TargetName>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(EnableDuilibDll)' == '1' And '$(Configuration)|$(Platform)'=='Release|ARM64'">
+        <OutDir>$(SolutionDir)\..\bin\</OutDir>
+        <TargetName>$(ProjectName)</TargetName>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(EnableDuilibDll)' == '1' And '$(Configuration)|$(Platform)'=='Debug|ARM64'">
         <OutDir>$(SolutionDir)\..\bin\</OutDir>
         <TargetName>$(ProjectName)_d</TargetName>
     </PropertyGroup>
@@ -96,7 +102,7 @@
     <!-- duilib项目，当使用DLL时，添加公共依赖lib文件的路径和lib库列表 -->
     <PropertyGroup Condition="'$(EnableDuilibDll)' == '1'" Label="Globals">
         <!-- 库文件Include -->
-        <DuilibBinLibIncludeDir>$(SkiaLibDir);$(SDLLibDir);$(JpegTurboLibDir);$(LibPagLibDir);$(SolutionDir)\..\lib\$(Platform)\</DuilibBinLibIncludeDir>
+        <DuilibBinLibIncludeDir>$(SkiaLibDir);$(SDLLibDir);$(JpegTurboLibDir);$(LibPagLibDir);$(SolutionDir)\..\lib\$(DuilibLibPlatform)\$(Configuration)\</DuilibBinLibIncludeDir>
 
         <!-- 库文件列表 -->
         <DuilibBinLibList>$(SkiaLibs);$(SDLLibs);$(JpegTurboLibs);$(LibPagLibs);$(DuilibThirdLibs);$(DuilibSystemLibs);</DuilibBinLibList>
@@ -112,11 +118,9 @@
             <AdditionalDependencies>$(DuilibBinLibList);$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
         </Link>
     </ItemDefinitionGroup>
-    <ItemDefinitionGroup Condition="'$(EnableDuilibDll)' == '1' And '$(Configuration)'=='Debug'">
-        <Link>
-            <AdditionalOptions>/NODEFAULTLIB:"libcmt.lib" %(AdditionalOptions)</AdditionalOptions>
-        </Link>
-    </ItemDefinitionGroup>
+    <!-- 说明：DLL 模式改用动态 turbojpeg.lib（见 JpegTurboSettings.props），
+         不再需要 /NODEFAULTLIB:"libcmt.lib" 来屏蔽 turbojpeg-static.lib 的
+         /MT 默认库指令；保留该选项会掩盖其它真正的 CRT 混用问题。 -->
 
     <!-- duilib项目，当使用DLL时，添加嵌入的Manifest配置文件 -->
     <Import Project="BinManifestSettings.props" Condition="'$(EnableDuilibDll)' == '1'"/>

@@ -168,7 +168,7 @@ Image_Bitmap::~Image_Bitmap()
 std::unique_ptr<IImage> Image_Bitmap::MakeImage(uint32_t nWidth, uint32_t nHeight,
                                                 const void* pPixelBits,
                                                 float fImageSizeScale,
-                                                BitmapAlphaType alphaType)
+                                                AlphaType alphaType)
 {
     
     IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
@@ -341,6 +341,13 @@ bool Image_Bitmap::MergeAsyncDecodeData()
         return m_pBitmapImage->MergeDelayDecodeData();
     }
     return false;
+}
+
+void Image_Bitmap::SetAsyncDecoding(bool bDecoding)
+{
+    if (m_pBitmapImage != nullptr) {
+        m_pBitmapImage->SetAsyncDecoding(bDecoding);
+    }
 }
 
 } //namespace ui

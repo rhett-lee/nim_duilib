@@ -27,6 +27,7 @@ public:
     virtual bool HasHoveredState() override;
     virtual DString GetToolTipText() const override;
     virtual void OnLanguageChanged(bool bRedraw) override;
+    virtual void OnThemeChanged(bool bRedraw) override;
     virtual void ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale) override;
 
     /** 计算文本区域大小（宽和高）
@@ -34,6 +35,13 @@ public:
      *  @return 控件的文本估算大小，包含内边距(Box)，不包含外边距
      */
     virtual UiSize EstimateText(UiSize szAvailable) override;
+
+    /** 使用指定的文本内容进行文本尺寸估算（供子类在文本为空时提供示例文本使用，避免 auto 尺寸塌陷）
+     *  @param [in] textValue 用于估算的文本内容
+     *  @param [in] szAvailable 可用大小，不包含内边距，不包含外边距
+     *  @return 控件的文本估算大小，包含内边距(Box)，不包含外边距
+     */
+    UiSize EstimateTextWith(const DString& textValue, UiSize szAvailable);
 
 public:
     /** 获取文本内容
@@ -75,12 +83,8 @@ public:
      * @param [in] bRichText 表示支持RichText模式，设置的文本内容可以是RichText格式
      *             示例："一个简单<b>窗口</b><br/>带有<u>标题栏</u>和<u>常规按钮</u>，<b>粗体，<font color='#FF0000'>红色字体</font></b>"
      *             备注：RichText模式下，不支持如下功能：
-     *                  （1）对齐方式不支持两端对齐
+     *                  （1）不支持path_ellipsis属性
      *                  （2）不支持vertical_text属性（也不支持纵向文本相关属性）
-     *                  （3）不支持end_ellipsis属性
-     *                  （4）不支持path_ellipsis属性
-     *                  （5）不支持auto_tooltip属性
-     *                  （6）不支持word_spacing属性
      */
     void SetRichText(bool bRichText);
 
@@ -155,7 +159,7 @@ public:
      */
     bool IsSingleLine() const;
 
-    /** 设置为单行输入模式
+    /** 设置为单行文本模式
      * @param [in] bSingleLine 为 true 时为单行模式，否则为 false
      */
     void SetSingleLine(bool bSingleLine);
@@ -231,7 +235,7 @@ public:
 
 public:
     /** 获取当前评估绘制文字的参数
-    * @return 返回当前设置的参数，不含rectSize字段的值
+    * @return 返回当前设置的参数，不含limitWidth/limitHeight字段的值
     */
     MeasureStringParam GetMeasureParam() const;
 
@@ -254,21 +258,20 @@ protected:
     void DoPaintText(const UiRect& rc, IRender* pRender);
 
 private:
-    //功能内部实现
-    std::unique_ptr<LabelImpl> m_impl;
+    //功能内部实现（内嵌成员：与控件在同一块内存中，避免额外的堆分配并提高访问性能）
+    LabelImpl m_impl;
 };
 
 template<typename T>
 LabelTemplate<T>::LabelTemplate(Window* pWindow) :
-    T(pWindow)
+    T(pWindow),
+    m_impl(this)
 {
-    m_impl = std::make_unique<LabelImpl>(this);
 }
 
 template<typename T>
 LabelTemplate<T>::~LabelTemplate()
 {
-    m_impl.reset();
 }
 
 template<typename T>
@@ -287,7 +290,7 @@ template<typename T>
 void LabelTemplate<T>::SetAttribute(const DString& strName, const DString& strValue2)
 {
     DString strValue = this->GetExpandVarStrings(strValue2);
-    if (!m_impl->OnSetAttribute(strName, strValue)) {
+    if (!m_impl.OnSetAttribute(strName, strValue)) {
         BaseClass::SetAttribute(strName, strValue);
     }
 }
@@ -298,7 +301,7 @@ void LabelTemplate<T>::SetWindow(Window* pWindow)
     Window* pOldWindow = this->GetWindow();
     BaseClass::SetWindow(pWindow);
     if (pOldWindow != pWindow) {
-        m_impl->OnWindowChanged();
+        m_impl.OnWindowChanged();
     }
 }
 
@@ -308,7 +311,7 @@ void LabelTemplate<T>::ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiSca
     if (!this->Dpi().CheckDisplayScaleFactor(nNewDpiScale)) {
         return;
     }
-    m_impl->OnDpiScaleChanged(nOldDpiScale, nNewDpiScale);
+    m_impl.OnDpiScaleChanged(nOldDpiScale, nNewDpiScale);
     BaseClass::ChangeDpiScale(nOldDpiScale, nNewDpiScale);
 }
 
@@ -316,9 +319,18 @@ template<typename T>
 void LabelTemplate<T>::OnLanguageChanged(bool bRedraw)
 {
     BaseClass::OnLanguageChanged(bRedraw);
-    //语言发生变化，字符串长度可能发生了变化，需要重新计算布局，更新ToolTip数据
+    //先更新文本缓存与ToolTip数据，再重新布局：
+    //重新布局时会重新测量文本，若缓存未失效，自动宽高会按旧语言的文本计算
+    m_impl.OnLanguageChanged();
     this->RelayoutOrRedraw();
-    m_impl->OnLanguageChanged();
+}
+
+template<typename T>
+void LabelTemplate<T>::OnThemeChanged(bool bRedraw)
+{
+    BaseClass::OnThemeChanged(bRedraw);
+    //RichText模式下的文本颜色在解析时生成，主题变化后需要使解析缓存失效
+    m_impl.OnThemeChanged();
 }
 
 template<typename T>
@@ -330,104 +342,104 @@ uint32_t LabelTemplate<T>::GetValidTextStyle(uint32_t nTextFormat)
 template<typename T>
 void LabelTemplate<T>::SetAutoToolTip(bool bAutoShow)
 {
-    m_impl->SetAutoShowToolTipEnabled(bAutoShow);
+    m_impl.SetAutoShowToolTipEnabled(bAutoShow);
 }
 
 template<typename T>
 bool LabelTemplate<T>::IsAutoToolTip() const
 {
-    return m_impl->IsAutoShowToolTipEnabled();
+    return m_impl.IsAutoShowToolTipEnabled();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetReplaceNewline(bool bReplaceNewline)
 {
-    m_impl->SetReplaceNewline(bReplaceNewline);
+    m_impl.SetReplaceNewline(bReplaceNewline);
 }
 
 template<typename T>
 bool LabelTemplate<T>::IsReplaceNewline() const
 {
-    return m_impl->IsReplaceNewline();
+    return m_impl.IsReplaceNewline();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetVerticalText(bool bVerticalText)
 {
-    m_impl->SetVerticalText(bVerticalText);
+    m_impl.SetVerticalText(bVerticalText);
 }
 
 template<typename T>
 bool LabelTemplate<T>::IsVerticalText() const
 {
-    return m_impl->IsVerticalText();
+    return m_impl.IsVerticalText();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetLineSpacing(float mul, float add, bool bNeedDpiScale)
 {
-    m_impl->SetLineSpacing(mul, add, bNeedDpiScale);
+    m_impl.SetLineSpacing(mul, add, bNeedDpiScale);
 }
 
 template<typename T>
 void LabelTemplate<T>::GetLineSpacing(float* mul, float* add) const
 {
-    m_impl->GetLineSpacing(mul, add);
+    m_impl.GetLineSpacing(mul, add);
 }
 
 template<typename T>
 void LabelTemplate<T>::SetWordSpacing(float fWordSpacing, bool bNeedDpiScale)
 {
-    m_impl->SetWordSpacing(fWordSpacing, bNeedDpiScale);
+    m_impl.SetWordSpacing(fWordSpacing, bNeedDpiScale);
 }
 
 template<typename T>
 float LabelTemplate<T>::GetWordSpacing() const
 {
-    return m_impl->GetWordSpacing();
+    return m_impl.GetWordSpacing();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetUseFontHeight(bool bUseFontHeight)
 {
-    m_impl->SetUseFontHeight(bUseFontHeight);
+    m_impl.SetUseFontHeight(bUseFontHeight);
 }
 
 template<typename T>
 bool LabelTemplate<T>::IsUseFontHeight() const
 {
-    return m_impl->IsUseFontHeight();
+    return m_impl.IsUseFontHeight();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetRotate90ForAscii(bool bRotate90ForAscii)
 {
-    m_impl->SetRotate90ForAscii(bRotate90ForAscii);
+    m_impl.SetRotate90ForAscii(bRotate90ForAscii);
 }
 
 template<typename T>
 bool LabelTemplate<T>::IsRotate90ForAscii() const
 {
-    return m_impl->IsRotate90ForAscii();
+    return m_impl.IsRotate90ForAscii();
 }
 
 template<typename T>
 MeasureStringParam LabelTemplate<T>::GetMeasureParam() const
 {
-    return m_impl->GetMeasureParam();
+    return m_impl.GetMeasureParam();
 }
 
 template<typename T>
 DrawStringParam LabelTemplate<T>::GetDrawParam() const
 {
-    return m_impl->GetDrawParam();
+    return m_impl.GetDrawParam();
 }
 
 template<typename T /*= Control*/>
 void ui::LabelTemplate<T>::SetPos(UiRect rc)
 {
     BaseClass::SetPos(rc);
-    m_impl->CheckShowToolTip();
+    m_impl.CheckShowToolTip();
 }
 
 template<typename T>
@@ -435,7 +447,7 @@ DString LabelTemplate<T>::GetToolTipText() const
 {
     DString toolTip = BaseClass::GetToolTipText();
     if (toolTip.empty()) {
-        toolTip = m_impl->GetAutoToolTipText();
+        toolTip = m_impl.GetAutoToolTipText();
     }
     return toolTip;
 }
@@ -443,67 +455,67 @@ DString LabelTemplate<T>::GetToolTipText() const
 template<typename T>
 DString LabelTemplate<T>::GetText() const
 {
-    return m_impl->GetText();
+    return m_impl.GetText();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetText(const DString& strText)
 {
-    m_impl->SetText(strText);
+    m_impl.SetText(strText);
 }
 
 template<typename T>
 DString LabelTemplate<T>::GetTextId() const
 {
-    return m_impl->GetTextId();
+    return m_impl.GetTextId();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetTextId(const DString& strTextId)
 {
-    m_impl->SetTextId(strTextId);
+    m_impl.SetTextId(strTextId);
 }
 
 template<typename T>
 std::string LabelTemplate<T>::GetUTF8Text() const
 {
-    return m_impl->GetUTF8Text();
+    return m_impl.GetUTF8Text();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetUTF8Text(const std::string& strText)
 {
-    m_impl->SetUTF8Text(strText);
+    m_impl.SetUTF8Text(strText);
 }
 
 template<typename T>
 void LabelTemplate<T>::SetUTF8TextId(const std::string& strTextId)
 {
-    m_impl->SetUTF8TextId(strTextId);
+    m_impl.SetUTF8TextId(strTextId);
 }
 
 template<typename T>
 std::string LabelTemplate<T>::GetUTF8TextId() const
 {
-    return m_impl->GetUTF8TextId();
+    return m_impl.GetUTF8TextId();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetRichText(bool bRichText)
 {
-    m_impl->SetRichText(bRichText);
+    m_impl.SetRichText(bRichText);
 }
 
 template<typename T>
 bool LabelTemplate<T>::IsRichText() const
 {
-    return m_impl->IsRichText();
+    return m_impl.IsRichText();
 }
 
 template<typename T>
 bool LabelTemplate<T>::IsTextEquals(const DString& text) const
 {
-    return m_impl->IsTextEquals(text);
+    return m_impl.IsTextEquals(text);
 }
 
 template<typename T>
@@ -512,97 +524,103 @@ bool LabelTemplate<T>::HasHoveredState()
     if (BaseClass::HasHoveredState()) {
         return true;
     }
-    return m_impl->HasHoveredStateColor();
+    return m_impl.HasHoveredStateColor();
 }
 
 template<typename T>
 UiSize LabelTemplate<T>::EstimateText(UiSize szAvailable)
 {
-    return m_impl->OnEstimateText(szAvailable);
+    return m_impl.OnEstimateText(szAvailable);
+}
+
+template<typename T>
+UiSize LabelTemplate<T>::EstimateTextWith(const DString& textValue, UiSize szAvailable)
+{
+    return m_impl.OnEstimateTextWith(textValue, szAvailable);
 }
 
 template<typename T>
 void LabelTemplate<T>::PaintText(IRender* pRender)
 {
-    m_impl->OnPaintText(pRender);
+    m_impl.OnPaintText(pRender);
 }
 
 template<typename T>
 void LabelTemplate<T>::SetTextStyle(uint32_t uStyle, bool bRedraw)
 {
-    m_impl->SetTextStyle(uStyle, bRedraw);
+    m_impl.SetTextStyle(uStyle, bRedraw);
 }
 
 template<typename T>
 void LabelTemplate<T>::SetDefaultTextStyle(bool bRedraw)
 {
-    m_impl->SetDefaultTextStyle(bRedraw);
+    m_impl.SetDefaultTextStyle(bRedraw);
 }
 
 template<typename T>
 uint32_t LabelTemplate<T>::GetTextStyle() const
 {
-    return m_impl->GetTextStyle();
+    return m_impl.GetTextStyle();
 }
 
 template<typename T>
 DString LabelTemplate<T>::GetStateTextColor(ControlStateType stateType) const
 {
-    return m_impl->GetStateTextColor(stateType);
+    return m_impl.GetStateTextColor(stateType);
 }
 
 template<typename T>
 void LabelTemplate<T>::SetStateTextColor(ControlStateType stateType, const DString& dwTextColor)
 {
-    m_impl->SetStateTextColor(stateType, dwTextColor);
+    m_impl.SetStateTextColor(stateType, dwTextColor);
 }
 
 template<typename T /*= Control*/>
 DString ui::LabelTemplate<T>::GetPaintStateTextColor(ControlStateType buttonStateType, ControlStateType& stateType)
 {
-    return m_impl->GetPaintStateTextColor(buttonStateType, stateType);
+    return m_impl.GetPaintStateTextColor(buttonStateType, stateType);
 }
 
 template<typename T>
 DString LabelTemplate<T>::GetFontId() const
 {
-    return m_impl->GetFontId();
+    return m_impl.GetFontId();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetFontId(const DString& strFontId)
 {
-    m_impl->SetFontId(strFontId);
+    m_impl.SetFontId(strFontId);
 }
 
 template<typename T>
 UiPadding LabelTemplate<T>::GetTextPadding() const
 {
-    return m_impl->GetTextPadding();
+    return m_impl.GetTextPadding();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetTextPadding(UiPadding padding, bool bNeedDpiScale)
 {
-    m_impl->SetTextPadding(padding, bNeedDpiScale);   
+    m_impl.SetTextPadding(padding, bNeedDpiScale);   
 }
 
 template<typename T>
 bool LabelTemplate<T>::IsSingleLine() const
 {
-    return m_impl->IsSingleLine();
+    return m_impl.IsSingleLine();
 }
 
 template<typename T>
 void LabelTemplate<T>::SetSingleLine(bool bSingleLine)
 {
-    m_impl->SetSingleLine(bSingleLine);
+    m_impl.SetSingleLine(bSingleLine);
 }
 
 template<typename T>
 void LabelTemplate<T>::DoPaintText(const UiRect& rc, IRender* pRender)
 {
-    m_impl->DoPaintText(rc, pRender);
+    m_impl.DoPaintText(rc, pRender);
 }
 
 typedef LabelTemplate<Control> Label;

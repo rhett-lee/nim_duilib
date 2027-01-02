@@ -4,8 +4,28 @@
     #include <iostream>
 #endif
 
+bool IsEnableOffScreenRendering()
+{
+#ifdef DUILIB_BUILD_FOR_WIN
+    //Windows平台：使用真窗口(子窗口)模式
+    return false;
+#else
+    //非Windows平台：不使用真窗口(子窗口)模式，直接使用离屏渲染
+    return true;
+#endif
+}
+
 CefForm::CefForm()
 {
+    m_pCefControl = nullptr;
+    m_pCefControlDev = nullptr;
+    m_pDevToolBtn = nullptr;
+    m_pUrlBar = nullptr;
+    m_pTitleLabel = nullptr;
+    m_pBtnBack = nullptr;
+    m_pBtnForward = nullptr;
+    m_pBtnRefresh = nullptr;
+    m_pBtnStop = nullptr;
 }
 
 CefForm::~CefForm()
@@ -22,8 +42,28 @@ DString CefForm::GetSkinFile()
     return _T("cef.xml");
 }
 
+void CefForm::GetCreateWindowAttributes(ui::WindowCreateAttributes& createAttributes)
+{
+    BaseClass::GetCreateWindowAttributes(createAttributes);
+
+    if (!IsEnableOffScreenRendering()) {
+        //真窗口(子窗口)模式：窗口不能是分层窗口，否则CEF创建的子窗口会失败，网页无法显示
+        //(Windows下为WS_EX_LAYERED，Linux/X11下为SDL_WINDOW_TRANSPARENT的depth=32窗口)
+        createAttributes.m_bIsLayeredWindow = false;
+        createAttributes.m_bIsLayeredWindowDefined = true;
+    }
+}
+
 void CefForm::OnInitWindow()
 {
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    if (!IsEnableOffScreenRendering()) {
+        //Linux(X11)下真窗口(子窗口)模式不能使用自绘阴影：
+        //窗口已按非分层窗口创建，这里把阴影类型设置为"none"，避免阴影区域显示异常
+        SetShadowType(ui::ShadowType::kShadowNone);
+    }
+#endif
+
     // 监听鼠标单击事件
     GetRoot()->AttachBubbledEvent(ui::kEventClick, UiBind(&CefForm::OnClicked, this, std::placeholders::_1), 0);
 
@@ -31,24 +71,32 @@ void CefForm::OnInitWindow()
     m_pCefControl = dynamic_cast<ui::CefControl*>(FindControl(_T("cef_control")));
     m_pCefControlDev = dynamic_cast<ui::CefControl*>(FindControl(_T("cef_control_dev")));
     m_pDevToolBtn = dynamic_cast<ui::Button*>(FindControl(_T("btn_dev_tool")));
-    m_pEditUrl = dynamic_cast<ui::RichEdit*>(FindControl(_T("edit_url")));
+    m_pUrlBar = dynamic_cast<ui::UrlBar*>(FindControl(_T("url_bar")));
+    m_pTitleLabel = dynamic_cast<ui::Label*>(FindControl(_T("title_bar_title")));
+    m_pBtnBack = dynamic_cast<ui::Button*>(FindControl(_T("btn_back")));
+    m_pBtnForward = dynamic_cast<ui::Button*>(FindControl(_T("btn_forward")));
+    m_pBtnRefresh = dynamic_cast<ui::Button*>(FindControl(_T("btn_refresh")));
+    m_pBtnStop = dynamic_cast<ui::Button*>(FindControl(_T("btn_stop")));
     ASSERT(m_pDevToolBtn != nullptr);
-    //ASSERT(m_pEditUrl != nullptr);
+    //ASSERT(m_pUrlBar != nullptr);
 
-    // 设置输入框样式
-    if (m_pEditUrl != nullptr) {
-        m_pEditUrl->SetSelAllOnFocus(true);
-        m_pEditUrl->AttachReturn(UiBind(&CefForm::OnNavigate, this, std::placeholders::_1));
+    //地址栏提交网址后执行导航
+    if (m_pUrlBar != nullptr) {
+        m_pUrlBar->AttachUrlChanged(UiBind(&CefForm::OnNavigate, this, std::placeholders::_1));
     }
 
-    ui::Control* pControl = FindControl(_T("btn_back"));
-    if (pControl != nullptr) {
-        pControl->SetEnabled(false);
+    //初始状态：不允许后退、前进；显示刷新按钮，隐藏停止按钮
+    if (m_pBtnBack != nullptr) {
+        m_pBtnBack->SetEnabled(false);
     }
-
-    pControl = FindControl(_T("btn_forward"));
-    if (pControl != nullptr) {
-        pControl->SetEnabled(false);
+    if (m_pBtnForward != nullptr) {
+        m_pBtnForward->SetEnabled(false);
+    }
+    if (m_pBtnRefresh != nullptr) {
+        m_pBtnRefresh->SetVisible(true);
+    }
+    if (m_pBtnStop != nullptr) {
+        m_pBtnStop->SetVisible(false);
     }
 
     if (m_pCefControl != nullptr) {
@@ -82,12 +130,11 @@ void CefForm::OnInitWindow()
     }
 
     //页面全屏
-    ui::Button* pFullscreenBtn = dynamic_cast<ui::Button*>(FindControl(_T("cef_full_screen_btn")));
+    ui::Button* pFullscreenBtn = dynamic_cast<ui::Button*>(FindControl(_T("btn_view_fullscreen")));
     if (pFullscreenBtn != nullptr) {
         pFullscreenBtn->AttachClick([this](const ui::EventArgs&) {
-            ui::Control* pCefControl = FindControl(_T("cef_control"));
-            if (pCefControl != nullptr) {
-                this->SetFullscreenControl(pCefControl);
+            if (m_pCefControl != nullptr) {
+                this->SetFullscreenControl(m_pCefControl);
             }
             return true;
             });
@@ -182,41 +229,63 @@ void CefForm::OnAlreadyRunningAppRelaunch(const std::vector<DString>& argumentLi
 
 bool CefForm::OnClicked(const ui::EventArgs& msg)
 {
+    if (msg.GetSender() == nullptr) {
+        return false;
+    }
     DString name = msg.GetSender()->GetName();
 
     if (name == _T("btn_dev_tool")) {
         SwitchShowDevTools();
+        return true;
     }
     else if (name == _T("btn_back")) {
         if (m_pCefControl != nullptr) {
             m_pCefControl->GoBack();
         }
+        return true;
     }
     else if (name == _T("btn_forward")) {
         if (m_pCefControl != nullptr) {
             m_pCefControl->GoForward();
         }
+        return true;
     }
     else if (name == _T("btn_navigate")) {
-        ui::EventArgs emptyMsg;
-        OnNavigate(emptyMsg);
+        //提交地址栏中的输入（触发 kEventUrlChanged 事件后执行导航）
+        if (m_pUrlBar != nullptr) {
+            m_pUrlBar->Submit();
+        }
+        return true;
     }
     else if (name == _T("btn_refresh")) {
         if (m_pCefControl != nullptr) {
             m_pCefControl->Refresh();
         }
+        return true;
     }
-    return true;
+    else if (name == _T("btn_stop")) {
+        if (m_pCefControl != nullptr) {
+            m_pCefControl->StopLoad();
+        }
+        return true;
+    }
+    // 未处理的点击事件继续向上传递
+    return false;
 }
 
 bool CefForm::OnNavigate(const ui::EventArgs& /*msg*/)
 {
-    if ((m_pEditUrl != nullptr) && !m_pEditUrl->GetText().empty()) {
-        if (m_pCefControl != nullptr) {
-            m_pCefControl->LoadURL(m_pEditUrl->GetText());
-            m_pCefControl->SetFocus();
-        }
+    if ((m_pUrlBar == nullptr) || (m_pCefControl == nullptr)) {
+        return true;
     }
+
+    //UrlBar 已完成网址归一化（补全协议、本地路径转 file://、搜索模板），直接导航
+    DString url = m_pUrlBar->GetUrl();
+    if (url.empty()) {
+        return true;
+    }
+    m_pCefControl->LoadURL(url);
+    m_pCefControl->SetFocus();
     return true;
 }
 
@@ -256,9 +325,8 @@ void CefForm::OnContextMenuDismissed(CefRefPtr<CefBrowser> browser, CefRefPtr<Ce
 void CefForm::OnTitleChange(CefRefPtr<CefBrowser> browser, const DString& title)
 {
     ui::GlobalManager::Instance().AssertUIThread();
-    ui::Label* pLabelTitle = dynamic_cast<ui::Label*>(FindControl(_T("page_title")));
-    if (pLabelTitle != nullptr) {
-        pLabelTitle->SetText(title);
+    if (m_pTitleLabel != nullptr) {
+        m_pTitleLabel->SetText(title);
     }
 }
     
@@ -270,9 +338,8 @@ void CefForm::OnUrlChange(CefRefPtr<CefBrowser> browser, CefRefPtr<CefFrame> fra
 void CefForm::OnMainUrlChange(const DString& oldUrl, const DString& newUrl)
 {
     ui::GlobalManager::Instance().AssertUIThread();
-    ui::RichEdit* pEditUrl = dynamic_cast<ui::RichEdit*>(FindControl(_T("edit_url")));
-    if (pEditUrl != nullptr) {
-        pEditUrl->SetText(newUrl);
+    if (m_pUrlBar != nullptr) {
+        m_pUrlBar->SetUrl(newUrl);
     }
 }
     
@@ -421,14 +488,21 @@ void CefForm::OnProtocolExecution(CefRefPtr<CefBrowser> browser,
 void CefForm::OnLoadingStateChange(CefRefPtr<CefBrowser> browser, bool isLoading, bool canGoBack, bool canGoForward)
 {
     ui::GlobalManager::Instance().AssertUIThread();
-    ui::Control* pControl = FindControl(_T("btn_back"));
-    if ((pControl != nullptr) && (m_pCefControl != nullptr)) {
-        pControl->SetEnabled(m_pCefControl->CanGoBack());
+
+    //更新前进、后退按钮的状态
+    if (m_pBtnBack != nullptr) {
+        m_pBtnBack->SetEnabled(canGoBack);
+    }
+    if (m_pBtnForward != nullptr) {
+        m_pBtnForward->SetEnabled(canGoForward);
     }
 
-    pControl = FindControl(_T("btn_forward"));
-    if ((pControl != nullptr) && (m_pCefControl != nullptr)) {
-        pControl->SetEnabled(m_pCefControl->CanGoForward());
+    //加载状态变化时，切换"刷新"和"停止"按钮
+    if (m_pBtnRefresh != nullptr) {
+        m_pBtnRefresh->SetVisible(!isLoading);
+    }
+    if (m_pBtnStop != nullptr) {
+        m_pBtnStop->SetVisible(isLoading);
     }
 }
     

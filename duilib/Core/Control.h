@@ -12,6 +12,7 @@ namespace ui
     class Control;
     class ControlLoading;
     class Image;
+    class ImageInfo;
     class IMatrix;
     class StateColorMap;
     class StateColorMap2;
@@ -19,6 +20,7 @@ namespace ui
     class AnimationManager;
     class AnimationPlayer;
     class IRender;
+    class IBitmap;
     class IPath;
     class IFont;
     class AutoClip;
@@ -26,8 +28,22 @@ namespace ui
     class ControlDropTarget_SDL;
     class ControlDropTargetImpl_Windows;
     class ControlDropTargetImpl_SDL;
+    class Menu;
 
     typedef Control* (* FINDCONTROLPROC)(Control*, void*);
+
+/** 上下文菜单项被激活的回调函数原型(便捷绑定接口 Control::AttachPopupMenu 使用)
+* @param [in] itemName 菜单项的名称(即菜单XML中的name属性，相当于命令ID)
+* @param [in] nItemIndex 菜单项的索引序号(从0开始的序号)
+*/
+typedef std::function<void (const DString& itemName, size_t nItemIndex)> ContextMenuActionEvent;
+
+/** 上下文菜单创建后的回调函数原型(便捷绑定接口 Control::AttachPopupMenu 使用)
+*  在菜单加载完成、弹出之后调用，用于动态增删菜单项、设置菜单项的勾选/禁用状态等
+* @param [in] pMenu 菜单接口(仅在回调期间有效，不可长期保存)
+* @param [in] pSender 触发菜单的控件(即调用 Control::AttachPopupMenu 的控件)
+*/
+typedef std::function<void (Menu* pMenu, Control* pSender)> ContextMenuCreatingEvent;
 
 /** 控件基类(相当于Widget)
 */
@@ -84,6 +100,38 @@ public:
      */
     DString GetBkColor2Direction() const;
 
+    /** 窗口是否处于激活状态（前台活动窗口）
+    * @return 返回true表示窗口处于激活状态；未关联窗口时返回true
+    */
+    bool IsWindowActive() const;
+
+    /** 是否配置了非激活状态的外观数据
+    */
+    bool HasInactiveState() const;
+
+    /** 获取非激活状态下配置的状态颜色
+    * @return 返回已配置的非激活颜色（该状态未配置时回退到非激活normal颜色）；都未配置时返回空字符串
+    * @note 该接口只读取配置值，不判断窗口是否激活；绘制时请先判断 IsWindowActive()
+    */
+    DString GetInactiveStateColor(ControlStateType stateType) const;
+
+    /** 是否配置了指定状态的非激活状态颜色（性能敏感场景使用，不构造字符串）
+    * @note 该接口只读取配置值，不判断窗口是否激活；绘制时请先判断 IsWindowActive()
+    */
+    bool HasInactiveStateColor(ControlStateType stateType) const;
+
+    /** 获取非激活状态下配置的文字颜色
+    * @return 返回已配置的非激活颜色（该状态未配置时回退到非激活normal颜色）；都未配置时返回空字符串
+    * @note 该接口只读取配置值，不判断窗口是否激活；绘制时请先判断 IsWindowActive()
+    */
+    DString GetInactiveTextColor(ControlStateType stateType) const;
+
+    /** 获取非激活状态下配置的边框颜色
+    * @return 返回已配置的非激活颜色（该状态未配置时回退到非激活normal颜色）；都未配置时返回空字符串
+    * @note 该接口只读取配置值，不判断窗口是否激活；绘制时请先判断 IsWindowActive()
+    */
+    DString GetInactiveBorderColor(ControlStateType stateType) const;
+
     /** 获取前景颜色(前景色一般设置半透明的颜色)
      * @return 返回前景颜色的字符串，该值在 global.xml 中定义
      */
@@ -117,22 +165,34 @@ public:
      */
     UiSize GetStateColorRound(ControlStateType stateType) const;
 
-    /** 设置某个状态下的控件颜色、颜色外边距、颜色矩形的圆角大小
+    /** 设置某个状态下的控件颜色
      * @param [in] stateType 要设置何种状态下的颜色值，参考 ControlStateType 枚举
      * @param [in] strColor 要设置的颜色值，该值必须在 global.xml 中存在
+     */
+    void SetStateColor(ControlStateType stateType, const DString& strColor);
+
+    /** 设置某个状态下的颜色矩形外边距
+     * @param [in] stateType 要设置何种状态下的颜色值，参考 ControlStateType 枚举
      * @param [in] colorMargin 要设置的颜色矩形外边距，如果不设置，则颜色矩形与控件矩形重合
+     * @param [in] bNeedDpiScale 是否需要做DPI自适应
+     */
+    void SetStateColorMargin(ControlStateType stateType, UiMargin colorMargin, bool bNeedDpiScale);
+
+    /** 设置某个状态下的颜色矩形圆角大小
+     * @param [in] stateType 要设置何种状态下的颜色值，参考 ControlStateType 枚举
      * @param [in] colorRound 要设置的颜色矩形圆角大小，如果不设置，则颜色矩形跟随控件矩形的形状
      * @param [in] bNeedDpiScale 是否需要做DPI自适应
      */
-    void SetStateColor(ControlStateType stateType, const DString& strColor);
-    void SetStateColorMargin(ControlStateType stateType, UiMargin colorMargin, bool bNeedDpiScale);
     void SetStateColorRound(ControlStateType stateType, UiSize colorRound, bool bNeedDpiScale);
 
-    /** 设置状态颜色区域的最小宽度或者最小高度（解决DPI缩放后的运算精度损失导致线条宽度失真问题）
+    /** 设置状态颜色区域的最小宽度（解决DPI缩放后的运算精度损失导致线条宽度失真问题）
     * @param [in] fMinWidth 设置状态颜色区域的最小宽度，未经DPI缩放
-    * @param [in] fMinHeight 设置状态颜色区域的最小高度，未经DPI缩放
     */
     void SetStateColorMinWidth(float fMinWidth);
+
+    /** 设置状态颜色区域的最小高度（解决DPI缩放后的运算精度损失导致线条宽度失真问题）
+    * @param [in] fMinHeight 设置状态颜色区域的最小高度，未经DPI缩放
+    */
     void SetStateColorMinHeight(float fMinHeight);
 
     /** 获取状态颜色区域的最小宽度或者最小高度（未经DPI缩放）
@@ -155,21 +215,19 @@ public:
     /**
      * @brief 设置背景图片
      * @param[in] strImage 要设置的图片路径
-     * @return 无
      */
     void SetBkImage(const DString& strImage);
 
     /**
      * @brief 设置背景图片（UTF8 格式字符串）
      * @param[in] strImage 要设置的图片路径
-     * @return 无
      */
     void SetUTF8BkImage(const std::string& strImage);
 
 public:
     /**
      * @brief 获取指定状态下的图片位置
-     * @param[in] 要获取何种状态下的图片，参考 ControlStateType 枚举
+     * @param[in] stateType 要获取何种状态下的图片，参考 ControlStateType 枚举
      * @return 指定状态下的图片位置
      */
     DString GetStateImage(ControlStateType stateType) const;
@@ -178,13 +236,12 @@ public:
      * @brief 设置某个状态下的图片
      * @param[in] stateType 要设置何种状态下的图片，参考 ControlStateType 枚举
      * @param[in] strImage 要设置的图片路径
-     * @return 无
      */
     void SetStateImage(ControlStateType stateType, const DString& strImage);
 
     /**
      * @brief 获取指定状态下的前景图片
-     * @param[in] 要获取何种状态下的图片，参考 `ControlStateType` 枚举
+     * @param[in] stateType 要获取何种状态下的图片，参考 `ControlStateType` 枚举
      * @return 指定状态下前景图片位置
      */
     DString GetForeStateImage(ControlStateType stateType) const;
@@ -193,7 +250,6 @@ public:
      * @brief 设置某个状态下前景图片
      * @param[in] stateType 要设置何种状态下的图片，参考 `ControlStateType` 枚举
      * @param[in] strImage 要设置的前景图片路径
-     * @return 无
      */
     void SetForeStateImage(ControlStateType stateType, const DString& strImage);
 
@@ -329,7 +385,7 @@ public:
     void SetBorderRound(UiSize borderRound);
 
     /** 设置边框阴影
-     * @param[in] 要设置的阴影属性
+     * @param[in] strShadow 要设置的阴影属性
      */
     void SetBoxShadow(const DString& strShadow);
 
@@ -341,6 +397,8 @@ public:
 
     /**@brief 设置当前鼠标指针类型
      * @param[in] cursorType 要设置的鼠标类型，参考 CursorType 枚举
+     * @note 只设置控件的光标类型属性，鼠标移动到控件上时由OnSetCursor应用；
+     *       如果需要立即修改系统光标，请使用SetCursor()
      */
     void SetCursorType(CursorType cursorType);
 
@@ -359,40 +417,36 @@ public:
     /**
      * @brief 设置鼠标悬浮到控件显示的提示文本
      * @param[in] strText 要设置的文本
-     * @return 无
      */
     virtual void SetToolTipText(const DString& strText);
 
     /**
      * @brief 设置鼠标悬浮到控件显示的提示文本（UTF8 格式）
      * @param[in] strText 要设置的文本
-     * @return 无
      */
     virtual void SetUTF8ToolTipText(const std::string& strText);
 
     /**
      * @brief 设置鼠标悬浮到控件显示的提示文本在语言文件中对应的文字
      * @param[in] strTextId 在语言文件中对应的提示文字 ID
-     * @return 无
      */
     virtual void SetToolTipTextId(const DString& strTextId);
 
     /**
      * @brief 设置鼠标悬浮到控件显示的提示文本在语言文件中对应的文字（UTF8 格式）
      * @param[in] strTextId 在语言文件中对应的提示文字 ID
-     * @return 无
      */
     virtual void SetUTF8ToolTipTextId(const std::string& strTextId);
 
     /** 设置鼠标悬浮到控件上提示的文本单行最大宽度
-     * @param [in] nWidth 要设置的宽度值
-     * @param [in] bNeedDpiScale 是否支持DPI缩放
+     * @param [in] nWidth 要设置的宽度值（小于0按0处理；0表示不限制宽度）
+     * @param [in] bNeedDpiScale 是否支持DPI缩放（XML属性按逻辑像素解析并自动缩放）
      */
     virtual void SetToolTipWidth(int32_t nWidth, bool bNeedDpiScale);
 
     /**
      * @brief 获取鼠标悬浮到控件上提示的文本单行最大宽度
-     * @return 当前提示文本最大宽度
+     * @return 当前提示文本最大宽度（物理像素；0表示不限制宽度）
      */
     virtual int32_t GetToolTipWidth(void) const;
 
@@ -406,7 +460,6 @@ public:
     /**
      * @brief 设置控件响应上下文菜单消息
      * @param[in] bMenuUsed 是否响应上下文菜单消息，true 为是，false 为否
-     * @return 无
      */
     virtual void SetContextMenuUsed(bool bMenuUsed);
 
@@ -465,37 +518,37 @@ public:
 
     /** 让控件设置永远获取不到焦点
      */
-    void SetNoFocus(); // 控件永远不要焦点，与KillFocus不一样
+    void SetNoFocus(); // 控件永远不要焦点，与KillFocus不一样（同时禁止该控件参与TAB键切换）
 
     /** 该控件是否不获取焦点
     */
     bool IsNoFocus() const { return m_bNoFocus; }
 
-    /** 设置是否显示焦点状态(一个虚线构成的矩形)
+    /** 设置是否显示焦点状态（获得键盘焦点时绘制焦点框，默认由DoPaintFocusRect绘制强调色圆角描边，
+     *  与Windows原生的焦点指示器风格一致；派生类可重写DoPaintFocusRect自定义焦点框的绘制样式）
     */
     void SetShowFocusedRect(bool bShowFocusedRect);
 
-    /** 设置是否显示焦点状态(一个虚线构成的矩形)
+    /** 是否显示焦点状态
     */
     bool IsShowFocusedRect() const;
 
-    /** 设置焦点状态虚线矩形的颜色(线条的颜色)
+    /** 设置焦点框的颜色（焦点框线条的颜色）
     */
     void SetFocusedRectColor(const DString& focusRectColor);
 
-    /** 获取焦点状态虚线矩形的颜色(线条的颜色)
+    /** 获取焦点框的颜色（焦点框线条的颜色）
     */
     DString GetFocusedRectColor() const;
 
-    /** 判断当前鼠标焦点是否在控件上
-     * @return 返回鼠标焦点是否在控件上，true 鼠标焦点在控件上，false 鼠标焦点不在控件上
+    /** 判断鼠标是否位于控件上（与键盘焦点无关，键盘焦点请使用IsFocused()）
+     * @return 返回鼠标是否位于控件上，true 鼠标位于控件上，false 鼠标不在控件上
      */
     virtual bool IsMouseFocused() const { return m_bMouseFocused;}
 
     /**
      * @brief 设置是否将鼠标焦点到控件上
      * @param[in] bMouseFocused 为 true 时设置鼠标焦点到控件上，为 false 时让控件失去鼠标焦点
-     * @return 无
      */
     virtual void SetMouseFocused(bool bMouseFocused) { m_bMouseFocused = bMouseFocused; }
 
@@ -607,28 +660,29 @@ public:
      * @brief 设置控件指定属性
      * @param[in] strName 要设置的属性名称（如 width）
      * @param[in] strValue 要设置的属性值（如 100）
-     * @return 无
      */
     virtual void SetAttribute(const DString& strName, const DString& strValue);
 
     /**
      * @brief 设置控件的 class 全局属性
      * @param[in] strClass 要设置的 class 名称，该名称必须在 global.xml 中存在
-     * @return 无
      */
     void SetClass(const DString& strClass);
 
     /**
      * @brief 应用一套属性列表
      * @param[in] strList 属性列表的字符串表示，如 `width="100" height="30"`
-     * @return 无
      */
     void ApplyAttributeList(const DString& strList);
 
     /**
-     * @brief 待补充
-     * @param[in] 待补充
-     * @return 待补充
+     * @brief 处理XML中<Event或<BubbledEvent标签的响应事件：解析接收者并应用属性列表
+     * @param[in] strReceiver 接收属性的控件名称（空字符串表示当前控件；"#window#"表示关联窗口；
+     *                        "./name"或".\\name"表示在当前控件的子控件中查找；其他值表示在窗口内按名称查找）
+     * @param[in] strList 要应用的属性列表，编写时使用花括号{}替代双引号（如 {width="100"}）
+     * @param[in] eventArgs 触发事件时的参数（当前实现未使用）
+     * @return 成功应用属性返回true；找不到接收者时返回false（Debug下断言）
+     * @note 该函数由WindowBuilder解析XML事件时绑定为回调，业务代码一般不需要直接调用
      */
     bool OnApplyAttributeList(const DString& strReceiver, const DString& strList, const EventArgs& eventArgs);
 
@@ -669,6 +723,12 @@ public:
     */
     virtual void PaintChild(IRender* pRender, const UiRect& rcPaint) { (void)pRender; (void)rcPaint; };
 
+    /** 创建控件的快照图片（将控件绘制到离屏画布，不依赖窗口刷新）
+    * @param [in] bIncludeChild 是否包含子控件（容器类控件有效）
+    * @return 返回快照位图，由调用方管理；控件为空或创建失败时返回nullptr
+    */
+    std::shared_ptr<IBitmap> CreateSnapshot(bool bIncludeChild = true);
+
     /** 设置控件透明度
      * @param [in] nAlpha 0 ~ 255 的透明度值，255 为不透明
      */
@@ -684,20 +744,23 @@ public:
      */
     bool IsAlpha() const { return m_nAlpha != 255; }
 
-    /** 设置焦点状态透明度
-     * @param [in] alpha 0 ~ 255 的透明度值，255 为不透明
+    /** 设置鼠标悬浮状态下的淡入淡出进度
+     * @param [in] nHoveredAlpha 0 ~ 255，0 表示完全处于正常状态，255 表示完全处于悬浮状态；
+     *                           该值由悬浮动画在状态切换时自动设置，业务代码一般不需要调用
      */
     void SetHoveredAlpha(uint8_t nHoveredAlpha);
 
-    /** 获取焦点状态透明度
-     * @return 返回控件焦点状态的透明度
+    /** 获取鼠标悬浮状态下的淡入淡出进度
+     * @return 返回 0 ~ 255 的悬浮进度值，0 表示完全正常状态，255 表示完全悬浮状态
      */
     uint8_t GetHoveredAlpha() const { return m_nHoveredAlpha; }
 
     /**
      * @brief 设置是否接受TAB键切换焦点
-     * @param[in] enable
-     * @return 无
+     * @param[in] enable true 表示允许通过TAB键切换到此控件
+     * @note 默认值为false（避免Label等非交互控件成为不可见的焦点停靠点）；
+     *       Button/Slider/RichEdit等交互控件已在构造函数中默认开启，
+     *       自定义的可聚焦控件需要自行调用本接口开启。
      */
     void SetTabStop(bool enable);
 
@@ -794,29 +857,50 @@ public:
                             AnimationImagePos nStopFrame = AnimationImagePos::kFrameCurrent,
                             bool bTriggerEvent = true);
 
-    /** 播放动画的当前帧
-     * @param [in] imageName 图片资源名称，即XML中配置图片资源中的name字段名称，如果为空串则表示是背景图片
+    /** 设置背景图片动画的当前帧
      * @param [in] nFrameIndex 从0开始的图片帧索引号
      */
     bool SetImageAnimationFrame(int32_t nFrameIndex);//背景图片
+
+    /** 设置指定图片动画的当前帧
+     * @param [in] imageName 图片资源名称，即XML中配置图片资源中的name字段名称
+     * @param [in] nFrameIndex 从0开始的图片帧索引号
+     */
     bool SetImageAnimationFrame(const DString& imageName, int32_t nFrameIndex);
 
-    /** 获取动画的当前帧的索引号
-    * @param [in] imageName 图片资源名称，即XML中配置图片资源中的name字段名称，如果为空串则表示是背景图片
+    /** 获取背景图片动画的当前帧的索引号
     */
     uint32_t GetImageAnimationFrameIndex() const;//背景图片
+
+    /** 获取指定图片动画的当前帧的索引号
+    * @param [in] imageName 图片资源名称，即XML中配置图片资源中的name字段名称
+    */
     uint32_t GetImageAnimationFrameIndex(const DString& imageName) const;
 
-    /** 获取动画的总帧数
-    * @param [in] imageName 图片资源名称，即XML中配置图片资源中的name字段名称，如果为空串则表示是背景图片
+    /** 获取背景图片动画的总帧数
     */
     uint32_t GetImageAnimationFrameCount();//背景图片
+
+    /** 获取指定图片动画的总帧数
+    * @param [in] imageName 图片资源名称，即XML中配置图片资源中的name字段名称
+    */
     uint32_t GetImageAnimationFrameCount(const DString& imageName);
 
-    /** 动画图片是否已经完成加载
+    /** 背景图片动画是否已经完成加载
     */
     bool IsImageAnimationLoaded() const;//背景图片
+
+    /** 指定图片动画是否已经完成加载
+    * @param [in] imageName 图片资源名称，即XML中配置图片资源中的name字段名称
+    */
     bool IsImageAnimationLoaded(const DString& imageName) const;
+
+    /** 请求继续异步解码指定的图片数据
+    *   说明：多帧图片采用预解码窗口机制，只保持播放位置前方若干帧的预解码数据；
+    *         当播放推进到窗口边缘、需要新的帧数据时，由图片播放模块调用本函数请求继续解码
+    * @param [in] pImage 需要继续解码的图片接口
+    */
+    void RequestAsyncDecodeImage(Image* pImage);
 
     /** 监听动画播放开始通知(所有图片动画)
      * @param [in] callback 要监听动画停止播放的回调函数
@@ -1006,8 +1090,31 @@ public:
     /** 监听右键菜单事件
      * @param [in] callback 事件处理的回调函数，请参考 EventCallback 声明
      * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+     * @note 绑定该事件后，控件会自动响应上下文菜单消息(等同于调用 SetContextMenuUsed(true))
      */
     void AttachContextMenu(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventContextMenu, callback, callbackID); }
+
+    /** 便捷绑定右键上下文菜单：右键点击此控件时，自动弹出 menuXml 指定的菜单；
+    *   菜单项被激活(鼠标点击或者键盘回车)后，通过 actionCallback 回调。
+    *   一行代码即可完成绑定，无需手动创建 Menu 对象、无需进行坐标换算。
+    *   说明：菜单XML资源文件名相对于窗口的资源路径(Window::GetResourcePath())，
+    *         例如 "menu/settings_menu.xml"，与窗口自身的XML资源使用相同的查找规则。
+    *         重复调用本函数时，会直接覆盖之前的绑定配置(菜单及回调均以最后一次为准)；
+    *         如需解除绑定，调用 DetachPopupMenu()。
+    * @param [in] menuXml 菜单XML资源文件名
+    * @param [in] actionCallback 菜单项被激活后的回调函数；可以为空(为空时不回调)
+    * @param [in] creatingCallback 菜单弹出后的回调函数，用于动态调整菜单内容；可以为空
+    * @return 绑定成功返回true，否则返回false(menuXml为空)
+    */
+    bool AttachPopupMenu(const DString& menuXml,
+                         const ContextMenuActionEvent& actionCallback = nullptr,
+                         const ContextMenuCreatingEvent& creatingCallback = nullptr);
+
+    /** 解除由 AttachPopupMenu 绑定的右键上下文菜单(与 AttachPopupMenu 配对使用)
+    *   调用后，本控件不再响应右键上下文菜单；未绑定过时调用无副作用。
+    *   注意：如果通过 AttachContextMenu 单独注册过 kEventContextMenu 事件回调，则不受本函数影响。
+    */
+    void DetachPopupMenu();
 
     /** 监听控件位置改变事件
      * @param [in] callback 事件处理的回调函数，请参考 EventCallback 声明
@@ -1147,9 +1254,11 @@ public:
     */
     bool IsKeyDown(const EventArgs& msg, ModifierKey modifierKey) const;
 
-    /** 是否为CEF的子窗口模式控件
+    /** 是否为使用原生子窗口显示内容的控件（例如CEF的子窗口模式控件、WebView2控件）
+    *   这类控件的内容由独立的原生子窗口显示，键盘焦点可能已转移到子窗口，
+    *   因此设置这些控件的焦点时，不能强制把窗口设为焦点窗口（会与子窗口争抢输入焦点）
     */
-    virtual bool IsCefNative() const { return false; }
+    virtual bool IsNativeChildWindow() const { return false; }
 
     /** 是否为CEF的离屏渲染控件
     */
@@ -1208,18 +1317,37 @@ public:
 
     /** (m_pOnEvent)取消监听指定事件
      * @param [in] eventType 事件类型，见 EventType 枚举
-     * @param [in] callbackID 该回调函数对应的ID
      */
     void DetachEvent(EventType eventType);
+
+    /** (m_pOnEvent)根据回调函数ID取消监听
+     * @param [in] callbackID 该回调函数对应的ID
+     */
     void DetachEventByID(EventCallbackID callbackID);
+
+    /** (m_pOnEvent)根据事件类型和回调函数ID取消监听
+     * @param [in] eventType 事件类型，见 EventType 枚举
+     * @param [in] callbackID 该回调函数对应的ID
+     */
     void DetachEventByID(EventType eventType, EventCallbackID callbackID);
 
     /** (m_pOnEvent)是否含有指定事件
      * @param [in] eventType 事件类型，见 EventType 枚举
-     * @param [in] callbackID 该回调函数对应的ID
+     * @return 返回true表示含有该事件
      */
     bool HasEvent(EventType eventType) const;
+
+    /** (m_pOnEvent)是否含有指定回调函数ID的事件
+     * @param [in] callbackID 该回调函数对应的ID
+     * @return 返回true表示含有该事件
+     */
     bool HasEventByID(EventCallbackID callbackID) const;
+
+    /** (m_pOnEvent)是否含有指定事件类型和回调函数ID的事件
+     * @param [in] eventType 事件类型，见 EventType 枚举
+     * @param [in] callbackID 该回调函数对应的ID
+     * @return 返回true表示含有该事件
+     */
     bool HasEventByID(EventType eventType, EventCallbackID callbackID) const;
 
 public:
@@ -1232,18 +1360,37 @@ public:
 
     /** (m_pOnXmlEvent)取消监听指定事件
      * @param [in] eventType 事件类型，见 EventType 枚举
-     * @param [in] callbackID 该回调函数对应的ID
      */
     void DetachXmlEvent(EventType eventType);
+
+    /** (m_pOnXmlEvent)根据回调函数ID取消监听
+     * @param [in] callbackID 该回调函数对应的ID
+     */
     void DetachXmlEventByID(EventCallbackID callbackID);
+
+    /** (m_pOnXmlEvent)根据事件类型和回调函数ID取消监听
+     * @param [in] eventType 事件类型，见 EventType 枚举
+     * @param [in] callbackID 该回调函数对应的ID
+     */
     void DetachXmlEventByID(EventType eventType, EventCallbackID callbackID);
 
     /** (m_pOnXmlEvent)是否含有指定事件
      * @param [in] eventType 事件类型，见 EventType 枚举
-     * @param [in] callbackID 该回调函数对应的ID
+     * @return 返回true表示含有该事件
      */
     bool HasXmlEvent(EventType eventType) const;
+
+    /** (m_pOnXmlEvent)是否含有指定回调函数ID的事件
+     * @param [in] callbackID 该回调函数对应的ID
+     * @return 返回true表示含有该事件
+     */
     bool HasXmlEventByID(EventCallbackID callbackID) const;
+
+    /** (m_pOnXmlEvent)是否含有指定事件类型和回调函数ID的事件
+     * @param [in] eventType 事件类型，见 EventType 枚举
+     * @param [in] callbackID 该回调函数对应的ID
+     * @return 返回true表示含有该事件
+     */
     bool HasXmlEventByID(EventType eventType, EventCallbackID callbackID) const;
 
 public:
@@ -1256,18 +1403,37 @@ public:
 
     /** (m_pOnBubbledEvent)解绑事件处理函数
      * @param [in] eventType 事件类型
-     * @param [in] callbackID 该回调函数对应的ID
      */
     void DetachBubbledEvent(EventType eventType);
+
+    /** (m_pOnBubbledEvent)根据回调函数ID解绑事件处理函数
+     * @param [in] callbackID 该回调函数对应的ID
+     */
     void DetachBubbledEventByID(EventCallbackID callbackID);
+
+    /** (m_pOnBubbledEvent)根据事件类型和回调函数ID解绑事件处理函数
+     * @param [in] eventType 事件类型
+     * @param [in] callbackID 该回调函数对应的ID
+     */
     void DetachBubbledEventByID(EventType eventType, EventCallbackID callbackID);
 
     /** (m_pOnBubbledEvent)是否含有指定类型的事件处理函数
      * @param [in] eventType 事件类型
-     * @param [in] callbackID 该回调函数对应的ID
+     * @return 返回true表示含有该事件
      */
     bool HasBubbledEvent(EventType eventType) const;
+
+    /** (m_pOnBubbledEvent)是否含有指定回调函数ID的事件处理函数
+     * @param [in] callbackID 该回调函数对应的ID
+     * @return 返回true表示含有该事件
+     */
     bool HasBubbledEventByID(EventCallbackID callbackID) const;
+
+    /** (m_pOnBubbledEvent)是否含有指定事件类型和回调函数ID的事件处理函数
+     * @param [in] eventType 事件类型
+     * @param [in] callbackID 该回调函数对应的ID
+     * @return 返回true表示含有该事件
+     */
     bool HasBubbledEventByID(EventType eventType, EventCallbackID callbackID) const;
 
 public:
@@ -1280,18 +1446,37 @@ public:
 
     /** 解绑XML事件处理函数
      * @param [in] eventType 事件类型
-     * @param [in] callbackID 该回调函数对应的ID
      */
     void DetachXmlBubbledEvent(EventType eventType);
+
+    /** 根据回调函数ID解绑XML事件处理函数
+     * @param [in] callbackID 该回调函数对应的ID
+     */
     void DetachXmlBubbledEventByID(EventCallbackID callbackID);
+
+    /** 根据事件类型和回调函数ID解绑XML事件处理函数
+     * @param [in] eventType 事件类型
+     * @param [in] callbackID 该回调函数对应的ID
+     */
     void DetachXmlBubbledEventByID(EventType eventType, EventCallbackID callbackID);
 
     /** 是否含有指定的事件处理函数
      * @param [in] eventType 事件类型
-     * @param [in] callbackID 该回调函数对应的ID
+     * @return 返回true表示含有该事件
      */
     bool HasXmlBubbledEvent(EventType eventType) const;
+
+    /** 是否含有指定回调函数ID的事件处理函数
+     * @param [in] callbackID 该回调函数对应的ID
+     * @return 返回true表示含有该事件
+     */
     bool HasXmlBubbledEventByID(EventCallbackID callbackID) const;
+
+    /** 是否含有指定事件类型和回调函数ID的事件处理函数
+     * @param [in] eventType 事件类型
+     * @param [in] callbackID 该回调函数对应的ID
+     * @return 返回true表示含有该事件
+     */
     bool HasXmlBubbledEventByID(EventType eventType, EventCallbackID callbackID) const;
 
 public:
@@ -1397,7 +1582,17 @@ protected:
     virtual void PaintStateImages(IRender* pRender);    //绘制状态图片
     virtual void PaintText(IRender* pRender);           //绘制文本
     virtual void PaintBorder(IRender* pRender);         //绘制边框
-    virtual void PaintFocusRect(IRender* pRender);      //绘制焦点状态下的虚框
+
+    /** 绘制焦点框
+     * @note 该函数由 AlphaPaint 在绘制完边框、子控件和前景色之后调用，保证焦点框显示在最上层；
+     *       基类默认调用 DoPaintFocusRect()，派生类可重写以实现自定义样式
+     */
+    virtual void PaintFocusRect(IRender* pRender);
+
+    /** 是否绘制焦点框（默认为：开启焦点框属性、控件有焦点、并且所属窗口处于激活状态）
+    * @return true 表示需要绘制焦点框；派生类可以重写，以实现更精细的控制（如只响应键盘操作）
+    */
+    virtual bool ShouldPaintFocusRect() const;
     virtual void PaintLoading(IRender* pRender, const UiRect& rcPaint);//绘制控件loading状态
 
 protected:
@@ -1493,9 +1688,9 @@ protected:
     */
     void SetPaintRect(const UiRect& rect);
 
-    /** 绘制焦点状态的矩形（虚线组成的矩形）
+    /** 绘制焦点状态的矩形（派生类可以重写，绘制不同样式的焦点框）
     */
-    void DoPaintFocusRect(IRender* pRender);
+    virtual void DoPaintFocusRect(IRender* pRender);
 
     /** 暂停该控件内的所有动画播放(背景图片的动画等)
     */
@@ -1563,7 +1758,12 @@ public:
     */
     UiSize GetStateImageSize(StateImageType imageType, ControlStateType stateType);
 
-    /** 设置光标
+    /** 获取指定类型、指定状态的图片对象指针（外部不需要释放；可能返回nullptr）
+    * 用于需要自行指定目标矩形绘制状态图片的场景（如 Panel 的折叠箭头）
+    */
+    Image* GetStateImageData(StateImageType imageType, ControlStateType stateType) const;
+
+    /** 立即设置系统光标（不改变控件的光标类型属性，鼠标移出后仍按控件的光标类型显示）
     * @param [in] cursorType 光标类型
     */
     void SetCursor(CursorType cursorType);
@@ -1584,7 +1784,7 @@ public:
     IFont* GetIFontById(const DString& strFontId) const;
 
     /** 设置为动画模式(该模式下，可减少不必要的绘制)
-    * @param [in] 
+    * @param [in] bAnimationMode true表示设置为动画模式，false表示取消动画模式
     */
     void SetAnimationMode(bool bAnimationMode);
 
@@ -1663,6 +1863,10 @@ private:
     EventMap& GetXmlBubbledEventMap();
     bool HasXmlBubbledEventMap() const;
 
+    /** 上下文菜单事件(kEventContextMenu)的处理函数(AttachPopupMenu 内部使用)
+    */
+    bool OnContextMenuEvent(const EventArgs& args);
+
 private:
     /** 获取Hovered动画的播放接口
     */
@@ -1673,6 +1877,17 @@ private:
     */
     struct TAsyncImageDecode;
     static void AsyncDecodeImageData(std::shared_ptr<TAsyncImageDecode> pAsyncDecoder);
+
+    /** 启动图片数据的异步解码（如果满足启动条件）
+    * @param [in] duiImage 图片接口
+    * @param [in] imageInfo 图片信息
+    * @param [in] imagePath 图片文件路径（用于解码完成的事件通知）
+    */
+    void StartAsyncDecodeImage(Image& duiImage, const std::shared_ptr<ImageInfo>& imageInfo, const DString& imagePath) const;
+
+    /** 多帧图片的预解码窗口是否已关闭（返回false表示不需要继续解码，等播放推进后再继续）
+    */
+    static bool IsAsyncDecodeWindowOpen(const std::shared_ptr<TAsyncImageDecode>& pAsyncDecoder);
 
     /** 颜色转换函数的实现
     */
@@ -1694,6 +1909,11 @@ private:
         //通过XML中，配置<BubbledEvent标签添加的响应事件，最终由Control::OnApplyAttributeList函数响应具体操作
         EventMap* m_pXmlBubbledEvent = nullptr;
 
+        //该数据块通过std::unique_ptr独占持有，禁止拷贝，避免裸指针被浅拷贝后重复释放
+        TEventMapData() = default;
+        TEventMapData(const TEventMapData&) = delete;
+        TEventMapData& operator=(const TEventMapData&) = delete;
+
         //析构函数中释放资源
         ~TEventMapData()
         {
@@ -1712,9 +1932,14 @@ private:
         }
     };
 
-    //Tootip数据
+    //Tooltip数据
     struct TTooltipData
     {
+        //ToolTip的默认宽度（逻辑像素，创建数据时按当前DPI换算为实际像素）
+        static constexpr int32_t kDefaultWidth = 500;
+
+        explicit TTooltipData(int32_t nTooltipWidth) : m_nTooltipWidth(nTooltipWidth) {}
+
         //ToolTip的文本内容
         UiString m_sToolTipText;
 
@@ -1722,7 +1947,7 @@ private:
         UiString m_sToolTipTextId;
 
         //ToolTip的宽度
-        int32_t m_nTooltipWidth = 500;
+        int32_t m_nTooltipWidth;
     };
 
     //边框相关数据
@@ -1803,6 +2028,45 @@ private:
         UiPoint m_renderOffset;
     };
 
+    //上下文菜单便捷绑定的数据
+    struct TContextMenuData
+    {
+        //菜单XML资源文件名(相对于窗口的资源路径)
+        UiString m_menuXml;
+
+        //菜单项被激活后的回调函数
+        ContextMenuActionEvent m_actionCallback;
+
+        //菜单弹出后的回调函数(用于动态调整菜单内容)
+        ContextMenuCreatingEvent m_creatingCallback;
+    };
+
+    /** 非激活（窗口失去激活）状态下的外观数据
+    * @note 仅在XML中配置了wndinactive_*属性时才创建，未配置的控件不产生内存开销
+    */
+    struct TInactiveState
+    {
+        /** 背景色(wndinactive_bkcolor)
+        */
+        UiString m_bkColor;
+
+        /** 状态颜色(wndinactive_*_color)
+        */
+        UiString m_stateColors[kControlStateCount];
+
+        /** 文字颜色(wndinactive_*_text_color)
+        */
+        UiString m_textColors[kControlStateCount];
+
+        /** 边框颜色(wndinactive_*_border_color)
+        */
+        UiString m_borderColors[kControlStateCount];
+
+        /** 状态图片(wndinactive_*_image)，按需创建
+        */
+        std::unique_ptr<StateImageMap> m_pStateImages;
+    };
+
     /** 不常用的功能数据
     */
     struct TOtherData
@@ -1818,7 +2082,105 @@ private:
         /** Tooltip数据
         */
         std::unique_ptr<TTooltipData> m_pTooltip;
+
+        /** 上下文菜单便捷绑定的数据(AttachPopupMenu接口)
+        */
+        std::unique_ptr<TContextMenuData> m_pContextMenuData;
+
+        /** 绘制渲染引擎接口(控件自身，仅当设置透明度时使用)
+        */
+        std::unique_ptr<IRender> m_pTempRender;
+
+        /** 控件动画相关数据
+        */
+        std::unique_ptr<TAnimationData> m_pAnimationData;
+
+        /** 拖放相关数据
+        */
+        std::unique_ptr<TDragDropData> m_pDragDropData;
+
+        /** Hovered动画的播放接口
+        */
+        std::unique_ptr<AnimationPlayer> m_pHoveredAnimationPlayer;
+
+        /** 用户绑定到控件的自定义字符串数据（多数控件不会使用，按需分配）
+        */
+        UiString m_sDataID;
+
+        /** 非激活状态的外观数据（按需创建）
+        */
+        std::unique_ptr<TInactiveState> m_pInactiveState;
     };
+
+    /** 检查并创建“不常用的功能数据”
+    */
+    TOtherData& CheckOtherData();
+
+    /** 获取“不常用的功能数据”（未创建时返回nullptr，不会创建）
+    */
+    TOtherData* GetOtherData() const;
+
+    /** 获取“非激活状态外观数据”（未创建时返回nullptr，不会创建）
+    */
+    TInactiveState* GetInactiveState() const;
+
+    /** 检查并创建“非激活状态外观数据”
+    */
+    TInactiveState& CheckInactiveState();
+
+    /** 从非激活状态的颜色数组中取值（含回退到非激活normal状态）
+    */
+    DString GetInactiveColorByArray(const UiString* pColors, ControlStateType stateType) const;
+
+    /** 非激活状态的颜色数组中是否含有指定状态的颜色（不构造字符串，用于性能敏感的探测场景）
+    */
+    bool HasInactiveColorByArray(const UiString* pColors, ControlStateType stateType) const;
+
+    /** 设置非激活状态的颜色值
+    */
+    void SetInactiveColor(UiString* pColors, ControlStateType stateType, const DString& strValue);
+
+    /** 解析非激活状态属性（属性名已经去掉"wndinactive_"前缀）
+    * @return 返回true表示属性已被处理，false表示不是非激活状态属性
+    */
+    bool ParseInactiveAttribute(const DString& strName, const DString& strValue);
+
+    /** 检查并创建拖放相关数据
+    */
+    TDragDropData& CheckDragDropData();
+
+    /** 状态数据（状态颜色映射、状态图片映射，按需创建）
+    */
+    struct TStateData
+    {
+        /** 状态与颜色值MAP，每个状态可以指定不同的颜色
+        */
+        std::unique_ptr<StateColorMap2> m_pColorMap;
+
+        /** 控件图片类型与状态图片的MAP
+        */
+        std::unique_ptr<StateImageMap> m_pImageMap;
+    };
+
+    /** 检查并创建“状态数据”
+    */
+    TStateData& CheckStateData();
+
+    /** 获取状态颜色映射（未创建时返回nullptr，不会创建）
+    */
+    StateColorMap2* GetStateColorMap() const;
+
+    /** 检查并创建状态颜色映射
+    */
+    StateColorMap2& CheckStateColorMap();
+
+    /** 获取状态图片映射（未创建时返回nullptr，不会创建）
+    */
+    StateImageMap* GetStateImageMap() const;
+
+    /** 检查并创建状态图片映射
+    */
+    StateImageMap& CheckStateImageMap();
 
 private:
     /** 背景图片
@@ -1833,45 +2195,21 @@ private:
     */
     std::unique_ptr<TColorData> m_pColorData;
 
-    /** 状态与颜色值MAP，每个状态可以指定不同的颜色
+    /** 状态数据（状态颜色映射、状态图片映射）
     */
-    std::unique_ptr<StateColorMap2> m_pColorMap;
-
-    /** 控件图片类型与状态图片的MAP
-    */
-    std::unique_ptr<StateImageMap> m_pImageMap;
-
-    /** 绘制渲染引擎接口(控件自身，仅当设置透明度时使用)
-    */
-    std::unique_ptr<IRender> m_pTempRender;
+    std::unique_ptr<TStateData> m_pStateData;
 
     /** 回调事件管理器
     */
     std::unique_ptr<TEventMapData> m_pEventMapData;
 
-    /** 控件动画相关数据
-    */
-    std::unique_ptr<TAnimationData> m_pAnimationData;
-
-    /** 拖放相关数据
-    */
-    std::unique_ptr<TDragDropData> m_pDragDropData;
-
     /** 其他不常用的数据
     */
     std::unique_ptr<TOtherData> m_pOtherData;
 
-    /** Hovered动画的播放接口
-    */
-    std::unique_ptr<AnimationPlayer> m_pHoveredAnimationPlayer;
-
     /** 控件的绘制区域
     */
     UiRect m_rcPaint;
-   
-    /** 用户数据ID(字符串)
-    */
-    UiString m_sUserDataID;
 
     /** 用户数据ID(整型值)
     */
@@ -1901,7 +2239,7 @@ private:
     //控件不需要焦点（如果为true，则控件不会获得焦点）
     bool m_bNoFocus;
 
-    //是否允许TAB切换焦点
+    //是否允许TAB切换焦点（默认false，由交互控件在自己的构造函数中开启）
     bool m_bAllowTabstop;
 
     //控件的光标类型(CursorType)

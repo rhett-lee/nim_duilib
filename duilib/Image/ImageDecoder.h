@@ -4,6 +4,7 @@
 #include "duilib/Core/UiTypes.h"
 #include "duilib/Core/Callback.h"
 #include "duilib/Utils/FilePath.h"
+#include "duilib/Image/ImageLoadLimit.h"
 
 namespace ui
 {
@@ -31,6 +32,13 @@ public:
     /** 获取当前延迟解码完成的图片帧索引号（从0开始编号）
     */
     virtual uint32_t GetDecodedFrameIndex() const = 0;
+
+    /** 设置异步解码的状态
+    *   由UI线程在提交解码任务之前调用（置为true），解码任务结束时由工作线程清除（置为false），
+    *   用于隔离工作线程与UI线程对解码中间数据的并发访问
+    * @param [in] bDecoding true表示异步解码即将开始，false表示异步解码已经结束
+    */
+    virtual void SetAsyncDecoding(bool /*bDecoding*/) {}
 
     /** 延迟解码图片数据（可以在多线程中调用）
     * @param [in] nMinFrameIndex 至少需要解码到哪一帧（帧索引号，从0开始编号）
@@ -65,8 +73,14 @@ public:
     virtual bool IsAsyncDecodeFinished() const = 0;
 
     /** 获取当前异步解码完成的图片帧索引号（从0开始编号）
+    * @return 返回已经解码完成的最后一帧的索引号；如果还没有解码完成任何帧，返回(uint32_t)-1
     */
     virtual uint32_t GetDecodedFrameIndex() const = 0;
+
+    /** 设置异步解码的状态（由UI线程在提交解码任务之前调用）
+    * @param [in] bDecoding true表示异步解码即将开始，false表示异步解码已经结束
+    */
+    virtual void SetAsyncDecoding(bool /*bDecoding*/) {}
 
     /** 设置异步解码的任务ID
     * @param [in] nTaskId 在子线程中的任务ID
@@ -324,6 +338,12 @@ public:
 
     //图片加载失败时，代码断言的设置（debug编译时启用，用于排查图片加载过程中的错误，尤其时图片数据错误导致加载失败的问题）
     bool m_bAssertEnabled = true;
+
+    //图片加载限制（防止图片解压炸弹：压缩文件很小、解码后像素内存极大）
+    ImageLoadLimits m_loadLimits;
+
+    //是否因为超过图片加载限制而被拒绝（解码器设置；调用方据此跳过图片加载失败的断言）
+    mutable bool m_bLoadLimitExceeded = false;
 
 public:
     //如果是多帧图片，是否加载所有帧（true表示加载所有帧；false表示只加载第1帧, 按单帧图片加载）

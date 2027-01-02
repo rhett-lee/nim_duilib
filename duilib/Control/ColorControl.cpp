@@ -35,7 +35,11 @@ void ColorControl::PaintBkImage(IRender* pRender)
     IMatrix* pMatrix = nullptr;
 
     if (pBitmap != nullptr) {
-        pRender->DrawImageRect(rcPaint, pBitmap, rcDest, rcSource, uFade, pMatrix);
+        ImageDrawParam drawParam;
+        drawParam.uFade = uFade;
+        drawParam.pMatrix = pMatrix;
+        drawParam.rcPaint = rcPaint;
+        pRender->DrawImage(pBitmap, rcDest, rcSource, drawParam);
     }
 
     //画选择位置的显示标志
@@ -138,11 +142,11 @@ IBitmap* ColorControl::GetColorBitmap(const UiRect& rect)
     }
 
     if (m_spBitmap != nullptr) {            
-        m_spBitmap->Init(nWidth, nHeight, nullptr, 1.0f, BitmapAlphaType::kOpaque_SkAlphaType);
+        m_spBitmap->Init(nWidth, nHeight, nullptr, 1.0f, AlphaType::kOpaque);
         void* pPixelBits = m_spBitmap->LockPixelBits();
         if (pPixelBits != nullptr) {
             uint32_t* pData = (uint32_t*)pPixelBits;
-            double satStep = 1.0 / (nHeight - 1); //每增加一行，sat的增量值
+            double satStep = (nHeight > 1) ? (1.0 / (nHeight - 1)) : 0.0; //每增加一行，sat的增量值
             double sat = 1.0;//第一个数值是1.0
             for (int32_t nRow = 0; nRow < nHeight; ++nRow) {                    
                 ColorConvert::HSV_HUE(pData, nWidth, sat, 1.0);
@@ -202,13 +206,14 @@ void ColorControl::OnSelectPosChanged(const UiRect& rect, const UiPoint& pt)
     //}
     ////
 
-    if (m_spBitmap != nullptr) {
+    if ((m_spBitmap != nullptr) &&
+        ((int32_t)m_spBitmap->GetWidth() == nWidth) &&
+        ((int32_t)m_spBitmap->GetHeight() == nHeight)) {
         int32_t nRow = m_lastPt.y - rect.top;
         int32_t nColumn = m_lastPt.x - rect.left;
         int32_t colorXY = nWidth * nRow + nColumn; //颜色所在点的坐标位置    
         ASSERT(colorXY < nWidth * nHeight);
-        void* pPixelBits = m_spBitmap->LockPixelBits();
-        uint32_t* pData = (uint32_t*)pPixelBits;
+        const uint32_t* pData = (const uint32_t*)m_spBitmap->GetPixelBits();
         if (pData != nullptr) {
             uint32_t colorValue = pData[colorXY];
             UiColor newColor = UiColor(colorValue);

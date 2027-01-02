@@ -2,6 +2,7 @@
 #include "ChildWindowImpl.h"
 #include "duilib/Core/Window.h"
 #include "duilib/Core/Control.h"
+#include "duilib/Core/VideoDriverUtil_SDL.h"
 #include "duilib/Utils/AttributeUtil.h"
 
 namespace ui
@@ -15,6 +16,8 @@ ChildWindow::ChildWindow(Window* pWindow) :
 
 ChildWindow::~ChildWindow()
 {
+    //从父窗口反注册回调，避免控件反复创建/销毁后父窗口的回调表持续增长
+    UnregisterWindowCallbacks(GetWindow());
     if ((m_pChildWnd != nullptr) && m_pChildWnd->IsWindow()) {
         //同步关闭窗口
         m_pChildWnd->Close();
@@ -49,18 +52,6 @@ void ChildWindow::SetChildWindowMargin(UiMargin rcMargin, bool bNeedDpiScale)
     if (bNeedDpiScale) {
         Dpi().ScaleMargin(rcMargin);
     }
-    if (rcMargin.left < 0) {
-        rcMargin.left = 0;
-    }
-    if (rcMargin.top < 0) {
-        rcMargin.top = 0;
-    }
-    if (rcMargin.right < 0) {
-        rcMargin.right = 0;
-    }
-    if (rcMargin.bottom < 0) {
-        rcMargin.bottom = 0;
-    }
     if (rcMargin != m_childWindowMargin) {
         m_childWindowMargin = rcMargin;
         ArrangeAncestor();
@@ -83,7 +74,10 @@ void ChildWindow::SetWindow(Window* pWindow)
     }
     if (pOldWindow != pWindow) {
         UnregisterWindowCallbacks(pOldWindow);
-        RegisterWindowCallbacks(pWindow);
+        //仅在子窗口已创建时注册回调，避免重复注册（CreateChildWindow 中也会注册）
+        if ((m_pChildWnd != nullptr) && (pWindow != nullptr)) {
+            RegisterWindowCallbacks(pWindow);
+        }
     }
 }
 
@@ -129,13 +123,18 @@ void ChildWindow::AdjustChildWindowPos()
         pt.y = rc.top;
 #if defined (DUILIB_BUILD_FOR_SDL) && !defined (DUILIB_BUILD_FOR_WIN)
         //SDL使用的是屏幕坐标，Windows SDK使用的是客户区坐标
+        //Wayland下子窗口是xdg_popup，位置必须使用相对父窗口的坐标，不能加父窗口的屏幕坐标
+        //(Wayland下无法获取窗口的全局位置，且xdg_popup只支持相对父窗口定位)
+        const bool bWayland = VideoDriverUtil::IsWayland();
         UiRect rcWindow;
-        if (GetWindow() != nullptr) {
+        if (!bWayland && (GetWindow() != nullptr)) {
             GetWindow()->GetWindowRect(rcWindow);
         }
         Dpi().ClientSizeToWindowSize(pt);
-        pt.x += rcWindow.left;
-        pt.y += rcWindow.top;
+        if (!bWayland) {
+            pt.x += rcWindow.left;
+            pt.y += rcWindow.top;
+        }
 #endif
         int32_t nWidth = rc.Width();
         int32_t nHeight = rc.Height();
@@ -193,8 +192,11 @@ void ChildWindow::RegisterWindowCallbacks(Window* pWindow)
 
 void ChildWindow::UnregisterWindowCallbacks(Window* pWindow)
 {
-    ASSERT((pWindow != nullptr) && pWindow->IsWindow());
-    if ((pWindow == nullptr) || !pWindow->IsWindow()) {
+    //注意：窗口关闭/析构过程中，原生窗口可能已经销毁（Window::IsWindow()为false），
+    //      但Window对象仍然有效，且其事件回调表是纯内存数据，此时仍需要移除回调，
+    //      否则控件销毁后窗口的回调表中会残留无效指针。
+    //      因此这里只校验Window对象指针，不校验原生窗口是否有效。
+    if (pWindow == nullptr) {
         return;
     }
     pWindow->DetachWindowEventCallbackByID(m_callbackID);

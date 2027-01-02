@@ -15,6 +15,7 @@
 #include "duilib/Core/IconManager.h"
 #include "duilib/Core/WindowManager.h"
 #include "duilib/Core/ThemeManager.h"
+#include "duilib/Render/IRender.h"
 #include "duilib/Image/ImageDecoderFactory.h"
 
 #include <string>
@@ -27,6 +28,14 @@ namespace ui
 /** 渲染引擎工厂接口
 */
 class IRenderFactory;
+
+/** 图片解码线程数量的最小值
+*/
+constexpr int32_t kMinImageDecodeThreadCount = 2;
+
+/** 图片解码线程数量的最大值
+*/
+constexpr int32_t kMaxImageDecodeThreadCount = 4;
 
 /** 全局属性管理工具类
 *   用于管理一些全局属性的工具类，包含全局样式（global.xml）和语言设置等
@@ -45,16 +54,21 @@ public:
     static GlobalManager& Instance();
 
     /** 获取资源目录的根路径（绝对路径）
-    * @param [in] bMacOsAppBundle MacOS平台是否使用App Bundle（目前仅在使用CEF模块时需要传入true，其他均传入false）
-    *             该函数仅用于在调用Startup函数前确定资源目录，其他情况下，请使用GlobalManager::Instance().GetResourceRootPath()函数
-    * @return 返回绝对路径，示例：<程序所在目录的绝对路径>/resources/
+    * @param [in] bMacOsAppBundle 对于macOS系统，是否支持AppBundle
+    * @return 返回如下的绝对路径：
+    *         macOS系统，AppBundle模式，返回绝对路径：<App>.app/Contents/Resources/duilib/resources/
+    *         其他环境，返回：<程序所在目录的绝对路径>/resources/
+    *         该函数仅用于在调用Startup函数前确定资源目录，其他情况下，请使用无参数的GlobalManager::Instance().GetResourceRootPath()函数
     */
-    static FilePath GetResourceRootPath(bool bMacOsAppBundle);
+    static FilePath GetResourceRootPath(bool bMacOsAppBundle = true);
 
     /** 获取资源压缩包的路径（绝对路径）
-    * @return 返回绝对路径，示例：<程序所在目录的绝对路径>/resources.zip
+    * @param [in] bMacOsAppBundle 对于macOS系统，是否支持AppBundle
+    * @return 返回如下的绝对路径：
+    *         macOS系统，AppBundle模式，返回绝对路径：<App>.app/Contents/Resources/duilib/resources.zip
+    *         其他环境，返回：<程序所在目录的绝对路径>/resources.zip
     */
-    static FilePath GetResourceZipPath();
+    static FilePath GetResourceZipPath(bool bMacOsAppBundle = true);
 
     /** 根据语言文件的资源ID获取对应的实际文字（支持多国语言版）
     *   该函数是对GlobalManager::Instance().Lang().GetStringByID(const DString& textId)的二次封装，方便使用
@@ -90,11 +104,13 @@ public:
     */
     void* GetPlatformData() const;
 
-    /** 获取资源目录的根路径
-     *  如果是使用本地文件系统做资源目录，则为绝对路径
-     *  如果是使用zip压缩包提供资源，则为相对路径
+    /** 获取当前资源目录的根路径，其取值在程序启动时完成初始化
+     *  如果是使用本地文件系统做资源目录，则为绝对路径，示例：
+     *      macOS系统，AppBundle模式，返回绝对路径：<App>.app/Contents/Resources/duilib/resources/
+     *      其他环境，返回：<程序所在目录的绝对路径>/resources/
+     *  如果是使用zip压缩包提供资源，则为相对路径，示例：_T("resources\\")
      */
-    FilePath GetResourceRootPath() const;
+    FilePath GetCurrentResourceRootPath() const;
 
     /** 设置字体文件所在目录，可以是相对路径或者是绝对路径
      *  如果是使用本地文件系统做资源目录，则为绝对路径
@@ -129,11 +145,12 @@ public:
                    如果为空，表示使用Startup时初始化的语言文件路径；
                    如果为相对路径，则对应于压缩包中的相对路径
      * @param [in] languageFileName 当前使用语言文件的文件名（不含路径）
-     * @param [in] bInvalidate 是否刷新界面显示：true表示更新完语言文件后刷新界面显示，false表示不刷新界面显示
+     * @param [in] bInvalidate 是否刷新界面显示：true表示更新完语言文件后自动广播语言变化并刷新所有窗口，
+     *                          false表示不刷新界面显示（仅更新字符串表，适合启动阶段或批量切换后自行统一刷新）
      */
     bool ReloadLanguage(const FilePath& languagePath = FilePath(),
                         const DString& languageFileName = _T("zh_CN.txt"),
-                        bool bInvalidate = false);
+                        bool bInvalidate = true);
 
     /** 获取语言文件列表和显示名称（以支持多语言切换）
     * @param [in] languageNameID 用于读取显示名称的字符串ID，如果为空则不读取显示名称
@@ -161,18 +178,90 @@ public:
     void RemoveAllClasss();
 
 public:
-    /** 停止一个内部线程(内部默认启动kThreadWorker/kThreadImage1/kThreadImage2这3个线程，如果不需要可停止掉)
+    /** 停止一个内部线程(内部默认启动kThreadWorker和若干个图片解码线程(数量可配置)，
+    *   图片解码线程的标识号范围为kThreadImage1~kThreadImage4，如果不需要可停止掉)
     */
     bool StopInnerThread(int32_t nThreadIdentifier);
 
-    /** 启动一个内部线程（kThreadWorker/kThreadNetwork/kThreadImage1/kThreadImage2）
+    /** 启动一个内部线程（kThreadWorker/kThreadNetwork/kThreadImage1/kThreadImage2/kThreadImage3/kThreadImage4）
     */
     bool StartInnerThread(int32_t nThreadIdentifier);
+
+    /** 设置图片解码线程的数量（取值范围：2~4，超出范围时按边界值处理）
+    *   说明：图片解码是CPU密集型任务，线程数超过CPU核数不会提升吞吐量，反而会增大内存峰值，
+    *         因此默认按CPU核数自动计算（核数/2-1，限制在2~4之间）
+    * @param [in] nThreadCount 图片解码线程的数量
+    * @note 在Startup()之前调用时，启动阶段按该数量创建线程；
+    *       在Startup()之后调用时，会立即启动/停止线程使数量与配置一致（需要在UI线程中调用）
+    */
+    void SetImageDecodeThreadCount(int32_t nThreadCount);
+
+    /** 获取图片解码线程的数量
+    */
+    int32_t GetImageDecodeThreadCount() const;
+
+    /** 获取下一个用于图片解码的线程标识号（轮询策略，用于均衡分配解码任务）
+    * @return 返回线程标识号；如果当前没有可用的图片解码线程，则返回kThreadNone
+    */
+    int32_t GetNextImageDecodeThread();
+
+    /** 设置图片加载限制（防止图片解压炸弹：压缩文件很小、解码后像素内存极大）
+    *   各图片解码器在分配解码内存前，会按该限制检查图片尺寸、帧数和文件大小，超限则拒绝加载
+    * @param [in] loadLimits 图片加载限制
+    * @note 该配置在解码图片时读取，可在运行期随时修改；修改后仅对之后加载的图片生效
+    */
+    void SetImageLoadLimits(const ImageLoadLimits& loadLimits);
+
+    /** 获取图片加载限制
+    */
+    const ImageLoadLimits& GetImageLoadLimits() const;
 
 public:
     /** 获取绘制接口类对象
     */
     IRenderFactory* GetRenderFactory();
+
+public:
+    /** 设置全局的窗口渲染后端默认配置
+    *   该配置仅作为窗口未显式设置对应属性时的默认值：
+    *   窗口XML（包括Class继承）中显式配置的 render_backend_type/vsync/msaa 优先使用窗口自身的值，
+    *   只有窗口未配置的字段才使用全局配置；三个字段分别独立判断。
+    * @note 该配置只对之后创建的窗口生效，不会修改已存在窗口的渲染后端；
+    *       如需切换已存在窗口的渲染后端，请调用 Window::SetRenderBackendType()。
+    * @param [in] backendType 渲染后端类型
+    *       （kNativeGL_BackendType仅在Windows平台且非SDL构建模式下支持，其他情况会回退为CPU绘制；
+    *        Windows ARM64即使为Windows平台也不支持GL）
+    * @param [in] nMsaaSampleCount MSAA的采样数（仅GPU/GL渲染有效；0表示使用默认值，非法值按0处理）
+    * @param [in] bDisableVsync 是否禁用垂直同步（仅GPU/GL渲染有效）
+    * @param [in] bEnable true表示启用全局默认配置，false表示关闭全局默认配置
+    */
+    void SetGlobalRenderBackendType(RenderBackendType backendType,
+                                    int32_t nMsaaSampleCount = 0,
+                                    bool bDisableVsync = kDefaultDisableVsync,
+                                    bool bEnable = true);
+
+    /** 关闭全局的窗口渲染后端默认配置
+    * @note 关闭后，新建的窗口完全使用窗口自身的配置（未设置的字段使用内置默认值）；
+    *       已经创建的窗口保持当前的渲染方式不变
+    */
+    void ClearGlobalRenderBackendType();
+
+    /** 是否启用了全局的窗口渲染后端默认配置
+    *   （启用后，该配置仅作为窗口未显式设置对应属性时的默认值）
+    */
+    bool IsGlobalRenderBackendTypeEnabled() const;
+
+    /** 获取全局的渲染后端默认值
+    */
+    RenderBackendType GetGlobalRenderBackendType() const;
+
+    /** 获取全局的MSAA采样数默认值
+    */
+    int32_t GetGlobalMsaaSampleCount() const;
+
+    /** 获取全局的垂直同步设置默认值（true表示禁用垂直同步）
+    */
+    bool IsGlobalDisableVsync() const;
 
     /** 获取颜色管理器
     */
@@ -255,6 +344,7 @@ public:
                                                    const FilePath& resPath,
                                                    FilePath& windowResPath,
                                                    FilePath& windowXmlPath)>;
+
     /** 添加一个加载资源失败的回调函数
     * @param [in] callback 回调函数
     * @param [in] callbackId 回调函数的ID，删除回调函数时使用，由调用方确保ID的唯一性
@@ -351,6 +441,11 @@ public:
                                 const std::vector<unsigned char>& xmlFileData,
                                 XmlPreviewAttributes& xmlPreviewAttributes,
                                 const FilePath& xmlFilePath = FilePath());
+
+    /** 获取最近一次调用 CreateBoxForXmlPreview 失败时的错误信息
+     *  错误信息中包含XML文件路径、行号、列号和失败原因，解析成功时为空字符串
+     */
+    const DString& GetLastXmlPreviewError() const;
 
 public:
     /** 判断当前是否在UI线程
@@ -516,6 +611,10 @@ private:
     */
     std::vector<CreateControlCallback> m_pfnCreateControlCallbackList;
 
+    /** 最近一次XML预览解析失败的错误信息（为空字符串表示最近一次解析成功）
+    */
+    DString m_lastXmlPreviewError;
+
     /** 每个Class的名称(KEY)和属性列表(VALUE)（比如global.xml中定义的Class）
     */
     std::unordered_map<DString, DString> m_globalClass;
@@ -584,6 +683,18 @@ private:
     */
     std::vector <std::shared_ptr<FrameworkThread>> m_threadList;
 
+    /** 图片解码线程的数量（取值范围：kMinImageDecodeThreadCount ~ kMaxImageDecodeThreadCount）
+    */
+    int32_t m_nImageDecodeThreadCount = kMinImageDecodeThreadCount;
+
+    /** 图片解码线程的轮询索引（用于均衡分配解码任务）
+    */
+    uint32_t m_nImageDecodeThreadIndex = 0;
+
+    /** 图片加载限制（防止图片解压炸弹）
+    */
+    ImageLoadLimits m_imageLoadLimits;
+
     /** 别名管理
     */
     std::unordered_map<DString, DString> m_aliasMap;
@@ -591,6 +702,22 @@ private:
     /** 变量管理（用于解析配置文件，比如global.xml等）
     */
     std::unordered_map<DString, DString> m_defineMap;
+
+    /** 是否启用全局的窗口渲染后端默认配置
+    */
+    bool m_bGlobalRenderBackendEnabled;
+
+    /** 全局的渲染后端默认值（窗口未显式设置render_backend_type时生效）
+    */
+    RenderBackendType m_globalRenderBackendType;
+
+    /** 全局的MSAA采样数默认值（仅GPU/GL渲染有效；窗口未设置msaa时生效）
+    */
+    int32_t m_globalMsaaSampleCount;
+
+    /** 全局是否禁用垂直同步的默认值（仅GPU/GL渲染有效；窗口未设置vsync时生效）
+    */
+    bool m_bGlobalDisableVsync;
 
     /** 是否开启控件动画（比如淡入淡出等动画）
     */

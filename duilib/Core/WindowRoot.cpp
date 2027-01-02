@@ -74,7 +74,8 @@ void WindowRoot::CreateShadow(bool bLayeredWindow)
 
 Shadow* WindowRoot::GetShadow() const
 {
-    ASSERT(m_shadow != nullptr);
+    //窗口创建前（CreateWnd 中调用 CreateShadow 之前）允许为空，
+    //此时按"无阴影"处理；WindowBuilder 支持在窗口创建前解析属性。
     if (m_bControlFullscreen) {
         FullscreenBox* pFullscreenBox = dynamic_cast<FullscreenBox*>(m_pRoot.get());
         if (pFullscreenBox != nullptr) {
@@ -575,9 +576,10 @@ bool WindowRoot::SetFullscreenControl(Control* pFullscreenControl, const DString
         ASSERT(m_bControlFullscreen);
         ASSERT(m_pWindow->IsWindowFullscreen());
         ASSERT(m_pRoot == pFullscreenBox);
-        ASSERT(m_pControlFinder->GetRoot() == pFullscreenBox);
+        ASSERT((m_pControlFinder != nullptr) && (m_pControlFinder->GetRoot() == pFullscreenBox));
         if (m_bControlFullscreen && m_pWindow->IsWindowFullscreen() &&
-            (m_pRoot == pFullscreenBox) && (m_pControlFinder->GetRoot() == pFullscreenBox)) {
+            (m_pRoot == pFullscreenBox) &&
+            (m_pControlFinder != nullptr) && (m_pControlFinder->GetRoot() == pFullscreenBox)) {
             //仅切换全屏控件，不改变全屏状态
             if (pFullscreenBox->UpdateControlFullscreen(pFullscreenControl, exitButtonClass)) {
                 //复位控件的状态
@@ -592,12 +594,21 @@ bool WindowRoot::SetFullscreenControl(Control* pFullscreenControl, const DString
         //原来不是控件全屏状态
         if (EnterControlFullscreen(pFullscreenControl, exitButtonClass)) {
             //窗口进入全屏状态
-            m_pWindow->EnterFullscreen();
-            //复位控件的状态
-            m_pWindow->ClearInputStatus();
-            //设置焦点
-            pFullscreenControl->SetFocus();
-            bRet = true;
+            if (m_pWindow->EnterFullscreen()) {
+                //复位控件的状态
+                m_pWindow->ClearInputStatus();
+                //设置焦点
+                pFullscreenControl->SetFocus();
+                bRet = true;
+            }
+            else {
+                //窗口无法进入全屏(弹出窗口、固定尺寸的工具窗口等)：回退控件全屏状态，
+                //避免出现“控件已全屏、窗口未全屏”的异常界面
+                ProcessWindowExitFullscreen();
+                //复位控件的状态(与成功进入全屏时的处理保持一致)
+                m_pWindow->ClearInputStatus();
+                bRet = false;
+            }
         }
     }
     return bRet;

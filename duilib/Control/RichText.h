@@ -5,6 +5,8 @@
 #include "duilib/Box/HBox.h"
 #include "duilib/Box/VBox.h"
 
+#include <utility>
+
 namespace ui 
 {
 /** 格式化文本（类HTML格式）
@@ -118,6 +120,18 @@ public:
     */
     void SetTextVAlignType(VerAlignType alignType);
 
+    /** 设置水平方向是否两端对齐（justify）
+    */
+    void SetTextHAlignJustify(bool bJustify);
+
+    /** 设置两个相邻字符之间的间隔（像素，已经完成DPI缩放）
+    */
+    void SetLetterSpacing(float fLetterSpacing);
+
+    /** 设置文本超出可视区域时，是否在结尾显示省略号
+    */
+    void SetTextOverflowEllipsis(bool bEllipsis);
+
     /** 获取文本垂直对齐方式
     */
     VerAlignType GetVAlignType() const;
@@ -140,12 +154,96 @@ public:
     void Clear();
 
     /** 追加一个文本片段
+    * @param [in] textSlice 文本片段
+    * @param [in] bRedraw true表示立即触发重绘，false表示不触发重绘
+    *                    （批量追加时设为false，完成后调用Redraw统一重绘）
     */
-    void AppendTextSlice(const RichTextSlice&& textSlice);
+    void AppendTextSlice(RichTextSlice&& textSlice, bool bRedraw = true);
 
     /** 追加一个文本片段
+    * @param [in] textSlice 文本片段
+    * @param [in] bRedraw true表示立即触发重绘，false表示不触发重绘
+    *                    （批量追加时设为false，完成后调用Redraw统一重绘）
     */
-    void AppendTextSlice(const RichTextSlice& textSlice);
+    void AppendTextSlice(const RichTextSlice& textSlice, bool bRedraw = true);
+
+    /** 追加格式化文本（在已有内容之后追加，不清空原有内容）
+    * @param [in] richText 带有格式的文本内容（可以是纯文本，也可以是类HTML标签）
+    * @param [in] bRedraw true表示追加后触发重绘，false表示不触发重绘
+    * @return 返回true表示成功，false表示解析失败（失败时按纯文本追加）
+    */
+    bool AppendText(const DString& richText, bool bRedraw = true);
+
+    /** 设置超级链接的文本颜色
+    * @param [in] normalColor 常规状态的颜色，为空表示不修改
+    * @param [in] hoveredColor 鼠标悬停状态的颜色，为空表示不修改
+    * @param [in] pressedColor 鼠标按下状态的颜色，为空表示不修改
+    * @param [in] visitedColor 访问过（点击过）状态的颜色，为空表示不修改
+    */
+    void SetLinkColor(const DString& normalColor, const DString& hoveredColor,
+                      const DString& pressedColor, const DString& visitedColor = _T(""));
+
+    /** 获取超级链接的数量
+    */
+    size_t GetLinkCount() const;
+
+    /** 获取指定链接的URL
+    */
+    DString GetLinkUrl(size_t nLinkIndex) const;
+
+    /** 获取指定链接的绘制区域
+    * @param [in] nLinkIndex 链接的索引号，取值范围：[0, GetLinkCount())
+    * @param [out] rcLink 返回链接的绘制区域
+    * @return 返回true表示成功，false表示索引无效
+    */
+    bool GetLinkRect(size_t nLinkIndex, UiRect& rcLink) const;
+
+    /** 获取指定链接的提示文本（title属性；未设置title时返回URL）
+    * @param [in] nLinkIndex 链接的索引号，取值范围：[0, GetLinkCount())
+    * @return 返回链接的提示文本，索引无效时返回空字符串
+    */
+    DString GetLinkTitle(size_t nLinkIndex) const;
+
+    /** 获取鼠标当前悬停的链接索引（-1表示无）
+    */
+    int32_t GetHoveredLinkIndex() const;
+
+    /** 获取键盘当前聚焦的链接索引（-1表示无）
+    */
+    int32_t GetFocusedLinkIndex() const;
+
+    /** 设置是否允许鼠标选择文本（默认为true）
+    */
+    void SetEnableTextSelect(bool bEnable);
+
+    /** 获取是否允许鼠标选择文本
+    */
+    bool IsEnableTextSelect() const;
+
+    /** 是否已选中部分文本
+    */
+    bool HasSelection() const;
+
+    /** 获取选中的文本（换行符统一转换为"\r\n"）
+    */
+    DString GetSelectedText() const;
+
+    /** 复制选中的文本到剪贴板
+    * @return 返回true表示已复制，false表示没有选中的文本
+    */
+    bool CopySelectedText();
+
+    /** 全选文本
+    */
+    void SelectAll();
+
+    /** 清除选择
+    */
+    void ClearSelection();
+
+    /** 重新布局与绘制（配合AppendTextSlice的bRedraw=false，在批量追加完成后调用一次）
+    */
+    void Redraw();
 
     /** 根据Trim方案，对文本进行Trim处理，去掉多余的空格
     * @param [in,out] text 传入需要处理的文本，传出处理完成后的文本
@@ -168,6 +266,15 @@ public:
     */
     bool IsEnableRedraw() const;
 
+    /** 设置绘制时使用的透明度（不触发重绘，供外部在绘制过程中设置）
+    * @param [in] nAlpha 透明度，取值范围：[0, 255]
+    */
+    void SetPaintAlpha(uint8_t nAlpha);
+
+    /** 获取绘制时使用的透明度
+    */
+    uint8_t GetPaintAlpha() const;
+
 public:
     /** 输出带格式化文本
     */
@@ -178,6 +285,14 @@ public:
      * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
      */
     void AttachLinkClick(const EventCallback& callback, EventCallbackID callbackID = 0) { this->AttachEvent(kEventLinkClick, callback, callbackID); }
+
+    /** 监听鼠标进入超级链接事件（WPARAM为链接的URL）
+    */
+    void AttachLinkHover(const EventCallback& callback, EventCallbackID callbackID = 0) { this->AttachEvent(kEventLinkHover, callback, callbackID); }
+
+    /** 监听鼠标离开超级链接事件（WPARAM为链接的URL）
+    */
+    void AttachLinkLeave(const EventCallback& callback, EventCallbackID callbackID = 0) { this->AttachEvent(kEventLinkLeave, callback, callbackID); }
 
     /** 获取实现接口
     */
@@ -191,6 +306,8 @@ private:
     virtual bool MouseHover(const EventArgs& msg) override;
     virtual bool MouseLeave(const EventArgs& msg) override;
     virtual bool OnSetCursor(const EventArgs& msg) override;
+    virtual bool OnKeyDown(const EventArgs& msg) override;
+    virtual bool RButtonUp(const EventArgs& msg) override;
 
 private:
 
@@ -309,6 +426,18 @@ bool RichTextT<T>::IsEnableRedraw() const
 }
 
 template<typename T>
+void RichTextT<T>::SetPaintAlpha(uint8_t nAlpha)
+{
+    m_impl->SetPaintAlpha(nAlpha);
+}
+
+template<typename T>
+uint8_t RichTextT<T>::GetPaintAlpha() const
+{
+    return m_impl->GetPaintAlpha();
+}
+
+template<typename T>
 bool RichTextT<T>::SetText(const DString& richText, bool bRedraw)
 {
     return m_impl->SetText(richText, bRedraw);
@@ -405,21 +534,138 @@ void RichTextT<T>::SetTextVAlignType(VerAlignType alignType)
 }
 
 template<typename T>
+void RichTextT<T>::SetTextHAlignJustify(bool bJustify)
+{
+    m_impl->SetTextHAlignJustify(bJustify);
+}
+
+template<typename T>
+void RichTextT<T>::SetLetterSpacing(float fLetterSpacing)
+{
+    m_impl->SetLetterSpacing(fLetterSpacing);
+}
+
+template<typename T>
+void RichTextT<T>::SetTextOverflowEllipsis(bool bEllipsis)
+{
+    m_impl->SetTextOverflowEllipsis(bEllipsis);
+}
+
+template<typename T>
 VerAlignType RichTextT<T>::GetVAlignType() const
 {
     return m_impl->GetVAlignType();
 }
 
 template<typename T>
-void RichTextT<T>::AppendTextSlice(const RichTextSlice&& textSlice)
+void RichTextT<T>::AppendTextSlice(RichTextSlice&& textSlice, bool bRedraw)
 {
-    m_impl->AppendTextSlice(textSlice);
+    //是否重绘由RichTextImpl内部按参数处理
+    m_impl->AppendTextSlice(std::move(textSlice), bRedraw);
 }
 
 template<typename T>
-void RichTextT<T>::AppendTextSlice(const RichTextSlice& textSlice)
+void RichTextT<T>::AppendTextSlice(const RichTextSlice& textSlice, bool bRedraw)
 {
-    m_impl->AppendTextSlice(textSlice);
+    //是否重绘由RichTextImpl内部按参数处理
+    m_impl->AppendTextSlice(textSlice, bRedraw);
+}
+
+template<typename T>
+void RichTextT<T>::Redraw()
+{
+    m_impl->Redraw();
+}
+
+template<typename T>
+bool RichTextT<T>::AppendText(const DString& richText, bool bRedraw)
+{
+    return m_impl->AppendText(richText, bRedraw);
+}
+
+template<typename T>
+void RichTextT<T>::SetLinkColor(const DString& normalColor, const DString& hoveredColor,
+                                const DString& pressedColor, const DString& visitedColor)
+{
+    m_impl->SetLinkColor(normalColor, hoveredColor, pressedColor, visitedColor);
+}
+
+template<typename T>
+size_t RichTextT<T>::GetLinkCount() const
+{
+    return m_impl->GetLinkCount();
+}
+
+template<typename T>
+DString RichTextT<T>::GetLinkUrl(size_t nLinkIndex) const
+{
+    return m_impl->GetLinkUrl(nLinkIndex);
+}
+
+template<typename T>
+bool RichTextT<T>::GetLinkRect(size_t nLinkIndex, UiRect& rcLink) const
+{
+    return m_impl->GetLinkRect(nLinkIndex, rcLink);
+}
+
+template<typename T>
+DString RichTextT<T>::GetLinkTitle(size_t nLinkIndex) const
+{
+    return m_impl->GetLinkTitle(nLinkIndex);
+}
+
+template<typename T>
+int32_t RichTextT<T>::GetHoveredLinkIndex() const
+{
+    return m_impl->GetHoveredLinkIndex();
+}
+
+template<typename T>
+int32_t RichTextT<T>::GetFocusedLinkIndex() const
+{
+    return m_impl->GetFocusedLinkIndex();
+}
+
+template<typename T>
+void RichTextT<T>::SetEnableTextSelect(bool bEnable)
+{
+    m_impl->SetEnableTextSelect(bEnable);
+}
+
+template<typename T>
+bool RichTextT<T>::IsEnableTextSelect() const
+{
+    return m_impl->IsEnableTextSelect();
+}
+
+template<typename T>
+bool RichTextT<T>::HasSelection() const
+{
+    return m_impl->HasSelection();
+}
+
+template<typename T>
+DString RichTextT<T>::GetSelectedText() const
+{
+    return m_impl->GetSelectedText();
+}
+
+template<typename T>
+bool RichTextT<T>::CopySelectedText()
+{
+    return m_impl->CopySelectedText();
+}
+
+template<typename T>
+void RichTextT<T>::SelectAll()
+{
+    m_impl->SelectAll();
+}
+
+template<typename T>
+void RichTextT<T>::ClearSelection()
+{
+    m_impl->ClearSelection();
 }
 
 template<typename T>
@@ -474,6 +720,22 @@ bool RichTextT<T>::OnSetCursor(const EventArgs& msg)
         return BaseClass::OnSetCursor(msg);
     }
     return true;
+}
+
+template<typename T>
+bool RichTextT<T>::OnKeyDown(const EventArgs& msg)
+{
+    if (m_impl->OnKeyDown(msg)) {
+        return true;
+    }
+    return BaseClass::OnKeyDown(msg);
+}
+
+template<typename T>
+bool RichTextT<T>::RButtonUp(const EventArgs& msg)
+{
+    m_impl->RButtonUp(msg);
+    return BaseClass::RButtonUp(msg);
 }
 
 typedef RichTextT<Control> RichText;

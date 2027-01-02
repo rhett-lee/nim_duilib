@@ -8,13 +8,13 @@
         </HBox>
         <HBox height="28">
             <Label text_id="STRID_LAYOUT_PAGE_14" valign="center"/>
-            <Option class="option_1" group="hbox_group_halign" text_id="STRID_LAYOUT_PAGE_4" height="28" valign="center" margin="8,0,0,0" selected="true">
+            <Option class="radio_default" group="hbox_group_halign" text_id="STRID_LAYOUT_PAGE_4" height="28" valign="center" margin="8,0,0,0" selected="true">
                 <Event type="select" receiver="hbox_test" apply_attribute="child_halign='left'" />
             </Option>
-            <Option class="option_1" group="hbox_group_halign" text_id="STRID_LAYOUT_PAGE_5" height="28" valign="center" margin="8,0,0,0" selected="false">
+            <Option class="radio_default" group="hbox_group_halign" text_id="STRID_LAYOUT_PAGE_5" height="28" valign="center" margin="8,0,0,0" selected="false">
                 <Event type="select" receiver="hbox_test" apply_attribute="child_halign='center'" />
             </Option>
-            <Option class="option_1" group="hbox_group_halign" text_id="STRID_LAYOUT_PAGE_6" height="28" valign="center" margin="8,0,0,0" selected="false">
+            <Option class="radio_default" group="hbox_group_halign" text_id="STRID_LAYOUT_PAGE_6" height="28" valign="center" margin="8,0,0,0" selected="false">
                 <Event type="select" receiver="hbox_test" apply_attribute="child_halign='right'" />
             </Option>
             <Label text_id="STRID_LAYOUT_PAGE_15" valign="center"/>
@@ -58,7 +58,7 @@
             <Label class="page_hbox" text="2 left,center" halign="left" valign="center" width="stretch" height="100%" margin="0,6,0,6"/>
             <Label class="page_hbox" text="3 left,bottom" halign="left" valign="bottom" width="stretch" height="100%" margin="0,6,0,6"/>
         </HBox>
-        <HBox child_margin_x="2"  bkcolor="gray" border_size="1" border_color="red" padding="8,8,8,8" margin="0,4,0,0" height="15%">
+        <HBox child_margin_x="2"  bkcolor="gray" border_size="1" border_color="red" padding="8,8,8,8" margin="0,4,0,0" height="stretch">
             <Label class="page_hbox" text="1 left,top minwidth:100"    halign="left"   valign="top"    width="100%" height="70" min_width="100" max_height="60" bkcolor="Cornsilk"/>
             <Label class="page_hbox" text="2 left,center maxwidth:100" halign="left"   valign="center" width="100%" height="50" max_width="100" bkcolor="Cornsilk"/>
             <Label class="page_hbox" text="3 left,bottom fixed"        halign="left"   valign="bottom" width="140"  height="40" />

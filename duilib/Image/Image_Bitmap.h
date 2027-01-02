@@ -20,7 +20,7 @@ public:
     */
     static std::unique_ptr<IImage> MakeImage(uint32_t nWidth, uint32_t nHeight, const void* pPixelBits,
                                              float fImageSizeScale = 1.0f,
-                                             BitmapAlphaType alphaType = BitmapAlphaType::kPremul_SkAlphaType);
+                                             AlphaType alphaType = AlphaType::kPremul);
 
 
     /** 创建一个位图的图片数据（ARGB格式）
@@ -99,6 +99,10 @@ private:
     /** 合并异步解码图片数据的结果
     */
     virtual bool MergeAsyncDecodeData() override;
+
+    /** 设置异步解码的状态（由UI线程在提交解码任务之前调用）
+    */
+    virtual void SetAsyncDecoding(bool bDecoding) override;
 
 private:
     //IBitmapImage接口的内部实现

@@ -462,6 +462,7 @@ void BitmapControl::CheckLoadBitmapFile()
             decodeParam.m_imageFilePath = bitmapFileFullPath;
             decodeParam.m_pFileData = std::make_shared<std::vector<uint8_t>>();
             decodeParam.m_fImageSizeScale = Dpi().GetDisplayScale();
+            decodeParam.m_loadLimits = GlobalManager::Instance().GetImageLoadLimits(); //图片加载限制（防止图片解压炸弹）
             if (bitmapFileData.empty()) {
                 FileUtil::ReadFileData(decodeParam.m_imageFilePath, *decodeParam.m_pFileData);
             }
@@ -532,7 +533,7 @@ bool BitmapControl::SetBitmapDataWithCopy(IBitmap* pBitmap)
     }
     int32_t nWidth = pBitmap->GetWidth();
     int32_t nHeight = pBitmap->GetHeight();
-    const uint8_t* pPixelBits = (const uint8_t*)pBitmap->LockPixelBits();
+    const uint8_t* pPixelBits = (const uint8_t*)pBitmap->GetPixelBits();
     int32_t nPixelBitsSize = nHeight * nWidth * sizeof(uint32_t);
     return SetBitmapData(nWidth, nHeight, pPixelBits, nPixelBitsSize);
 }
@@ -721,7 +722,10 @@ void BitmapControl::PaintBitmap(IRender* pRender, const UiRect& rcPaint)
             rcDest.top = rcDest.bottom - nImageHeight;
         }
     }
-    pRender->DrawImage(rcPaint, m_pBitmap.get(), rcDest, rcSource, m_nBitmapAlpha);
+    ImageDrawParam drawParam;
+    drawParam.uFade = m_nBitmapAlpha;
+    drawParam.rcPaint = rcPaint;
+    pRender->DrawImage(m_pBitmap.get(), rcDest, rcSource, drawParam);
 }
 
 }//namespace ui

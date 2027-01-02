@@ -17,6 +17,7 @@
 #include "duilib/Control/Menu.h"
 #include "duilib/Control/Button.h"
 #include "duilib/Box/VBox.h"
+#include <chrono>
 
 #if defined (DUILIB_BUILD_FOR_WIN) && !defined (DUILIB_BUILD_FOR_SDL)
     #include "RichEditDropTarget_Windows.h"
@@ -27,11 +28,33 @@
 
 #ifdef DUILIB_BUILD_FOR_SDL
     #include "RichEditDropTarget_SDL.h"
+    #include "duilib/Core/MessageLoop_SDL.h"
     #include <SDL3/SDL.h>
 #endif //DUILIB_BUILD_FOR_SDL
 
 //缩放百分比的最大值
 #define MAX_ZOOM_PERCENT 800
+
+namespace {
+    /** 获取当前时间戳(毫秒)，用于识别鼠标三击
+    */
+    uint64_t GetCurrentTimeMilliSeconds()
+    {
+        return (uint64_t)std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+
+    /** 将颜色与控件透明度相乘，使绘制的纯色与文字一样受控件透明度影响
+    */
+    ui::UiColor ApplyControlAlpha(const ui::UiColor& color, uint8_t nAlpha)
+    {
+        if ((nAlpha >= 255) || color.IsEmpty()) {
+            return color;
+        }
+        return ui::UiColor((uint8_t)((uint32_t)color.GetA() * nAlpha / 255),
+                           color.GetR(), color.GetG(), color.GetB());
+    }
+}
 
 namespace ui {
 
@@ -40,20 +63,32 @@ RichEdit2::RichEdit2(Window* pWindow) :
     m_bWantTab(false),
     m_bWantReturn(false),
     m_bWantCtrlReturn(false),
-    m_bAllowPrompt(false),
-    m_bSelAllEver(false),         
-    m_bNoSelOnKillFocus(true), 
-    m_bSelAllOnFocus(false),    
-    m_bNoCaretReadonly(false),
-    m_bIsCaretVisible(false),
+    m_bSelAllEver(false),
+    m_bNoSelOnKillFocus(true),
+    m_bSelAllOnFocus(false),
+    m_bIsComposition(false),
+    m_strCompositionText(),
 #if defined (DUILIB_BUILD_FOR_WIN) && !defined (DUILIB_BUILD_FOR_SDL)
-    m_bIsComposition(false),    
     #ifdef DUILIB_UNICODE
         m_chHighSurrogate(L'\0'),
     #else
         m_dwLastCharTime(0),
     #endif
 #endif
+    m_bReadOnly(false),
+    m_bPasswordMode(false),
+    m_bShowPassword(false),
+    m_chPasswordChar(L'*'),
+    m_bFlashPasswordChar(false),
+    m_bInputPasswordChar(false),
+    m_bPasswordTextCacheValid(false),
+    m_passwordTextCache(),
+    m_bNumberOnly(false),
+    m_bWordWrap(false),
+    m_nLimitText(0),
+    m_bModified(false),
+    m_bNoCaretReadonly(false),
+    m_bIsCaretVisible(false),
     m_iCaretPosX(0),
     m_iCaretPosY(0),
     m_iCaretWidth(0),
@@ -62,60 +97,62 @@ RichEdit2::RichEdit2(Window* pWindow) :
     m_sFontId(),
     m_sTextColor(),
     m_sDisabledTextColor(),
+    m_sCurrentRowBkColor(_T("")),
+    m_sInactiveCurrentRowBkColor(_T("")),
+    m_sSelectionBkColor(_T("CornflowerBlue")),
+    m_sInactiveSelectionBkColor(),
     m_sPromptColor(),
     m_sPromptText(),
-    m_drawCaretFlag(),
-    m_pFocusedImage(nullptr),
+    m_bAllowPrompt(false),
+    m_nFocusBottomBorderSize(0),
+    m_fRowSpacingMul(1.0f),
+    m_fRowSpacingAdd(0.0f),
     m_bUseControlCursor(false),
     m_nZoomPercent(100),
     m_bEnableWheelZoom(false),
     m_bEnableDefaultContextMenu(false),
     m_bDisableTextChangeEvent(false),
-    m_maxNumber(INT_MAX),
-    m_minNumber(INT_MIN),
+    m_bReplaceNewline(false),
+    m_maxNumber(INT64_MAX),
+    m_minNumber(INT64_MIN),
     m_pSpinBox(nullptr),
+    m_nSpinStep(1),
+    m_pFocusedImage(nullptr),
     m_pClearButton(nullptr),
+    m_bClearButtonEnabled(true),
     m_pShowPasswordButton(nullptr),
-    m_bReadOnly(false),
-    m_bPasswordMode(false),
-    m_bShowPassword(false),
-    m_chPasswordChar(L'*'),
-    m_bFlashPasswordChar(false),
-    m_bInputPasswordChar(false),
-    m_bNumberOnly(false),
-    m_bWordWrap(false),
-    m_nLimitText(0),
-    m_bModified(false),
+    m_bHideSelection(true),
+    m_bActive(false),
+    m_bFocusFromTab(false),
+    m_bTextInputMode(false),
+    m_pTextData(nullptr),
     m_nSelStartIndex(0),
     m_nSelEndCharIndex(0),
     m_nShiftStartIndex(-1),
     m_nCtrlStartIndex(-1),
     m_bSelForward(true),
     m_nSelXPos(-1),
-    m_bHideSelection(true),
-    m_bActive(false),
-    m_bTextInputMode(false),
+    m_nCaretRowEndIndex(-1),
+    m_nLastDoubleClickTime(0),
+    m_ptLastDoubleClick(),
     m_bMouseDownInView(false),
     m_bMouseDown(false),
     m_bRMouseDown(false),
     m_bInMouseMove(false),
     m_pMouseSender(nullptr),
-    m_pTextData(nullptr),
-    m_sSelectionBkColor(_T("CornflowerBlue")),
-    m_sInactiveSelectionBkColor(_T("DarkGray")),
-    m_sCurrentRowBkColor(_T("")),
-    m_sInactiveCurrentRowBkColor(_T("")),
-    m_nFocusBottomBorderSize(0),
-    m_fRowSpacingMul(1.0f),
-    m_fRowSpacingAdd(0.0f),
     m_pControlDropTarget(nullptr),
     m_bEnableDragOut(true),
-    m_bDraggingOut(false),
     m_bDraggingOutMouseDown(false),
-    m_nDropTextPos(-1),
-    m_bReplaceNewline(false)
+    m_bDraggingOut(false),
+    m_nDropTextPos(-1)
 {
     m_pTextData = new RichEditData(this);
+
+    //交互控件的键盘焦点反馈：默认显示焦点框（仅在键盘操作后绘制，鼠标操作时不显示）
+    SetShowFocusedRect(true);
+
+    //交互控件默认纳入TAB键焦点循环
+    SetTabStop(true);
 }
 
 RichEdit2::~RichEdit2()
@@ -145,7 +182,7 @@ void RichEdit2::SetAttribute(const DString& strName, const DString& strValue2)
 {
     DString strValue = GetExpandVarStrings(strValue2);
     if ((strName == _T("single_line")) || (strName == _T("singleline"))) {
-        SetMultiLine(strValue != _T("true"));
+        SetMultiLine(!StringUtil::IsValueTrue(strValue));
     }
     else if ((strName == _T("multi_line")) || (strName == _T("multiline"))) {
         SetMultiLine(StringUtil::IsValueTrue(strValue));
@@ -171,10 +208,10 @@ void RichEdit2::SetAttribute(const DString& strName, const DString& strValue2)
         SetNumberOnly(StringUtil::IsValueTrue(strValue));
     }
     else if (strName == _T("max_number")) {
-        SetMaxNumber(StringUtil::StringToInt32(strValue));
+        SetMaxNumber(StringUtil::StringToInt64(strValue));
     }
     else if (strName == _T("min_number")) {
-        SetMinNumber(StringUtil::StringToInt32(strValue));
+        SetMinNumber(StringUtil::StringToInt64(strValue));
     }
     else if (strName == _T("number_format")) {
         SetNumberFormat64(strValue);
@@ -419,6 +456,29 @@ void RichEdit2::OnInit()
     if (pVScrollBar != nullptr) {
         pVScrollBar->SetScrollRange(0);
     }
+
+    //单行模式下，规整初始化阶段设置的文本：
+    //XML属性的设置顺序不固定，text属性可能先于single_line/multi_line属性被设置，
+    //因此不能在SetText时立即规整，需要等到全部属性设置完成后再统一处理
+    if (!IsMultiLine()) {
+        DStringW text = m_pTextData->GetText();
+        DStringW newText = text;
+        NormalizeSingleLineText(newText);
+        if (newText != text) {
+            //此处只需要更新文本数据，光标位置和滚动范围在后续布局时重新计算
+            m_pTextData->SetText(newText);
+            ClearCacheAndRedraw();
+        }
+    }
+}
+
+void RichEdit2::OnSetVisible(bool bChanged)
+{
+    BaseClass::OnSetVisible(bChanged);
+    if (!IsVisible()) {
+        //控件隐藏时归还绘制缓存与绘制数据，再次显示时按需重建
+        ReleaseDrawData();
+    }
 }
 
 void RichEdit2::ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale)
@@ -536,6 +596,14 @@ int32_t RichEdit2::GetTextLimitLength() const
     return GetLimitText();
 }
 
+void RichEdit2::OnTextLimitExceeded()
+{
+    //文本超过limit_text限制，本次修改被丢弃：触发文本超限事件，便于上层给出提示
+    if (!m_bDisableTextChangeEvent) {
+        SendEvent(kEventTextLimit);
+    }
+}
+
 bool RichEdit2::IsTextReadOnlyMode() const
 {
     return IsReadOnly();
@@ -550,8 +618,24 @@ void RichEdit2::StopFlashPasswordChar()
 {
     if (m_bInputPasswordChar) {
         m_bInputPasswordChar = false;
+        InvalidatePasswordTextCache();
         Invalidate();
     }
+}
+
+const DStringW& RichEdit2::GetPasswordTextForDraw()
+{
+    if (!m_bPasswordTextCacheValid) {
+        m_passwordTextCache = m_pTextData->GetText();
+        ReplacePasswordChar(m_passwordTextCache);
+        m_bPasswordTextCacheValid = true;
+    }
+    return m_passwordTextCache;
+}
+
+void RichEdit2::InvalidatePasswordTextCache()
+{
+    m_bPasswordTextCacheValid = false;
 }
 
 bool RichEdit2::IsPasswordMode() const
@@ -563,6 +647,7 @@ void RichEdit2::SetPasswordMode(bool bPasswordMode)
 {
     if (m_bPasswordMode != bPasswordMode) {
         m_bPasswordMode = bPasswordMode;
+        InvalidatePasswordTextCache();
         bool bUpdated = false;
         if (bPasswordMode) {
             //密码模式下，去掉文本中的回车，换行，TAB键
@@ -583,6 +668,7 @@ void RichEdit2::SetShowPassword(bool bShow)
 {
     if (m_bShowPassword != bShow) {
         m_bShowPassword = bShow;
+        InvalidatePasswordTextCache();
         m_pTextData->SetCacheDirty(true);
         Redraw();
     }
@@ -597,6 +683,7 @@ void RichEdit2::SetPasswordChar(DStringW::value_type ch)
 {
     if (m_chPasswordChar != ch) {
         m_chPasswordChar = ch;
+        InvalidatePasswordTextCache();
         if (IsPasswordMode()) {
             m_pTextData->SetCacheDirty(true);
             Redraw();
@@ -611,7 +698,10 @@ DStringW::value_type RichEdit2::GetPasswordChar() const
 
 void RichEdit2::SetFlashPasswordChar(bool bFlash)
 {
-    m_bFlashPasswordChar = bFlash;
+    if (m_bFlashPasswordChar != bFlash) {
+        m_bFlashPasswordChar = bFlash;
+        InvalidatePasswordTextCache();
+    }
 }
 
 bool RichEdit2::IsFlashPasswordChar() const
@@ -630,22 +720,22 @@ void RichEdit2::SetNumberOnly(bool bNumberOnly)
     m_bNumberOnly = bNumberOnly;
 }
 
-void RichEdit2::SetMaxNumber(int32_t maxNumber)
+void RichEdit2::SetMaxNumber(int64_t maxNumber)
 {
     m_maxNumber = maxNumber;
 }
 
-int32_t RichEdit2::GetMaxNumber() const
+int64_t RichEdit2::GetMaxNumber() const
 {
     return m_maxNumber;
 }
 
-void RichEdit2::SetMinNumber(int32_t minNumber)
+void RichEdit2::SetMinNumber(int64_t minNumber)
 {
     m_minNumber = minNumber;
 }
 
-int32_t RichEdit2::GetMinNumber() const
+int64_t RichEdit2::GetMinNumber() const
 {
     return m_minNumber;
 }
@@ -690,6 +780,16 @@ void RichEdit2::SetMultiLine(bool bMultiLine)
     bool bSingleLineMode = !bMultiLine;
     if (m_pTextData->IsSingleLineMode() != bSingleLineMode) {
         m_pTextData->SetSingleLineMode(bSingleLineMode);
+        if (bSingleLineMode) {
+            //切换到单行模式时，把已有文本中的换行符规整为空格
+            //(XML属性解析时，text属性可能先于single_line属性被设置)
+            DStringW text = m_pTextData->GetText();
+            DStringW newText = text;
+            NormalizeSingleLineText(newText);
+            if (newText != text) {
+                m_pTextData->SetText(newText);
+            }
+        }
         //清除绘制缓存，并重绘
         ClearCacheAndRedraw();
     }
@@ -1045,14 +1145,15 @@ int32_t RichEdit2::GetTextLength() const
 
 int32_t RichEdit2::InsertText(int32_t nInsertAfterChar, const DString& text, bool bCanUndo)
 {
-    int32_t nRet = SetSel(nInsertAfterChar, nInsertAfterChar);
+    SetSel(nInsertAfterChar, nInsertAfterChar);
     ReplaceSel(text, bCanUndo);
-    return nRet;
+    //返回插入后的文本位置
+    return nInsertAfterChar + (int32_t)StringConvert::TToWString(text).size();
 }
 
 int32_t RichEdit2::AppendText(const DString& text, bool bCanUndo, bool bScrollBottom)
 {
-    int32_t nRet = SetSel(-1, -1);
+    SetSel(-1, -1);
     ReplaceSel(text, bCanUndo);
     if (bScrollBottom) {
         int64_t nScrollRangeY = GetScrollRange().cy;
@@ -1060,7 +1161,8 @@ int32_t RichEdit2::AppendText(const DString& text, bool bCanUndo, bool bScrollBo
             SetScrollPosY(nScrollRangeY);
         }
     }
-    return nRet;
+    //返回追加后的文本位置
+    return GetTextLength();
 }
 
 bool RichEdit2::IsEmpty() const
@@ -1091,15 +1193,33 @@ DStringW RichEdit2::GetTextW() const
 void RichEdit2::SetText(const DStringW& strText)
 {
     //目前内存占用情况：2MB的UTF16格式文本，Debug版本：占用约23MB的内存，Release版本：占用约12MB的内存。
+    //单行模式下，需要把换行符规整为空格，避免存入换行符后显示时"吞字"
+    //注意：XML解析阶段(text属性可能先于multi_line/single_line属性设置)不做规整，
+    //      避免多行控件先设置text、后设置multi_line时丢失换行符；初始化完成后再统一规整
+    //说明：只有需要规整（单行模式、密码模式）时才复制一份文本，
+    //      多行模式直接传入原文本，避免大文本的临时副本
     bool bChanged = false;
     if (IsPasswordMode()) {
         //密码模式
         DStringW passwordText = strText;
+        if (IsInited()) {
+            NormalizeSingleLineText(passwordText);
+        }
         RemoveInvalidPasswordChar(passwordText);
         bChanged = m_pTextData->SetText(passwordText);
     }
+    else if (IsInited() && !IsMultiLine()) {
+        //单行模式：把换行符规整为空格
+        DStringW text = strText;
+        NormalizeSingleLineText(text);
+        bChanged = m_pTextData->SetText(text);
+    }
     else {
+        //多行模式：不需要规整，直接设置文本
         bChanged = m_pTextData->SetText(strText);
+    }
+    if (strText.empty()) {
+        ReleaseDrawData();
     }
     if (bChanged && IsInited()) {
         //重新计算字符区域
@@ -1169,6 +1289,9 @@ int32_t RichEdit2::SetSel(int32_t nStartChar, int32_t nEndChar)
 
 int32_t RichEdit2::InternalSetSel(int32_t nStartChar, int32_t nEndChar)
 {
+    //光标显示位置恢复为默认方式（由调用方按需重新设置）
+    m_nCaretRowEndIndex = -1;
+
     if (nStartChar < 0) {
         nStartChar = -1;
     }
@@ -1248,7 +1371,19 @@ void RichEdit2::EnsureCharVisible(int32_t nCharIndex)
     if (rcDrawRect.IsEmpty()) {
         return;
     }
-    UiPoint pt = PosFromChar(nCharIndex);    
+    UiPoint pt;
+    if ((m_nCaretRowEndIndex == nCharIndex) && (nCharIndex > 0) &&
+        m_pTextData->IsSoftWrapRowStartCharIndex(nCharIndex)) {
+        //光标显示在上一可视行的行尾
+        pt = m_pTextData->CaretPosFromVisualRowEnd(nCharIndex);
+    }
+    else if (nCharIndex >= GetTextLength()) {
+        //文本末尾：PosFromChar返回的是最后一个字符的左边界，此处的光标位于最后一个字符的右侧
+        pt = m_pTextData->CaretPosFromChar(nCharIndex);
+    }
+    else {
+        pt = PosFromChar(nCharIndex);
+    }
     if (!rcDrawRect.ContainsPt(pt)) {
         if (pt.y < rcDrawRect.top) {
             //向上滚动
@@ -1272,9 +1407,17 @@ void RichEdit2::EnsureCharVisible(int32_t nCharIndex)
         }
         else if (pt.x >= rcDrawRect.right) {
             //向右滚动
+            int32_t nCaretWidth = m_pTextData->GetCharWidthValue(nCharIndex);
+            if (nCaretWidth <= 0) {
+                //文本末尾处（索引为文本长度）没有字符宽度，需要按光标的宽度预留显示空间
+                int32_t nWidth = 0;
+                int32_t nHeight = 0;
+                GetCaretSize(nWidth, nHeight);
+                nCaretWidth = nWidth;
+            }
             UiSize64 scrollPos = GetScrollPos();
             scrollPos.cx += (pt.x - rcDrawRect.right);
-            scrollPos.cx += m_pTextData->GetCharWidthValue(nCharIndex);
+            scrollPos.cx += nCaretWidth;
             SetScrollPos(scrollPos);
         }
     }
@@ -1323,6 +1466,8 @@ bool RichEdit2::ReplaceSel(const DString& newText, bool bCanUndo)
     GetSel(nStartChar, nEndChar);
     bool bRet = false;
     DStringW text = StringConvert::TToWString(newText);
+    //单行模式下，把换行符规整为空格
+    NormalizeSingleLineText(text);
     if (IsPasswordMode()) {        
         RemoveInvalidPasswordChar(text);
         bRet = m_pTextData->ReplaceText(nStartChar, nEndChar, text, false);
@@ -1331,8 +1476,9 @@ bool RichEdit2::ReplaceSel(const DString& newText, bool bCanUndo)
         bRet = m_pTextData->ReplaceText(nStartChar, nEndChar, text, bCanUndo);
     }
     if (bRet) {
+        //替换完成后，光标位于插入文本的末尾（与Win32的EM_REPLACESEL行为一致）
         nEndChar = nStartChar + (int32_t)text.size();
-        SetSel(nStartChar, nEndChar);
+        SetSel(nEndChar, nEndChar);
         UpdateScrollRange();
         OnTextChanged();
     }    
@@ -1397,7 +1543,8 @@ bool RichEdit2::IsHideSelection() const
 
 void RichEdit2::SetFocusedBottomBorderSize(int32_t nBottomBorderSize)
 {
-    ASSERT(nBottomBorderSize > 0);
+    //该值允许为0，表示不绘制焦点状态的下边线
+    ASSERT(nBottomBorderSize >= 0);
     if (nBottomBorderSize < 0) {
         nBottomBorderSize = 0;
     }
@@ -1497,6 +1644,10 @@ void RichEdit2::Copy()
     int32_t nEndChar = -1;
     GetSel(nStartChar, nEndChar);
     DStringW text = m_pTextData->GetTextRange(nStartChar, nEndChar);
+    if (text.empty()) {
+        //没有选择文本时，不复制，也不修改剪贴板的内容（与系统编辑框行为一致）
+        return;
+    }
     Clipboard::SetClipboardText(text);
 }
 
@@ -1527,14 +1678,20 @@ void RichEdit2::Cut()
 
 void RichEdit2::Paste()
 {
-    if (!CanPaste()) {
+    if (IsReadOnly() || !IsEnabled()) {
         return;
     }
+    //只读取一次剪贴板内容并复用，避免CanPaste()与Paste()各读取一次导致的行为不一致
     DStringW text;
     Clipboard::GetClipboardText(text);
+    if (IsPasteLimited(text)) {
+        return;
+    }
     if (IsPasswordMode()) {
         RemoveInvalidPasswordChar(text);
     }
+    //单行模式下，把剪贴板中的换行符规整为空格
+    NormalizeSingleLineText(text);
     if (!text.empty()) {
         int32_t nStartChar = -1;
         int32_t nEndChar = -1;
@@ -1557,10 +1714,10 @@ bool RichEdit2::CanPaste() const
     if (IsReadOnly() || !IsEnabled()) {
         return false;
     }
-    if (IsPasteLimited()) {
-        return false;
-    }
-    return true;
+    DStringW text;
+    Clipboard::GetClipboardText(text);
+    //剪贴板中没有文本时不可粘贴
+    return !text.empty() && !IsPasteLimited(text);
 }
 
 int32_t RichEdit2::GetLineCount() const
@@ -1662,6 +1819,17 @@ void RichEdit2::SetWindow(Window* pWindow)
     else {
         m_pTextData->SetRender(nullptr);
         m_pTextData->SetRenderFactory(nullptr);
+    }
+}
+
+void RichEdit2::SetPos(UiRect rc)
+{
+    const bool bSizeChanged = (GetRect().Width() != rc.Width()) || (GetRect().Height() != rc.Height());
+    BaseClass::SetPos(rc);
+    if (bSizeChanged && IsInited()) {
+        //尺寸变化时提前完成文本排版（宽度变化需要重新计算文本区域），
+        //避免把排版开销延迟到首帧绘制中
+        m_pTextData->CheckCalcTextRects();
     }
 }
 
@@ -1778,12 +1946,10 @@ bool RichEdit2::IsInLimitChars(DStringW::value_type charValue) const
     return bInLimitChars;
 }
 
-bool RichEdit2::IsPasteLimited() const
+bool RichEdit2::IsPasteLimited(const DStringW& strClipText) const
 {
     if (m_pLimitChars != nullptr) {
         //有设置限制字符
-        DStringW strClipText;
-        Clipboard::GetClipboardText(strClipText);
         if (!strClipText.empty()) {
             size_t count = strClipText.size();
             for (size_t index = 0; index < count; ++index) {
@@ -1799,8 +1965,6 @@ bool RichEdit2::IsPasteLimited() const
     }
     else if (IsNumberOnly()) {
         //数字模式
-        DStringW strClipText;
-        Clipboard::GetClipboardText(strClipText);
         if (!strClipText.empty()) {
             size_t count = strClipText.size();
             for (size_t index = 0; index < count; ++index) {
@@ -1864,8 +2028,8 @@ void RichEdit2::Paint(IRender* pRender, const UiRect& rcPaint)
     //检查并按需重新计算文本区域
     m_pTextData->CheckCalcTextRects();
 
-    //绘制当前编辑行的背景色
-    if (!IsReadOnly() && IsEnabled()) {
+    //绘制当前编辑行的背景色（只读时也绘制，通过焦点/非焦点颜色区分）
+    if (IsEnabled()) {
         if (IsEmpty()) {
             //文本为空，仅在有焦点时绘制
             if (m_bActive) {
@@ -1883,72 +2047,104 @@ void RichEdit2::Paint(IRender* pRender, const UiRect& rcPaint)
 
     //绘制文字
     if (!IsPasswordMode()) {
-        //非密码模式，使用绘制缓存来绘制
-        std::vector<RichTextData> richTextDataList;
-        GetRichTextForDraw(richTextDataList);
+        //非密码模式，使用绘制缓存来绘制：缓存只覆盖可视区域附近的行（上下各预取一屏），
+        //避免为全文建立绘制数据（大文本时内存占用与每帧遍历的片段数都大幅下降）
+        const UiSize szScrollOffset = GetScrollOffset();
+        RichTextVisibleRange visibleRange;
+        const bool bHasVisibleRange = m_pTextData->GetVisibleLineRange(rcDrawText, szScrollOffset, visibleRange);
 
-        std::shared_ptr<DrawRichTextCache> spDrawRichTextCache = m_pTextData->GetDrawRichTextCache();
-        if (spDrawRichTextCache != nullptr) {
-            //校验缓存是否失效
-            if (!pRender->IsValidDrawRichTextCache(rcDrawText, richTextDataList, spDrawRichTextCache)) {
-                spDrawRichTextCache.reset();
-                m_pTextData->ClearDrawRichTextCache();
-            }
+        size_t nFirstLine = 0;
+        //窗口覆盖的物理行数（用于校验缓存覆盖范围；空行不生成绘制数据，实际行数可能小于该值）
+        size_t nCoveredLineCount = 0;
+        //复用成员容器，避免每帧新建文本片段数组（稳态时不产生内存抖动）
+        RichTextDataList& richTextDataList = m_richTextDrawData;
+        if (bHasVisibleRange) {
+            nFirstLine = visibleRange.m_nFirstLine;
+            nCoveredLineCount = visibleRange.m_nLastLine + 1 - visibleRange.m_nFirstLine;
+            GetRichTextForDraw(richTextDataList, nFirstLine, nCoveredLineCount);
         }
-
-        //绘制文字
-        UiSize szScrollOffset = GetScrollOffset();
-        if (spDrawRichTextCache != nullptr) {
-            //通过缓存绘制
-            rcDrawText.Offset(0, m_pTextData->GetTextRectOfssetY());
-            pRender->DrawRichTextCacheData(spDrawRichTextCache, rcDrawText, szScrollOffset, m_pTextData->GetTextRowXOffset(), GetAlpha());
+        else {
+            //行数据尚未准备好（例如还没完成首次排版）：回退到全量构建
+            GetRichTextForDraw(richTextDataList);
         }
-        else if (!richTextDataList.empty()) {
-            spDrawRichTextCache.reset();
-
-            IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
-            ASSERT(pRenderFactory != nullptr);
-            pRender->CreateDrawRichTextCache(rcDrawText, szScrollOffset, pRenderFactory, richTextDataList, spDrawRichTextCache);
-            ASSERT(spDrawRichTextCache != nullptr);
+        if (!richTextDataList.IsEmpty()) {
+            std::shared_ptr<DrawRichTextCache> spDrawRichTextCache = m_pTextData->GetDrawRichTextCache();
             if (spDrawRichTextCache != nullptr) {
-                ASSERT(pRender->IsValidDrawRichTextCache(rcDrawText, richTextDataList, spDrawRichTextCache));
+                //校验缓存覆盖的行范围与内容是否仍然有效
+                bool bCacheValid = bHasVisibleRange ? m_pTextData->IsDrawRichTextCacheRangeMatched(nFirstLine, nCoveredLineCount) : true;
+                if (bCacheValid) {
+                    bCacheValid = pRender->IsValidDrawRichTextCache(rcDrawText, richTextDataList, spDrawRichTextCache);
+                }
+                if (!bCacheValid) {
+                    spDrawRichTextCache.reset();
+                    m_pTextData->ClearDrawRichTextCache();
+                }
+            }
+            if (spDrawRichTextCache == nullptr) {
+                if (bHasVisibleRange) {
+                    //按可视区域构建缓存
+                    RichTextDrawWindow drawWindow;
+                    drawWindow.m_nFirstLineNumber = (uint32_t)nFirstLine;
+                    drawWindow.m_nFirstRowIndex = visibleRange.m_nFirstRowIndex;
+                    drawWindow.m_nFirstRowTop = visibleRange.m_nFirstLineTop;
+                    drawWindow.m_nBottom = visibleRange.m_nBottom;
+                    drawWindow.m_nTotalRowCount = visibleRange.m_nTotalRowCount;
+                    pRender->CreateDrawRichTextCacheInRange(rcDrawText, szScrollOffset, richTextDataList, drawWindow, spDrawRichTextCache);
+                }
+                else {
+                    pRender->CreateDrawRichTextCache(rcDrawText, szScrollOffset, richTextDataList, spDrawRichTextCache);
+                }
+                ASSERT(spDrawRichTextCache != nullptr);
+                if (spDrawRichTextCache != nullptr) {
+                    m_pTextData->SetDrawRichTextCache(spDrawRichTextCache);
+                    if (bHasVisibleRange) {
+                        m_pTextData->SetDrawRichTextCacheRange(nFirstLine, nCoveredLineCount);
+                    }
+                    else {
+                        //全量缓存：覆盖全文，任何增量修改都需要重建缓存
+                        m_pTextData->SetDrawRichTextCacheRange(0, (size_t)-1);
+                    }
+                }
+            }
+            if (spDrawRichTextCache != nullptr) {
                 //通过缓存绘制
                 rcDrawText.Offset(0, m_pTextData->GetTextRectOfssetY());
                 pRender->DrawRichTextCacheData(spDrawRichTextCache, rcDrawText, szScrollOffset, m_pTextData->GetTextRowXOffset(), GetAlpha());
-                m_pTextData->SetDrawRichTextCache(spDrawRichTextCache);
             }
         }
     }
     else {
-        //密码模式，不使用绘制缓存
-        DStringW passwordText = m_pTextData->GetText();
-        //处理显示字符
-        ReplacePasswordChar(passwordText);
-
-        DString fontId = GetCurrentFontId();
-        ASSERT(!fontId.empty());
-        if (!passwordText.empty() && !fontId.empty()) {
-            UiRect rcDrawRect = GetRichTextDrawRect();
-            UiColor dwClrColor = GetUiColor(GetTextColor());
-            if (!IsEnabled()) {
-                dwClrColor = GetUiColor(GetDisabledTextColor());
+        //密码模式：使用掩码后的文本走格式化文本绘制流程，
+        //以支持横向滚动偏移和文本裁剪（原实现直接DrawString到未滚动坐标，
+        //超宽密码输入时文字不移动，光标和选择区域会跑到可视区外）
+        //掩码文本使用缓存，避免每帧都做 GetText() + ReplacePasswordChar() 的全量拷贝
+        const DStringW& passwordText = GetPasswordTextForDraw();
+        if (!passwordText.empty()) {
+            //生成绘制数据（密码模式的文本排版也是按掩码文本计算的）
+            std::vector<std::wstring_view> textViewList;
+            textViewList.emplace_back(passwordText.c_str(), passwordText.size());
+            RichTextDataList richTextDataList;
+            if (GetRichTextForDraw(textViewList, richTextDataList)) {
+                //与普通文本绘制保持一致，应用垂直对齐偏移（如居中对齐），
+                //否则密码字符会顶对齐绘制，与同一行文本的垂直位置不协调
+                int32_t nOffsetY = m_pTextData->GetTextRectOfssetY();
+                if (nOffsetY > 0) {
+                    //密码掩码字符（"*"）的墨迹位于字行的偏上位置，字行垂直居中后视觉上仍然偏高；
+                    //这里再下移约六分之一字行高度，使掩码字符在框内视觉居中（不超过下方可用的空白）
+                    int32_t nExtraOffsetY = m_pTextData->GetTextRect().Height() / 6;
+                    if (nExtraOffsetY > nOffsetY) {
+                        nExtraOffsetY = nOffsetY;
+                    }
+                    nOffsetY += nExtraOffsetY;
+                }
+                rcDrawText.Offset(0, nOffsetY);
+                pRender->DrawRichText(rcDrawText, GetScrollOffset(), richTextDataList, GetAlpha());
             }
-            ASSERT(!dwClrColor.IsEmpty());
-
-            DrawStringParam drawParam;
-            drawParam.pFont = GetIFontInternal(fontId);
-            drawParam.uFormat = GetTextStyle();
-            drawParam.textRect = rcDrawRect;
-            drawParam.dwTextColor = dwClrColor;
-
-#ifdef DUILIB_UNICODE
-            pRender->DrawString(passwordText, drawParam);
-#else
-            pRender->DrawString(StringConvert::WStringToUTF8(passwordText), drawParam);
-#endif
-            
         }
     }
+
+    //绘制输入法组合文本（组合过程中光标被隐藏，这里内联显示组合内容）
+    PaintCompositionText(pRender);
 
     //绘制光标
     PaintCaret(pRender, rcPaint);
@@ -2035,22 +2231,24 @@ void RichEdit2::PaintChild(IRender* pRender, const UiRect& rcPaint)
 void RichEdit2::PaintBorder(IRender* pRender)
 {
     BaseClass::PaintBorder(pRender);
-    if (!IsFocused() || IsReadOnly() || !IsEnabled()) {
+    if (!IsFocused() || !IsEnabled()) {
         return;
     }
     //绘制下边线
     DString borderColor = GetFocusedBottomBorderColor();
     int32_t borderSize = GetFocusedBottomBorderSize();
     if ((borderSize > 0) && !borderColor.empty()) {
-        UiColor dwBorderColor = GetUiColor(borderColor);
+        //应用控件透明度，与文字、选择背景保持一致
+        UiColor dwBorderColor = ApplyControlAlpha(GetUiColor(borderColor), GetAlpha());
         UiRect rcBorder = GetRect();
         float fRoundWidth = 0;
         float fRoundHeight = 0;
         GetBorderRound(fRoundWidth, fRoundHeight);
 
         float fBottomBorderWidth = Dpi().GetScaleFloat(borderSize);
+        //两端都向内缩进圆角半径，保证下边线与圆角内切，左右对称
         rcBorder.right -= int32_t(fRoundWidth + 0.5f);
-        rcBorder.left -= int32_t(fRoundWidth + 0.5f);
+        rcBorder.left += int32_t(fRoundWidth + 0.5f);
         UiPointF pt1((float)rcBorder.left, (float)rcBorder.bottom - fBottomBorderWidth / 2);
         UiPointF pt2((float)rcBorder.right, (float)rcBorder.bottom - fBottomBorderWidth / 2);
         DrawBorderLine(pRender, pt1, pt2, fBottomBorderWidth, dwBorderColor, GetBorderDashStyle());
@@ -2098,17 +2296,15 @@ void RichEdit2::ShowCaret(bool fShow)
         int32_t yHeight = 0;
         GetCaretSize(xWidth, yHeight);
 
+        //GetCaretPos返回的是布局坐标（已包含控件自身的位置，且已扣除控件内部滚动偏移），
+        //转换为窗口客户区坐标时，只需扣除外层滚动容器的滚动偏移，不能再叠加控件的位置
         UiRect rc = GetRect();
-        UiSize szScrollOffset = GetScrollOffset();
-        rc.Offset(-szScrollOffset.cx, -szScrollOffset.cy);
-
         UiPoint scrollOffset = GetScrollOffsetInScrollBox();
-        rc.Offset(-scrollOffset.x, -scrollOffset.y);
 
         UiRect inputRect;
         inputRect.left = xPos - scrollOffset.x;
         inputRect.top = yPos - scrollOffset.y;
-        inputRect.right = inputRect.left + (rc.right - inputRect.left);
+        inputRect.right = rc.right - scrollOffset.x;
         if (inputRect.right <= inputRect.left) {
             inputRect.right = inputRect.left + 2;
         }
@@ -2150,6 +2346,12 @@ UiRect RichEdit2::GetCaretRect() const
     return rc;
 }
 
+void RichEdit2::ScrollCaret()
+{
+    //将光标所在位置（当前选择区域的末尾）滚动到可见区域内
+    EnsureCharVisible(m_nSelEndCharIndex);
+}
+
 void RichEdit2::SetCaretPos(int32_t xPos, int32_t yPos)
 {
     SetCaretPos(UiPoint(xPos, yPos));
@@ -2157,14 +2359,37 @@ void RichEdit2::SetCaretPos(int32_t xPos, int32_t yPos)
 
 void RichEdit2::SetCaretPos(const UiPoint& pt)
 {
-    int32_t nCharPosIndex = CharFromPos(pt);
+    bool bAtRowEnd = false;
+    int32_t nCharPosIndex = CharFromPos(pt, bAtRowEnd);
+    m_nCaretRowEndIndex = -1;
     SetCaretPos(nCharPosIndex);
+    UpdateCaretRowEndAffinity(nCharPosIndex, bAtRowEnd);
 }
 
 void RichEdit2::SetCaretPos(int32_t nCharPosIndex)
 {
-    UiPoint cursorPos = m_pTextData->CaretPosFromChar(nCharPosIndex);
+    UiPoint cursorPos;
+    if ((m_nCaretRowEndIndex == nCharPosIndex) && (nCharPosIndex > 0) &&
+        m_pTextData->IsSoftWrapRowStartCharIndex(nCharPosIndex)) {
+        //光标显示在上一可视行的行尾（软换行产生的续行行首）
+        cursorPos = m_pTextData->CaretPosFromVisualRowEnd(nCharPosIndex);
+    }
+    else {
+        cursorPos = m_pTextData->CaretPosFromChar(nCharPosIndex);
+    }
     SetCaretPosInternal(cursorPos.x, cursorPos.y);
+}
+
+void RichEdit2::UpdateCaretRowEndAffinity(int32_t nCharIndex, bool bAtRowEnd)
+{
+    if (bAtRowEnd && (nCharIndex > 0) && m_pTextData->IsSoftWrapRowStartCharIndex(nCharIndex)) {
+        //该索引是软换行产生的续行行首，光标显示在上一可视行的行尾
+        m_nCaretRowEndIndex = nCharIndex;
+        SetCaretPos(nCharIndex);
+    }
+    else {
+        m_nCaretRowEndIndex = -1;
+    }
 }
 
 void RichEdit2::SetCaretPosInternal(int32_t xPos, int32_t yPos)
@@ -2176,7 +2401,7 @@ void RichEdit2::SetCaretPosInternal(int32_t xPos, int32_t yPos)
 
     m_iCaretPosX = xPos;
     m_iCaretPosY = yPos;
-    ShowCaret(m_bActive && !HasSelText());   
+    ShowCaret(m_bActive && !HasSelText());
 }
 
 void RichEdit2::GetCaretPos(int32_t& xPos, int32_t& yPos) const
@@ -2195,6 +2420,95 @@ void RichEdit2::ChangeCaretVisible()
     Invalidate();
 }
 
+void RichEdit2::PaintCompositionText(IRender* pRender)
+{
+    if ((pRender == nullptr) || !m_bIsComposition || m_strCompositionText.empty() || !IsEnabled()) {
+        return;
+    }
+    int32_t xPos = 0;
+    int32_t yPos = 0;
+    GetCaretPos(xPos, yPos);
+    int32_t xWidth = 0;
+    int32_t yHeight = 0;
+    GetCaretSize(xWidth, yHeight);
+    if (yHeight <= 0) {
+        yHeight = m_nRowHeight;
+    }
+    if (yHeight <= 0) {
+        return;
+    }
+    DString fontId = GetCurrentFontId();
+    if (fontId.empty()) {
+        return;
+    }
+    IFont* pFont = GetIFontInternal(fontId);
+    if (pFont == nullptr) {
+        return;
+    }
+    DString compositionText = StringConvert::WStringToT(m_strCompositionText);
+    if (compositionText.empty()) {
+        return;
+    }
+
+    //计算组合文本的显示区域（从插入点开始，单行显示）
+    MeasureStringParam measureParam;
+    measureParam.pFont = pFont;
+    const UiRect rcMeasure = pRender->MeasureString(compositionText, measureParam);
+    UiRect rcComposition(xPos, yPos, xPos + rcMeasure.Width(), yPos + yHeight);
+    UiRect rcDrawText = GetTextDrawRect(GetRect());
+    if (!rcComposition.Intersect(rcDrawText)) {
+        return;
+    }
+
+    UiColor textColor = GetUiColor(GetTextColor());
+    if (textColor.IsEmpty()) {
+        //默认使用当前主题的前景色
+        if ((GetWindow() != nullptr) && GetWindow()->IsColorThemeDarkMode()) {
+            textColor = UiColor(UiColors::White);
+        }
+        else {
+            textColor = UiColor(UiColors::Black);
+        }
+    }
+
+    //限制在文本绘制区域内，避免组合文本溢出到边框外
+    const int32_t nClipState = pRender->ClipRect(rcDrawText);
+    DrawStringParam drawParam;
+    drawParam.pFont = pFont;
+    drawParam.uFormat = 0;
+    drawParam.textRect = rcComposition;
+    drawParam.dwTextColor = textColor;
+    drawParam.uFade = GetAlpha();
+    pRender->DrawString(compositionText, drawParam);
+    //组合文本的下划线（颜色应用控件透明度）
+    const UiColor underlineColor = ApplyControlAlpha(textColor, GetAlpha());
+    pRender->DrawLine(UiPointF((float)rcComposition.left, (float)(rcComposition.bottom - 1)),
+                      UiPointF((float)rcComposition.right, (float)(rcComposition.bottom - 1)),
+                      underlineColor, 1.0f);
+    pRender->RestoreClip(nClipState);
+
+    //组合输入过程中，在组合文本末尾绘制1px细光标，替代完全隐藏光标
+    if (m_bIsCaretVisible && (rcComposition.right >= rcDrawText.left) && (rcComposition.right <= rcDrawText.right)) {
+        UiColor caretColor;
+        if (!m_sCaretColor.empty()) {
+            caretColor = GetUiColor(m_sCaretColor.c_str());
+        }
+        if (caretColor.IsEmpty()) {
+            if ((GetWindow() != nullptr) && GetWindow()->IsColorThemeDarkMode()) {
+                caretColor = UiColor(UiColors::White);
+            }
+            else {
+                caretColor = UiColor(UiColors::Black);
+            }
+        }
+        caretColor = ApplyControlAlpha(caretColor, GetAlpha());
+        const float fCaretWidth = Dpi().GetScaleFloat(1);
+        const float fCaretCenterX = (float)rcComposition.right + fCaretWidth / 2.0f;
+        pRender->DrawLine(UiPointF(fCaretCenterX, (float)yPos), UiPointF(fCaretCenterX, (float)(yPos + yHeight)),
+                          caretColor, fCaretWidth);
+    }
+}
+
 void RichEdit2::PaintCaret(IRender* pRender, const UiRect& /*rcPaint*/)
 {
     ASSERT(pRender != nullptr);
@@ -2204,11 +2518,9 @@ void RichEdit2::PaintCaret(IRender* pRender, const UiRect& /*rcPaint*/)
     if (IsReadOnly() && m_bNoCaretReadonly) {
         return;
     }
-#if defined (DUILIB_BUILD_FOR_WIN) && !defined (DUILIB_BUILD_FOR_SDL)
+    //组合输入过程中不绘制文本光标，避免与输入法候选框的文字重叠。
+    //四个平台行为一致（SDL 侧由 kEventImeStartComposition / kEventImeEndComposition 维护该标志）。
     if (m_bIsCaretVisible && !m_bIsComposition) {
-#else
-    if (m_bIsCaretVisible) {
-#endif
         int32_t xPos = 0;
         int32_t yPos = 0;
         GetCaretPos(xPos, yPos);
@@ -2218,6 +2530,12 @@ void RichEdit2::PaintCaret(IRender* pRender, const UiRect& /*rcPaint*/)
         GetCaretSize(xWidth, yHeight);
 
         UiRect rcDrawText = GetTextDrawRect(GetRect());
+        if (!rcDrawText.IsEmpty() && (xPos >= rcDrawText.right) && (xPos < (rcDrawText.right + xWidth))) {
+            //滚动到最右端时，文本末尾的光标位置正好在绘制区域的右边界上，
+            //此时光标矩形与绘制区域没有交集（不会被绘制），需要向左移动1像素保证光标可见。
+            //（仅处理光标紧邻右边界的情况，光标远在可视区域外时不绘制）
+            xPos = rcDrawText.right - 1;
+        }
         UiRect rcCaret(xPos, yPos, xPos + xWidth, yPos + yHeight);
         if(rcCaret.Intersect(rcDrawText)) {
             //光标在文字显示区域范围内时，绘制光标
@@ -2236,7 +2554,12 @@ void RichEdit2::PaintCaret(IRender* pRender, const UiRect& /*rcPaint*/)
                     dwClrColor = UiColor(UiColors::Black);
                 }
             }
-            pRender->DrawLine(UiPointF(xPos + 1, yPos), UiPointF(xPos + 1, yPos + yHeight), dwClrColor, (float)xWidth);
+            //绘制纯色时也应用控件透明度，避免控件淡入淡出时"文字淡了、底色不淡"
+            dwClrColor = ApplyControlAlpha(dwClrColor, GetAlpha());
+            //插入点坐标为光标矩形的左边界；画笔以线宽中心对齐，因此绘制点取插入点加半个线宽，
+            //使光标占据[xPos, xPos + xWidth)区间（与Windows原生实现一致，且不随DPI产生偏移）
+            float fCaretCenterX = (float)xPos + (float)xWidth / 2.0f;
+            pRender->DrawLine(UiPointF(fCaretCenterX, (float)yPos), UiPointF(fCaretCenterX, (float)(yPos + yHeight)), dwClrColor, (float)xWidth);
         }
     }
 }
@@ -2246,11 +2569,8 @@ void RichEdit2::PaintCurrentRowBkColor(IRender* pRender, const UiRect& /*rcPaint
     if (pRender == nullptr) {
         return;
     }
-    if (IsHideSelection() && !m_bActive) {
-        //当控件处于非激活状态时，隐藏选择内容
-        return;
-    }
-
+    //当前行背景色只由颜色配置决定是否绘制，不受"非激活时隐藏选择内容"的影响，
+    //否则hide_selection(默认true)会导致非焦点颜色(inactive_current_row_bkcolor)永远不生效
     UiColor currentRowBkColor;
     DString strCurrentRowBkColor;
     if (!m_bActive) {
@@ -2267,6 +2587,14 @@ void RichEdit2::PaintCurrentRowBkColor(IRender* pRender, const UiRect& /*rcPaint
     if (currentRowBkColor.IsEmpty()) {
         return;
     }
+    //应用控件透明度，与文字绘制保持一致
+    currentRowBkColor = ApplyControlAlpha(currentRowBkColor, GetAlpha());
+
+    //按控件圆角裁剪，避免圆角皮肤下当前行背景溢出到圆角外
+    float fRoundWidth = 0;
+    float fRoundHeight = 0;
+    GetBorderRound(fRoundWidth, fRoundHeight);
+    AutoClip autoClip(pRender, GetRect(), fRoundWidth, fRoundHeight, (fRoundWidth > 0) || (fRoundHeight > 0));
 
     int32_t nStartChar = 0;
     int32_t nEndChar = 0;
@@ -2317,9 +2645,29 @@ void RichEdit2::PaintSelectionColor(IRender* pRender, const UiRect& /*rcPaint*/)
     if (!selectionBkColor.empty()) {
         selectionColor = GetUiColor(selectionBkColor);
     }
+    else if (!m_bActive) {
+        //未配置非激活状态的颜色时，用焦点状态的颜色降低不透明度派生，
+        //避免深色主题下使用固定的灰色(DarkGray)导致对比度过低
+        DString activeBkColor = GetSelectionBkColor();
+        if (!activeBkColor.empty()) {
+            UiColor activeColor = GetUiColor(activeBkColor);
+            if (!activeColor.IsEmpty()) {
+                selectionColor = UiColor((uint8_t)((uint32_t)activeColor.GetA() / 2),
+                                         activeColor.GetR(), activeColor.GetG(), activeColor.GetB());
+            }
+        }
+    }
     if (selectionColor.IsEmpty()) {
         selectionColor = UiColor(UiColors::SkyBlue);
     }
+    //应用控件透明度，与文字绘制保持一致
+    selectionColor = ApplyControlAlpha(selectionColor, GetAlpha());
+
+    //按控件圆角裁剪，避免圆角皮肤下选择背景溢出到圆角外
+    float fRoundWidth = 0;
+    float fRoundHeight = 0;
+    GetBorderRound(fRoundWidth, fRoundHeight);
+    AutoClip autoClip(pRender, GetRect(), fRoundWidth, fRoundHeight, (fRoundWidth > 0) || (fRoundHeight > 0));
 
     UiRect rcTemp;
     const UiRect rcDrawText = GetTextDrawRect(GetRect());
@@ -2437,9 +2785,11 @@ void RichEdit2::PaintPromptText(IRender* pRender)
 
     DrawStringParam drawParam;
     drawParam.pFont = GetIFontInternal(fontId);
-    drawParam.uFormat = GetTextStyle();
+    //单行截断并显示省略号，避免超长提示文字被硬切
+    drawParam.uFormat = GetTextStyle() | TEXT_SINGLELINE | TEXT_END_ELLIPSIS;
     drawParam.textRect = GetRichTextDrawRect();
     drawParam.dwTextColor = GetUiColor(promptTextColor);
+    drawParam.uFade = GetAlpha();
     pRender->DrawString(promptText, drawParam);
 }
 
@@ -2463,6 +2813,8 @@ void RichEdit2::SetFocusedImage( const DString& strImage )
 void RichEdit2::PaintStateImages(IRender* pRender)
 {
     if (IsReadOnly()) {
+        //只读状态下，空内容时仍然显示提示文字，避免只读空框看不到提示
+        PaintPromptText(pRender);
         return;
     }
 
@@ -2577,13 +2929,22 @@ void RichEdit2::SetEnableDefaultContextMenu(bool bEnable)
                 if (args.eventType == ui::kEventContextMenu) {
                     ui::UiPoint pt = args.ptMouse;
                     if ((pt.x != -1) && (pt.y != -1)) {
-                        //鼠标右键点击产生的上下文菜单                        
-                        ShowPopupMenu(pt);
+                        //鼠标右键点击产生的上下文菜单：光标移动到点击位置
+                        ShowPopupMenu(pt, true);
                     }
                     else {
-                        //按Shift + F10，由系统产生上下文菜单
-                        pt = { 100, 100 };
-                        ShowPopupMenu(pt);
+                        //按Shift + F10，由系统产生上下文菜单：保持光标位置不变，菜单在光标位置弹出
+                        int32_t nSelStart = 0;
+                        int32_t nSelEnd = 0;
+                        GetSel(nSelStart, nSelEnd);
+                        //光标不在可视范围内时，先滚动到可视区域内，保证菜单弹出位置正确
+                        EnsureCharVisible(m_bSelForward ? nSelEnd : nSelStart);
+                        const UiRect rcCaret = GetCaretRect();
+                        //光标坐标是布局坐标，需要扣减外层滚动容器的偏移，转换为窗口客户区坐标
+                        UiPoint caretPt(rcCaret.left, rcCaret.top);
+                        const UiPoint scrollOffset = GetScrollOffsetInScrollBox();
+                        caretPt.Offset(-scrollOffset.x, -scrollOffset.y);
+                        ShowPopupMenu(caretPt, false);
                     }
                 }
                 return true;
@@ -2600,21 +2961,23 @@ bool RichEdit2::IsEnableDefaultContextMenu() const
     return m_bEnableDefaultContextMenu;
 }
 
-void RichEdit2::ShowPopupMenu(const ui::UiPoint& point)
+void RichEdit2::ShowPopupMenu(const ui::UiPoint& point, bool bUpdateCaretPos)
 {
     RichEdit2* pRichEdit = this;
     if ((pRichEdit == nullptr) || !pRichEdit->IsEnabled() || pRichEdit->IsPasswordMode()) {
         return;
     }
 
-    //如果没有选中文本，则将光标切换到当前点击的位置
+    //如果没有选中文本，则将光标切换到当前点击的位置（键盘快捷键产生的菜单不改变光标位置）
     int32_t nStartChar = 0; 
     int32_t nEndChar = 0;
     pRichEdit->GetSel(nStartChar, nEndChar);
-    if (nStartChar == nEndChar) {
-        int32_t pos = m_pTextData->CharFromPos(point);
+    if (bUpdateCaretPos && (nStartChar == nEndChar)) {
+        bool bAtRowEnd = false;
+        int32_t pos = pRichEdit->CharFromPos(point, bAtRowEnd);
         if (pos >= 0) {
             pRichEdit->SetSel(pos, pos);
+            pRichEdit->UpdateCaretRowEndAffinity(pos, bAtRowEnd);
             pRichEdit->GetSel(nStartChar, nEndChar);
         }
     }
@@ -2735,8 +3098,31 @@ void RichEdit2::ShowPopupMenu(const ui::UiPoint& point)
 
 void RichEdit2::OnTextChanged()
 {
+    //文本变化后，密码掩码文本缓存失效
+    InvalidatePasswordTextCache();
+
     //设置已修改标志
     SetModify(true);
+
+    //数字模式下，文本变化后统一把数字夹取到[min_number, max_number]范围内。
+    //放在这里可以覆盖所有修改文本的入口(按键输入、粘贴、SetText、拖放等)，
+    //与Windows原生RichEdit实现的行为保持一致
+    //注意：min_number大于max_number属于无效配置，此时不夹取，避免在最小值和最大值之间反复修正
+    if (IsNumberOnly() && !IsReadOnly() && IsEnabled() && (GetMinNumber() <= GetMaxNumber()) &&
+        ((GetMinNumber() != INT64_MIN) || (GetMaxNumber() != INT64_MAX))) {
+        DString newText = GetText();
+        if (!newText.empty()) {
+            int64_t nValue = StringUtil::StringToInt64(newText);
+            if (nValue < GetMinNumber()) {
+                //超过最小数字，进行修正
+                SetTextNoEvent(StringUtil::Int64ToString(GetMinNumber()));
+            }
+            else if (nValue > GetMaxNumber()) {
+                //超过最大数字，进行修正
+                SetTextNoEvent(StringUtil::Int64ToString(GetMaxNumber()));
+            }
+        }
+    }
     if (!m_bDisableTextChangeEvent) {
         SendEvent(kEventTextChanged);
     }
@@ -2747,7 +3133,7 @@ bool RichEdit2::SetSpinClass(const DString& spinClass)
     DString spinBoxClass;
     DString spinBtnUpClass;
     DString spinBtnDownClass;
-    std::list<DString> classNames = StringUtil::Split(spinClass, _T(","));
+    std::vector<DString> classNames = StringUtil::Split(spinClass, _T(","));
     if (classNames.size() == 3) {
         auto iter = classNames.begin();
         spinBoxClass = *iter++;
@@ -2765,9 +3151,14 @@ bool RichEdit2::SetSpinClass(const DString& spinClass)
             AddItem(m_pSpinBox);
 
             pUpButton = new Button(GetWindow());
+            //Spin按钮不参与TAB键切换焦点，也不获取焦点（点击时不打断编辑框输入）
+            pUpButton->SetTabStop(false);
+            pUpButton->SetNoFocus();
             m_pSpinBox->AddItem(pUpButton);
 
             pDownButton = new Button(GetWindow());
+            pDownButton->SetTabStop(false);
+            pDownButton->SetNoFocus();
             m_pSpinBox->AddItem(pDownButton);
         }
         else {
@@ -2788,13 +3179,13 @@ bool RichEdit2::SetSpinClass(const DString& spinClass)
         //挂载事件处理
         pUpButton->DetachEvent(kEventClick);
         pUpButton->AttachClick([this](const EventArgs& /*args*/){
-            AdjustTextNumber(1);
+            AdjustTextNumber(GetSpinStep());
             return true;
             });
 
         pUpButton->DetachEvent(kEventMouseButtonDown);
         pUpButton->AttachButtonDown([this](const EventArgs& /*args*/) {
-            StartAutoAdjustTextNumberTimer(1);
+            StartAutoAdjustTextNumberTimer(GetSpinStep());
             return true;
             });
 
@@ -2813,13 +3204,13 @@ bool RichEdit2::SetSpinClass(const DString& spinClass)
         pDownButton->DetachEvent(kEventClick);
         pDownButton->AttachClick([this](const EventArgs& /*args*/) {
             StopAutoAdjustTextNumber();
-            AdjustTextNumber(-1);
+            AdjustTextNumber(-GetSpinStep());
             return true;
             });
 
         pDownButton->DetachEvent(kEventMouseButtonDown);
         pDownButton->AttachButtonDown([this](const EventArgs& /*args*/) {
-            StartAutoAdjustTextNumberTimer(-1);
+            StartAutoAdjustTextNumberTimer(-GetSpinStep());
             return true;
             });
 
@@ -2845,7 +3236,7 @@ bool RichEdit2::SetSpinClass(const DString& spinClass)
     return false;
 }
 
-bool RichEdit2::SetEnableSpin(bool bEnable, const DString& spinClass, int32_t nMin, int32_t nMax)
+bool RichEdit2::SetEnableSpin(bool bEnable, const DString& spinClass, int64_t nMin, int64_t nMax)
 {
     bool bRet = false;
     if (bEnable) {
@@ -2868,8 +3259,8 @@ bool RichEdit2::SetEnableSpin(bool bEnable, const DString& spinClass, int32_t nM
         bRet = true;
         if (hasSpin) {
             SetNumberOnly(false);
-            SetMaxNumber(INT_MAX);
-            SetMinNumber(INT_MIN);
+            SetMaxNumber(INT64_MAX);
+            SetMinNumber(INT64_MIN);
         }        
     }
     return bRet;
@@ -2907,7 +3298,7 @@ void RichEdit2::AdjustTextNumber(int32_t nDelta)
     if (IsNumberOnly()) {
         const int64_t nOldValue = GetTextNumber();
         int64_t nNewValue = nOldValue + nDelta;
-        if (((GetMinNumber() != INT_MIN) || (GetMaxNumber() != INT_MAX))) {
+        if (((GetMinNumber() != INT64_MIN) || (GetMaxNumber() != INT64_MAX))) {
             if (nNewValue > GetMaxNumber()) {
                 //超过最大数字，进行修正
                 nNewValue = GetMaxNumber();
@@ -2956,6 +3347,19 @@ void RichEdit2::StopAutoAdjustTextNumber()
     m_flagAdjustTextNumber.Cancel();
 }
 
+void RichEdit2::SetSpinStep(int32_t nStep)
+{
+    ASSERT(nStep > 0);
+    if (nStep > 0) {
+        m_nSpinStep = nStep;
+    }
+}
+
+int32_t RichEdit2::GetSpinStep() const
+{
+    return m_nSpinStep;
+}
+
 void RichEdit2::SetReplaceNewline(bool bReplaceNewline)
 {
     m_bReplaceNewline = bReplaceNewline;
@@ -2985,6 +3389,19 @@ void RichEdit2::SetClearBtnClass(const DString& btnClass)
             SetText(_T(""));
             return true;
             });
+    }
+}
+
+void RichEdit2::SetClearButtonEnabled(bool bEnabled)
+{
+    m_bClearButtonEnabled = bEnabled;
+    if (m_pClearButton != nullptr) {
+        if (!bEnabled) {
+            m_pClearButton->SetFadeVisible(false);
+        }
+        else if (IsFocused() && !IsReadOnly()) {
+            m_pClearButton->SetFadeVisible(true);
+        }
     }
 }
 
@@ -3067,6 +3484,19 @@ int32_t RichEdit2::CharFromPos(UiPoint pt)
     return m_pTextData->CharFromPos(pt);
 }
 
+int32_t RichEdit2::CharFromPos(UiPoint pt, bool& bAtRowEnd)
+{
+    const UiPoint szOffset = GetScrollOffsetInScrollBox();
+    pt.Offset(szOffset);
+    return m_pTextData->CharFromPos(pt, bAtRowEnd);
+}
+
+int32_t RichEdit2::CharFromLayoutPos(UiPoint pt, bool& bAtRowEnd)
+{
+    //pt 为布局坐标（与PosFromChar的返回值是同一个坐标系），不需要叠加外层滚动容器的偏移
+    return m_pTextData->CharFromPos(pt, bAtRowEnd);
+}
+
 uint16_t RichEdit2::GetTextStyle() const
 {
     uint32_t uTextStyle = 0;
@@ -3104,16 +3534,32 @@ uint16_t RichEdit2::GetTextStyle() const
     return ui::TruncateToUInt16(uTextStyle);
 }
 
-bool RichEdit2::GetRichTextForDraw(std::vector<RichTextData>& richTextDataList) const
+bool RichEdit2::GetRichTextForDraw(RichTextDataList& richTextDataList) const
 {
     std::vector<std::wstring_view> textView;
     m_pTextData->GetTextView(textView);
     GetRichTextForDraw(textView, richTextDataList);
-    return !richTextDataList.empty();
+    return !richTextDataList.IsEmpty();
+}
+
+bool RichEdit2::GetRichTextForDraw(RichTextDataList& richTextDataList, size_t nFirstLine, size_t nLineCount) const
+{
+    std::vector<std::wstring_view> textView;
+    m_pTextData->GetTextView(textView, nFirstLine, nLineCount);
+    GetRichTextForDraw(textView, richTextDataList);
+    return !richTextDataList.IsEmpty();
+}
+
+void RichEdit2::ReleaseDrawData()
+{
+    if (m_pTextData != nullptr) {
+        m_pTextData->ClearDrawRichTextCache();
+    }
+    m_richTextDrawData.Release();
 }
 
 bool RichEdit2::GetRichTextForDraw(const std::vector<std::wstring_view>& textView,
-                                  std::vector<RichTextData>& richTextDataList,
+                                  RichTextDataList& richTextDataList,
                                   size_t nStartLine,
                                   const std::vector<size_t>& modifiedLines) const
 {
@@ -3125,38 +3571,50 @@ bool RichEdit2::GetRichTextForDraw(const std::vector<std::wstring_view>& textVie
             }
         }
     }
-    richTextDataList.clear();
+    richTextDataList.Clear();
     if (textView.empty()) {
         return false;
     }
     DString sFontId = GetCurrentFontId();
-    ASSERT(!sFontId.empty());
+    if (sFontId.empty()) {
+        return false;
+    }
     IFont* pFont = GetIFontInternal(sFontId);
     ASSERT(pFont != nullptr);
     if (pFont == nullptr) {
         return false;
     }
     RichTextData richTextData;    
+    //与Windows系统的RichEdit控件保持一致：文本区域不足时不绘制省略号("...")，
+    //超出部分直接裁剪，由滚动条（或控件本身的横向滚动偏移）显示
+    //(Windows RichEdit的省略号默认关闭，只有调用EM_SETELLIPSISMODE显式开启，
+    // 且仅在控件未激活时才会显示)
+    richTextData.m_bTextOverflowEllipsis = false;
+    //控件支持横向滚动：绘制缓存必须包含整行文本，否则横向滚动后新出现的区域没有绘制数据
+    richTextData.m_bCacheFullTextWidth = true;
     //默认文本属性
     richTextData.m_textStyle = GetTextStyle();
     //默认文本颜色
+    UiColor textColor;
     if (!IsEnabled()) {
-        richTextData.m_textColor = GetUiColor(GetDisabledTextColor());
+        textColor = GetUiColor(GetDisabledTextColor());
     }
     else {
-        richTextData.m_textColor = GetUiColor(GetTextColor());
+        textColor = GetUiColor(GetTextColor());
     }
-    if (richTextData.m_textColor.IsEmpty()) {
-        richTextData.m_textColor = UiColor(UiColors::Black);
+    if (textColor.IsEmpty()) {
+        textColor = UiColor(UiColors::Black);
     }
+    richTextData.m_nTextColorIndex = richTextDataList.m_attrs.AddColor(textColor);
     //文本的字体信息
-    richTextData.m_pFontInfo.reset(new UiFontEx);
-    richTextData.m_pFontInfo->m_fontName = pFont->FontName();
-    richTextData.m_pFontInfo->m_fontSize = pFont->FontSize();
-    richTextData.m_pFontInfo->m_bBold = pFont->IsBold();
-    richTextData.m_pFontInfo->m_bUnderline = pFont->IsUnderline();
-    richTextData.m_pFontInfo->m_bItalic = pFont->IsItalic();
-    richTextData.m_pFontInfo->m_bStrikeOut = pFont->IsStrikeOut();
+    UiFontEx fontInfo;
+    fontInfo.m_fontName = pFont->FontName();
+    fontInfo.m_fontSize = pFont->FontSize();
+    fontInfo.m_bBold = pFont->IsBold();
+    fontInfo.m_bUnderline = pFont->IsUnderline();
+    fontInfo.m_bItalic = pFont->IsItalic();
+    fontInfo.m_bStrikeOut = pFont->IsStrikeOut();
+    richTextData.m_nFontIndex = richTextDataList.m_attrs.AddFont(&fontInfo);
 
     //行间距倍数
     richTextData.m_fRowSpacingMul = GetRowSpacingMul();
@@ -3166,7 +3624,7 @@ bool RichEdit2::GetRichTextForDraw(const std::vector<std::wstring_view>& textVie
         //增量绘制，只绘制变化的部分
         size_t nLineIndex = 0;
         const size_t nCount = modifiedLines.size();
-        richTextDataList.reserve(nCount);
+        richTextDataList.Reserve(nCount);
         for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
             nLineIndex = modifiedLines[nIndex];
             ASSERT(nLineIndex < textView.size());
@@ -3174,7 +3632,7 @@ bool RichEdit2::GetRichTextForDraw(const std::vector<std::wstring_view>& textVie
                 ASSERT(!textView[nLineIndex].empty());
                 if (!textView[nLineIndex].empty()) {
                     richTextData.m_textView = textView[nLineIndex];
-                    richTextDataList.emplace_back(richTextData);
+                    richTextDataList.PushBack(richTextData);
                 }
             }
             else {
@@ -3185,21 +3643,60 @@ bool RichEdit2::GetRichTextForDraw(const std::vector<std::wstring_view>& textVie
     else {
         //全部绘制
         const size_t nCount = textView.size();
-        richTextDataList.reserve(nCount);
+        richTextDataList.Reserve(nCount);
         for (size_t nIndex = 0; nIndex < nCount; ++nIndex) {
             ASSERT(!textView[nIndex].empty());
             if (!textView[nIndex].empty()) {
                 richTextData.m_textView = textView[nIndex];
-                richTextDataList.emplace_back(richTextData);
+                richTextDataList.PushBack(richTextData);
             }
         }
     }    
-    return !richTextDataList.empty();
+    return !richTextDataList.IsEmpty();
 }
 
 UiRect RichEdit2::GetRichTextDrawRect() const
 {
     return GetTextDrawRect(GetRect());
+}
+
+void RichEdit2::NormalizeSingleLineText(DStringW& text) const
+{
+    if (IsMultiLine() || text.empty()) {
+        return;
+    }
+    //单行模式不支持换行符：把"\r\n"、"\r"、"\n"统一替换为一个空格
+    //(与Windows原生单行编辑框的行为保持一致，避免文本中残留不可见的换行符)
+    bool bHasNewline = false;
+    for (const wchar_t ch : text) {
+        if ((ch == L'\r') || (ch == L'\n')) {
+            bHasNewline = true;
+            break;
+        }
+    }
+    if (!bHasNewline) {
+        return;
+    }
+    DStringW newText;
+    newText.reserve(text.size());
+    const size_t nTextCount = text.size();
+    for (size_t nIndex = 0; nIndex < nTextCount; ++nIndex) {
+        const wchar_t ch = text[nIndex];
+        if (ch == L'\r') {
+            newText.push_back(L' ');
+            //"\r\n"作为一个换行符处理，只替换为一个空格
+            if (((nIndex + 1) < nTextCount) && (text[nIndex + 1] == L'\n')) {
+                ++nIndex;
+            }
+        }
+        else if (ch == L'\n') {
+            newText.push_back(L' ');
+        }
+        else {
+            newText.push_back(ch);
+        }
+    }
+    text.swap(newText);
 }
 
 uint8_t RichEdit2::GetDrawAlpha() const
@@ -3311,8 +3808,10 @@ UiRect RichEdit2::GetTextDrawRect(const UiRect& rc) const
     rcAvailable.Deflate(GetTextPadding());
     rcAvailable.Deflate(GetControlPadding());
 
-    //按照有滚动条的状态进行估算，避免需要二次估算才能估算出最终结果
-    if (!GetScrollBarFloat() && (GetVScrollBar() != nullptr)) {
+    //只有滚动条真正显示(IsValid)时才扣除滚动条所占的宽度和高度，
+    //与CalcRequiredSize中把滚动条尺寸加回文本区域的处理保持一致，
+    //避免声明了滚动条但内容未溢出时，文本区域被多扣一列，导致居中等对齐出现偏移
+    if (!GetScrollBarFloat() && (GetVScrollBar() != nullptr) && GetVScrollBar()->IsValid()) {
         if (IsVScrollBarAtLeft()) {
             rcAvailable.left += GetVScrollBar()->GetFixedWidth().GetInt32();
         }
@@ -3320,7 +3819,7 @@ UiRect RichEdit2::GetTextDrawRect(const UiRect& rc) const
             rcAvailable.right -= GetVScrollBar()->GetFixedWidth().GetInt32();
         }
     }
-    if (!GetScrollBarFloat() && (GetHScrollBar() != nullptr)) {
+    if (!GetScrollBarFloat() && (GetHScrollBar() != nullptr) && GetHScrollBar()->IsValid()) {
         rcAvailable.bottom -= GetHScrollBar()->GetFixedHeight().GetInt32();
     }
     rcAvailable.Validate();
@@ -3331,10 +3830,12 @@ UiSize64 RichEdit2::CalcRequiredSize(const UiRect& rc, bool bEstimateOnly)
 {
     //计算子控件的大小
     UiSize64 requiredSize = BaseClass::CalcRequiredSize(rc, bEstimateOnly);
+    //子控件超出可用区域时，不计入控件大小(以文本大小为准)；
+    //宽度和高度需要独立判断，避免宽度超限时高度不再处理
     if (requiredSize.cx > rc.Width()) {
         requiredSize.cx = 0;
     }
-    else if (requiredSize.cy > rc.Height()) {
+    if (requiredSize.cy > rc.Height()) {
         requiredSize.cy = 0;
     }
 
@@ -3347,7 +3848,7 @@ UiSize64 RichEdit2::CalcRequiredSize(const UiRect& rc, bool bEstimateOnly)
     if (imageSize.cx > rc.Width()) {
         imageSize.cx = 0;
     }
-    else if (imageSize.cy > rc.Height()) {
+    if (imageSize.cy > rc.Height()) {
         imageSize.cy = 0;
     }
 
@@ -3355,12 +3856,7 @@ UiSize64 RichEdit2::CalcRequiredSize(const UiRect& rc, bool bEstimateOnly)
     UiSize textSize = EstimateText(UiSize(rc.Width(), rc.Height()));
     //文本区域，需要包含滚动条的宽度和高度(仅当滚动条设置为非浮动时)
     if (!GetScrollBarFloat() && (GetVScrollBar() != nullptr) && GetVScrollBar()->IsValid()) {
-        if (IsVScrollBarAtLeft()) {
-            textSize.cx += GetVScrollBar()->GetFixedWidth().GetInt32();
-        }
-        else {
-            textSize.cx += GetVScrollBar()->GetFixedWidth().GetInt32();
-        }
+        textSize.cx += GetVScrollBar()->GetFixedWidth().GetInt32();
     }
     if (!GetScrollBarFloat() && (GetHScrollBar() != nullptr) && GetHScrollBar()->IsValid()) {
         textSize.cy += GetHScrollBar()->GetFixedHeight().GetInt32();
@@ -3411,6 +3907,23 @@ bool RichEdit2::OnSetCursor(const EventArgs& msg)
     return true;
 }
 
+bool RichEdit2::ShouldPaintFocusRect() const
+{
+    //编辑框的焦点框仅用于提示由TAB键切换获得的焦点，开始编辑文本后不再显示
+    if (!m_bFocusFromTab) {
+        return false;
+    }
+    return BaseClass::ShouldPaintFocusRect();
+}
+
+void RichEdit2::ClearFocusFromTab()
+{
+    if (m_bFocusFromTab) {
+        m_bFocusFromTab = false;
+        Invalidate();
+    }
+}
+
 bool RichEdit2::OnSetFocus(const EventArgs& /*msg*/)
 {
     m_bActive = true;
@@ -3427,6 +3940,9 @@ bool RichEdit2::OnSetFocus(const EventArgs& /*msg*/)
         }
     }
 
+    //记录焦点来源：仅由TAB键切换获得的焦点才显示焦点框
+    m_bFocusFromTab = (pWindow != nullptr) && pWindow->IsTabFocusChange();
+
     if ((pWindow != nullptr) && IsVisible() && !IsReadOnly() && IsEnabled()) {
         m_bTextInputMode = true;
     }
@@ -3437,7 +3953,7 @@ bool RichEdit2::OnSetFocus(const EventArgs& /*msg*/)
     //设置是否显示光标
     ShowCaret(!HasSelText());
 
-    if ((m_pClearButton != nullptr) && !IsReadOnly()) {
+    if (m_bClearButtonEnabled && (m_pClearButton != nullptr) && !IsReadOnly()) {
         m_pClearButton->SetFadeVisible(true);
     }
     if ((m_pShowPasswordButton != nullptr) && IsPasswordMode() && !IsShowPassword()) {
@@ -3445,9 +3961,7 @@ bool RichEdit2::OnSetFocus(const EventArgs& /*msg*/)
     }
 
     //不调用基类的方法
-    if (GetState() == kControlStateNormal) {
-        SetState(kControlStateHovered);
-    }
+    //焦点视觉由焦点框表达，不再借用Hovered状态
 
     Invalidate();
     return true;
@@ -3456,12 +3970,17 @@ bool RichEdit2::OnSetFocus(const EventArgs& /*msg*/)
 bool RichEdit2::OnKillFocus(const EventArgs& msg)
 {
     m_bActive = false;
+    m_bFocusFromTab = false;
     ShowCaret(false);
     m_bSelAllEver = false;
     if (m_bNoSelOnKillFocus && IsReadOnly() && IsEnabled()) {
         SetSelNone();
     }
     m_bTextInputMode = false;
+    //失去焦点时务必清掉组合态：SDL 不保证在失焦时发出「空组合文本」事件，
+    //若组合态残留，重新获得焦点后 PaintCaret 会因 m_bIsComposition 为真而不再绘制光标。
+    m_bIsComposition = false;
+    m_strCompositionText.clear();
 
     if (m_pClearButton != nullptr) {
         m_pClearButton->SetFadeVisible(false);
@@ -3488,8 +4007,45 @@ void RichEdit2::CheckSelAllOnFocus()
     }
 }
 
-bool RichEdit2::OnImeStartComposition(const EventArgs& /*msg*/)
+void RichEdit2::UpdateCompositionText(const EventArgs& msg)
 {
+#if defined (DUILIB_BUILD_FOR_SDL)
+    //SDL：组合文本通过事件参数传递（wParam为文本地址，lParam为字符数量）
+    if ((msg.wParam != 0) && (msg.lParam > 0)) {
+        const wchar_t* pCompositionText = (const wchar_t*)(uintptr_t)msg.wParam;
+        m_strCompositionText.assign(pCompositionText, (size_t)msg.lParam);
+    }
+    else {
+        m_strCompositionText.clear();
+    }
+#elif defined (DUILIB_BUILD_FOR_WIN)
+    //Windows：从输入法上下文读取当前组合字符串
+    UNUSED_VARIABLE(msg);
+    m_strCompositionText.clear();
+    HWND hWnd = GetWindowHWND();
+    if (hWnd != nullptr) {
+        HIMC hImc = ::ImmGetContext(hWnd);
+        if (hImc != nullptr) {
+            const LONG nCompositionBytes = ::ImmGetCompositionStringW(hImc, GCS_COMPSTR, nullptr, 0);
+            if (nCompositionBytes > 0) {
+                m_strCompositionText.resize((size_t)nCompositionBytes / sizeof(wchar_t));
+                ::ImmGetCompositionStringW(hImc, GCS_COMPSTR, &m_strCompositionText[0], nCompositionBytes);
+            }
+            ::ImmReleaseContext(hWnd, hImc);
+        }
+    }
+#else
+    (void)msg;
+#endif
+    Invalidate();
+}
+
+bool RichEdit2::OnImeStartComposition(const EventArgs& msg)
+{
+    //输入法开始输入文本后，不再显示焦点框
+    ClearFocusFromTab();
+
+    UpdateCompositionText(msg);
 #if defined (DUILIB_BUILD_FOR_WIN) && !defined (DUILIB_BUILD_FOR_SDL)
     HWND hWnd = GetWindowHWND();
     if (hWnd == nullptr) {
@@ -3509,6 +4065,9 @@ bool RichEdit2::OnImeStartComposition(const EventArgs& /*msg*/)
     int32_t yPos = 0;
     GetCaretPos(xPos, yPos);
 
+    //ImmSetCompositionWindow使用的是窗口客户区坐标：
+    //GetCaretPos返回的是布局坐标（已包含控件自身的位置，且已扣除控件内部滚动偏移），
+    //转换为窗口客户区坐标时，只需扣除外层滚动容器的滚动偏移，不能再叠加控件的位置
     pt.x = xPos - ptScrollOffset.x;
     pt.y = yPos - ptScrollOffset.y;
 
@@ -3524,20 +4083,55 @@ bool RichEdit2::OnImeStartComposition(const EventArgs& /*msg*/)
     ::ImmSetCompositionWindow(hImc, &cfs);
     ::ImmReleaseContext(hWnd, hImc);
     m_bIsComposition = true;
+#elif defined (DUILIB_BUILD_FOR_SDL)
+    //SDL 由系统输入法自行绘制候选框，框架这边只需把候选框位置同步到光标处。
+    //位置计算统一由 ShowCaret() 承担（它在 m_bTextInputMode 为真时会设置输入区域）。
+    m_bIsComposition = true;
+    //组合过程中隐藏文本光标（PaintCaret 会因 m_bIsComposition 为真而不绘制），
+    //但仍需要用 ShowCaret 走一遍，以便把候选框位置更新到当前光标处。
+    ShowCaret(false);
+#endif
+    return true;
+}
+
+bool RichEdit2::OnImeComposition(const EventArgs& msg)
+{
+    //更新内联显示的组合文本
+    UpdateCompositionText(msg);
+#if defined (DUILIB_BUILD_FOR_SDL)
+    //组合内容发生变化（拼音候选词变长、被替换等）时，候选框位置需要重新计算。
+    //这里传 false 避免重启光标闪烁定时器——组合期间光标本就不该闪烁。
+    if (m_bIsComposition) {
+        ShowCaret(false);
+    }
 #endif
     return true;
 }
 
 bool RichEdit2::OnImeEndComposition(const EventArgs& /*msg*/)
 {
+    //组合结束，清除内联显示的组合文本
+    m_strCompositionText.clear();
+    Invalidate();
 #if defined (DUILIB_BUILD_FOR_WIN) && !defined (DUILIB_BUILD_FOR_SDL)
     m_bIsComposition = false;
+#elif defined (DUILIB_BUILD_FOR_SDL)
+    m_bIsComposition = false;
+    //组合过程中用 ShowCaret(false) 隐藏了文本光标，这里需要恢复闪烁。
+    //注意：此处不要调用 SetTextInputArea(nullptr, 0) 清空输入区域——
+    //提交组合时会紧接着派发 SDL_EVENT_TEXT_INPUT，插入正文后光标移动会重新设置输入区域，
+    //清空是多余的；而取消组合时不会插入正文、光标不移动，清空后输入区域停留在零矩形，
+    //会让下一次组合的首个候选框锚定到窗口原点。输入区域的清理交由 SetImeOpenStatus(false) 完成。
+    if (m_bActive && !HasSelText()) {
+        ShowCaret(true);
+    }
 #endif
     return true;
 }
 
 void RichEdit2::HandleEvent(const EventArgs& msg)
 {
+    std::weak_ptr<WeakFlag> richEditFlag = GetWeakFlag();
     if (IsDisabledEvents(msg)) {
         //如果是鼠标键盘消息，并且控件是Disabled的，转发给上层控件
         Box* pParent = GetParent();
@@ -3563,11 +4157,16 @@ void RichEdit2::HandleEvent(const EventArgs& msg)
             return;
         }
     }
-    BaseClass::HandleEvent(msg);
+    if (!richEditFlag.expired()) {
+        BaseClass::HandleEvent(msg);
+    }    
 }
 
 bool RichEdit2::OnKeyDown(const EventArgs& msg)
 {
+    //开始编辑文本后，不再显示焦点框
+    ClearFocusFromTab();
+
     //该函数实现支持的各种快捷键
     if (msg.vkCode == kVK_SHIFT) {
         //记录选择的起始位置(当Shift键一致按住的时候，就会一致触发此OnKeyDown事件)
@@ -3593,50 +4192,81 @@ bool RichEdit2::OnKeyDown(const EventArgs& msg)
              (msg.vkCode == kVK_DELETE) || (msg.vkCode == kVK_BACK)) {
         //在KeyDown的时候，处理回车键, TAB键, 删除键，退格键
         OnInputChar(msg);
+        if (msg.vkCode == kVK_RETURN) {
+            //回车键未被当作文本输入时(如单行模式、want_return=false)，
+            //需要把按键继续向上层传递，以便上层处理默认按钮等逻辑
+            return CanInputReturn(msg);
+        }
+        return true;
     }
     else if (msg.vkCode == kVK_ESCAPE) {
         //ESC键
         SendEvent(kEventEsc);
+        return true;
     }
     else if ((msg.vkCode == 'A') && IsKeyDown(msg, ModifierKey::kControl)) {
         //Ctrl + A: 全选
         SetSelAll();
+        return true;
     }
     else if ((msg.vkCode == 'C') && IsKeyDown(msg, ModifierKey::kControl)) {
         //Ctrl + C, 复制
         Copy();
+        return true;
     }
     else if ((msg.vkCode == kVK_INSERT) && IsKeyDown(msg, ModifierKey::kControl)) {
         //Ctrl + Insert, 复制
         Copy();
+        return true;
     }
     else if ((msg.vkCode == 'X') && IsKeyDown(msg, ModifierKey::kControl)) {
         //Ctrl + X, 剪切
         Cut();
+        return true;
     }
     else if ((msg.vkCode == 'V') && IsKeyDown(msg, ModifierKey::kControl)) {
         //Ctrl + V, 粘贴
         Paste();
+        return true;
     }
     else if ((msg.vkCode == kVK_INSERT) && IsKeyDown(msg, ModifierKey::kShift)) {
         //Shift + Insert, 粘贴
         Paste();
+        return true;
     }
     else if ((msg.vkCode == 'Z') && IsKeyDown(msg, ModifierKey::kControl)) {
         //Ctrl + Z, 撤销
         Undo();
+        return true;
     }
     else if ((msg.vkCode == 'Y') && IsKeyDown(msg, ModifierKey::kControl)) {
         //Ctrl + Y, 重做
         Redo();
+        return true;
     }
     else if ((msg.vkCode == 'W') && IsKeyDown(msg, ModifierKey::kControl)) {
         //Ctrl + W, 切换自动换行
         if (IsMultiLine() && !IsPasswordMode() && IsEnabled()) {
             SetWordWrap(!IsWordWrap());
         }
+        return true;
     }
-    return true;
+    //未处理的按键返回false，让按键事件继续向上层传递，避免吞掉窗口级快捷键(如F5、Ctrl+F等)
+    return false;
+}
+
+bool RichEdit2::CanInputReturn(const EventArgs& msg) const
+{
+    if (IsReadOnly() || !IsEnabled() || IsPasswordMode() || !IsMultiLine()) {
+        //只读、Disable、密码模式、单行模式下，不支持输入换行符
+        return false;
+    }
+    const bool bShiftDown = IsKeyDown(msg, ModifierKey::kShift);
+    const bool bCtrlDown = IsKeyDown(msg, ModifierKey::kControl);
+    if (bCtrlDown && !bShiftDown) {
+        return m_bWantCtrlReturn;
+    }
+    return m_bWantReturn;
 }
 
 bool RichEdit2::OnCtrlArrowKeyDownScrollView(const EventArgs& msg)
@@ -3653,21 +4283,29 @@ bool RichEdit2::OnCtrlArrowKeyDownScrollView(const EventArgs& msg)
         return false;
     }
 
+    bool bHandled = false;
     if (msg.vkCode == kVK_HOME) {
         //Ctrl + Home
         InternalSetSel(0, 0);
         m_nSelXPos = -1;
+        bHandled = true;
     }
     else if (msg.vkCode == kVK_END) {
         //Ctrl + End
         int32_t nTextLen = GetTextLength();
         InternalSetSel(nTextLen, nTextLen);
         m_nSelXPos = -1;
+        bHandled = true;
     }
     //按住Ctrl+方向键，触发ScrollBox的功能
+    //注意：Ctrl+Left/Right不在此处理，需要留给OnArrowKeyDown实现按词移动光标
+    const bool bScrollKey = (msg.vkCode == kVK_UP) || (msg.vkCode == kVK_DOWN) ||
+                            (msg.vkCode == kVK_PRIOR) || (msg.vkCode == kVK_NEXT) ||
+                            (msg.vkCode == kVK_HOME) || (msg.vkCode == kVK_END);
     ScrollBar* pVScrollBar = GetVScrollBar();
     ScrollBar* pHScrollBar = GetHScrollBar();
-    if ((pVScrollBar != nullptr) && pVScrollBar->IsValid() && pVScrollBar->IsEnabled()) {
+    if (bScrollKey && (pVScrollBar != nullptr) && pVScrollBar->IsValid() && pVScrollBar->IsEnabled()) {
+        bHandled = true;
         switch (msg.vkCode) {
         case kVK_DOWN:
             LineDown(GetLineScrollDeltaValue(true));
@@ -3691,7 +4329,8 @@ bool RichEdit2::OnCtrlArrowKeyDownScrollView(const EventArgs& msg)
             break;
         }
     }
-    else if ((pHScrollBar != nullptr) && pHScrollBar->IsValid() && pHScrollBar->IsEnabled()) {
+    else if (bScrollKey && (pHScrollBar != nullptr) && pHScrollBar->IsValid() && pHScrollBar->IsEnabled()) {
+        bHandled = true;
         switch (msg.vkCode) {
         case kVK_DOWN:
             LineRight();
@@ -3715,7 +4354,8 @@ bool RichEdit2::OnCtrlArrowKeyDownScrollView(const EventArgs& msg)
             break;
         }
     }
-    return true;
+    //没有滚动条时，Ctrl+方向键不处理，返回false交给后续的按键处理逻辑（如按词移动光标）
+    return bHandled;
 }
 
 bool RichEdit2::OnArrowKeyDown(const EventArgs& msg)
@@ -3733,10 +4373,10 @@ bool RichEdit2::OnArrowKeyDown(const EventArgs& msg)
     if (IsNumberOnly() && !IsReadOnly() && IsEnabled() && ((msg.vkCode == kVK_UP) || (msg.vkCode == kVK_DOWN))) {
         //数字模式，方向键调整数字大小
         if (msg.vkCode == kVK_UP) {
-            AdjustTextNumber(1);
+            AdjustTextNumber(GetSpinStep());
         }
         else {
-            AdjustTextNumber(-1);
+            AdjustTextNumber(-GetSpinStep());
         }        
         return true;
     }
@@ -3752,15 +4392,17 @@ bool RichEdit2::OnArrowKeyDown(const EventArgs& msg)
         bool bShiftDown = IsKeyDown(msg, ModifierKey::kShift);
         bool bCtrlDown = IsKeyDown(msg, ModifierKey::kControl);
         if (bShiftDown && (m_nShiftStartIndex != -1)) {
-            //Shift + Left键
+            //Shift + Left键(Ctrl + Shift + Left键时按词移动)
             if (nSelEndChar <= m_nShiftStartIndex) {
-                nSelStartChar = m_pTextData->GetPrevValidCharIndex(nSelStartChar);
+                nSelStartChar = bCtrlDown ? m_pTextData->GetPrevValidWordIndex(nSelStartChar)
+                                          : m_pTextData->GetPrevValidCharIndex(nSelStartChar);
                 nSelEndChar = m_nShiftStartIndex;
                 m_bSelForward = false;
             }
             else {
                 nSelStartChar = m_nShiftStartIndex;
-                nSelEndChar = m_pTextData->GetPrevValidCharIndex(nSelEndChar);
+                nSelEndChar = bCtrlDown ? m_pTextData->GetPrevValidWordIndex(nSelEndChar)
+                                        : m_pTextData->GetPrevValidCharIndex(nSelEndChar);
                 m_bSelForward = true;
             }
             InternalSetSel(nSelStartChar, nSelEndChar);
@@ -3800,15 +4442,17 @@ bool RichEdit2::OnArrowKeyDown(const EventArgs& msg)
         bool bShiftDown = IsKeyDown(msg, ModifierKey::kShift);
         bool bCtrlDown = IsKeyDown(msg, ModifierKey::kControl);
         if (bShiftDown && (m_nShiftStartIndex != -1)) {
-            //Shift + Right键
+            //Shift + Right键(Ctrl + Shift + Right键时按词移动)
             if (nSelEndChar <= m_nShiftStartIndex) {
-                nSelStartChar = m_pTextData->GetNextValidCharIndex(nSelStartChar);
+                nSelStartChar = bCtrlDown ? m_pTextData->GetNextValidWordIndex(nSelStartChar)
+                                          : m_pTextData->GetNextValidCharIndex(nSelStartChar);
                 nSelEndChar = m_nShiftStartIndex;
                 m_bSelForward = false;
             }
             else {
                 nSelStartChar = m_nShiftStartIndex;
-                nSelEndChar = m_pTextData->GetNextValidCharIndex(nSelEndChar);
+                nSelEndChar = bCtrlDown ? m_pTextData->GetNextValidWordIndex(nSelEndChar)
+                                        : m_pTextData->GetNextValidCharIndex(nSelEndChar);
                 m_bSelForward = true;
             }
             InternalSetSel(nSelStartChar, nSelEndChar);
@@ -3844,16 +4488,24 @@ bool RichEdit2::OnArrowKeyDown(const EventArgs& msg)
         GetSel(nSelStartChar, nSelEndChar);
         ASSERT(nSelEndChar >= nSelStartChar);
 
-        ASSERT(m_nRowHeight > 0);
-        UiPoint pt = PosFromChar(nSelEndChar);
-        if (m_nSelXPos == -1) {
-            m_nSelXPos = pt.x;
+        //参考的可视行：如果光标显示在上一可视行的行尾，则以该行的最后一个字符为参考
+        int32_t nRefIndex = nSelEndChar;
+        UiPoint ptCaret;
+        if ((m_nCaretRowEndIndex == nSelEndChar) && (nSelEndChar > 0)) {
+            nRefIndex = m_pTextData->GetPrevValidCharIndex(nSelEndChar);
+            ptCaret = m_pTextData->CaretPosFromVisualRowEnd(nSelEndChar);
         }
         else {
-            pt.x = m_nSelXPos;
+            ptCaret = PosFromChar(nSelEndChar);
         }
-        pt.y += m_nRowHeight;
-        nSelEndChar = CharFromPos(pt);
+        if (m_nSelXPos == -1) {
+            m_nSelXPos = ptCaret.x;
+        }
+        //移动到下一可视行（使用本行实际的矩形区域，避免行高不一致时无法移动）
+        const UiRect rcRow = m_pTextData->GetCharRowRect(nRefIndex);
+        UiPoint pt(m_nSelXPos, rcRow.bottom);
+        bool bAtRowEnd = false;
+        nSelEndChar = CharFromLayoutPos(pt, bAtRowEnd);
 
         bool bShiftDown = IsKeyDown(msg, ModifierKey::kShift);
         if (bShiftDown) {
@@ -3863,6 +4515,7 @@ bool RichEdit2::OnArrowKeyDown(const EventArgs& msg)
         else {
             InternalSetSel(nSelEndChar, nSelEndChar);
         }
+        UpdateCaretRowEndAffinity(nSelEndChar, bAtRowEnd);
         EnsureCharVisible(nSelEndChar);
         m_bSelForward = true;
     }
@@ -3873,16 +4526,24 @@ bool RichEdit2::OnArrowKeyDown(const EventArgs& msg)
         GetSel(nSelStartChar, nSelEndChar);
         ASSERT(nSelEndChar >= nSelStartChar);
 
-        ASSERT(m_nRowHeight > 0);
-        UiPoint pt = PosFromChar(nSelStartChar);
-        if (m_nSelXPos == -1) {
-            m_nSelXPos = pt.x;
+        //参考的可视行：如果光标显示在上一可视行的行尾，则以该行的最后一个字符为参考
+        int32_t nRefIndex = nSelStartChar;
+        UiPoint ptCaret;
+        if ((m_nCaretRowEndIndex == nSelStartChar) && (nSelStartChar > 0)) {
+            nRefIndex = m_pTextData->GetPrevValidCharIndex(nSelStartChar);
+            ptCaret = m_pTextData->CaretPosFromVisualRowEnd(nSelStartChar);
         }
         else {
-            pt.x = m_nSelXPos;
+            ptCaret = PosFromChar(nSelStartChar);
         }
-        pt.y -= m_nRowHeight;
-        nSelStartChar = CharFromPos(pt);
+        if (m_nSelXPos == -1) {
+            m_nSelXPos = ptCaret.x;
+        }
+        //移动到上一可视行（使用本行实际的矩形区域，避免行高不一致时无法移动）
+        const UiRect rcRow = m_pTextData->GetCharRowRect(nRefIndex);
+        UiPoint pt(m_nSelXPos, rcRow.top - 1);
+        bool bAtRowEnd = false;
+        nSelStartChar = CharFromLayoutPos(pt, bAtRowEnd);
 
         bool bShiftDown = IsKeyDown(msg, ModifierKey::kShift);
         if (bShiftDown) {
@@ -3892,6 +4553,7 @@ bool RichEdit2::OnArrowKeyDown(const EventArgs& msg)
         else {
             InternalSetSel(nSelStartChar, nSelStartChar);
         }
+        UpdateCaretRowEndAffinity(nSelStartChar, bAtRowEnd);
         EnsureCharVisible(nSelStartChar);
         m_bSelForward = false;
     }
@@ -3905,15 +4567,30 @@ bool RichEdit2::OnArrowKeyDown(const EventArgs& msg)
         GetSel(nSelStartChar, nSelEndChar);
         ASSERT(nSelEndChar >= nSelStartChar);
 
-        UiPoint pt = PosFromChar(nSelEndChar);
-        if (m_nSelXPos == -1) {
-            m_nSelXPos = pt.x;
+        //参考的可视行：如果光标显示在上一可视行的行尾，则以该行的最后一个字符为参考
+        int32_t nRefIndex = nSelEndChar;
+        UiPoint ptCaret;
+        if ((m_nCaretRowEndIndex == nSelEndChar) && (nSelEndChar > 0)) {
+            nRefIndex = m_pTextData->GetPrevValidCharIndex(nSelEndChar);
+            ptCaret = m_pTextData->CaretPosFromVisualRowEnd(nSelEndChar);
         }
         else {
-            pt.x = m_nSelXPos;
+            ptCaret = PosFromChar(nSelEndChar);
         }
-        pt.y += nPageHeight;
-        nSelEndChar = CharFromPos(pt);
+        if (m_nSelXPos == -1) {
+            m_nSelXPos = ptCaret.x;
+        }
+        const UiRect rcRow = m_pTextData->GetCharRowRect(nRefIndex);
+        UiPoint pt(m_nSelXPos, rcRow.top + nPageHeight);
+        bool bAtRowEnd = false;
+        const int32_t nTextLength = GetTextLength();
+        if ((nTextLength > 0) && (pt.y >= m_pTextData->GetCharRowRect(nTextLength - 1).bottom)) {
+            //翻页目标位置超出文本末尾时，光标定位到文本末尾（最后一个字符的后面）
+            nSelEndChar = nTextLength;
+        }
+        else {
+            nSelEndChar = CharFromLayoutPos(pt, bAtRowEnd);
+        }
 
         bool bShiftDown = IsKeyDown(msg, ModifierKey::kShift);
         if (bShiftDown) {
@@ -3923,6 +4600,7 @@ bool RichEdit2::OnArrowKeyDown(const EventArgs& msg)
         else {
             InternalSetSel(nSelEndChar, nSelEndChar);
         }
+        UpdateCaretRowEndAffinity(nSelEndChar, bAtRowEnd);
         EnsureCharVisible(nSelEndChar);
         m_bSelForward = true;
     }
@@ -3936,15 +4614,29 @@ bool RichEdit2::OnArrowKeyDown(const EventArgs& msg)
         GetSel(nSelStartChar, nSelEndChar);
         ASSERT(nSelEndChar >= nSelStartChar);
 
-        UiPoint pt = PosFromChar(nSelStartChar);
-        if (m_nSelXPos == -1) {
-            m_nSelXPos = pt.x;
+        //参考的可视行：如果光标显示在上一可视行的行尾，则以该行的最后一个字符为参考
+        int32_t nRefIndex = nSelStartChar;
+        UiPoint ptCaret;
+        if ((m_nCaretRowEndIndex == nSelStartChar) && (nSelStartChar > 0)) {
+            nRefIndex = m_pTextData->GetPrevValidCharIndex(nSelStartChar);
+            ptCaret = m_pTextData->CaretPosFromVisualRowEnd(nSelStartChar);
         }
         else {
-            pt.x = m_nSelXPos;
+            ptCaret = PosFromChar(nSelStartChar);
         }
-        pt.y -= nPageHeight;
-        nSelStartChar = CharFromPos(pt);
+        if (m_nSelXPos == -1) {
+            m_nSelXPos = ptCaret.x;
+        }
+        const UiRect rcRow = m_pTextData->GetCharRowRect(nRefIndex);
+        UiPoint pt(m_nSelXPos, rcRow.top - nPageHeight);
+        bool bAtRowEnd = false;
+        if (pt.y < m_pTextData->GetCharRowRect(0).top) {
+            //翻页目标位置超出文本开头时，光标定位到第一个字符的前面
+            nSelStartChar = 0;
+        }
+        else {
+            nSelStartChar = CharFromLayoutPos(pt, bAtRowEnd);
+        }
         bool bShiftDown = IsKeyDown(msg, ModifierKey::kShift);
         if (bShiftDown) {
             //Shift + PageUp键
@@ -3953,6 +4645,7 @@ bool RichEdit2::OnArrowKeyDown(const EventArgs& msg)
         else {
             InternalSetSel(nSelStartChar, nSelStartChar);
         }
+        UpdateCaretRowEndAffinity(nSelStartChar, bAtRowEnd);
         EnsureCharVisible(nSelStartChar);
         m_bSelForward = false;
     }
@@ -3964,12 +4657,20 @@ bool RichEdit2::OnArrowKeyDown(const EventArgs& msg)
         GetSel(nSelStartChar, nSelEndChar);
         ASSERT(nSelEndChar >= nSelStartChar);
 
+        //获取可视行的行首索引（如果光标显示在上一可视行的行尾，则以该行的最后一个字符为参考）
+        auto getVisualRowStart = [this](int32_t nCharIndex) {
+            if ((m_nCaretRowEndIndex == nCharIndex) && (nCharIndex > 0)) {
+                nCharIndex = m_pTextData->GetPrevValidCharIndex(nCharIndex);
+            }
+            return m_pTextData->GetVisualRowStartCharIndex(nCharIndex);
+        };
+
         bool bShiftDown = IsKeyDown(msg, ModifierKey::kShift);
         if (bShiftDown && (m_nShiftStartIndex != -1)) {
             //Shift + Home 键
-            int32_t nShiftRowStartIndex = m_pTextData->GetRowStartCharIndex(m_nShiftStartIndex);
-            int32_t nRowStartIndex = m_pTextData->GetRowStartCharIndex(nSelStartChar);
-            int32_t nRowStartIndex2 = m_pTextData->GetRowStartCharIndex(nSelEndChar);
+            int32_t nShiftRowStartIndex = getVisualRowStart(m_nShiftStartIndex);
+            int32_t nRowStartIndex = getVisualRowStart(nSelStartChar);
+            int32_t nRowStartIndex2 = getVisualRowStart(nSelEndChar);
             if (nRowStartIndex == nRowStartIndex2) {
                 //在同一行, 不需要区分操作方向
                 if (nShiftRowStartIndex == nRowStartIndex) {
@@ -3984,12 +4685,12 @@ bool RichEdit2::OnArrowKeyDown(const EventArgs& msg)
                 //在不同行
                 if (m_bSelForward) {
                     //操作方向：向前
-                    nSelEndChar = m_pTextData->GetRowStartCharIndex(nSelEndChar);
+                    nSelEndChar = getVisualRowStart(nSelEndChar);
                     InternalSetSel(nSelStartChar, nSelEndChar);
                 }
                 else {
                     //操作方向：向后
-                    nSelStartChar = m_pTextData->GetRowStartCharIndex(nSelStartChar);
+                    nSelStartChar = getVisualRowStart(nSelStartChar);
                     InternalSetSel(nSelStartChar, nSelEndChar);
                 }
                 EnsureCharVisible(nSelStartChar);
@@ -3997,7 +4698,7 @@ bool RichEdit2::OnArrowKeyDown(const EventArgs& msg)
         }
         else {
             //Home 键
-            nSelStartChar = m_pTextData->GetRowStartCharIndex(nSelStartChar);
+            nSelStartChar = getVisualRowStart(nSelStartChar);
             InternalSetSel(nSelStartChar, nSelStartChar);
             EnsureCharVisible(nSelStartChar);
             m_bSelForward = true;
@@ -4011,12 +4712,20 @@ bool RichEdit2::OnArrowKeyDown(const EventArgs& msg)
         GetSel(nSelStartChar, nSelEndChar);
         ASSERT(nSelEndChar >= nSelStartChar);
 
+        //获取可视行的行尾索引（如果光标显示在上一可视行的行尾，则以该行的最后一个字符为参考）
+        auto getVisualRowEnd = [this](int32_t nCharIndex) {
+            if ((m_nCaretRowEndIndex == nCharIndex) && (nCharIndex > 0)) {
+                nCharIndex = m_pTextData->GetPrevValidCharIndex(nCharIndex);
+            }
+            return m_pTextData->GetVisualRowEndCharIndex(nCharIndex);
+        };
+
         bool bShiftDown = IsKeyDown(msg, ModifierKey::kShift);
         if (bShiftDown && (m_nShiftStartIndex != -1)) {
             //Shift + End 键
-            int32_t nShiftRowEndIndex = m_pTextData->GetRowEndCharIndex(m_nShiftStartIndex);
-            int32_t nRowEndIndex = m_pTextData->GetRowEndCharIndex(nSelStartChar);
-            int32_t nRowEndIndex2 = m_pTextData->GetRowEndCharIndex(nSelEndChar);
+            int32_t nShiftRowEndIndex = getVisualRowEnd(m_nShiftStartIndex);
+            int32_t nRowEndIndex = getVisualRowEnd(nSelStartChar);
+            int32_t nRowEndIndex2 = getVisualRowEnd(nSelEndChar);
             if (nRowEndIndex == nRowEndIndex2) {
                 //在同一行, 不需要区分操作方向
                 if (nShiftRowEndIndex == nRowEndIndex) {
@@ -4025,18 +4734,20 @@ bool RichEdit2::OnArrowKeyDown(const EventArgs& msg)
                 else {
                     InternalSetSel(nSelStartChar, nRowEndIndex);
                 }
+                UpdateCaretRowEndAffinity(nRowEndIndex, true);
                 EnsureCharVisible(nRowEndIndex);
             }
             else {
                 //在不同行
                 if (m_bSelForward) {
                     //操作方向：向前
-                    nSelEndChar = m_pTextData->GetRowEndCharIndex(nSelEndChar);
+                    nSelEndChar = getVisualRowEnd(nSelEndChar);
                     InternalSetSel(nSelStartChar, nSelEndChar);
+                    UpdateCaretRowEndAffinity(nSelEndChar, true);
                 }
                 else {
                     //操作方向：向后
-                    nSelStartChar = m_pTextData->GetRowEndCharIndex(nSelStartChar);
+                    nSelStartChar = getVisualRowEnd(nSelStartChar);
                     InternalSetSel(nSelStartChar, nSelEndChar);
                 }
                 EnsureCharVisible(nSelEndChar);
@@ -4044,8 +4755,9 @@ bool RichEdit2::OnArrowKeyDown(const EventArgs& msg)
         }
         else {
             //End 键
-            nSelEndChar = m_pTextData->GetRowEndCharIndex(nSelEndChar);
+            nSelEndChar = getVisualRowEnd(nSelEndChar);
             InternalSetSel(nSelEndChar, nSelEndChar);
+            UpdateCaretRowEndAffinity(nSelEndChar, true);
             EnsureCharVisible(nSelEndChar);
             m_bSelForward = true;
         }
@@ -4116,6 +4828,9 @@ bool RichEdit2::OnKeyUp(const EventArgs& msg)
 
 bool RichEdit2::OnChar(const EventArgs& msg)
 {
+    //开始输入文本后，不再显示焦点框
+    ClearFocusFromTab();
+
     //输入一个字符
     OnInputChar(msg);
     return true;
@@ -4123,6 +4838,9 @@ bool RichEdit2::OnChar(const EventArgs& msg)
 
 bool RichEdit2::ButtonDown(const EventArgs& msg)
 {
+    //鼠标点击编辑框后，不再显示焦点框
+    ClearFocusFromTab();
+
     bool bRet = BaseClass::ButtonDown(msg);
     if (msg.IsSenderExpired()) {
         return false;
@@ -4130,14 +4848,18 @@ bool RichEdit2::ButtonDown(const EventArgs& msg)
 
     // 记录鼠标按下位置，用于检测拖动文本功能
     m_bDraggingOutMouseDown = false;
-    CheckDragOutStart(msg.ptMouse);
+    const bool bShiftDown = IsKeyDown(msg, ModifierKey::kShift);
+    //按住Shift点击或三击用于调整文本选择，不能触发"拖动文本到外部"的操作
+    if (!bShiftDown && !IsTripleClick(msg.ptMouse, false)) {
+        CheckDragOutStart(msg.ptMouse);
+    }
 
     if (!m_bDraggingOutMouseDown) {
         //鼠标点击时，检查按键状态（因按住Shift/Ctrl的时候，如果按组合键，则Shift/Ctrl的Up消息会丢失，导致状态异常）
         CheckKeyDownStartIndex(msg);
 
         //响应鼠标按下事件，记录状态
-        OnLButtonDown(msg.ptMouse, msg.GetSender(), IsKeyDown(msg, ModifierKey::kShift));
+        OnLButtonDown(msg.ptMouse, msg.GetSender(), bShiftDown);
     }
     return bRet;
 }
@@ -4151,8 +4873,10 @@ bool RichEdit2::ButtonUp(const EventArgs& msg)
     OnLButtonUp(msg.ptMouse, msg.GetSender());
     if (m_bDraggingOutMouseDown) {
         //调整光标位置到鼠标点击位置
-        int32_t nCharPosIndex = CharFromPos(msg.ptMouse);
+        bool bAtRowEnd = false;
+        int32_t nCharPosIndex = CharFromPos(msg.ptMouse, bAtRowEnd);
         InternalSetSel(nCharPosIndex, nCharPosIndex);
+        UpdateCaretRowEndAffinity(nCharPosIndex, bAtRowEnd);
         m_bDraggingOutMouseDown = false;
     }    
     return bRet;
@@ -4228,6 +4952,29 @@ bool RichEdit2::OnWindowKillFocus(const EventArgs& msg)
     return bRet;
 }
 
+bool RichEdit2::IsTripleClick(const UiPoint& ptMouse, bool bReset)
+{
+    if (m_nLastDoubleClickTime == 0) {
+        return false;
+    }
+    int32_t nDx = ptMouse.x - m_ptLastDoubleClick.x;
+    int32_t nDy = ptMouse.y - m_ptLastDoubleClick.y;
+    if (nDx < 0) {
+        nDx = -nDx;
+    }
+    if (nDy < 0) {
+        nDy = -nDy;
+    }
+    const uint64_t nNowTime = GetCurrentTimeMilliSeconds();
+    const bool bTripleClick = (nNowTime >= m_nLastDoubleClickTime) &&
+                              ((nNowTime - m_nLastDoubleClickTime) <= 500) &&
+                              (nDx <= 3) && (nDy <= 3);
+    if (bTripleClick && bReset) {
+        m_nLastDoubleClickTime = 0;
+    }
+    return bTripleClick;
+}
+
 void RichEdit2::OnLButtonDown(const UiPoint& ptMouse, Control* pSender, bool bShiftDown)
 {
     if (m_bInMouseMove) {
@@ -4242,15 +4989,41 @@ void RichEdit2::OnLButtonDown(const UiPoint& ptMouse, Control* pSender, bool bSh
     m_ptMouseDown.cy = ptMouse.y + scrollPos.cy;
 
     //调整光标位置到鼠标点击位置
-    int32_t nCharPosIndex = CharFromPos(ptMouse);
+    bool bAtRowEnd = false;
+    int32_t nCharPosIndex = CharFromPos(ptMouse, bAtRowEnd);
+    //识别三击：与上次双击的时间间隔足够短，并且点击位置接近时，认为是三击
+    if (IsTripleClick(ptMouse, true)) {
+        if (IsMultiLine()) {
+            //多行模式：选中当前段落（以换行符分隔的一行）
+            int32_t nRowStartIndex = m_pTextData->GetRowStartCharIndex(nCharPosIndex);
+            int32_t nRowEndIndex = m_pTextData->GetRowEndCharIndex(nCharPosIndex) + 1;
+            const int32_t nTextLength = GetTextLength();
+            if (nRowEndIndex > nTextLength) {
+                nRowEndIndex = nTextLength;
+            }
+            if (nRowStartIndex < nRowEndIndex) {
+                InternalSetSel(nRowStartIndex, nRowEndIndex);
+            }
+        }
+        else {
+            //单行模式：选中全部文本
+            SetSelAll();
+        }
+        m_nSelXPos = -1;
+        return;
+    }
     if (bShiftDown && (m_nShiftStartIndex != -1)) {
         //按住Shift键时，选择与原来起点的范围
         InternalSetSel(m_nShiftStartIndex, nCharPosIndex);
         m_bSelForward = (nCharPosIndex >= m_nShiftStartIndex) ? true : false;
+        if (m_bSelForward) {
+            UpdateCaretRowEndAffinity(nCharPosIndex, bAtRowEnd);
+        }
     }
     else {
         InternalSetSel(nCharPosIndex, nCharPosIndex);
         m_bSelForward = true;
+        UpdateCaretRowEndAffinity(nCharPosIndex, bAtRowEnd);
     }
     m_nSelXPos = -1;
 
@@ -4270,13 +5043,22 @@ void RichEdit2::OnLButtonUp(const UiPoint& /*ptMouse*/, Control* /*pSender*/)
 
 void RichEdit2::OnLButtonDoubleClick(const UiPoint& ptMouse, Control* /*pSender*/)
 {
+    //记录本次双击的时间和位置，用于识别后续的三击操作
+    m_nLastDoubleClickTime = GetCurrentTimeMilliSeconds();
+    m_ptLastDoubleClick = ptMouse;
+
     if (IsReadOnly()) {
         //只读模式下，双击则全选文本
         SetSelAll();
     }
     else {
         //非只读模式下，选择单词
-        int32_t nCharPosIndex = CharFromPos(ptMouse);
+        bool bAtRowEnd = false;
+        int32_t nCharPosIndex = CharFromPos(ptMouse, bAtRowEnd);
+        if (bAtRowEnd && (nCharPosIndex > 0) && m_pTextData->IsSoftWrapRowStartCharIndex(nCharPosIndex)) {
+            //点击位置在软换行的行尾，按本可视行的最后一个字符处理
+            nCharPosIndex = m_pTextData->GetPrevValidCharIndex(nCharPosIndex);
+        }
         int32_t nWordStartIndex = 0;
         int32_t nWordEndIndex = 0;
         if (m_pTextData->GetCurrentWordIndex(nCharPosIndex, nWordStartIndex, nWordEndIndex)) {
@@ -4301,8 +5083,10 @@ void RichEdit2::OnRButtonDown(const UiPoint& ptMouse, Control* pSender)
 
     if (!HasSelText()) {
         //调整光标位置到鼠标点击位置
-        int32_t nCharPosIndex = CharFromPos(ptMouse);
+        bool bAtRowEnd = false;
+        int32_t nCharPosIndex = CharFromPos(ptMouse, bAtRowEnd);
         InternalSetSel(nCharPosIndex, nCharPosIndex);
+        UpdateCaretRowEndAffinity(nCharPosIndex, bAtRowEnd);
         m_nSelXPos = -1;
     }
 
@@ -4362,21 +5146,28 @@ void RichEdit2::OnMouseWheel(int32_t wheelDelta, bool bCtrlDown)
 uint32_t RichEdit2::GetNextZoomPercent(uint32_t nOldZoomPercent, bool bZoomIn) const
 {
     //通过查表的方式设置缩放比例(放大和缩小的时候，能够按照原来的比例复原)
-    std::vector<uint32_t> zoomPercentList;
-    uint32_t nZoomPercent = 100;
-    while (nZoomPercent > 1) {
-        nZoomPercent = (uint32_t)(nZoomPercent * 0.90f);
-        zoomPercentList.insert(zoomPercentList.begin(), nZoomPercent);
-    }
-    nZoomPercent = 100;
-    while (nZoomPercent < MAX_ZOOM_PERCENT) {
-        zoomPercentList.insert(zoomPercentList.end(), nZoomPercent);
-        nZoomPercent = (uint32_t)(nZoomPercent * 1.10f);
-    }
-    zoomPercentList.insert(zoomPercentList.end(), MAX_ZOOM_PERCENT);
+    //缩放比例表只构建一次：原实现每次调用都重新构造 std::vector，且用 insert(begin) 导致 O(n²)
+    static const std::vector<uint32_t> zoomPercentList = []() {
+        std::vector<uint32_t> zoomPercentDownList;
+        uint32_t nZoomPercent = 100;
+        while (nZoomPercent > 1) {
+            nZoomPercent = (uint32_t)(nZoomPercent * 0.90f);
+            zoomPercentDownList.push_back(nZoomPercent);
+        }
+        std::vector<uint32_t> percentList;
+        percentList.reserve(zoomPercentDownList.size() + 32);
+        percentList.assign(zoomPercentDownList.rbegin(), zoomPercentDownList.rend());
+        nZoomPercent = 100;
+        while (nZoomPercent < MAX_ZOOM_PERCENT) {
+            percentList.push_back(nZoomPercent);
+            nZoomPercent = (uint32_t)(nZoomPercent * 1.10f);
+        }
+        percentList.push_back(MAX_ZOOM_PERCENT);
+        return percentList;
+    }();
 
     bool bFound = false;
-    nZoomPercent = nOldZoomPercent;
+    uint32_t nZoomPercent = nOldZoomPercent;
     const size_t nPercentCount = zoomPercentList.size();
     for (size_t nPercentIndex = 0; nPercentIndex < nPercentCount; ++nPercentIndex) {
         if ((zoomPercentList[nPercentIndex] > nZoomPercent) || (nPercentIndex == (nPercentCount - 1))) {
@@ -4527,11 +5318,19 @@ void RichEdit2::OnFrameSelection(UiSize64 ptMouseDown64, UiSize64 ptMouseMove64)
     //触发重绘, 但不需要重新计算
     Invalidate();
 
-    int32_t nStart = CharFromPos(ptMouseDown);
-    int32_t nEnd = CharFromPos(ptMouseMove);
+    bool bStartAtRowEnd = false;
+    bool bEndAtRowEnd = false;
+    int32_t nStart = CharFromPos(ptMouseDown, bStartAtRowEnd);
+    int32_t nEnd = CharFromPos(ptMouseMove, bEndAtRowEnd);
     m_bSelForward = nEnd >= nStart ? true : false;
 
     InternalSetSel(nStart, nEnd);
+    if (m_bSelForward) {
+        UpdateCaretRowEndAffinity(nEnd, bEndAtRowEnd);
+    }
+    else {
+        UpdateCaretRowEndAffinity(nStart, bStartAtRowEnd);
+    }
     m_nSelXPos = -1;
 }
 
@@ -4762,13 +5561,19 @@ void RichEdit2::OnInputChar(const EventArgs& msg)
         size_t nTextIndex = 0;
         if (text[0] == _T('-')) {
             //首字符是减号，对应的是负数
-            if (GetTextLength() > 0) {
-                //不是第一个字符，禁止输入减号
-                return;
-            }
-            else if (GetMinNumber() >= 0) {
+            if (GetMinNumber() >= 0) {
                 //最小数字是0或者正数，禁止输入减号
                 return;
+            }
+            if (GetTextLength() > 0) {
+                //已有文本时：仅当选中了全部文本（本次输入会整体替换）时才允许输入减号
+                int32_t nSelStartChar = -1;
+                int32_t nSelEndChar = -1;
+                GetSel(nSelStartChar, nSelEndChar);
+                if ((nSelStartChar != 0) || (nSelEndChar != GetTextLength())) {
+                    //不是全选状态，禁止输入减号
+                    return;
+                }
             }
             nTextIndex += 1;
         }
@@ -4851,14 +5656,7 @@ void RichEdit2::OnInputChar(const EventArgs& msg)
         return;
     }
 
-    //是否检测数字模式
-    bool bCheckNumberOnly = IsNumberOnly() && ((GetMinNumber() != INT_MIN) || (GetMaxNumber() != INT_MAX));
-    DStringW oldText;
-    if (bCheckNumberOnly) {
-        oldText = m_pTextData->GetText();
-    }
-
-    bool bRet = m_pTextData->ReplaceText(nSelStartChar, nSelEndChar, text, true);
+    bool bRet = m_pTextData->ReplaceText(nSelStartChar, nSelEndChar, text, true, true, true);
     if (!bRet) {
         return;
     }
@@ -4872,6 +5670,7 @@ void RichEdit2::OnInputChar(const EventArgs& msg)
     if (IsPasswordMode() && !IsShowPassword() && IsFlashPasswordChar()) {
         if (nNewSelChar == GetTextLength()) {
             m_bInputPasswordChar = true;            
+            InvalidatePasswordTextCache();
             std::function<void()> closure = UiBind(&RichEdit2::StopFlashPasswordChar, this);
             GlobalManager::Instance().Timer().AddTimer(m_falshPasswordFlag.GetWeakFlag(), closure, 1500);
         }
@@ -4883,31 +5682,8 @@ void RichEdit2::OnInputChar(const EventArgs& msg)
     //确保光标可见
     EnsureCharVisible(nNewSelChar);
 
-    bool bTextChanged = true;
-    if (bCheckNumberOnly) {
-        //数字模式，检查文本对应的数字是否在范围内
-        DString newText = GetText();
-        if (!newText.empty()) {
-            int64_t n = StringUtil::StringToInt64(newText);
-            if (n < GetMinNumber()) {
-                //超过最小数字，进行修正
-                int32_t newValue = GetMinNumber();
-                SetTextNoEvent(StringUtil::Printf(_T("%d"), newValue));
-                bTextChanged = (oldText != m_pTextData->GetText()) ? true : false;
-            }
-            else if (n > GetMaxNumber()) {
-                //超过最大数字，进行修正
-                int32_t newValue = GetMaxNumber();
-                SetTextNoEvent(StringUtil::Printf(_T("%d"), newValue));
-                bTextChanged = (oldText != m_pTextData->GetText()) ? true : false;
-            }
-        }
-    }
-
-    //触发文本变化事件
-    if (bTextChanged) {
-        OnTextChanged();
-    }
+    //触发文本变化事件（数字模式下，数字范围的夹取在OnTextChanged中统一处理）
+    OnTextChanged();
 }
 
 void RichEdit2::SetEnableDragDrop(bool bEnable)
@@ -5083,8 +5859,24 @@ void RichEdit2::CheckDoDragDrop(const UiPoint& ptMouse)
         if (!selectedText.empty()) {
             // 执行拖放操作
             m_nDropTextPos = -1;
-            uint32_t effect = DoDragDrop(selectedText);
-            
+#if defined(DUILIB_BUILD_FOR_SDL)
+            //SDL平台：拖放的目标端由SDL内部实现，总是向OLE返回DROPEFFECT_COPY，
+            //因此需要自行记录"本次拖放的文本是否被本应用内的RichEdit2接收"
+            RichEditDropTarget_SDL::ResetDropTextAccepted();
+#endif
+            bool bCtrlPressedAtDrop = false;
+            uint32_t effect = DoDragDrop(selectedText, bCtrlPressedAtDrop);
+#if defined(DUILIB_BUILD_FOR_SDL)
+            //SDL平台：DoDragDrop返回时，队列中可能还有未派发的拖放事件（如DROP_TEXT/DROP_COMPLETE），
+            //先派发它们，保证目标控件已完成文本插入（m_nDropTextPos等状态也已更新）
+            MessageLoop_SDL::DispatchDropEvents();
+
+            //行为与Windows的RichEdit保持一致：按住Ctrl键拖放为复制，否则为移动；
+            //仅在文本已被本应用内的RichEdit2接收时按移动处理，避免外部程序只做复制时误删原文
+            if ((effect == DROPEFFECT_COPY) && !bCtrlPressedAtDrop && RichEditDropTarget_SDL::IsDropTextAccepted()) {
+                effect = DROPEFFECT_MOVE;
+            }
+#endif
             // 根据拖放结果处理
             if ((effect == DROPEFFECT_MOVE) && !IsReadOnly()) {
                 // 移动操作：删除原文本
@@ -5121,7 +5913,8 @@ void RichEdit2::CheckDoDragDrop(const UiPoint& ptMouse)
                         SetSel(nDropStart, nDropEnd);
                     }
                     else {
-                        ASSERT(0);
+                        //落点在原选中文本的范围内：拖放目标端已拒绝该拖放操作，正常流程不会进入此分支；
+                        //此处做兜底处理，不删除任何文本，避免出现文本丢失或者重复
                     }
                 }
             }
@@ -5134,8 +5927,9 @@ void RichEdit2::CheckDoDragDrop(const UiPoint& ptMouse)
 #endif
 }
 
-uint32_t RichEdit2::DoDragDrop(const DStringW& text)
+uint32_t RichEdit2::DoDragDrop(const DStringW& text, bool& bCtrlPressedAtDrop)
 {
+    bCtrlPressedAtDrop = false;
 #if defined(DUILIB_BUILD_FOR_WIN)
     if (text.empty() || !IsEnableDragOut() || IsPasswordMode() || !IsEnabled()) {
         return DROPEFFECT_NONE;
@@ -5156,6 +5950,9 @@ uint32_t RichEdit2::DoDragDrop(const DStringW& text)
 
     DWORD dwEffect = DROPEFFECT_COPY;
     HRESULT hr = ::DoDragDrop(pDataObject, pDropSource, DROPEFFECT_COPY | DROPEFFECT_MOVE, &dwEffect);
+
+    //拖放结束（鼠标释放）时是否按下了Ctrl键（SDL平台下用于区分移动与复制）
+    bCtrlPressedAtDrop = pDropSource->IsCtrlPressedAtDrop();
 
     pDropSource->Release();
     pDataObject->Release();

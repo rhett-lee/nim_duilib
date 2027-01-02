@@ -4,6 +4,7 @@
 
 #include "duilib/Utils/BitmapHelper_Windows.h"
 #include "duilib/Utils/StringUtil.h"
+#include "duilib/Utils/StringConvert.h"
 
 #include "DwmUtil.h"
 #include <shobjidl.h>
@@ -56,8 +57,8 @@ void TaskbarTabItem::UnInit()
 
 void TaskbarTabItem::SetTaskbarTitle(const DString& title)
 {
-    DString localText = StringConvert::TToLocal(title);
-    ::SetWindowText(NativeWnd()->GetHWND(), localText.c_str());
+    //注意：使用不带A/W后缀的Win32接口，标题按编译模式转换为该接口期望的编码
+    ::SetWindowText(NativeWnd()->GetHWND(), StringConvert::ToWindowText(title).c_str());
 }
 
 void TaskbarTabItem::SetTaskbarIcon(HICON hIcon)
@@ -262,7 +263,7 @@ ui::IBitmap* TaskbarManager::GenerateBindControlBitmapWithForm(ui::Control *cont
         if (control->GetWindow() != nullptr) {
             spRenderDpi = control->GetWindow()->GetRenderDpi();
         }
-        render.reset(pRenderFactory->CreateRender(spRenderDpi));
+        render = pRenderFactory->CreateOffscreenRender(0, 0, spRenderDpi);
     }
     ASSERT(render != nullptr);
     if (render == nullptr) {
@@ -331,7 +332,7 @@ ui::IBitmap* TaskbarManager::GenerateBindControlBitmap(ui::Control *control, con
         if (control->GetWindow() != nullptr) {
             spRenderDpi = control->GetWindow()->GetRenderDpi();
         }
-        render.reset(pRenderFactory->CreateRender(spRenderDpi));
+        render = pRenderFactory->CreateOffscreenRender(0, 0, spRenderDpi);
     }
     ASSERT(render != nullptr);
     if (render == nullptr) {
@@ -366,7 +367,7 @@ ui::IBitmap* TaskbarManager::ResizeBitmap(int dest_width, int dest_height, ui::I
     IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
     ASSERT(pRenderFactory != nullptr);
     if (pRenderFactory != nullptr) {
-        render.reset(pRenderFactory->CreateRender(nullptr));
+        render = pRenderFactory->CreateOffscreenRender(0, 0);
     }
     ASSERT(render != nullptr);
     if (render == nullptr) {

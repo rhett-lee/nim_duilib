@@ -12,7 +12,7 @@ bool ControlDropTargetUtils::IsFilteredFileTypes(const DString& fileTypes, const
         return true;
     }
 
-    std::list<DString> fileTypeList = StringUtil::Split(fileTypes, _T(";"));
+    std::vector<DString> fileTypeList = StringUtil::Split(fileTypes, _T(";"));
     for (DString& fileExt : fileTypeList) {
         StringUtil::Trim(fileExt);
     }
@@ -34,7 +34,7 @@ void ControlDropTargetUtils::RemoveUnsupportedFiles(std::vector<DString>& fileLi
         return;
     }
 
-    std::list<DString> fileTypeList = StringUtil::Split(fileTypes, _T(";"));
+    std::vector<DString> fileTypeList = StringUtil::Split(fileTypes, _T(";"));
     for (DString& fileExt : fileTypeList) {
         StringUtil::Trim(fileExt);
     }
@@ -62,7 +62,7 @@ void ControlDropTargetUtils::RemoveUnsupportedFiles(std::vector<DString>& fileLi
 
 bool ControlDropTargetUtils::IsSameFileType(const DString& ext1, const DString& ext2)
 {
-#if !defined (DUILIB_BUILD_FOR_LINUX) && !defined (DUILIB_BUILD_FOR_FREEBSD)
+#if !defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //Windows/MacOS文件名不区分大小写，Linux/FreeBSD区分大小写
     return StringUtil::IsEqualNoCase(ext1.c_str(), ext2.c_str());
 #else

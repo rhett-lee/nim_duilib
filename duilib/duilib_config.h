@@ -25,6 +25,12 @@
     #error "Unknown Platform!"
 #endif
 
+//Linux与FreeBSD的公共平台宏
+//这两个平台的窗口、输入、截屏等实现基本一致，统一使用该宏判断，避免重复书写平台条件
+#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+    #define DUILIB_BUILD_FOR_LINUX_LIKE 1
+#endif
+
 
 //不同平台的宏定义
 #if defined DUILIB_BUILD_FOR_WIN
@@ -71,7 +77,13 @@
     //是否使用SDL的窗口和鼠标键盘事件（目前只支持SDL3）
     #define DUILIB_BUILD_FOR_SDL    1
     //定义是否支持CEF
-    #define DUILIB_BUILD_FOR_CEF    1
+    //注意：Chromium 官方不提供 FreeBSD 构建，FreeBSD 上不支持 CEF 控件，
+    //      故此处不定义 DUILIB_BUILD_FOR_CEF。CMakeLists.txt 已同步排除
+    //      CEFControl 全部源码与 include 路径，示例工程的 CMakeLists.txt 亦已
+    //      注释掉 cef / CefBrowser 示例程序。
+    #if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_MACOS)
+        #define DUILIB_BUILD_FOR_CEF    1
+    #endif
 #endif
 
 #if defined (__MINGW32__) || defined (__MINGW64__)
@@ -108,7 +120,13 @@
     #include "duilib_config_windows.h"
 
     #ifndef ASSERT
-        #define ASSERT(expr)  _ASSERTE(expr)
+        // 与 Linux / macOS / FreeBSD 对齐：仅 Debug 生效，Release 完全不校验。
+        // 若发行版用户看到断言弹窗，根因就是这里原先缺少 _DEBUG 判断。
+        #ifdef _DEBUG
+            #define ASSERT(expr)  _ASSERTE(expr)
+        #else
+            #define ASSERT(expr)  ((void)(0))
+        #endif
     #endif
 
 #elif defined DUILIB_BUILD_FOR_LINUX

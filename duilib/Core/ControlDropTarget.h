@@ -12,9 +12,11 @@ class Control;
 
 /** 控件的拖放支持接口（Windows）
 */
-class DUILIB_API ControlDropTarget_Windows : public virtual SupportWeakCallback
+class DUILIB_API ControlDropTarget_Windows : public SupportWeakCallback
 {
 public:
+    virtual ~ControlDropTarget_Windows() = default;
+
     /** IDropTarget::DragEnter
     */
     virtual int32_t DragEnter(void* pDataObj, uint32_t grfKeyState, const UiPoint& pt, uint32_t* pdwEffect) = 0;
@@ -34,9 +36,11 @@ public:
 
 /** 控件的拖放支持接口（SDL）
 */
-class DUILIB_API ControlDropTarget_SDL : public virtual SupportWeakCallback
+class DUILIB_API ControlDropTarget_SDL : public SupportWeakCallback
 {
 public:
+    virtual ~ControlDropTarget_SDL() = default;
+
     /** SDL_EVENT_DROP_BEGIN
     * @param [in] pt 客户区坐标
     * @return 成功返回0，失败返回非0

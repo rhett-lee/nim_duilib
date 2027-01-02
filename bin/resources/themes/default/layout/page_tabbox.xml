@@ -6,9 +6,9 @@
         <Label text_id="STRID_LAYOUT_TABBOX_DESC" height="28" valign="center"/>
     </HBox>
     <TabCtrl class="tab_ctrl" tab_box_name="main_view_tab_test" selected_id="0">
-        <TabCtrlItem class="tab_ctrl_item" title_id="STRID_LAYOUT_TAB_ITEM1" close_button_class="" tab_box_item_index="0"/>
-        <TabCtrlItem class="tab_ctrl_item" title_id="STRID_LAYOUT_TAB_ITEM2" close_button_class="" tab_box_item_index="1"/>
-        <TabCtrlItem class="tab_ctrl_item" title_id="STRID_LAYOUT_TAB_ITEM3" close_button_class="" tab_box_item_index="2"/>
+        <TabCtrlItem class="tab_ctrl_item" width="96" title_id="STRID_LAYOUT_TAB_ITEM1" close_button_class="" tab_box_item_index="0"/>
+        <TabCtrlItem class="tab_ctrl_item" width="96" title_id="STRID_LAYOUT_TAB_ITEM2" close_button_class="" tab_box_item_index="1"/>
+        <TabCtrlItem class="tab_ctrl_item" width="96" title_id="STRID_LAYOUT_TAB_ITEM3" close_button_class="" tab_box_item_index="2"/>
     </TabCtrl>
     <TabBox name="main_view_tab_test" bkcolor="white" selected_id="0">
         <VBox bkcolor="bg_container">

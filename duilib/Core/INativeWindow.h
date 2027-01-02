@@ -29,9 +29,11 @@ public:
 
 class Control;
 
-class DUILIB_API INativeWindow: public virtual SupportWeakCallback
+class DUILIB_API INativeWindow: public SupportWeakCallback
 {
 public:
+    virtual ~INativeWindow() = default;
+
     /** 获取该窗口对应的DPI管理器
     */
     virtual const DpiManager& OnNativeGetDpi() const = 0;
@@ -40,6 +42,14 @@ public:
     * @param [out] rcShadow 获取圆角的大小
     */
     virtual void OnNativeGetShadowCorner(UiPadding& rcShadow) const = 0;
+
+    /** 更新自绘阴影区域的鼠标输入区域（仅Wayland平台需要实现，其它平台无需处理）
+    *  Wayland 下无法查询其它窗口并激活，因此把自绘阴影区域从窗口的输入区域中排除，
+    *  由窗口管理器把点击直接投递给下层的窗口。
+    * @param [in] bEnableClickThrough true表示阴影区域不接收鼠标事件（点击穿透到下层窗口）；
+    *                                 false表示整个窗口都接收鼠标事件
+    */
+    virtual void OnNativeUpdateShadowInputRegion(bool /*bEnableClickThrough*/) {}
 
     /** 获取窗口四边可拉伸范围的大小
     */
@@ -66,6 +76,13 @@ public:
     /** 判断一个点是否在放置在标题栏上的控件上
     */
     virtual bool OnNativeIsPtInCaptionBarControl(const UiPoint& pt) const = 0;
+
+    /** 判断鼠标命中测试：指定客户区坐标点的鼠标消息是否穿透到下层窗口
+    *   用于窗口的部分区域不接收鼠标消息的场景（例如浮层窗口的阴影区域）
+    * @param [in] pt 客户区坐标点
+    * @return 返回true表示该点不接收鼠标消息（穿透到下层窗口），返回false表示正常接收
+    */
+    virtual bool OnNativeIsHitTestTransparent(const UiPoint& /*pt*/) const { return false; }
 
     /** 判断是否含有最大化和最小化按钮
     * @param [out] bMinimizeBox 返回true表示含有最小化按钮
@@ -98,9 +115,9 @@ public:
     */
     virtual bool OnNativePreparePaint() = 0;
 
-    /** 获取绘制引擎对象
+    /** 获取窗口绘制引擎对象
     */
-    virtual IRender* OnNativeGetRender() const = 0;
+    virtual IRenderWindow* OnNativeGetRender() const = 0;
 
     /** 获取指定坐标点的控件接口
     * @param [in] pt 客户区坐标点
@@ -214,6 +231,20 @@ public:
     * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
     */
     virtual LRESULT OnNativeKillFocusMsg(INativeWindow* pSetFocusWindow, const NativeMsg& nativeMsg, bool& bHandled) = 0;
+
+    /** 窗口是否为激活状态（前台活动窗口）
+    * @return 返回true表示窗口处于激活状态
+    * @note 该接口仅作为诊断/兜底用途，UI层的状态判定以WindowBase中缓存的激活状态为准
+    */
+    virtual bool IsWindowActive() const = 0;
+
+    /** 窗口激活状态发生变化(WM_ACTIVATE / SDL焦点事件)
+    * @param [in] bActive true表示窗口被激活，false表示窗口失去激活
+    * @param [in] nativeMsg 从系统接收到的原始消息内容
+    * @param [out] bHandled 消息是否已经处理，返回 true 表明已经成功处理消息，不需要再传递给窗口过程；返回 false 表示将消息继续传递给窗口过程处理
+    * @return 返回消息的处理结果，如果应用程序处理此消息，应返回零
+    */
+    virtual LRESULT OnNativeActivateMsg(bool bActive, const NativeMsg& nativeMsg, bool& bHandled) = 0;
 
     /** 通知应用程序输入焦点变化(WM_IME_SETCONTEXT)
     * @param [in] nativeMsg 从系统接收到的原始消息内容

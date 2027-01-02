@@ -1,7 +1,10 @@
 #include "TabBox.h"
 #include "duilib/Animation/AnimationPlayer.h"
+#include "duilib/Control/TabCtrl.h"
+#include "duilib/Core/ControlPtrT.h"
 #include "duilib/Core/Window.h"
 #include "duilib/Utils/StringUtil.h"
+#include <algorithm>
 
 namespace ui
 {
@@ -15,6 +18,25 @@ TabBox::TabBox(Window* pWindow, Layout* pLayout):
     m_totalMillSeconds(200),
     m_easingFunctionType(EasingFunctionType::EaseOutCubic)
 {
+}
+
+TabBox::~TabBox() = default;
+
+void TabBox::AddTabSelectListener(TabCtrl* pTabCtrl)
+{
+    if ((pTabCtrl == nullptr) ||
+        (std::find(m_tabSelectListeners.begin(), m_tabSelectListeners.end(), pTabCtrl) != m_tabSelectListeners.end())) {
+        return;
+    }
+    m_tabSelectListeners.push_back(pTabCtrl);
+}
+
+void TabBox::RemoveTabSelectListener(TabCtrl* pTabCtrl)
+{
+    auto it = std::find(m_tabSelectListeners.begin(), m_tabSelectListeners.end(), pTabCtrl);
+    if (it != m_tabSelectListeners.end()) {
+        m_tabSelectListeners.erase(it);
+    }
 }
 
 DString TabBox::GetType() const { return DUI_CTR_TABBOX; }
@@ -74,7 +96,7 @@ void TabBox::OnSetVisible(bool bChanged)
     if (Box::IsValidItemIndex(nCurSel)) {
         bSelected = DoSelectItem(nCurSel, false, false);
     }
-    if (!bSelected && (GetItemCount() > 0) && (GetCurSel() > GetItemCount())) {
+    if (!bSelected && (GetItemCount() > 0) && (GetCurSel() >= GetItemCount())) {
         //默认选择第一个页面，避免所有页面都同时显示出来
         DoSelectItem(0, false, false);
     }
@@ -91,7 +113,7 @@ void TabBox::OnInit()
         bSelected = DoSelectItem(m_nInitSel, false, true);
     }
 
-    if (!bSelected && (GetItemCount() > 0) && (m_nCurSel > GetItemCount())) {
+    if (!bSelected && (GetItemCount() > 0) && (m_nCurSel >= GetItemCount())) {
         //初始化时，默认选择第一个页面，避免所有页面都同时显示出来
         DoSelectItem(0, false, true);
     }
@@ -161,8 +183,9 @@ bool TabBox::RemoveItem(Control* pControl)
         }
         ArrangeAncestor();
     }
-    else if(m_nCurSel > index ) {
+    else if(Box::IsValidItemIndex(m_nCurSel) && (m_nCurSel > index)) {
         //更新当前选择页面的下标值，使其保持不变
+        //注意：m_nCurSel 为 InvalidIndex（size_t(-1)）时不能减一，否则会下溢成"有效索引"
         m_nCurSel -= 1;
     }
     return ret;
@@ -191,7 +214,7 @@ size_t TabBox::GetCurSel() const
     
 bool TabBox::DoSelectItem(size_t nItemIndex, bool bFadeSwith, bool bCheckChanged)
 {
-    ASSERT(nItemIndex < m_items.size());
+    ASSERT(!Box::IsValidItemIndex(nItemIndex) || (nItemIndex < m_items.size()));
     if (!Box::IsValidItemIndex(nItemIndex) || (nItemIndex >= m_items.size())) {
         return false;
     }
@@ -256,7 +279,21 @@ bool TabBox::DoSelectItem(size_t nItemIndex, bool bFadeSwith, bool bCheckChanged
         }
     }
     if (bCheckChanged && (nOldSelIndex != m_nCurSel)) {
-        SendEvent(kEventTabSelect, m_nCurSel, nOldSelIndex);
+        //先建立生命周期保护，避免事件回调中删除控件导致野指针
+        std::vector<ControlPtrT<TabCtrl>> listeners;
+        listeners.reserve(m_tabSelectListeners.size());
+        for (TabCtrl* pListener : m_tabSelectListeners) {
+            listeners.emplace_back(pListener);
+        }
+        //事件回调中可能销毁本控件，后续只能使用局部变量，不能再访问成员
+        const size_t nNewSelIndex = m_nCurSel;
+        SendEvent(kEventTabSelect, nNewSelIndex, nOldSelIndex);
+        //通知绑定到本控件的TabCtrl进行反向同步（内部有防重入保护）
+        for (ControlPtrT<TabCtrl>& pTabCtrl : listeners) {
+            if (pTabCtrl != nullptr) {
+                pTabCtrl->OnBoundTabBoxSelectChanged(nNewSelIndex);
+            }
+        }
     }    
     return true;
 }

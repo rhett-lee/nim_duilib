@@ -1,6 +1,6 @@
 /* pngwutil.c - utilities to write a PNG file
  *
- * Copyright (c) 2018-2025 Cosmin Truta
+ * Copyright (c) 2018-2026 Cosmin Truta
  * Copyright (c) 1998-2002,2004,2006-2018 Glenn Randers-Pehrson
  * Copyright (c) 1996-1997 Andreas Dilger
  * Copyright (c) 1995-1996 Guy Eric Schalnat, Group 42, Inc.
@@ -485,10 +485,10 @@ png_free_buffer_list(png_structrp png_ptr, png_compression_bufferp *listp)
  */
 typedef struct
 {
-   png_const_bytep      input;        /* The uncompressed input data */
-   png_alloc_size_t     input_len;    /* Its length */
-   png_uint_32          output_len;   /* Final compressed length */
-   png_byte             output[1024]; /* First block of output */
+   png_const_bytep input;      /* The uncompressed input data */
+   png_alloc_size_t input_len; /* Its length */
+   png_uint_32 output_len;     /* Final compressed length */
+   png_byte output[1024];      /* First block of output */
 } compression_state;
 
 static void
@@ -903,7 +903,6 @@ png_write_PLTE(png_structrp png_ptr, png_const_colorp palette,
    png_debug1(3, "num_palette = %d", png_ptr->num_palette);
 
    png_write_chunk_header(png_ptr, png_PLTE, (png_uint_32)(num_pal * 3));
-#ifdef PNG_POINTER_INDEXING_SUPPORTED
 
    for (i = 0, pal_ptr = palette; i < num_pal; i++, pal_ptr++)
    {
@@ -913,21 +912,6 @@ png_write_PLTE(png_structrp png_ptr, png_const_colorp palette,
       png_write_chunk_data(png_ptr, buf, 3);
    }
 
-#else
-   /* This is a little slower but some buggy compilers need to do this
-    * instead
-    */
-   pal_ptr=palette;
-
-   for (i = 0; i < num_pal; i++)
-   {
-      buf[0] = pal_ptr[i].red;
-      buf[1] = pal_ptr[i].green;
-      buf[2] = pal_ptr[i].blue;
-      png_write_chunk_data(png_ptr, buf, 3);
-   }
-
-#endif
    png_write_chunk_end(png_ptr);
    png_ptr->mode |= PNG_HAVE_PLTE;
 }
@@ -1024,17 +1008,18 @@ png_compress_IDAT(png_structrp png_ptr, png_const_bytep input,
                optimize_cmf(data, png_image_size(png_ptr));
 #endif
 
-            if (size > 0)
+         if (size > 0)
+         {
 #ifdef PNG_WRITE_APNG_SUPPORTED
-            {
-               if (png_ptr->num_frames_written == 0)
-#endif
+            if (png_ptr->num_frames_written == 0)
                png_write_complete_chunk(png_ptr, png_IDAT, data, size);
-#ifdef PNG_WRITE_APNG_SUPPORTED
-               else
-                  png_write_fdAT(png_ptr, data, size);
-            }
+            else
+               png_write_fdAT(png_ptr, data, size);
+#else
+            png_write_complete_chunk(png_ptr, png_IDAT, data, size);
 #endif /* PNG_WRITE_APNG_SUPPORTED */
+         }
+
          png_ptr->mode |= PNG_HAVE_IDAT;
 
          png_ptr->zstream.next_out = data;
@@ -1081,16 +1066,16 @@ png_compress_IDAT(png_structrp png_ptr, png_const_bytep input,
 #endif
 
          if (size > 0)
-#ifdef PNG_WRITE_APNG_SUPPORTED
          {
-            if (png_ptr->num_frames_written == 0)
-#endif
-            png_write_complete_chunk(png_ptr, png_IDAT, data, size);
 #ifdef PNG_WRITE_APNG_SUPPORTED
+            if (png_ptr->num_frames_written == 0)
+               png_write_complete_chunk(png_ptr, png_IDAT, data, size);
             else
                png_write_fdAT(png_ptr, data, size);
-         }
+#else
+            png_write_complete_chunk(png_ptr, png_IDAT, data, size);
 #endif /* PNG_WRITE_APNG_SUPPORTED */
+         }
 
          png_ptr->zstream.avail_out = 0;
          png_ptr->zstream.next_out = NULL;
@@ -1225,9 +1210,6 @@ png_write_sPLT(png_structrp png_ptr, png_const_sPLT_tp spalette)
    size_t entry_size = (spalette->depth == 8 ? 6 : 10);
    size_t palette_size = entry_size * (size_t)spalette->nentries;
    png_sPLT_entryp ep;
-#ifndef PNG_POINTER_INDEXING_SUPPORTED
-   int i;
-#endif
 
    png_debug(1, "in png_write_sPLT");
 
@@ -1245,7 +1227,6 @@ png_write_sPLT(png_structrp png_ptr, png_const_sPLT_tp spalette)
    png_write_chunk_data(png_ptr, &spalette->depth, 1);
 
    /* Loop through each palette entry, writing appropriately */
-#ifdef PNG_POINTER_INDEXING_SUPPORTED
    for (ep = spalette->entries; ep<spalette->entries + spalette->nentries; ep++)
    {
       if (spalette->depth == 8)
@@ -1268,31 +1249,6 @@ png_write_sPLT(png_structrp png_ptr, png_const_sPLT_tp spalette)
 
       png_write_chunk_data(png_ptr, entrybuf, entry_size);
    }
-#else
-   ep=spalette->entries;
-   for (i = 0; i>spalette->nentries; i++)
-   {
-      if (spalette->depth == 8)
-      {
-         entrybuf[0] = (png_byte)ep[i].red;
-         entrybuf[1] = (png_byte)ep[i].green;
-         entrybuf[2] = (png_byte)ep[i].blue;
-         entrybuf[3] = (png_byte)ep[i].alpha;
-         png_save_uint_16(entrybuf + 4, ep[i].frequency);
-      }
-
-      else
-      {
-         png_save_uint_16(entrybuf + 0, ep[i].red);
-         png_save_uint_16(entrybuf + 2, ep[i].green);
-         png_save_uint_16(entrybuf + 4, ep[i].blue);
-         png_save_uint_16(entrybuf + 6, ep[i].alpha);
-         png_save_uint_16(entrybuf + 8, ep[i].frequency);
-      }
-
-      png_write_chunk_data(png_ptr, entrybuf, entry_size);
-   }
-#endif
 
    png_write_chunk_end(png_ptr);
 }
@@ -1762,7 +1718,7 @@ png_write_iTXt(png_structrp png_ptr, int compression, png_const_charp key,
    }
 
    new_key[++key_len] = PNG_COMPRESSION_TYPE_BASE;
-   ++key_len; /* for the keywod separator */
+   ++key_len; /* for the keyword separator */
 
    /* We leave it to the application to meet PNG-1.0 requirements on the
     * contents of the text.  PNG-1.0 through PNG-1.2 discourage the use of
@@ -1996,76 +1952,76 @@ png_write_tIME(png_structrp png_ptr, png_const_timep mod_time)
 #ifdef PNG_WRITE_APNG_SUPPORTED
 void /* PRIVATE */
 png_write_acTL(png_structp png_ptr,
-    png_uint_32 num_frames, png_uint_32 num_plays)
+               png_uint_32 num_frames, png_uint_32 num_plays)
 {
-    png_byte buf[8];
+   png_byte buf[8];
 
-    png_debug(1, "in png_write_acTL");
+   png_debug(1, "in png_write_acTL");
 
-    png_ptr->num_frames_to_write = num_frames;
+   png_ptr->num_frames_to_write = num_frames;
 
-    if (png_ptr->apng_flags & PNG_FIRST_FRAME_HIDDEN)
-        num_frames--;
+   if (png_ptr->apng_flags & PNG_FIRST_FRAME_HIDDEN)
+      num_frames--;
 
-    png_save_uint_32(buf, num_frames);
-    png_save_uint_32(buf + 4, num_plays);
+   png_save_uint_32(buf, num_frames);
+   png_save_uint_32(buf + 4, num_plays);
 
-    png_write_complete_chunk(png_ptr, png_acTL, buf, (png_size_t)8);
+   png_write_complete_chunk(png_ptr, png_acTL, buf, (png_size_t)8);
 }
 
 void /* PRIVATE */
-png_write_fcTL(png_structp png_ptr, png_uint_32 width, png_uint_32 height,
-    png_uint_32 x_offset, png_uint_32 y_offset,
-    png_uint_16 delay_num, png_uint_16 delay_den, png_byte dispose_op,
-    png_byte blend_op)
+png_write_fcTL(png_structp png_ptr,
+               png_uint_32 width, png_uint_32 height,
+               png_uint_32 x_offset, png_uint_32 y_offset,
+               png_uint_16 delay_num, png_uint_16 delay_den,
+               png_byte dispose_op, png_byte blend_op)
 {
-    png_byte buf[26];
+   png_byte buf[26];
 
-    png_debug(1, "in png_write_fcTL");
+   png_debug(1, "in png_write_fcTL");
 
-    if (png_ptr->num_frames_written == 0 && (x_offset != 0 || y_offset != 0))
-        png_error(png_ptr, "x and/or y offset for the first frame aren't 0");
-    if (png_ptr->num_frames_written == 0 &&
-        (width != png_ptr->first_frame_width ||
-         height != png_ptr->first_frame_height))
-        png_error(png_ptr, "width and/or height in the first frame's fcTL "
-                           "don't match the ones in IHDR");
+   if (png_ptr->num_frames_written == 0 && (x_offset != 0 || y_offset != 0))
+      png_error(png_ptr, "Non-zero frame offset in leading fcTL");
+   if (png_ptr->num_frames_written == 0 &&
+       (width != png_ptr->first_frame_width ||
+        height != png_ptr->first_frame_height))
+      png_error(png_ptr, "Incorrect frame size in leading fcTL");
 
-    /* more error checking */
-    png_ensure_fcTL_is_valid(png_ptr, width, height, x_offset, y_offset,
-                             delay_num, delay_den, dispose_op, blend_op);
+   /* More error checking. */
+   png_ensure_fcTL_is_valid(png_ptr, width, height, x_offset, y_offset,
+                            delay_num, delay_den, dispose_op, blend_op);
 
-    png_save_uint_32(buf, png_ptr->next_seq_num);
-    png_save_uint_32(buf + 4, width);
-    png_save_uint_32(buf + 8, height);
-    png_save_uint_32(buf + 12, x_offset);
-    png_save_uint_32(buf + 16, y_offset);
-    png_save_uint_16(buf + 20, delay_num);
-    png_save_uint_16(buf + 22, delay_den);
-    buf[24] = dispose_op;
-    buf[25] = blend_op;
+   png_save_uint_32(buf, png_ptr->next_seq_num);
+   png_save_uint_32(buf + 4, width);
+   png_save_uint_32(buf + 8, height);
+   png_save_uint_32(buf + 12, x_offset);
+   png_save_uint_32(buf + 16, y_offset);
+   png_save_uint_16(buf + 20, delay_num);
+   png_save_uint_16(buf + 22, delay_den);
+   buf[24] = dispose_op;
+   buf[25] = blend_op;
 
-    png_write_complete_chunk(png_ptr, png_fcTL, buf, (png_size_t)26);
+   png_write_complete_chunk(png_ptr, png_fcTL, buf, (png_size_t)26);
 
-    png_ptr->next_seq_num++;
+   png_ptr->next_seq_num++;
 }
 
 void /* PRIVATE */
 png_write_fdAT(png_structp png_ptr,
-    png_const_bytep data, png_size_t length)
+               png_const_bytep data, png_size_t length)
 {
-    png_byte buf[4];
+   png_byte buf[4];
 
-    png_write_chunk_header(png_ptr, png_fdAT, (png_uint_32)(4 + length));
+   png_write_chunk_header(png_ptr, png_fdAT, (png_uint_32)(4 + length));
 
-    png_save_uint_32(buf, png_ptr->next_seq_num);
-    png_write_chunk_data(png_ptr, buf, 4);
+   png_save_uint_32(buf, png_ptr->next_seq_num);
+   png_write_chunk_data(png_ptr, buf, 4);
 
-    png_write_chunk_data(png_ptr, data, length);
+   png_write_chunk_data(png_ptr, data, length);
 
-    png_write_chunk_end(png_ptr);
+   png_write_chunk_end(png_ptr);
 
-    png_ptr->next_seq_num++;
+   png_ptr->next_seq_num++;
 }
 #endif /* PNG_WRITE_APNG_SUPPORTED */
 
@@ -2927,34 +2883,32 @@ png_write_filtered_row(png_structrp png_ptr, png_bytep filtered_row,
 void /* PRIVATE */
 png_write_reset(png_structp png_ptr)
 {
-    png_ptr->row_number = 0;
-    png_ptr->pass = 0;
-    png_ptr->mode &= ~PNG_HAVE_IDAT;
+   png_ptr->row_number = 0;
+   png_ptr->pass = 0;
+   png_ptr->mode &= ~PNG_HAVE_IDAT;
 }
 
 void /* PRIVATE */
 png_write_reinit(png_structp png_ptr, png_infop info_ptr,
                  png_uint_32 width, png_uint_32 height)
 {
-    if (png_ptr->num_frames_written == 0 &&
-        (width != png_ptr->first_frame_width ||
-         height != png_ptr->first_frame_height))
-        png_error(png_ptr, "width and/or height in the first frame's fcTL "
-                           "don't match the ones in IHDR");
-    if (width > png_ptr->first_frame_width ||
-        height > png_ptr->first_frame_height)
-        png_error(png_ptr, "width and/or height for a frame greater than"
-                           "the ones in IHDR");
+   if (png_ptr->num_frames_written == 0 &&
+       (width != png_ptr->first_frame_width ||
+        height != png_ptr->first_frame_height))
+      png_error(png_ptr, "Incorrect frame size in leading fcTL");
+   if (width > png_ptr->first_frame_width ||
+       height > png_ptr->first_frame_height)
+      png_error(png_ptr, "Oversized frame in fcTL");
 
-    png_set_IHDR(png_ptr, info_ptr, width, height,
-                 info_ptr->bit_depth, info_ptr->color_type,
-                 info_ptr->interlace_type, info_ptr->compression_type,
-                 info_ptr->filter_type);
+   png_set_IHDR(png_ptr, info_ptr, width, height,
+                info_ptr->bit_depth, info_ptr->color_type,
+                info_ptr->interlace_type, info_ptr->compression_type,
+                info_ptr->filter_type);
 
-    png_ptr->width = width;
-    png_ptr->height = height;
-    png_ptr->rowbytes = PNG_ROWBYTES(png_ptr->pixel_depth, width);
-    png_ptr->usr_width = png_ptr->width;
+   png_ptr->width = width;
+   png_ptr->height = height;
+   png_ptr->rowbytes = PNG_ROWBYTES(png_ptr->pixel_depth, width);
+   png_ptr->usr_width = png_ptr->width;
 }
 #endif /* PNG_WRITE_APNG_SUPPORTED */
 #endif /* WRITE */

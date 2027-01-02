@@ -182,6 +182,10 @@ int64_t VirtualHLayout::GetElementsWidth(UiRect /*rc*/, size_t nCount) const
         ASSERT(0);
         return (int64_t)szItem.cx + GetChildMarginX();
     }
+    if (nCount == 0) {
+        //没有数据项时，总宽度为0（避免下面计算出现负数）
+        return 0;
+    }
 
     int64_t cols = nCount;
     int64_t iChildMargin = 0;
@@ -243,6 +247,7 @@ void VirtualHLayout::LazyArrangeChild(UiRect rc) const
     size_t nTopIndex = GetTopElementIndex(rc);
     size_t iCount = 0;
     size_t nItemCount = pOwnerBox->m_items.size();
+    refreshDataList.reserve(nItemCount);
     for (size_t nItemIndex = 0; nItemIndex < nItemCount; ++nItemIndex) {
         Control* pControl = pOwnerBox->m_items[nItemIndex];
         if (pControl == nullptr) {
@@ -434,7 +439,8 @@ void VirtualHLayout::EnsureVisible(UiRect rc, size_t iIndex, bool bToTop) const
     int64_t nNewPos = 0;
 
     if (bToTop) {
-        nNewPos = GetElementsWidth(rc, iIndex);
+        //把目标项滚动到最左侧：与"向左"分支一致，需按 iIndex+1 计算边界
+        nNewPos = GetElementsWidth(rc, iIndex + 1);
         if (nNewPos >= elementWidth) {
             nNewPos -= elementWidth;
         }

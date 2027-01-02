@@ -22,6 +22,8 @@ public:
     * @param [in] fImageSizeScale 图片缩放百分比
     * @param [in] rcMaxDestRectSize 目标区域大小，用于优化加载性能
     * @param [in] bAssertEnabled 当遇到图片数据错误时，是否允许断言
+    * @param [in] loadLimits 图片加载限制（防止图片解压炸弹）
+    * @param [out] bLimitExceeded 返回true表示因为超过加载限制而拒绝
     */
     bool LoadImageFile(std::vector<uint8_t>& fileData,
                        const FilePath& imageFilePath,
@@ -29,7 +31,9 @@ public:
                        bool bAsyncDecode,
                        float fImageSizeScale,
                        const UiSize& rcMaxDestRectSize,
-                       bool bAssertEnabled);
+                       bool bAssertEnabled,
+                       const ImageLoadLimits& loadLimits,
+                       bool* bLimitExceeded = nullptr);
 
 public:
     /** 获取图片宽度
@@ -85,6 +89,10 @@ public:
     /** 获取当前延迟解码完成的图片帧索引号（从0开始编号）
     */
     virtual uint32_t GetDecodedFrameIndex() const override;
+
+    /** 设置异步解码的状态（UI线程提交解码任务前置位，解码任务结束时清除）
+    */
+    virtual void SetAsyncDecoding(bool bDecoding) override;
 
     /** 延迟解码图片数据（可以在多线程中调用）
     * @param [in] nMinFrameIndex 至少需要解码到哪一帧（帧索引号，从0开始编号）

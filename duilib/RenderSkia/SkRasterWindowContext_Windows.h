@@ -20,7 +20,7 @@
 namespace ui 
 {
 class UiRect;
-class IRender;
+class IRenderWindow;
 class IRenderPaint;
 
 /** 该类的来源：skia\tools\window\win\RasterWindowContext_win.cpp，做了修改
@@ -35,6 +35,7 @@ public:
     virtual ~SkRasterWindowContext_Windows() override;
 
 public:
+    /// 重写父类方法，请参考父类声明
     virtual sk_sp<SkSurface> getBackbufferSurface() override;
     virtual bool isValid() override { return SkToBool(m_hWnd); }
     virtual void resize(int w, int h) override;
@@ -45,23 +46,28 @@ public:
     * @param [in] pRender 渲染引擎的接口
     * @param [in] pRenderPaint 界面绘制所需的回调接口
     */
-    bool PaintAndSwapBuffers(IRender* pRender, IRenderPaint* pRenderPaint);
+    bool PaintAndSwapBuffers(IRenderWindow* pRender, IRenderPaint* pRenderPaint);
+
+    /** 后备缓冲的内容是否完整有效（有效时可以直接提交到窗口，无需重新绘制）
+    */
+    bool IsBackBufferValid() const { return m_bBackBufferValid; }
 
     /** 获取位图GDI句柄
     */
     HBITMAP GetHBitmap() const;
 
 protected:
+    /// 重写父类方法，请参考父类声明
     virtual void onSwapBuffers() override;
 
     /** 绘制结束后，绘制数据从渲染引擎更新到窗口
     * @param [in] hPaintDC 当前绘制的DC
-    * @param [in] rcPaint 绘制的区域
+    * @param [in] rcPaintList 绘制的区域列表（多个不连续的脏矩形）
     * @param [in] pRender 绘制引擎接口，用于将绘制结果应用到窗口
     * @param [in] nLayeredWindowAlpha 窗口透明度，在UpdateLayeredWindow函数中作为参数使用
     * @return 成功返回true，失败则返回false
     */
-    bool SwapPaintBuffers(HDC hPaintDC, const UiRect& rcPaint, IRender* pRender, uint8_t nLayeredWindowAlpha) const;
+    bool SwapPaintBuffers(HDC hPaintDC, const std::vector<UiRect>& rcPaintList, IRenderWindow* pRender, uint8_t nLayeredWindowAlpha) const;
 
     /** 获取当前窗口的客户区矩形
     * @param [out] rcClient 返回窗口的客户区坐标
@@ -90,6 +96,10 @@ private:
     /** 位图GDI句柄
     */
     HBITMAP m_hBitmap;
+
+    /** 后备缓冲的内容是否完整有效（完整绘制成功后为true，缓冲重建或尺寸变化后为false）
+    */
+    bool m_bBackBufferValid;
 };
 
 } // namespace ui

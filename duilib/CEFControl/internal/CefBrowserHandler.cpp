@@ -17,11 +17,28 @@
 #include "duilib/Core/Control.h"
 #include "duilib/Core/Window.h"
 
+#if defined (DUILIB_BUILD_FOR_SDL)
+    #include "duilib/Core/VideoDriverUtil_SDL.h"
+#endif
+
 #pragma warning (push)
 #pragma warning (disable:4100 4324)
 
 namespace ui
 {
+/** 判断当前是否使用Wayland视频驱动
+*   说明：视频驱动是进程级属性，与窗口无关，这里保留窗口参数以兼容现有调用点
+*/
+static bool IsWindowOnWayland(const ui::Window* pWindow)
+{
+    (void)pWindow;
+#if defined (DUILIB_BUILD_FOR_SDL) && defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    return VideoDriverUtil::IsWayland();
+#else
+    return false;
+#endif
+}
+
 CefBrowserHandler::CefBrowserHandler():
     m_pHandlerDelegate(nullptr),
     m_hCefWindowHandle(0),
@@ -159,19 +176,20 @@ bool CefBrowserHandler::OnProcessMessageReceived(CefRefPtr<CefBrowser> browser,
     }
     // 处理render进程发来的消息
     std::string message_name = message->GetName();
-    if (message->GetArgumentList() == nullptr) {
+    CefRefPtr<CefListValue> args = message->GetArgumentList();
+    if (args == nullptr) {
         return false;
     }
     if (message_name == kFocusedNodeChangedMessage) {
-        CefDOMNode::Type type = (CefDOMNode::Type)message->GetArgumentList()->GetInt(0);
-        bool bText = message->GetArgumentList()->GetBool(1);
-        bool bEditable = message->GetArgumentList()->GetBool(2);
+        CefDOMNode::Type type = (CefDOMNode::Type)args->GetInt(0);
+        bool bText = args->GetBool(1);
+        bool bEditable = args->GetBool(2);
 
         CefRect nodeRect;
-        nodeRect.x = message->GetArgumentList()->GetInt(3);
-        nodeRect.y = message->GetArgumentList()->GetInt(4);
-        nodeRect.width = message->GetArgumentList()->GetInt(5);
-        nodeRect.height = message->GetArgumentList()->GetInt(6);
+        nodeRect.x = args->GetInt(3);
+        nodeRect.y = args->GetInt(4);
+        nodeRect.width = args->GetInt(5);
+        nodeRect.height = args->GetInt(6);
 
         GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, ToWeakCallback([this, browser, frame, type, bText, bEditable, nodeRect]() {
                 if (m_pHandlerDelegate) {
@@ -181,9 +199,9 @@ bool CefBrowserHandler::OnProcessMessageReceived(CefRefPtr<CefBrowser> browser,
         return true;
     }
     else if (message_name == kCallCppFunctionMessage) {
-        CefString fun_name = message->GetArgumentList()->GetString(0);
-        CefString param = message->GetArgumentList()->GetString(1);
-        int js_callback_id = message->GetArgumentList()->GetInt(2);
+        CefString fun_name = args->GetString(0);
+        CefString param = args->GetString(1);
+        int js_callback_id = args->GetInt(2);
 
         GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, ToWeakCallback([this, fun_name, param, js_callback_id, browser, frame]() {
                 if (m_pHandlerDelegate) {
@@ -193,8 +211,8 @@ bool CefBrowserHandler::OnProcessMessageReceived(CefRefPtr<CefBrowser> browser,
         return true;
     }
     else if (message_name == kExecuteCppCallbackMessage) {
-        CefString param = message->GetArgumentList()->GetString(0);
-        int callback_id = message->GetArgumentList()->GetInt(1);
+        CefString param = args->GetString(0);
+        int callback_id = args->GetInt(1);
 
         GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, ToWeakCallback([this, callback_id, param]() {
             if (m_pHandlerDelegate) {
@@ -222,8 +240,8 @@ bool CefBrowserHandler::DoOnBeforePopup(CefRefPtr<CefBrowser> browser,
 {
     //让新的链接在原浏览器对象中打开
     if (m_pHandlerDelegate && !m_bHostWindowClosed) {
-        // 返回true则继续在控件内打开新链接，false则禁止访问
-        return m_pHandlerDelegate->OnBeforePopup(browser, frame, popup_id, target_url, target_frame_name, target_disposition, user_gesture, popupFeatures, windowInfo, client, settings, extra_info, no_javascript_access);;
+        //返回true表示取消CEF创建新窗口（由业务在控件内加载新链接），返回false表示允许CEF创建新窗口
+        return m_pHandlerDelegate->OnBeforePopup(browser, frame, popup_id, target_url, target_frame_name, target_disposition, user_gesture, popupFeatures, windowInfo, client, settings, extra_info, no_javascript_access);
     }
     // 默认禁止弹出popup窗口
     return true;
@@ -325,6 +343,14 @@ void CefBrowserHandler::OnAfterCreated(CefRefPtr<CefBrowser> browser)
     if (m_bHostWindowClosed) {
         return;
     }
+
+    if (CefManager::GetInstance()->IsEnableOffScreenRendering() && (browser->GetHost() != nullptr)) {
+        //通知CEF屏幕信息已变化：
+        //CEF创建浏览器时，可能早于窗口的DPI和尺寸最终确定，这里在创建完成后刷新一次，
+        //确保device_scale_factor和屏幕区域信息生效(影响页面布局的缩放比例和弹出窗口区域)。
+        browser->GetHost()->NotifyScreenInfoChanged();
+    }
+
     GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, ToWeakCallback([this, browser](){
         if (m_pHandlerDelegate != nullptr) {
             // 有窗模式下，浏览器创建完毕后，让上层更新一下自己的位置；因为在异步状态下，上层更新位置时可能Cef窗口还没有创建出来
@@ -470,9 +496,10 @@ void CefBrowserHandler::GetViewRect(CefRefPtr<CefBrowser> browser, CefRect& rect
         rect.y = 0;
         rect.width = rect_cef_control.right - rect_cef_control.left;
         rect.height = rect_cef_control.bottom - rect_cef_control.top;
-        if (CefManager::GetInstance()->IsEnableOffScreenRendering()) {
+        if (CefManager::GetInstance()->IsEnableOffScreenRendering() && !IsWindowOnWayland(spWindow.get())) {
             //离屏渲染模式，需要传给原始宽度和高度，因为CEF内部会进一步做DPI自适应
-            spWindow->Dpi().UnscaleInt(rect.width);//TODO
+            //(Wayland下例外：CEF的视图坐标使用设备像素，见GetScreenPoint)
+            spWindow->Dpi().UnscaleInt(rect.width);
             spWindow->Dpi().UnscaleInt(rect.height);
         }
     }
@@ -497,8 +524,9 @@ bool CefBrowserHandler::GetScreenPoint(CefRefPtr<CefBrowser> browser, int viewX,
 
     // Convert the point from view coordinates to actual screen coordinates.
     ui::UiPoint screen_pt = { viewX, viewY};
-    if (CefManager::GetInstance()->IsEnableOffScreenRendering()) {
-        //离屏渲染模式下，给到的参数是原始坐标，未经DPI自适应，所以需要做DPI自适应处理，否则页面的右键菜单位置显示不对
+    if (CefManager::GetInstance()->IsEnableOffScreenRendering() && !IsWindowOnWayland(spWindow.get())) {
+        //离屏渲染模式下，给到的参数是原始坐标，未经DPI自适应，所以需要做DPI自适应处理
+        //(Wayland下例外：CEF的视图坐标使用设备像素，无需换算)
         spWindow->Dpi().ScaleInt(screen_pt.x);
         spWindow->Dpi().ScaleInt(screen_pt.y);
     }
@@ -510,8 +538,9 @@ bool CefBrowserHandler::GetScreenPoint(CefRefPtr<CefBrowser> browser, int viewX,
     }
     screen_pt.x = screen_pt.x + rect_cef_control.left;
     screen_pt.y = screen_pt.y + rect_cef_control.top;
-#if defined (DUILIB_BUILD_FOR_WIN)  || defined (DUILIB_BUILD_FOR_MACOS) 
-    //Windows/MacOS：需要转换为屏幕坐标；Linux平台则不需要
+#if defined (DUILIB_BUILD_FOR_WIN)  || defined (DUILIB_BUILD_FOR_MACOS)
+    // Windows/MacOS：需要转换为屏幕坐标，
+    // Linux环境不需要转换为屏幕坐标（包括X11和Wayland环境），否则页面右键菜单位置不正确
     spWindow->ClientToScreen(screen_pt);
 #endif
     screenX = screen_pt.x;
@@ -540,6 +569,34 @@ bool CefBrowserHandler::GetScreenInfo(CefRefPtr<CefBrowser> browser, CefScreenIn
     if ((spWindow == nullptr) || !spWindow->IsWindow()) {
         return false;
     }
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    if (VideoDriverUtil::IsWayland()) {
+        //Wayland下，客户端无法获取窗口在全局屏幕中的位置，需要为CEF提供一个“虚拟屏幕”：
+        //坐标单位为DIP，原点为窗口客户区左上角，与GetScreenPoint返回的坐标保持一致。
+        //注意：
+        //1. 如果屏幕信息中的矩形为空，CEF会使用GetViewRect的返回值，
+        //   导致device_scale_factor不生效(页面内容不按显示缩放比渲染)，
+        //   同时右键菜单等弹出窗口因缺少有效的可用区域而显示在视图中心；
+        //2. 因此这里始终填充rect和available_rect，并返回true(即使缩放比例为100%)。
+        UiRect rcClient;
+        spWindow->GetClientRect(rcClient);
+        int32_t nWidth = rcClient.Width();
+        int32_t nHeight = rcClient.Height();
+        spWindow->Dpi().UnscaleInt(nWidth);  //窗口客户区宽度(DIP)
+        spWindow->Dpi().UnscaleInt(nHeight); //窗口客户区高度(DIP)
+        if (nWidth < 1) {
+            nWidth = 1;
+        }
+        if (nHeight < 1) {
+            nHeight = 1;
+        }
+        screen_info.rect = CefRect(0, 0, nWidth, nHeight);
+        screen_info.available_rect = screen_info.rect;
+        screen_info.device_scale_factor = spWindow->Dpi().GetDisplayScale();
+        return true;
+    }
+#endif
+
     if (!spWindow->Dpi().IsDisplayScaled()) {
         return false;
     }

@@ -40,6 +40,10 @@ UiSize64 HLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
     std::unordered_map<Control*, UiEstSize> itemsMap;       // 非拉伸子控件
     std::vector<Control*> stretchControls;                  // 按顺序存储拉伸控件
     std::unordered_map<Control*, UiEstSize> stretchItemsMap;// 拉伸控件尺寸临时存储
+    //预分配容量：布局过程会被频繁调用，避免反复扩容与哈希表重哈希
+    itemsMap.reserve(items.size());
+    stretchControls.reserve(items.size());
+    stretchItemsMap.reserve(items.size());
 
     int32_t cxStretchPercentageTotal = 0;  // 拉伸控件总百分比
     int32_t cxFixedSelfTotal = 0;          // 固定控件自身总宽度（不含边距、不含间距）
@@ -53,10 +57,7 @@ UiSize64 HLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
             continue;
         }
 
-        totalAllControlsCount++;  // 统计参与布局的总控件数
         UiMargin rcMargin = pControl->GetMargin();
-        totalAllMargin += rcMargin.left + rcMargin.right;  // 统计所有控件边距总和
-
         UiEstSize estSize = pControl->EstimateSize(szAvailable);
         UiSize sz = UiSize(estSize.cx.GetInt32(), estSize.cy.GetInt32());
 
@@ -72,6 +73,8 @@ UiSize64 HLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
         // 处理宽度（固定/拉伸分类）
         if (estSize.cx.IsStretch()) {
             cxStretchPercentageTotal += estSize.cx.GetStretchPercentValue();
+            totalAllControlsCount++;  // 统计参与布局的总控件数
+            totalAllMargin += rcMargin.left + rcMargin.right;  // 统计所有控件边距总和
             stretchControls.push_back(pControl);
             stretchItemsMap[pControl] = estSize;
         }
@@ -84,6 +87,9 @@ UiSize64 HLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
             cxFixedSelfTotal += sz.cx;  // 累加固定控件自身总宽度（不含边距）
             // 累加固定控件总宽度（含边距，不含间距）
             if (sz.cx > 0) {
+                //宽度为0的固定控件会被忽略布局，其边距与间距不应参与计算
+                totalAllControlsCount++;
+                totalAllMargin += rcMargin.left + rcMargin.right;
                 cxFixedTotal += (sz.cx + rcMargin.left + rcMargin.right);
             }
             itemsMap[pControl] = estSize;
@@ -113,6 +119,7 @@ UiSize64 HLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
             int32_t finalWidth;  // 最终宽度（自身）
         };
         std::vector<StretchInfo> stretchInfos;
+        stretchInfos.reserve(stretchControls.size());
         int32_t totalStretchMin = 0;  // 拉伸控件最小宽度总和（自身）
 
         for (auto pControl : stretchControls) {
@@ -294,12 +301,11 @@ UiSize64 HLayout::ArrangeChildren(const std::vector<Control*>& items, UiRect rc,
             itemsMap[pControl] = estSize;
         }
     }
-    stretchItemsMap.clear();
-    stretchControls.clear();
-
-    // 计算子控件的最终位置（按：左边距 + 控件宽度 + 右边距 + 间距 的顺序）
+    //计算子控件的最终位置（按：左边距 + 控件宽度 + 右边距 + 间距 的顺序）
     std::vector<Control*> childrenControlList;  // 控件列表
     std::vector<UiRect> childrenControlRects;   // 控件的位置和大小
+    childrenControlList.reserve(items.size());
+    childrenControlRects.reserve(items.size());
     UiRect childrenRect;                        // 子控件原始范围（未对齐前）
     int32_t nPosX = rc.left;
     int32_t nPosY = rc.top;
@@ -435,6 +441,16 @@ UiSize64 HLayout::EstimateLayoutSize(const std::vector<Control*>& items, UiSize 
     UiSize64 totalSize(0, 0);  // 64位计算避免溢出
     int32_t validCount = 0;    // 统计参与间隔计算的有效控件（有宽度或边距）
 
+    // 扣除容器内边距后，才是子控件的可用区域：必须与真实布局（ArrangeChildren 中的 DeflatePadding）
+    // 保持同一口径，否则自动换行的子控件会按偏大的宽度估算高度，导致容器高度偏小、内容被裁剪
+    UiPadding rcPadding;
+    if (GetOwner() != nullptr) {
+        rcPadding = GetOwner()->GetPadding();
+    }
+    szAvailable.cx -= (rcPadding.left + rcPadding.right);
+    szAvailable.cy -= (rcPadding.top + rcPadding.bottom);
+    szAvailable.Validate();
+
     for (Control* pControl : items) {
         if ((pControl == nullptr) || !pControl->IsVisible() || pControl->IsFloat()) {
             continue;
@@ -490,11 +506,7 @@ UiSize64 HLayout::EstimateLayoutSize(const std::vector<Control*>& items, UiSize 
         totalSize.cx += (int64_t)(validCount - 1) * GetChildMarginX();
     }
 
-    // 累加容器内边距（无条件计入）
-    UiPadding rcPadding;
-    if (GetOwner() != nullptr) {
-        rcPadding = GetOwner()->GetPadding();
-    }
+    // 累加容器内边距（无条件计入，rcPadding 已在函数开头算好）
     totalSize.cx += rcPadding.left + rcPadding.right;
     totalSize.cy += rcPadding.top + rcPadding.bottom;
 

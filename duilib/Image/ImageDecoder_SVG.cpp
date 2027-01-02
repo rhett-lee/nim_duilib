@@ -7,9 +7,15 @@
 #include "duilib/Utils/StringConvert.h"
 #include "duilib/Core/GlobalManager.h"
 #include <cmath>
+#include <cstring>
+#include <list>
 
-#if defined(__GNUC__) && !defined(__clang__)
+#if defined(__GNUC__) || defined(__clang__)
     #pragma GCC diagnostic push
+    #pragma GCC diagnostic ignored "-Wsign-compare"
+#endif
+#if defined(__GNUC__) && !defined(__clang__)
+    //该告警分组仅GCC支持，Clang下会提示未知分组
     #pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
 #endif
 
@@ -22,7 +28,7 @@
     #include "duilib/third_party/svg/nanosvgrast.h"
 #pragma warning (pop)
 
-#if defined(__GNUC__) && !defined(__clang__)
+#if defined(__GNUC__) || defined(__clang__)
     #pragma GCC diagnostic pop
 #endif
 
@@ -73,6 +79,10 @@ namespace NanoSvgDecoder
         }
 
         std::unique_ptr<NSVGimage, SvgDeleter> svg((NSVGimage*)svgData);
+        if (svg == nullptr) {
+            //解析失败（XML格式非法时返回空指针），避免解引用空指针
+            return false;
+        }
         int width = (int)std::ceil(svg->width);
         int height = (int)std::ceil(svg->height);
         if (width <= 0 || height <= 0) {
@@ -109,12 +119,14 @@ public:
     */
     virtual std::shared_ptr<IBitmap> GetBitmap(const UiSize& szImageSize, SvgReplaceColorCallbackFunction svgReplaceColorCallback) override
     {
-        const uint32_t nImageWidth = szImageSize.cx > 0 ? (uint32_t)szImageSize.cx : m_nImageWidth;
-        const uint32_t nImageHeight = szImageSize.cy > 0 ? (uint32_t)szImageSize.cy : m_nImageHeight;
+        uint32_t nImageWidth = szImageSize.cx > 0 ? (uint32_t)szImageSize.cx : m_nImageWidth;
+        uint32_t nImageHeight = szImageSize.cy > 0 ? (uint32_t)szImageSize.cy : m_nImageHeight;
         ASSERT((nImageWidth > 0) && (nImageHeight > 0));
-        if ((nImageWidth <= 0) || (nImageHeight <= 0)) {
+        if ((nImageWidth == 0) || (nImageHeight == 0)) {
             return nullptr;
         }
+        //按加载限制钳制光栅化尺寸（超限时按比例缩小，而不是拒绝）
+        ScaleImageSizeToLimit(m_loadLimits, nImageWidth, nImageHeight);
 
         //检查颜色值是否变化，如果变化则需要重新生成图片
         if (!m_svgReplaceTextList.empty() && !m_svgText.empty()) {
@@ -130,22 +142,29 @@ public:
                 float fImageSizeScale = m_fImageSizeScale;
                 sk_sp<SkSVGDOM> svgDom = SvgImageImpl::LoadSvgImage(spMemStream.get(), fImageSizeScale, false,
                                                                     nLoadedImageWidth, nLoadedImageHeight);
+                //按加载限制钳制尺寸，与m_nImageWidth/m_nImageHeight的比较口径保持一致
+                ScaleImageSizeToLimit(m_loadLimits, nLoadedImageWidth, nLoadedImageHeight);
                 ASSERT(svgDom != nullptr);
                 ASSERT(nLoadedImageWidth == m_nImageWidth);
                 ASSERT(nLoadedImageHeight == m_nImageHeight);
                 if ((svgDom != nullptr) && (nLoadedImageWidth == m_nImageWidth) && (nLoadedImageHeight == m_nImageHeight)) {
                     //重现加载成功
                     m_svgDom = svgDom;
-                    m_pBitmap.reset();
+                    m_cachedBitmaps.clear();
                 }
             }
         }
 
-        if ((m_pBitmap != nullptr) &&
-            (m_pBitmap->GetWidth() == nImageWidth) &&
-            (m_pBitmap->GetHeight() == nImageHeight)) {
-            //使用缓存位图
-            return m_pBitmap;
+        //查找缓存的位图：支持少量不同尺寸的缓存，避免同一SVG在不同尺寸间切换绘制时反复重新栅格化
+        for (std::list<CachedBitmap>::iterator it = m_cachedBitmaps.begin(); it != m_cachedBitmaps.end(); ++it) {
+            if ((it->nWidth == nImageWidth) && (it->nHeight == nImageHeight) && (it->pBitmap != nullptr)) {
+                std::shared_ptr<IBitmap> pCachedBitmap = it->pBitmap;
+                if (it != m_cachedBitmaps.begin()) {
+                    //LRU：将最近使用的缓存移动到链表头部
+                    m_cachedBitmaps.splice(m_cachedBitmaps.begin(), m_cachedBitmaps, it);
+                }
+                return pCachedBitmap;
+            }
         }
 
         ASSERT(m_svgDom != nullptr);
@@ -184,8 +203,17 @@ public:
         if (!pBitmap->Init(nImageWidth, nImageHeight, skBitmap.getPixels())) {
             pBitmap.reset();
         }
-        //记录缓存位图，避免每次都重新生成位图
-        m_pBitmap = pBitmap;
+        if (pBitmap != nullptr) {
+            //记录缓存位图，避免每次绘制都重新生成位图
+            CachedBitmap cachedBitmap;
+            cachedBitmap.nWidth = nImageWidth;
+            cachedBitmap.nHeight = nImageHeight;
+            cachedBitmap.pBitmap = pBitmap;
+            m_cachedBitmaps.push_front(cachedBitmap);
+            while (m_cachedBitmaps.size() > kMaxCachedBitmapCount) {
+                m_cachedBitmaps.pop_back();
+            }
+        }
         return pBitmap;
     }
 
@@ -210,10 +238,10 @@ public:
             return;
         }
         DStringA svgReplaceColor = StringConvert::TToUTF8(strSvgReplaceColor);
-        std::list<DStringA> colorsList = StringUtil::Split(svgReplaceColor, ";");
+        std::vector<DStringA> colorsList = StringUtil::Split(svgReplaceColor, ";");
         for (DStringA colorPair : colorsList) {
             StringUtil::Trim(colorPair);
-            std::list<DStringA> colors = StringUtil::Split(colorPair, "|");
+            std::vector<DStringA> colors = StringUtil::Split(colorPair, "|");
             if (colors.size() == 2) {
                 DStringA srcColor = *colors.begin();
                 DStringA destColor = *colors.rbegin();
@@ -366,7 +394,7 @@ public:
         //计算缩放后的大小
         nImageWidth = ImageUtil::GetScaledImageSize((uint32_t)nSvgImageWidth, fImageSizeScale);
         nImageHeight = ImageUtil::GetScaledImageSize((uint32_t)nSvgImageHeight, fImageSizeScale);
-        ASSERT((nImageHeight > 0) && (nImageHeight > 0));
+        ASSERT((nImageWidth > 0) && (nImageHeight > 0));
         if ((nImageWidth < 1) || (nImageHeight < 1)) {
             return nullptr;
         }
@@ -383,6 +411,9 @@ public:
     //缩放比例
     float m_fImageSizeScale = IMAGE_SIZE_SCALE_NONE;
 
+    //图片加载限制（用于钳制光栅化尺寸，防止图片解压炸弹）
+    ImageLoadLimits m_loadLimits;
+
 public:
     //SVG源码文本
     DStringA m_svgText;
@@ -397,8 +428,24 @@ public:
     sk_sp<SkSVGDOM> m_svgDom;
 
 private:
-    //缓存位图
-    std::shared_ptr<IBitmap> m_pBitmap;
+    //缓存位图的容量：支持同一SVG在少量不同尺寸下复用，避免单一缓存被不同尺寸交替覆盖导致重复栅格化
+    static constexpr size_t kMaxCachedBitmapCount = 3;
+
+    //缓存的位图信息
+    struct CachedBitmap
+    {
+        //位图宽度
+        uint32_t nWidth = 0;
+
+        //位图高度
+        uint32_t nHeight = 0;
+
+        //缓存的位图
+        std::shared_ptr<IBitmap> pBitmap;
+    };
+
+    //缓存位图列表：头部为最近使用的位图，尾部为最久未使用的位图
+    std::list<CachedBitmap> m_cachedBitmaps;
 };
 
 ImageDecoder_SVG::ImageDecoder_SVG()
@@ -430,12 +477,8 @@ bool ImageDecoder_SVG::CanDecode(const uint8_t* data, size_t dataLen) const
     if ((data == nullptr) || (dataLen < 8)) {
         return false;
     }
-
-    // 转换为字符串进行检查
-    std::string headerStr(reinterpret_cast<const char*>(data), dataLen);
-
-    // 检查常见的SVG开头
-    return (headerStr.substr(0, 5) == "<?xml") || (headerStr.substr(0, 4) == "<svg");
+    //只比较开头的几个字符即可，避免把整个文件复制为字符串
+    return (memcmp(data, "<?xml", 5) == 0) || (memcmp(data, "<svg", 4) == 0);
 }
 
 std::unique_ptr<IImage> ImageDecoder_SVG::LoadImageData(const ImageDecodeParam& decodeParam)
@@ -491,12 +534,15 @@ std::unique_ptr<IImage> ImageDecoder_SVG::LoadImageData(const ImageDecodeParam& 
     if (svgDom == nullptr) {
         return nullptr;
     }
+    //按加载限制钳制SVG的固有尺寸（超限时按比例缩小，而不是拒绝）
+    ScaleImageSizeToLimit(decodeParam.m_loadLimits, nImageWidth, nImageHeight);
 
     SvgImageImpl* pSvgImageImpl = new SvgImageImpl;
     std::shared_ptr<ISvgImage> pSvgImage(pSvgImageImpl);
     pSvgImageImpl->m_nImageWidth = nImageWidth;
     pSvgImageImpl->m_nImageHeight = nImageHeight;
     pSvgImageImpl->m_fImageSizeScale = fImageSizeScale;
+    pSvgImageImpl->m_loadLimits = decodeParam.m_loadLimits;
     pSvgImageImpl->m_svgDom = svgDom;
 
     //保存需要替换的源数据

@@ -8,7 +8,8 @@
 
 namespace ui
 {
-/** JPEG格式的图片数据(加载时不做图像数据解码，在获取位图时解码图像数据)
+/** JPEG格式的图片数据(加载阶段只解析文件头，不读取完整文件、不做像素解码)
+*   完整的文件数据读取与像素解码在解码线程中执行；同步模式下推迟到首次获取位图时执行
 */
 class Image_JPEG: public IBitmapImage
 {
@@ -20,13 +21,17 @@ public:
      * @param [in] bAsyncDecode 是否支持异步线程解码图片数据
      * @param [in] rcMaxDestRectSize 目标区域大小，用于优化加载性能
      * @param [in] bAssertEnabled 当遇到图片数据错误时，是否允许断言
+     * @param [in] loadLimits 图片加载限制（防止图片解压炸弹）
+     * @param [out] bLimitExceeded 返回true表示因为超过加载限制而拒绝
      */
     bool LoadImageFile(std::vector<uint8_t>& fileData,
                        const FilePath& imageFilePath,
                        float fImageSizeScale,
                        bool bAsyncDecode,
                        const UiSize& rcMaxDestRectSize,
-                       bool bAssertEnabled);
+                       bool bAssertEnabled,
+                       const ImageLoadLimits& loadLimits,
+                       bool* bLimitExceeded = nullptr);
 
 public:
     Image_JPEG();
@@ -66,6 +71,10 @@ public:
     */
     virtual uint32_t GetDecodedFrameIndex() const override;
 
+    /** 设置异步解码的状态（UI线程提交解码任务前置位，解码任务结束时清除）
+    */
+    virtual void SetAsyncDecoding(bool bDecoding) override;
+
     /** 延迟解码图片数据（可以在多线程中调用）
     * @param [in] nMinFrameIndex 至少需要解码到哪一帧（帧索引号，从0开始编号）
     * @param [in] IsAborted 解码终止终止测试函数，返回true表示终止，否则表示正常操作
@@ -81,9 +90,31 @@ public:
     virtual bool MergeDelayDecodeData() override;
 
 private:
-    /** 解码图片数据
+    /** 解码图片数据（可以在多线程中调用）
     */
-    std::shared_ptr<IBitmap> DecodeBitmap() const;
+    std::shared_ptr<IBitmap> DecodeBitmap();
+
+    /** 准备解码所需的数据：文件数据与解码句柄（可以在多线程中调用）
+    *   加载阶段对于大文件只记录了文件路径，文件数据与解码句柄在此处补齐
+    * @return 返回true表示数据准备成功
+    */
+    bool PrepareDecodeData();
+
+    /** 解析JPEG文件头，获取图片的宽度和高度（只使用文件头部的数据，不执行像素解码）
+    * @param [in] headerData 文件头部的数据（通常是文件的起始部分）
+    * @param [out] nWidth 返回图片的宽度
+    * @param [out] nHeight 返回图片的高度
+    * @return 返回true表示解析成功
+    */
+    static bool GetImageSizeFromHeader(const std::vector<uint8_t>& headerData, uint32_t& nWidth, uint32_t& nHeight);
+
+    /** 计算解码后的图片宽度、高度与缩放比例
+    * @param [in] nWidth 图片的原始宽度
+    * @param [in] nHeight 图片的原始高度
+    * @param [in] fImageSizeScale 期望的图片缩放比例
+    * @param [in] rcMaxDestRectSize 目标区域大小，用于优化加载性能
+    */
+    void CalcImageSize(int32_t nWidth, int32_t nHeight, float fImageSizeScale, const UiSize& rcMaxDestRectSize);
 
 private:
     /** 私有实现数据

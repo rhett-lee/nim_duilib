@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window size="980,740" min_size="760,540" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}" shadow_type="default" size_box="2,2,2,2"
+        icon="public/caption/logo.ico">
+    <!-- 本页面的列表项/树节点默认高度：继承 list_item 的配色，仅作用于本窗口，
+         避免影响其它页面中依赖拉伸或内容高度计算的列表项 -->
+    <Class name="list_view_item" class="list_item" height="24"/>
+    <VBox bkcolor="bg_window_main">
+        <HBox class="window_title_bar">
+            <HBox margin="0,0,30,0" valign="center" width="auto" height="auto" mouse_enabled="false">
+                <Control class="title_bar_logo"/>
+                <Label class="title_bar_title" text_id="STRID_LISTVIEW_WINDOW_TITLE"/>
+            </HBox>
+            <Control mouse_enabled="false"/>
+            <HBox margin="0,0,0,0" valign="center" width="auto" height="${SIZE_TITLEBAR_HEIGHT}">
+                <Button class="btn_switch_theme" margin="0,2,0,2"/>
+                <Button class="btn_switch_language" margin="0,2,0,2"/>
+                <Button class="btn_window_close" margin="0"/>
+            </HBox>
+        </HBox>
+
+        <VScrollBox width="stretch" height="stretch" vscrollbar="true" hscrollbar="false" padding="16,12,16,16">
+            <VBox width="stretch" height="auto">
+                <Label text_id="STRID_LISTVIEW_DESC"
+                       font="system_regular_12" text_color="text_muted" margin="4,0,4,10"
+                       multi_line="true" auto_tooltip="true"/>
+
+                <HBox height="30" margin="4,4,4,8" valign="center">
+                    <Control width="4" height="16" bkcolor="color_blue_light" border_round="2,2" valign="center"/>
+                    <Label text_id="STRID_LISTVIEW_VLIST" font="system_bold_15" text_color="text_default"
+                           margin="8,0,0,0" valign="center"/>
+                    <Control/>
+                </HBox>
+                <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
+                      padding="12,12,12,12" height="auto">
+                    <VListBox class="list" name="list_v" height="200" padding="5,3,5,3">
+                        <ListBoxItem class="list_view_item" text="ListBoxItem 0"/>
+                        <ListBoxItem class="list_view_item" text="ListBoxItem 1"/>
+                        <ListBoxItem class="list_view_item" text="ListBoxItem 2"/>
+                        <ListBoxItem class="list_view_item" text="ListBoxItem 3"/>
+                    </VListBox>
+                </VBox>
+
+                <HBox height="30" margin="4,18,4,8" valign="center">
+                    <Control width="4" height="16" bkcolor="color_blue_light" border_round="2,2" valign="center"/>
+                    <Label text_id="STRID_LISTVIEW_HLIST" font="system_bold_15" text_color="text_default"
+                           margin="8,0,0,0" valign="center"/>
+                    <Control/>
+                </HBox>
+                <HBox height="140" child_margin="10">
+                    <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
+                          padding="12,12,12,12" height="stretch" width="50%">
+                        <Label text="HListBox" font="system_regular_12" text_color="text_muted"/>
+                        <HListBox class="list" name="list_h" height="80" margin="0,8,0,0" padding="5,3,5,3">
+                            <ListBoxItem class="list_item" width="110" text="Horizontal 0"/>
+                            <ListBoxItem class="list_item" width="110" text="Horizontal 1"/>
+                            <ListBoxItem class="list_item" width="110" text="Horizontal 2"/>
+                            <ListBoxItem class="list_item" width="110" text="Horizontal 3"/>
+                        </HListBox>
+                    </VBox>
+                    <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
+                          padding="12,12,12,12" height="stretch" width="50%">
+                        <Label text_id="STRID_LISTVIEW_LISTBOX_DEFAULT" font="system_regular_12" text_color="text_muted"/>
+                        <HListBox class="list" name="list_base" height="80" margin="0,8,0,0" padding="5,3,5,3">
+                            <ListBoxItem class="list_item" width="110" text="Base 0"/>
+                            <ListBoxItem class="list_item" width="110" text="Base 1"/>
+                        </HListBox>
+                    </VBox>
+                </HBox>
+
+                <HBox height="30" margin="4,18,4,8" valign="center">
+                    <Control width="4" height="16" bkcolor="color_blue_light" border_round="2,2" valign="center"/>
+                    <Label text_id="STRID_LISTVIEW_TREE" font="system_bold_15" text_color="text_default"
+                           margin="8,0,0,0" valign="center"/>
+                    <Control/>
+                </HBox>
+                <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
+                      padding="12,12,12,12" height="auto">
+                    <TreeView class="list" name="tree_view" height="200" padding="5,3,5,3" indent="18">
+                        <TreeNode class="list_view_item" text="Root Node">
+                            <TreeNode class="list_view_item" text="Child A"/>
+                            <TreeNode class="list_view_item" text="Child B">
+                                <TreeNode class="list_view_item" text="Grandchild B-1"/>
+                                <TreeNode class="list_view_item" text="Grandchild B-2"/>
+                            </TreeNode>
+                        </TreeNode>
+                        <TreeNode class="list_view_item" text="Root Node 2"/>
+                    </TreeView>
+                </VBox>
+
+                <HBox height="30" margin="4,18,4,8" valign="center">
+                    <Control width="4" height="16" bkcolor="color_accent" border_round="2,2" valign="center"/>
+                    <Label text_id="STRID_LISTVIEW_EVENT" font="system_bold_15" text_color="text_default" margin="8,0,0,0" valign="center"/>
+                    <Control/>
+                </HBox>
+                <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
+                      padding="16,14,16,14" height="auto">
+                    <Label name="list_event_label" text_id="STRID_LISTVIEW_EVENT_DEFAULT" font="system_regular_14"
+                           text_color="text_default" multi_line="true" auto_tooltip="true"/>
+                </VBox>
+            </VBox>
+        </VScrollBox>
+    </VBox>
+</Window>

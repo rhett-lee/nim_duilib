@@ -1,6 +1,7 @@
 #include "RenderForm.h"
 #include "RenderTest1.h"
 #include "RenderTest2.h"
+#include "duilib/Core/Shadow.h"
 
 RenderForm::RenderForm()
 {
@@ -22,31 +23,192 @@ DString RenderForm::GetSkinFile()
 
 void RenderForm::OnInitWindow()
 {
+    //绑定标题栏的窗口按钮与语言/主题切换按钮
+    ui::WindowImplBase::OnInitWindow();
+
     TestPropertyGrid();
 
     //MenuBar测试
     ui::MenuBar* pMenuBar = dynamic_cast<ui::MenuBar*>(FindControl(_T("menu_bar_test")));
     if (pMenuBar != nullptr) {
-        pMenuBar->AddTopMenu(_T("1"), _T("File"),      _T(""), DString(DUILIB_PUBLIC_RES_DIR) + _T("/menu/rich_edit_menu.xml"));
-        pMenuBar->AddTopMenu(_T("2"), _T("Edit"),      _T(""), _T("controls\\menu\\settings_menu.xml"));
-        pMenuBar->AddTopMenu(_T("3"), _T("Selection"), _T(""), DString(DUILIB_PUBLIC_RES_DIR) + _T("/menu/rich_edit_menu.xml"));
-        pMenuBar->AddTopMenu(_T("4"), _T("View1"),      _T(""), _T("controls/menu/settings_menu.xml"));
-        pMenuBar->AddTopMenu(_T("5"), _T("View2"),       _T(""), DString(DUILIB_PUBLIC_RES_DIR) + _T("/menu/rich_edit_menu.xml"));
+        pMenuBar->AddTopMenu(_T("1"), _T(""), _T("STRID_RENDER_MENU_FILE"),      DString(DUILIB_PUBLIC_RES_DIR) + _T("/menu/rich_edit_menu.xml"));
+        pMenuBar->AddTopMenu(_T("2"), _T(""), _T("STRID_RENDER_MENU_EDIT"),      _T("controls/menu/settings_menu.xml"));
+        pMenuBar->AddTopMenu(_T("3"), _T(""), _T("STRID_RENDER_MENU_SELECTION"), DString(DUILIB_PUBLIC_RES_DIR) + _T("/menu/rich_edit_menu.xml"));
+        pMenuBar->AddTopMenu(_T("4"), _T(""), _T("STRID_RENDER_MENU_VIEW1"),     _T("controls/menu/settings_menu.xml"));
+        pMenuBar->AddTopMenu(_T("5"), _T(""), _T("STRID_RENDER_MENU_VIEW2"),     DString(DUILIB_PUBLIC_RES_DIR) + _T("/menu/rich_edit_menu.xml"));
         pMenuBar->AddTopMenu(_T("6"), _T("  ...  "),   _T(""), DString(DUILIB_PUBLIC_RES_DIR) + _T("/menu/rich_edit_menu.xml"), _T(""), _T("text_padding='8,1,8,7'"));
+
+        //注册菜单命令激活的响应函数
+        ui::MenuBarItemActivatedEvent callback = [](const DString& menuItemId,
+                                                    const DString& menuName, int32_t nMenuLevel,
+                                                    const DString& itemName, size_t nItemIndex) {
+                (void)menuItemId;
+                (void)menuName;
+                (void)nMenuLevel;
+                (void)itemName;
+                (void)nItemIndex;
+            };
+        pMenuBar->AttachMenuBarItemActivated(callback);
     }
 
-    //注册菜单命令激活的响应函数
-    ui::MenuBarItemActivatedEvent callback = [](const DString& menuItemId,
-                                                const DString& menuName, int32_t nMenuLevel,
-                                                const DString& itemName, size_t nItemIndex) {
-            (void)menuItemId;
-            (void)menuName;
-            (void)nMenuLevel;
-            (void)itemName;
-            (void)nItemIndex;
-            int ii = 0;
-        };
-    pMenuBar->AttachMenuBarItemActivated(callback);
+#if defined (DUILIB_BUILD_FOR_SDL) || !defined (DUILIB_BUILD_FOR_WIN) || defined (_M_ARM64)
+    //GL渲染后端仅在Windows平台且非SDL构建模式下可用：不可用时隐藏“渲染后端”分组
+    ui::Control* pBackendBox = FindControl(_T("render_backend_box"));
+    if (pBackendBox != nullptr) {
+        pBackendBox->SetVisible(false);
+    }
+#endif
+    InitShadowTestPage();
+}
+
+void RenderForm::InitShadowTestPage()
+{
+    m_shadowOptions.clear();
+    //为页面内所有单选选项绑定选中事件：XML中的apply_attribute先执行，本事件随后同步界面状态
+    AttachOptionSelectEvents(FindControl(_T("shadow_page_scroll")));
+
+    //“恢复默认”按钮：XML中先执行apply_attribute(shadow_type=default)，本事件随后同步界面状态
+    ui::Control* pDefaultButton = FindControl(_T("shadow_default_btn"));
+    if (pDefaultButton != nullptr) {
+        pDefaultButton->AttachBubbledEvent(ui::kEventClick, [this](const ui::EventArgs& /*args*/) {
+            RefreshShadowTestPageState();
+            return true;
+        }, 0);
+    }
+
+    RefreshShadowTestPageState();
+}
+
+void RenderForm::AttachOptionSelectEvents(ui::Control* pControl)
+{
+    if (pControl == nullptr) {
+        return;
+    }
+    if (dynamic_cast<ui::Option*>(pControl) != nullptr) {
+        m_shadowOptions.push_back(pControl);
+        //使用冒泡事件：冒泡事件的回调在XML的普通事件(apply_attribute)之后执行
+        pControl->AttachBubbledEvent(ui::kEventSelect, [this](const ui::EventArgs& /*args*/) {
+            RefreshShadowTestPageState();
+            return true;
+        }, 0);
+    }
+    ui::Box* pBox = dynamic_cast<ui::Box*>(pControl);
+    if (pBox != nullptr) {
+        const size_t nItemCount = pBox->GetItemCount();
+        for (size_t i = 0; i < nItemCount; ++i) {
+            AttachOptionSelectEvents(pBox->GetItemAt(i));
+        }
+    }
+}
+
+void RenderForm::RefreshShadowTestPageState()
+{
+    const bool bSystemShadowSupported = IsSystemShadowSupported();
+    const bool bUseSystemCaption = IsUseSystemCaption();
+    const bool bShadowAttached = IsShadowAttached();
+    const bool bLayeredWindow = IsLayeredWindow();
+    const bool bGpuBackend = GetRenderBackendType() == ui::RenderBackendType::kNativeGL_BackendType;
+
+    auto SetControlEnabled = [this](const DString& controlName, bool bEnable) {
+        ui::Control* pControl = FindControl(controlName);
+        if (pControl != nullptr) {
+            pControl->SetEnabled(bEnable);
+        }
+    };
+    auto SelectOption = [this](const DString& optionName) {
+        ui::Option* pOption = dynamic_cast<ui::Option*>(FindControl(optionName));
+        if (pOption != nullptr) {
+            pOption->Selected(true);
+        }
+    };
+
+    //阴影类型：未开启阴影或使用系统标题栏时整体禁用
+    ui::Control* pShadowTypeBox = FindControl(_T("shadow_type_box"));
+    if (pShadowTypeBox != nullptr) {
+        pShadowTypeBox->SetEnabled(bShadowAttached && !bUseSystemCaption);
+    }
+    //系统阴影选项：本机不支持系统阴影时禁用
+    const DString systemShadowOptions[] = {
+        _T("shadow_type_system_default"),
+        _T("shadow_type_system_not_round"),
+        _T("shadow_type_system_round"),
+        _T("shadow_type_system_small_round"),
+    };
+    for (const DString& optionName : systemShadowOptions) {
+        SetControlEnabled(optionName, bSystemShadowSupported);
+    }
+
+    //Wayland桌面环境下，禁止切换为系统标题栏（不支持）
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    if (IsWindow()) {
+        SetControlEnabled(_T("caption_system"), !NativeWnd()->IsVideoDriverWayland());
+    }
+#endif
+    //阴影开启或者关闭：仅在自绘标题栏时开启
+    SetControlEnabled(_T("shadow_on"), !bUseSystemCaption);
+    SetControlEnabled(_T("shadow_off"), !bUseSystemCaption);
+
+    //吸附：仅在开启阴影时可用
+    SetControlEnabled(_T("snap_on"), bShadowAttached);
+    SetControlEnabled(_T("snap_off"), bShadowAttached);
+
+    //alpha/opacity：仅在分层窗口时可用
+    SetControlEnabled(_T("alpha_220"), bLayeredWindow);
+    SetControlEnabled(_T("alpha_255"), bLayeredWindow);
+    SetControlEnabled(_T("opacity_220"), bLayeredWindow);
+    SetControlEnabled(_T("opacity_255"), bLayeredWindow);
+
+    //抗锯齿/垂直同步：仅在GL/GPU渲染后端时可用
+    SetControlEnabled(_T("msaa_0"), bGpuBackend);
+    SetControlEnabled(_T("msaa_4"), bGpuBackend);
+    SetControlEnabled(_T("msaa_8"), bGpuBackend);
+    SetControlEnabled(_T("vsync_on"), bGpuBackend);
+    SetControlEnabled(_T("vsync_off"), bGpuBackend);
+
+    //统一设置禁用选项的透明度，提供可见的禁用反馈
+    for (ui::Control* pOption : m_shadowOptions) {
+        if (pOption != nullptr) {
+            pOption->SetAlpha(pOption->IsEnabled() ? 255 : 96);
+        }
+    }
+
+    //同步各选项的选中状态（属性切换可能联动修改分层窗口、阴影等属性）
+    SelectOption(bUseSystemCaption ? _T("caption_system") : _T("caption_custom"));
+    SelectOption(bLayeredWindow ? _T("layered_on") : _T("layered_off"));
+    SelectOption(GetLayeredWindowAlpha() <= 237 ? _T("alpha_220") : _T("alpha_255"));
+    SelectOption(GetLayeredWindowOpacity() <= 237 ? _T("opacity_220") : _T("opacity_255"));
+    SelectOption(bShadowAttached ? _T("shadow_on") : _T("shadow_off"));
+    SelectOption(IsEnableShadowSnap() ? _T("snap_on") : _T("snap_off"));
+
+    //阴影类型：显示实际生效的类型（default 会被解析为具体类型）
+    ui::ShadowType nShadowType = GetShadowType();
+    if (nShadowType == ui::ShadowType::kShadowDefault) {
+        nShadowType = ui::Shadow::GetSupportedShadowType(this, nShadowType);
+    }
+    const DString shadowTypeName = ui::Shadow::GetShadowTypeName(nShadowType);
+    if (!shadowTypeName.empty()) {
+        SelectOption(_T("shadow_type_") + shadowTypeName);
+    }
+
+    //default 在当前环境下的解析结果（随分层窗口、系统阴影支持情况变化）
+    ui::Label* pResolvedLabel = dynamic_cast<ui::Label*>(FindControl(_T("shadow_default_resolved")));
+    if (pResolvedLabel != nullptr) {
+        pResolvedLabel->SetText(ui::Shadow::GetShadowTypeName(ui::Shadow::GetSupportedShadowType(this, ui::ShadowType::kShadowDefault)));
+    }
+
+    //渲染后端相关
+    SelectOption(bGpuBackend ? _T("backend_gl") : _T("backend_cpu"));
+    const int32_t nMsaaSampleCount = GetRenderMsaaSampleCount();
+    if (nMsaaSampleCount >= 8) {
+        SelectOption(_T("msaa_8"));
+    }
+    else if (nMsaaSampleCount >= 4) {
+        SelectOption(_T("msaa_4"));
+    }
+    else {
+        SelectOption(_T("msaa_0"));
+    }
+    SelectOption(IsRenderDisableVsync() ? _T("vsync_off") : _T("vsync_on"));
 }
 
 void RenderForm::OnCloseWindow()
@@ -173,14 +335,7 @@ void RenderForm::TestPropertyGrid()
         _T("STRID_RENDER_PROPGRID_FONT_SIZE_5"),  // 五号
         _T("STRID_RENDER_PROPGRID_DESC_SET_FONT_SIZE"));  // 描述信息：设置字体大小
 
-    auto s000 = p21->GetPropertyNewValue();
-    auto s001 = p21->GetFontSize();
-    auto s002 = p21->GetDpiFontSize();
-
-    auto s003 = p21->GetFontSizeById(_T("STRID_RENDER_PROPGRID_FONT_SIZE_6"));  // 六号
-    auto s004 = p21->GetDpiFontSizeById(_T("STRID_RENDER_PROPGRID_FONT_SIZE_6"));  // 六号
-
-    auto p22 = pPropertyGrid->AddColorPropertyById(pGroup,
+    pPropertyGrid->AddColorPropertyById(pGroup,
         _T("STRID_RENDER_PROPGRID_COLOR"),  // 颜色
         _T("STRID_RENDER_PROPGRID_COLOR_BLUE"),  // Blue
         _T("STRID_RENDER_PROPGRID_DESC_SET_FONT_COLOR"));  // 描述信息：设置字体颜色
@@ -251,7 +406,7 @@ void RenderForm::TestPropertyGrid()
         0, false);  
     pPropertyGrid->AddHotKeyPropertyById(pGroup,
         _T("STRID_RENDER_PROPGRID_HOTKEY_4"),  // 热键4
-        _T("Ctrl+Shift"),
+        _T("Ctrl+Alt+C"),
         _T("STRID_RENDER_PROPGRID_DESC_HOTKEY_4"), // 描述信息：热键 HotKey控件4
         0, false);  
 
@@ -281,6 +436,39 @@ void RenderForm::TestPropertyGrid()
         _T("STRID_RENDER_PROPGRID_FOLDER"),  // 文件夹
         _T("C:\\Test\\"),
         _T("STRID_RENDER_PROPGRID_DESC_FOLDER"), 0, false);  // 描述信息：文件夹
+
+    // 分组九（布尔值/数值/多行文本）
+    pGroup = pPropertyGrid->AddGroupById(
+        _T("STRID_RENDER_PROPGRID_GROUP_9"),   // 分组九
+        _T("STRID_RENDER_PROPGRID_DESC_GROUP_9"));  // 描述信息九
+    auto p90 = pPropertyGrid->AddBoolPropertyById(pGroup,
+        _T("STRID_RENDER_PROPGRID_PROPERTY_BOOL"),  // 布尔属性
+        _T("true"),
+        _T("STRID_RENDER_PROPGRID_DESC_PROPERTY_BOOL"),  // 描述信息：布尔属性
+        0, false);
+    p90->SetDefaultValue(_T("true"));
+    auto p91 = pPropertyGrid->AddNumberPropertyById(pGroup,
+        _T("STRID_RENDER_PROPGRID_PROPERTY_INT"),  // 整数属性
+        _T("10"),
+        _T("STRID_RENDER_PROPGRID_DESC_PROPERTY_INT"),  // 描述信息：整数属性
+        0, false);
+    p91->SetNumberRange(true, -100, 100, 0, 5);
+    auto p92 = pPropertyGrid->AddNumberPropertyById(pGroup,
+        _T("STRID_RENDER_PROPGRID_PROPERTY_FLOAT"),  // 浮点数属性
+        _T("3.14"),
+        _T("STRID_RENDER_PROPGRID_DESC_PROPERTY_FLOAT"),  // 描述信息：浮点数属性
+        0, false);
+    p92->SetNumberRange(false, -100.0, 100.0, 2, 1.0);
+    auto p93 = pPropertyGrid->AddMultiLineTextPropertyById(pGroup,
+        _T("STRID_RENDER_PROPGRID_PROPERTY_MULTILINE"),  // 多行文本属性
+        _T("Line1\nLine2"),
+        _T("STRID_RENDER_PROPGRID_DESC_PROPERTY_MULTILINE"),  // 描述信息：多行文本属性
+        0, false);
+    p93->SetDefaultValue(_T("Line1\nLine2"));
+
+    // 启用过滤框与悬停描述信息
+    pPropertyGrid->SetEnableFilterBox(true);
+    pPropertyGrid->SetShowDescriptionToolTip(true);
 }
 
 void RenderForm::CheckPropertyGridResult()

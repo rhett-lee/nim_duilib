@@ -1,0 +1,330 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window size="1000,780" snap_layout_menu="true" sys_menu="true" sys_menu_rect="0,0,${SIZE_TITLEBAR_HEIGHT},${SIZE_TITLEBAR_HEIGHT}" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}"
+        shadow_type="default" size_box="2,2,2,2" min_size="820,560" icon="public/caption/logo.ico">
+    <VBox bkcolor="bg_window_main">
+        <!-- 标题栏 -->
+        <HBox class="window_title_bar">
+            <HBox margin="0,0,30,0" valign="center" width="auto" height="auto" mouse_enabled="false">
+                <Control class="title_bar_logo"/>
+                <Label class="title_bar_title" text="Controls Gallery"/>
+                <Label text_id="STRID_ANIM_TITLE" text_color="text_muted" valign="center" margin="8,0,0,0" mouse_enabled="false"/>
+            </HBox>
+            <Control mouse_enabled="false"/>
+            <HBox valign="center" width="auto" height="${SIZE_TITLEBAR_HEIGHT}">
+                <Button class="btn_switch_theme" margin="0,2,0,2"/>
+                <Button class="btn_switch_language" margin="0,2,0,2"/>
+                <Button class="btn_window_min" margin="0,2,0,2"/>
+                <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
+                    <Button class="btn_window_max" margin="0"/>
+                    <Button class="btn_window_restore" visible="false" margin="0"/>
+                </Box>
+                <Button class="btn_window_close" margin="0"/>
+            </HBox>
+        </HBox>
+
+        <VScrollBox width="stretch" height="stretch" vscrollbar="true" hscrollbar="false" padding="18,14,18,18">
+            <VBox width="stretch" height="auto">
+
+                <!-- 页面说明 -->
+                <VBox bkcolor="color_accent" bkcolor2="color_blue_light" bkcolor2_direction="3"
+                      border_round="12,12" padding="20,16,20,16" width="stretch" height="auto">
+                    <Label text_id="STRID_ANIM_HEADER_TITLE" font="system_bold_18" text_color="#FFFFFFFF"/>
+                    <Label text_id="STRID_ANIM_HEADER_DESC" font="system_regular_12" text_color="#E6FFFFFF"
+                           margin="0,6,0,0" width="stretch" height="auto"
+                           multi_line="true" replace_newline="true" auto_tooltip="true"/>
+                </VBox>
+
+                <!-- 1. 全局参数 -->
+                <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
+                      padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
+                    <HBox height="24" valign="center">
+                        <Control width="6" height="16" bkcolor="color_accent" border_round="3,3" valign="center"/>
+                        <Label text_id="STRID_ANIM_CARD1_TITLE" font="system_bold_15" text_color="text_default" margin="8,0,0,0" valign="center"/>
+                        <Label text_id="STRID_ANIM_CARD1_DESC" font="system_regular_12" text_color="text_muted" margin="8,0,0,0" valign="center"/>
+                        <Control/>
+                    </HBox>
+                    <HBox height="30" margin="0,10,0,0" child_margin="8" valign="center">
+                        <Label text_id="STRID_ANIM_DURATION_LABEL" font="system_regular_12" text_color="text_muted" valign="center" width="96"/>
+                        <Button class="btn_global" name="btn_duration_200" text="200 ms" width="86" height="26" border_round="4,4"/>
+                        <Button class="btn_global" name="btn_duration_480" text="480 ms" width="86" height="26" border_round="4,4"/>
+                        <Button class="btn_global" name="btn_duration_900" text="900 ms" width="86" height="26" border_round="4,4"/>
+                        <Label name="label_duration" text="480 ms" font="system_bold_12" text_color="color_accent" valign="center" margin="8,0,0,0" auto_tooltip="true"/>
+                        <Control/>
+                    </HBox>
+                    <HBox height="30" margin="0,6,0,0" child_margin="8" valign="center">
+                        <Label text_id="STRID_ANIM_EASING_LABEL" font="system_regular_12" text_color="text_muted" valign="center" width="96"/>
+                        <Button class="btn_global" name="btn_easing_out_cubic" text="EaseOutCubic" width="112" height="26" border_round="4,4"/>
+                        <Button class="btn_global" name="btn_easing_inout_cubic" text="EaseInOutCubic" width="112" height="26" border_round="4,4"/>
+                        <Button class="btn_global" name="btn_easing_out_back" text="EaseOutBack" width="112" height="26" border_round="4,4"/>
+                        <Button class="btn_global" name="btn_easing_out_elastic" text="EaseOutElastic" width="112" height="26" border_round="4,4"/>
+                        <Control/>
+                    </HBox>
+                </VBox>
+
+                <!-- 2. 属性动画：Alpha / Width / Height / Size -->
+                <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
+                      padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
+                    <HBox height="24" valign="center">
+                        <Control width="6" height="16" bkcolor="color_success" border_round="3,3" valign="center"/>
+                        <Label text_id="STRID_ANIM_CARD2_TITLE" font="system_bold_15"
+                               text_color="text_default" margin="8,0,0,0" valign="center"/>
+                        <Control/>
+                    </HBox>
+                    <Label text_id="STRID_ANIM_CARD2_DESC"
+                           font="system_regular_12" text_color="text_muted" margin="0,6,0,0" width="stretch" height="auto"
+                           multi_line="true" replace_newline="true" auto_tooltip="true"/>
+                    <HBox height="150" margin="0,10,0,0" child_margin="14">
+                        <VBox width="stretch" height="stretch">
+                            <HBox height="28" child_margin="8">
+                                <Button class="btn_global" name="btn_alpha" text_id="STRID_ANIM_BTN_ALPHA" width="92" height="26" border_round="4,4"/>
+                                <Button class="btn_global" name="btn_width" text_id="STRID_ANIM_BTN_WIDTH" width="92" height="26" border_round="4,4"/>
+                                <Button class="btn_global" name="btn_height" text_id="STRID_ANIM_BTN_HEIGHT" width="92" height="26" border_round="4,4"/>
+                                <Button class="btn_global" name="btn_size" text_id="STRID_ANIM_BTN_SIZE" width="92" height="26" border_round="4,4"/>
+                                <Control/>
+                            </HBox>
+                            <Label text_id="STRID_ANIM_CARD2_NOTE"
+                                   font="system_regular_12" text_color="text_muted" margin="0,10,0,0"
+                                   width="stretch" height="auto" multi_line="true" replace_newline="true" auto_tooltip="true"/>
+                            <Control/>
+                        </VBox>
+                        <Box name="stage_property" width="380" height="stretch" bkcolor="bg_window_main"
+                             border_size="1" bordercolor="border_window" border_round="8,8">
+                            <Control name="demo_alpha" float="true" halign="left" valign="center"
+                                     width="64" height="64" bkcolor="color_accent" border_round="8,8" margin="28,0,0,0"/>
+                            <Control name="demo_width" float="true" halign="center" valign="top"
+                                     width="120" height="44" bkcolor="color_success" border_round="8,8" margin="0,16,0,0"/>
+                            <Control name="demo_height" float="true" halign="right" valign="center"
+                                     width="48" height="88" bkcolor="color_warning" border_round="8,8" margin="0,0,28,0"/>
+                            <Control name="demo_size" float="true" halign="center" valign="bottom"
+                                     width="72" height="44" bkcolor="color_error" border_round="8,8" margin="0,0,0,16"/>
+                        </Box>
+                    </HBox>
+                </VBox>
+
+                <!-- 3. 滑动进出场（4 个方向） -->
+                <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
+                      padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
+                    <HBox height="24" valign="center">
+                        <Control width="6" height="16" bkcolor="color_warning" border_round="3,3" valign="center"/>
+                        <Label text_id="STRID_ANIM_CARD3_TITLE" font="system_bold_15" text_color="text_default"
+                               margin="8,0,0,0" valign="center"/>
+                        <Control/>
+                    </HBox>
+                    <Label text_id="STRID_ANIM_CARD3_DESC"
+                           font="system_regular_12" text_color="text_muted" margin="0,6,0,0" width="stretch" height="auto"
+                           multi_line="true" replace_newline="true" auto_tooltip="true"/>
+                    <HBox height="30" margin="0,8,0,0" child_margin="8">
+                        <Button class="btn_global" name="btn_slide_in" text_id="STRID_ANIM_BTN_SLIDE_IN" width="140" height="26" border_round="4,4"/>
+                        <Button class="btn_global" name="btn_slide_out" text_id="STRID_ANIM_BTN_SLIDE_OUT" width="150" height="26" border_round="4,4"/>
+                        <Control/>
+                    </HBox>
+                    <Box name="stage_slide" width="stretch" height="240" bkcolor="bg_window_main"
+                         border_size="1" bordercolor="border_window" border_round="8,8" margin="0,10,0,0">
+                        <Control name="slide_left" float="true" halign="left" valign="top"
+                                 width="110" height="58" bkcolor="color_accent" border_round="8,8" margin="16,16,0,0"/>
+                        <Control name="slide_right" float="true" halign="right" valign="top"
+                                 width="110" height="58" bkcolor="color_success" border_round="8,8" margin="0,16,16,0"/>
+                        <Control name="slide_top" float="true" halign="left" valign="bottom"
+                                 width="110" height="58" bkcolor="color_warning" border_round="8,8" margin="16,0,0,16"/>
+                        <Control name="slide_bottom" float="true" halign="right" valign="bottom"
+                                 width="110" height="58" bkcolor="color_error" border_round="8,8" margin="0,0,16,16"/>
+                        <Label text_id="STRID_ANIM_SLIDE_LEFT" float="true" halign="left" valign="top"
+                               font="system_regular_12" text_color="text_muted" margin="16,84,0,0"/>
+                        <Label text_id="STRID_ANIM_SLIDE_RIGHT" float="true" halign="right" valign="top"
+                               font="system_regular_12" text_color="text_muted" margin="0,84,16,0"/>
+                        <Label text_id="STRID_ANIM_SLIDE_TOP" float="true" halign="left" valign="bottom"
+                               font="system_regular_12" text_color="text_muted" margin="16,0,0,86"/>
+                        <Label text_id="STRID_ANIM_SLIDE_BOTTOM" float="true" halign="right" valign="bottom"
+                               font="system_regular_12" text_color="text_muted" margin="0,0,16,86"/>
+                    </Box>
+                </VBox>
+
+                <!-- 4. 缓动曲线对比 -->
+                <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
+                      padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
+                    <HBox height="24" valign="center">
+                        <Control width="6" height="16" bkcolor="color_error" border_round="3,3" valign="center"/>
+                        <Label text_id="STRID_ANIM_CARD4_TITLE" font="system_bold_15" text_color="text_default"
+                               margin="8,0,0,0" valign="center"/>
+                        <Control/>
+                    </HBox>
+                    <Label text_id="STRID_ANIM_CARD4_DESC"
+                           font="system_regular_12" text_color="text_muted" margin="0,6,0,0" width="stretch" height="auto"
+                           multi_line="true" replace_newline="true" auto_tooltip="true"/>
+                    <HBox height="30" margin="0,8,0,0" child_margin="8">
+                        <Button class="btn_global" name="btn_easing_compare" text_id="STRID_ANIM_BTN_EASING_COMPARE" width="150" height="26" border_round="4,4"/>
+                        <Control/>
+                    </HBox>
+                    <VBox width="stretch" height="auto" margin="0,10,0,0">
+                        <HBox height="26" valign="center">
+                            <Label text="EaseLinear" font="system_regular_12" text_color="text_default" width="132" valign="center"/>
+                            <Box name="ease_track_0" width="stretch" height="26" bkcolor="#11000000" border_round="5,5">
+                                <Control name="ease_box_0" width="40" height="26" bkcolor="color_accent" border_round="5,5"/>
+                            </Box>
+                        </HBox>
+                        <HBox height="26" valign="center" margin="0,8,0,0">
+                            <Label text="EaseOutCubic" font="system_regular_12" text_color="text_default" width="132" valign="center"/>
+                            <Box name="ease_track_1" width="stretch" height="26" bkcolor="#11000000" border_round="5,5">
+                                <Control name="ease_box_1" width="40" height="26" bkcolor="color_success" border_round="5,5"/>
+                            </Box>
+                        </HBox>
+                        <HBox height="26" valign="center" margin="0,8,0,0">
+                            <Label text="EaseOutBack" font="system_regular_12" text_color="text_default" width="132" valign="center"/>
+                            <Box name="ease_track_2" width="stretch" height="26" bkcolor="#11000000" border_round="5,5">
+                                <Control name="ease_box_2" width="40" height="26" bkcolor="color_warning" border_round="5,5"/>
+                            </Box>
+                        </HBox>
+                        <HBox height="26" valign="center" margin="0,8,0,0">
+                            <Label text="EaseOutElastic" font="system_regular_12" text_color="text_default" width="132" valign="center"/>
+                            <Box name="ease_track_3" width="stretch" height="26" bkcolor="#11000000" border_round="5,5">
+                                <Control name="ease_box_3" width="40" height="26" bkcolor="color_error" border_round="5,5"/>
+                            </Box>
+                        </HBox>
+                    </VBox>
+                </VBox>
+
+                <!-- 5. Retarget -->
+                <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
+                      padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
+                    <HBox height="24" valign="center">
+                        <Control width="6" height="16" bkcolor="color_blue" border_round="3,3" valign="center"/>
+                        <Label text_id="STRID_ANIM_CARD5_TITLE" font="system_bold_15" text_color="text_default"
+                               margin="8,0,0,0" valign="center"/>
+                        <Control/>
+                    </HBox>
+                    <Label text_id="STRID_ANIM_CARD5_DESC"
+                           font="system_regular_12" text_color="text_muted" margin="0,6,0,0" width="stretch" height="auto"
+                           multi_line="true" replace_newline="true" auto_tooltip="true"/>
+                    <Box name="stage_retarget" width="stretch" height="86" bkcolor="bg_window_main"
+                         border_size="1" bordercolor="border_window" border_round="8,8" margin="0,10,0,0">
+                        <Control name="retarget_box" float="true" halign="left" valign="center"
+                                 width="120" height="48" bkcolor="color_blue" border_round="8,8" margin="12,0,0,0"/>
+                    </Box>
+                    <HBox height="30" margin="0,10,0,0" child_margin="8">
+                        <Button class="btn_global" name="btn_retarget_120" text_id="STRID_ANIM_BTN_RETARGET_120" width="110" height="26" border_round="4,4"/>
+                        <Button class="btn_global" name="btn_retarget_240" text_id="STRID_ANIM_BTN_RETARGET_240" width="110" height="26" border_round="4,4"/>
+                        <Button class="btn_global" name="btn_retarget_360" text_id="STRID_ANIM_BTN_RETARGET_360" width="110" height="26" border_round="4,4"/>
+                        <Button class="btn_global" name="btn_retarget_restart" text_id="STRID_ANIM_BTN_RESTART" width="96" height="26" border_round="4,4"/>
+                        <Control/>
+                    </HBox>
+                </VBox>
+
+                <!-- 6. 物理动画：弹簧（Panel 展开/折叠） / 惯性（列表滚动） -->
+                <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
+                      padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
+                    <HBox height="24" valign="center">
+                        <Control width="6" height="16" bkcolor="color_blue" border_round="3,3" valign="center"/>
+                        <Label text_id="STRID_ANIM_CARD6_TITLE" font="system_bold_15" text_color="text_default"
+                               margin="8,0,0,0" valign="center"/>
+                        <Control/>
+                    </HBox>
+                    <Label text_id="STRID_ANIM_CARD6_DESC"
+                           font="system_regular_12" text_color="text_muted" margin="0,6,0,0" width="stretch" height="auto"
+                           multi_line="true" replace_newline="true" auto_tooltip="true"/>
+                    <HBox height="30" margin="0,8,0,0" child_margin="8" valign="center">
+                        <Button class="btn_global" name="btn_physics_toggle" text_id="STRID_ANIM_BTN_PHYSICS_ON" width="200" height="26" border_round="4,4"/>
+                        <Label name="label_physics_state" text="ON" font="system_bold_12" text_color="color_success" valign="center"/>
+                        <Control/>
+                    </HBox>
+                    <HBox height="30" margin="0,8,0,0" child_margin="10" valign="center">
+                        <Button class="btn_global" name="btn_physics_selftest" text_id="STRID_ANIM_BTN_PHYSICS_TEST" width="200" height="26" border_round="4,4"/>
+                        <Label name="label_physics_selftest" font="system_regular_12" text_color="text_muted" valign="center" auto_tooltip="true"/>
+                        <Control/>
+                    </HBox>
+                    <HBox height="auto" margin="0,10,0,0" child_margin="16">
+                        <VBox width="stretch" height="auto" child_margin="8">
+                            <Label text_id="STRID_ANIM_PHYSICS_PANEL_LABEL" font="system_regular_12" text_color="text_default"/>
+                            <PanelVBox name="physics_panel" width="stretch" height="190"
+                                       bkcolor="bg_window_main" border_size="1" border_color="border_window" border_round="8,8"
+                                       title_id="STRID_ANIM_PHYSICS_PANEL_TITLE" title_height="30"
+                                       title_bk_color="bg_overlay" title_text_color="text_selected" title_font="system_bold_14"
+                                       collapsible="true" collapsed="false" collapse_anim="600" collapse_physics="true"
+                                       padding="12,10,12,10">
+                                <Label text_id="STRID_ANIM_PHYSICS_PANEL_BODY"
+                                       font="system_regular_12" text_color="text_muted" width="stretch" height="auto"
+                                       multi_line="true" replace_newline="true" auto_tooltip="true"/>
+                            </PanelVBox>
+                        </VBox>
+                        <VBox width="stretch" height="auto" child_margin="8">
+                            <Label text_id="STRID_ANIM_PHYSICS_LIST_LABEL" font="system_regular_12" text_color="text_default"/>
+                            <VListBox name="physics_list" width="stretch" height="190" vscrollbar="true" hscrollbar="false"
+                                      bkcolor="bg_window_main" border_size="1" border_color="border_window" border_round="8,8"
+                                      padding="1,1,1,1" inertia_scroll="true" scroll_select="false"/>
+                        </VBox>
+                    </HBox>
+                </VBox>
+
+                <!-- 7. 弹出层淡入动画：Flyout / Popover / Menu / Combo 下拉 -->
+                <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
+                      padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
+                    <HBox height="24" valign="center">
+                        <Control width="6" height="16" bkcolor="color_success" border_round="3,3" valign="center"/>
+                        <Label text_id="STRID_ANIM_CARD7_TITLE" font="system_bold_15" text_color="text_default"
+                               margin="8,0,0,0" valign="center"/>
+                        <Control/>
+                    </HBox>
+                    <Label text_id="STRID_ANIM_CARD7_DESC"
+                           font="system_regular_12" text_color="text_muted" margin="0,6,0,0" width="stretch" height="auto"
+                           multi_line="true" replace_newline="true" auto_tooltip="true"/>
+                    <HBox height="30" margin="0,10,0,0" child_margin="8" valign="center">
+                        <Button class="btn_global" name="btn_popup_toggle" text_id="STRID_ANIM_BTN_POPUP_ON" width="220" height="26" border_round="4,4"/>
+                        <Label name="label_popup_state" text="OFF" font="system_bold_12" text_color="color_success" valign="center"/>
+                        <Control/>
+                    </HBox>
+                    <HBox height="52" margin="0,10,0,0" child_margin="16" valign="center">
+                        <Popover class="popover_anchor_primary" name="popup_demo" trigger="click" placement="bottom"
+                                 valign="center" width="180" text_id="STRID_ANIM_POPUP_TRIGGER"
+                                 title_id="STRID_ANIM_POPUP_TITLE" content_id="STRID_ANIM_POPUP_CONTENT"/>
+                        <Button class="btn_global" name="btn_popup_menu" text_id="STRID_ANIM_BTN_POPUP_MENU" width="150" height="26" border_round="4,4"/>
+                        <VBox width="auto" height="auto">
+                            <Label text_id="STRID_ANIM_POPUP_COMBO_LABEL" font="system_regular_12" text_color="text_muted"/>
+                            <Combo class="combo" name="popup_combo" combo_type="drop_list" dropbox_size="0,140"
+                                   width="220" height="30" margin="0,4,0,0"/>
+                        </VBox>
+                        <Control/>
+                    </HBox>
+                </VBox>
+
+                <!-- 8. 轮播切换缓动曲线 -->
+                <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
+                      padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
+                    <HBox height="24" valign="center">
+                        <Control width="6" height="16" bkcolor="color_warning" border_round="3,3" valign="center"/>
+                        <Label text_id="STRID_ANIM_CARD8_TITLE" font="system_bold_15" text_color="text_default"
+                               margin="8,0,0,0" valign="center"/>
+                        <Control/>
+                    </HBox>
+                    <Label text_id="STRID_ANIM_CARD8_DESC"
+                           font="system_regular_12" text_color="text_muted" margin="0,6,0,0" width="stretch" height="auto"
+                           multi_line="true" replace_newline="true" auto_tooltip="true"/>
+                    <Carousel class="carousel" name="easing_carousel" height="140" width="stretch" margin="0,10,0,0"
+                              item_image="file='${PATH_CAROUSEL}/slide1.svg'|file='${PATH_CAROUSEL}/slide2.svg'|file='${PATH_CAROUSEL}/slide3.svg'"
+                              current_index="0" auto_play="false" loop="true" transition_ms="600" transition_easing="EaseLinear"/>
+                    <HBox height="30" margin="0,10,0,0" child_margin="8" valign="center">
+                        <Button class="btn_global" name="btn_carousel_linear" text_id="STRID_ANIM_BTN_CAROUSEL_LINEAR" width="100" height="26" border_round="4,4"/>
+                        <Button class="btn_global" name="btn_carousel_out_cubic" text="EaseOutCubic" width="130" height="26" border_round="4,4"/>
+                        <Button class="btn_global" name="btn_carousel_prev" text_id="STRID_ANIM_BTN_CAROUSEL_PREV" width="90" height="26" border_round="4,4"/>
+                        <Button class="btn_global" name="btn_carousel_next" text_id="STRID_ANIM_BTN_CAROUSEL_NEXT" width="90" height="26" border_round="4,4"/>
+                        <Label name="label_carousel_easing" font="system_bold_12" text_color="color_accent" valign="center" auto_tooltip="true"/>
+                        <Control/>
+                    </HBox>
+                </VBox>
+
+                <!-- 9. 功能说明 -->
+                <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="10,10"
+                      padding="16,14,16,14" width="stretch" height="auto" margin="0,10,0,0">
+                    <HBox height="24" valign="center">
+                        <Control width="6" height="16" bkcolor="color_accent" border_round="3,3" valign="center"/>
+                        <Label text_id="STRID_ANIM_CARD9_TITLE" font="system_bold_15" text_color="text_default"
+                               margin="8,0,0,0" valign="center"/>
+                        <Control/>
+                    </HBox>
+                    <Label text_id="STRID_ANIM_CARD9_NOTE"
+                           font="system_regular_12" text_color="text_muted" margin="0,8,0,0"
+                           width="stretch" height="auto" multi_line="true" replace_newline="true" auto_tooltip="true"/>
+                </VBox>
+
+            </VBox>
+        </VScrollBox>
+    </VBox>
+</Window>

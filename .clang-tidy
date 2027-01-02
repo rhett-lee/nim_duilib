@@ -1,0 +1,77 @@
+# nim_duilib 静态检查配置（clang-tidy 14+）
+#
+# 用法：
+#   1) 单文件检查（需要 compile_commands.json）：
+#        clang-tidy -p <build-dir> duilib/Core/Control.cpp
+#   2) 构建时检查（CMake）：
+#        cmake -S . -B out/build -DDUILIB_ENABLE_CLANG_TIDY=ON
+#
+# 说明：
+#   - 仓库现有代码尚未全量整改，请优先修复"新增/修改代码"引入的告警；
+#   - 命名规则以现有主流写法为准：成员变量 m_ 前缀 + CamelCase，类/函数 CamelCase，
+#     枚举常量 k 前缀 + CamelCase；
+#   - 属性别名（如 text_id / textid / tooltiptextid）由
+#     build/testing/tools/check_attr_aliases.py 单独检查，clang-tidy 不涉及 XML。
+---
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-exception-escape,
+  -bugprone-narrowing-conversions,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-signed-char-misuse,
+  -bugprone-macro-parentheses,
+  performance-*,
+  -performance-no-int-to-ptr,
+  -performance-move-const-arg,
+  readability-identifier-naming,
+  readability-const-return-type,
+  readability-container-size-empty,
+  readability-redundant-string-cstr,
+  modernize-use-override
+
+WarningsAsErrors: ''
+HeaderFilterRegex: '(duilib|examples)[/\\].*'
+FormatStyle: file
+UseColor: false
+
+CheckOptions:
+  # ---------- 命名规则：与现有主流风格一致 ----------
+  - key: readability-identifier-naming.NamespaceCase
+    value: lower_case
+  - key: readability-identifier-naming.ClassCase
+    value: CamelCase
+  - key: readability-identifier-naming.StructCase
+    value: CamelCase
+  - key: readability-identifier-naming.UnionCase
+    value: CamelCase
+  - key: readability-identifier-naming.EnumCase
+    value: CamelCase
+  # 枚举常量：kControlStateNormal、kEventClick 等
+  - key: readability-identifier-naming.EnumConstantCase
+    value: CamelCase
+  - key: readability-identifier-naming.EnumConstantPrefix
+    value: 'k'
+  - key: readability-identifier-naming.TypeAliasCase
+    value: CamelCase
+  - key: readability-identifier-naming.FunctionCase
+    value: CamelCase
+
+  # 成员变量：m_nAlpha、m_pWindow（m_ + CamelCase）
+  - key: readability-identifier-naming.MemberCase
+    value: CamelCase
+  - key: readability-identifier-naming.MemberPrefix
+    value: 'm_'
+  - key: readability-identifier-naming.PrivateMemberCase
+    value: CamelCase
+  - key: readability-identifier-naming.PrivateMemberPrefix
+    value: 'm_'
+  - key: readability-identifier-naming.ProtectedMemberCase
+    value: CamelCase
+  - key: readability-identifier-naming.ProtectedMemberPrefix
+    value: 'm_'
+  - key: readability-identifier-naming.PublicMemberCase
+    value: CamelCase
+  - key: readability-identifier-naming.PublicMemberPrefix
+    value: 'm_'

@@ -62,9 +62,9 @@ bool GetDpiForMonitorWrapper(HMONITOR hMonitor, MONITOR_DPI_TYPE dpiType, UINT *
 
     static GetDpiForMonitorPtr get_dpi_for_monitor_func = reinterpret_cast<GetDpiForMonitorPtr>(GetProcAddress(GetModuleHandleA("user32.dll"), "GetDpiForMonitorInternal"));
     if (get_dpi_for_monitor_func) {
-        if (get_dpi_for_monitor_func(hMonitor, dpiType, dpiX, dpiY) != S_OK) {
-            return true;
-        }
+        //返回值语义：调用成功返回true，失败返回false。
+        //原实现把失败当成成功(true)、把成功当成失败(false)，导致调用方永远取不到真实的显示器DPI
+        return get_dpi_for_monitor_func(hMonitor, dpiType, dpiX, dpiY) == S_OK;
     }
     return false;
 }
@@ -807,6 +807,7 @@ static bool CreateIconsFromImageData(const std::vector<uint8_t>& iconFileData,
         decodeParam.m_fImageSizeScale = fImageSizeScale;
         decodeParam.m_pFileData = std::make_shared<std::vector<uint8_t>>(iconFileData);
         decodeParam.m_rcMaxDestRectSize = UiSize(winIconInfo.cxIcon, winIconInfo.cyIcon);
+        decodeParam.m_loadLimits = GlobalManager::Instance().GetImageLoadLimits(); //图片加载限制（防止图片解压炸弹）
         std::shared_ptr<IBitmap> pBitmap = imageDecoders.DecodeImageData(decodeParam);
         if (pBitmap == nullptr) {
             continue;
@@ -817,7 +818,7 @@ static bool CreateIconsFromImageData(const std::vector<uint8_t>& iconFileData,
             continue;
         }
 
-        void* pPixelBits = pBitmap->LockPixelBits();
+        const void* pPixelBits = pBitmap->GetPixelBits();
         ASSERT(pPixelBits != nullptr);
         if (pPixelBits == nullptr) {
             continue;
@@ -841,6 +842,7 @@ static bool CreateIconsFromImageData(const std::vector<uint8_t>& iconFileData,
             continue;
         }
         memcpy(pBits, pPixelBits, nWidth * nHeight * 4);
+        pPixelBits = nullptr;
         HBITMAP hMask = ::CreateBitmap(nWidth, nHeight, 1, 1, NULL);
         if (hMask == nullptr) {
             ::DeleteObject(hBitmap);

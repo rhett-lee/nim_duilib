@@ -7,10 +7,11 @@
 // CEF
 #include "duilib/duilib_cef.h"
 
-// 控制是否使用离屏渲染：
-// 当为 true  时将使用默认窗口阴影方案，离屏渲染模式下窗口有 WS_EX_LAYERED 属性；
-// 当为 false 时因使用了真窗口模式不支持带有 WS_EX_LAYERED 属性窗口，所以使用外置窗口阴影方案；
-const bool kEnableOffScreenRendering = false;
+/** 是否启用离屏渲染
+* Windows平台：使用真窗口(子窗口)模式，返回false；
+* 非Windows平台：不使用真窗口(子窗口)模式，直接使用离屏渲染，返回true。
+*/
+bool IsEnableOffScreenRendering();
 
 /** CEF控件的窗口
 */
@@ -30,6 +31,10 @@ public:
     virtual DString GetSkinFile() override;
 
 protected:
+    /** 获取创建窗口的属性（在创建原生窗口前调用）
+    */
+    virtual void GetCreateWindowAttributes(ui::WindowCreateAttributes& createAttributes) override;
+
     /** 当窗口创建完成以后调用此函数，供子类中做一些初始化的工作
     */
     virtual void OnInitWindow() override;
@@ -275,7 +280,12 @@ private:
     ui::CefControl* m_pCefControl;
     ui::CefControl* m_pCefControlDev;
     ui::Button* m_pDevToolBtn;
-    ui::RichEdit* m_pEditUrl;
+    ui::UrlBar* m_pUrlBar;
+    ui::Label* m_pTitleLabel;
+    ui::Button* m_pBtnBack;
+    ui::Button* m_pBtnForward;
+    ui::Button* m_pBtnRefresh;
+    ui::Button* m_pBtnStop;
 
     /** 拖入文件操作: 记录文件列表
     */

@@ -1,11 +1,15 @@
 #include "ThemeGenerator.h"
 #include "duilib/Utils/StringConvert.h"
+#include "duilib/Utils/FileUtil.h"
+#include "duilib/Utils/FilePath.h"
 
 #include "duilib/third_party/xml/pugixml.hpp"
 
 #include <sstream>
 #include <iomanip>
-#include <fstream>
+#include <functional>
+#include <set>
+#include <vector>
 
 namespace ui
 {
@@ -262,7 +266,8 @@ std::string ThemeGenerator::GetStateColor(const std::string& baseColor, const st
     return ColorConverter::OKLCHToARGB(L, C, H, alpha);
 }
 
-std::string ThemeGenerator::ApplyAdjustments(const std::string& baseColor, const std::string& adjustStr) const
+std::string ThemeGenerator::ApplyAdjustments(const std::string& baseColor, const std::string& adjustStr,
+                                             const std::string& originColor) const
 {
     // 非法颜色或公式为空时直接返回原颜色
     if (baseColor.empty() || adjustStr.empty()) {
@@ -281,6 +286,21 @@ std::string ThemeGenerator::ApplyAdjustments(const std::string& baseColor, const
     // RGB 转 HSL（注意：使用 HSL 而不是 OKLCH，与 JS 算法保持一致）
     double h, s, l;
     ColorConverter::RGBToHSL(r, g, b, h, s, l);
+
+    // 确定色相调整的基准：
+    // 派生公式是在输入主题的基础上编写的，如果输入主题中该基础色为无彩色（如灰度色），
+    // 公式中的色相调整实际表示“绝对色相”；否则复用到彩色主题时会产生错误色相。
+    double hueBase = h;
+    if (!originColor.empty()) {
+        uint8_t originAlpha, originR, originG, originB;
+        double originH, originS, originL;
+        if (ColorConverter::ParseHexColor(originColor, originAlpha, originR, originG, originB)) {
+            ColorConverter::RGBToHSL(originR, originG, originB, originH, originS, originL);
+            if (originS < 0.02) {
+                hueBase = originH;
+            }
+        }
+    }
 
     // 当前 RGB 值（用于 invert 操作）
     uint8_t currentR = r, currentG = g, currentB = b;
@@ -403,8 +423,8 @@ std::string ThemeGenerator::ApplyAdjustments(const std::string& baseColor, const
         }
         else if (property == "hue") {
             // 色相：0~100% → 内部 0~360
-            // 公式 0~100% → 内部映射为 0~360°
-            double hueNormalized = h / 360.0;
+            // 公式 0~100% → 内部映射为 0~360°（以输入主题基础色的色相为基准）
+            double hueNormalized = hueBase / 360.0;
             double newValue = hueNormalized;
             switch (op) {
                 case '+': newValue = hueNormalized + delta; break;
@@ -431,7 +451,9 @@ std::string ThemeGenerator::ApplyAdjustments(const std::string& baseColor, const
 
 std::pair<std::string, std::string> ThemeGenerator::DetectColorState(const std::string& colorName) const
 {
-    std::vector<std::string> states = {"_default", "_normal", "_disabled", "_pressed", "_hovered", "_selected", "_prompt" , "_focused" };
+    //注意：顺序很重要，长后缀必须放在其前缀之前（如"_hovered"要在"_hover"之前）
+    std::vector<std::string> states = {"_default", "_normal", "_disabled", "_pressed", "_hovered",
+                                      "_selected", "_prompt", "_focused", "_inactive", "_hover"};
     for (const auto& state : states) {
         size_t pos = colorName.rfind(state);
         if (pos != std::string::npos) {
@@ -574,6 +596,55 @@ void ThemeGenerator::GenerateThemeColors(double hue, double base, bool isDark)
     m_generatedColors["--error"] = ColorConverter::OKLCHToARGB(0.65, 0.18, 25, 255);     // 失败/错误/危险色
 
     // =========================================================================
+    // 基础色（basic_color）
+    // 固定色保持不变；派生色由派生步骤处理；其余彩色基础色在目标主题与输入
+    // 主题模式不一致时做明度迁移，否则派生自基础色的颜色会停留在输入主题的明度。
+    // 中性色（灰度）在浅色/深色主题中通常保持相同值，不做调整。
+    // =========================================================================
+    //收集被其他颜色引用为基础色的颜色（只有这些颜色需要随主题模式迁移明度）
+    std::set<std::string> referencedBaseNames;
+    for (const auto& pair : m_loadedConfigs) {
+        if (!pair.second.derived_from.empty()) {
+            referencedBaseNames.insert(pair.second.derived_from);
+        }
+    }
+    const bool inputDark = (m_themeMeta.properties.find("theme_style") != m_themeMeta.properties.end()) &&
+                           (m_themeMeta.properties.at("theme_style") == "dark");
+    for (const auto& pair : m_loadedConfigs) {
+        const ThemeColorConfig& attrs = pair.second;
+        if ((attrs.category != "basic_color") || attrs.fixed || !attrs.derived_from.empty()) {
+            continue;
+        }
+        std::string value = attrs.value;
+        const bool isNeutral = attrs.role.find("neutral") != std::string::npos;
+        if (!isNeutral && (isDark != inputDark) &&
+            (referencedBaseNames.find(pair.first) != referencedBaseNames.end())) {
+            uint8_t alpha = 255, r = 0, g = 0, b = 0;
+            double L = 0.0, C = 0.0, H = 0.0;
+            if (ColorConverter::ParseHexColor(value, alpha, r, g, b) &&
+                ColorConverter::RGBToOKLCH(r, g, b, L, C, H)) {
+                double newL = L;
+                if (isDark) {
+                    //深色主题：提升彩色基础色的明度
+                    if (L < 0.72) {
+                        newL = std::min(0.88, L + 0.10);
+                    }
+                }
+                else {
+                    //浅色主题：降低彩色基础色的明度
+                    if (L > 0.40) {
+                        newL = std::max(0.30, L - 0.10);
+                    }
+                }
+                if (newL != L) {
+                    value = ColorConverter::OKLCHToARGB(newL, C, H, alpha);
+                }
+            }
+        }
+        m_generatedColors[pair.first] = value;
+    }
+
+    // =========================================================================
     // 筛选出需要处理的颜色（去除基础色/派生色/固定色）
     // =========================================================================
     std::map<std::string, ThemeColorConfig> generatedConfigs;
@@ -582,7 +653,7 @@ void ThemeGenerator::GenerateThemeColors(double hue, double base, bool isDark)
         const ThemeColorConfig& attrs = pair.second;
         if (attrs.fixed) {
             //固定属性，不需要生成颜色
-            //continue;
+            continue;
         }
         if (attrs.category == "basic_color") {
             //基础色，不需要生成颜色
@@ -649,8 +720,6 @@ void ThemeGenerator::GenerateThemeColors(double hue, double base, bool isDark)
     // 等级7(最深)  surface6    #D6D9DD     窗口标题栏 TitleBar/Caption
     // ----------------------------------------------------------------
 
-    const size_t nGeneratedColorsCount = m_generatedColors.size();
-
     // 等级1：编辑框区域（最浅，#FFFFFF）
     m_generatedColors["bg_richedit"] = surface1;
 
@@ -706,8 +775,26 @@ void ThemeGenerator::GenerateThemeColors(double hue, double base, bool isDark)
     // 窗口关闭按钮 - 使用错误色
     m_generatedColors["bg_btn_window_close"] = m_generatedColors["--error"];
 
-    //确保颜色值正确(生成的颜色个数不应增加，因为新增加的是无法识别的)
-    ASSERT_UNUSED_VARIABLE(nGeneratedColorsCount == m_generatedColors.size());
+    //将基础名称的颜色同步到对应的正常状态颜色：
+    //主题中的实际颜色名通常带状态后缀（如 bg_btn_normal、bg_list_item_normal），
+    //而上面对表面层级的分配使用的是基础名称（如 bg_btn、bg_list_item），此处保持一致。
+    for (const auto& pair : m_loadedConfigs) {
+        const ThemeColorConfig& attrs = pair.second;
+        if ((attrs.m_state != "normal") && (attrs.m_state != "default")) {
+            continue;
+        }
+        if (attrs.m_baseName.empty()) {
+            continue;
+        }
+        auto itBase = m_generatedColors.find(attrs.m_baseName);
+        if (itBase != m_generatedColors.end()) {
+            m_generatedColors[pair.first] = itBase->second;
+        }
+    }
+
+    //说明：生成过程中会额外记录以"--"开头的语义中间变量（如 --background/--surface_1），
+    //      以及部分仅用于内部查找的颜色名，它们不会输出到主题XML中，
+    //      因此这里不再校验"生成的颜色个数不变"。
 }
 
 std::string ThemeGenerator::GetGeneratedColor(const std::string& colorName) const
@@ -735,18 +822,15 @@ bool ThemeGenerator::LoadConfigFromXml(const std::string& inputXml)
     }
     else {
         //按文件路径加载
-        // 保存原始XML内容，用于后续精确替换value值
-        std::ifstream file(inputXml, std::ios::binary);
-        if (!file.is_open()) {
+        //注意：inputXml是UTF-8编码的路径，不能直接用std::ifstream/pugi的文件接口打开（Windows平台的窄字符文件接口
+        //按本地Ansi编码解释路径，含中文等字符的路径会打开失败），这里统一通过FileUtil读取文件数据
+        std::vector<uint8_t> fileData;
+        if (!FileUtil::ReadFileData(FilePath(inputXml), fileData) || fileData.empty()) {
             return false;
         }
-
-        std::stringstream buffer;
-        buffer << file.rdbuf();
-        m_originalXmlContent = buffer.str();
-        file.close();
-
-        result = doc.load_file(inputXml.c_str());
+        // 保存原始XML内容，用于后续精确替换value值
+        m_originalXmlContent.assign((const char*)fileData.data(), fileData.size());
+        result = doc.load_buffer(m_originalXmlContent.c_str(), m_originalXmlContent.size());
     }
 
     ASSERT(result);
@@ -822,87 +906,147 @@ std::string ThemeGenerator::GenerateTheme(double hue, double base, bool isDark)
 std::string ThemeGenerator::GenerateThemeXml(bool isDark) const
 {
     std::map<std::string, std::string> processedColors;
+    std::set<std::string> resolvingColors;
 
-    // 优先使用生成的核心颜色
-    for (const auto& pair : m_loadedConfigs) {
-        const std::string& colorName = pair.first;
-        auto iter = m_generatedColors.find(colorName);
-        if (iter != m_generatedColors.end()) {
-            processedColors[colorName] = iter->second;
-        }
-    }
-
-    // 第1步：处理所有颜色配置的变体颜色
-    for (const auto& pair : m_loadedConfigs) {
-        const std::string& colorName = pair.first;
-
-        //已经生成的，不重复计算
-        auto iter = processedColors.find(colorName);
-        if (iter != processedColors.end()) {
-            continue;
-        }
-
-        //处理状态变体颜色
-        auto [state, baseName] = DetectColorState(colorName);
-        if (!state.empty()) {
-            std::string baseColor;//基准色（用于计算状态变体颜色）
-            if (processedColors.find(baseName) != processedColors.end()) {
-                baseColor = processedColors[baseName];
+    //目标主题与输入主题模式相反时，状态色的明度调整方向需要镜像：
+    //浅色主题中“悬浮/按下”等状态通常变暗，深色主题中则应变亮（反之亦然）
+    const bool inputDark = (m_themeMeta.properties.find("theme_style") != m_themeMeta.properties.end()) &&
+                           (m_themeMeta.properties.at("theme_style") == "dark");
+    const bool mirrorStateAdjust = (isDark != inputDark);
+    auto mirrorLightness = [](const std::string& adjust) -> std::string {
+        std::string result;
+        std::istringstream stream(adjust);
+        std::string item;
+        bool first = true;
+        while (std::getline(stream, item, ',')) {
+            size_t begin = item.find_first_not_of(" \t");
+            size_t end = item.find_last_not_of(" \t");
+            std::string token = (begin == std::string::npos) ? std::string() : item.substr(begin, end - begin + 1);
+            size_t colonPos = token.find(':');
+            if ((colonPos != std::string::npos) && (token.compare(0, colonPos, "lightness") == 0)) {
+                size_t valuePos = token.find_first_not_of(" \t", colonPos + 1);
+                if ((valuePos != std::string::npos) && (valuePos < token.size())) {
+                    if (token[valuePos] == '-') {
+                        token[valuePos] = '+';
+                    }
+                    else if (token[valuePos] == '+') {
+                        token[valuePos] = '-';
+                    }
+                }
             }
-            else if (m_generatedColors.find(baseName) != m_generatedColors.end()) {
-                baseColor = m_generatedColors.find(baseName)->second;
+            if (!first) {
+                result += ',';
+            }
+            result += token;
+            first = false;
+        }
+        return result;
+    };
+
+    //颜色解析函数：按“固定色 → 派生色 → 显式生成色 → 状态变体 → 原始值”的优先级计算颜色值
+    std::function<std::string(const std::string&)> resolveColor;
+
+    //查找基础颜色：优先使用已完成解析的颜色，其次递归解析配置中的颜色，最后使用生成的核心颜色集
+    auto lookupBaseColor = [&](const std::string& colorName) -> std::string {
+        auto itProcessed = processedColors.find(colorName);
+        if (itProcessed != processedColors.end()) {
+            return itProcessed->second;
+        }
+        if (m_loadedConfigs.find(colorName) != m_loadedConfigs.end()) {
+            return resolveColor(colorName);
+        }
+        auto itGenerated = m_generatedColors.find(colorName);
+        if (itGenerated != m_generatedColors.end()) {
+            return itGenerated->second;
+        }
+        return std::string();
+    };
+
+    resolveColor = [&](const std::string& colorName) -> std::string {
+        auto itProcessed = processedColors.find(colorName);
+        if (itProcessed != processedColors.end()) {
+            return itProcessed->second;
+        }
+        auto itConfig = m_loadedConfigs.find(colorName);
+        if (itConfig == m_loadedConfigs.end()) {
+            return std::string();
+        }
+        const ThemeColorConfig& attrs = itConfig->second;
+
+        //第1步：固定颜色永远保持原值，不参与任何主题生成计算
+        if (attrs.fixed) {
+            processedColors[colorName] = attrs.value;
+            return attrs.value;
+        }
+
+        //防止派生链出现循环引用
+        if (resolvingColors.find(colorName) != resolvingColors.end()) {
+            return attrs.value;
+        }
+        resolvingColors.insert(colorName);
+
+        std::string value;
+        //第2步：派生色，递归解析基础色后应用调整公式（派生定义优先于名称中的状态后缀）
+        if (!attrs.derived_from.empty()) {
+            std::string baseColor = lookupBaseColor(attrs.derived_from);
+            if (baseColor.empty()) {
+                //基础色带状态后缀时，尝试使用其基础名称的颜色
+                auto [baseState, baseName] = DetectColorState(attrs.derived_from);
+                if (!baseState.empty() && !baseName.empty() && (baseName != attrs.derived_from)) {
+                    baseColor = lookupBaseColor(baseName);
+                }
             }
             if (!baseColor.empty()) {
-                processedColors[colorName] = GetStateColor(baseColor, state, isDark);
+                std::string adjust = attrs.adjust;
+                if (!adjust.empty() && mirrorStateAdjust && !attrs.m_state.empty()) {
+                    adjust = mirrorLightness(adjust);
+                }
+                //取输入主题中基础色的原始值，作为色相调整的基准
+                std::string originColor;
+                auto itOrigin = m_loadedConfigs.find(attrs.derived_from);
+                if (itOrigin != m_loadedConfigs.end()) {
+                    originColor = itOrigin->second.value;
+                }
+                value = adjust.empty() ? baseColor : ApplyAdjustments(baseColor, adjust, originColor);
             }
         }
+        //第3步：直接生成的颜色（核心颜色、按分类生成的颜色、正常状态的颜色）
+        if (value.empty()) {
+            auto itGenerated = m_generatedColors.find(colorName);
+            if (itGenerated != m_generatedColors.end()) {
+                value = itGenerated->second;
+            }
+        }
+        //第4步：状态变体，基于基础颜色计算
+        if (value.empty()) {
+            auto [state, baseName] = DetectColorState(colorName);
+            if (!state.empty() && !baseName.empty() && (baseName != colorName)) {
+                std::string baseColor = lookupBaseColor(baseName);
+                if (!baseColor.empty()) {
+                    value = GetStateColor(baseColor, state, isDark);
+                }
+            }
+        }
+        //第5步：兜底，保留输入主题中的原始颜色值
+        if (value.empty()) {
+            value = attrs.value;
+        }
+        resolvingColors.erase(colorName);
+        processedColors[colorName] = value;
+        return value;
+    };
+
+    //逐个解析所有颜色（派生链会自动按依赖顺序递归解析）
+    for (const auto& pair : m_loadedConfigs) {
+        resolveColor(pair.first);
     }
 
-    //第2步：处理派生颜色
+    // 第6步：保留原颜色的透明度（固定颜色不处理）
     for (const auto& pair : m_loadedConfigs) {
         const std::string& colorName = pair.first;
-        const ThemeColorConfig& attrs = pair.second;
-
-        std::string derivedFrom = attrs.derived_from;
-        if (derivedFrom.empty()) {
-            //非派生颜色
+        if (pair.second.fixed) {
             continue;
         }
-
-        //处理派生颜色
-        std::string baseColor;//基准色（用于计算派生颜色）
-        if (processedColors.find(derivedFrom) != processedColors.end()) {
-            baseColor = processedColors[derivedFrom];
-        }
-        else if (m_generatedColors.find(derivedFrom) != m_generatedColors.end()) {
-            baseColor = m_generatedColors.find(derivedFrom)->second;
-        }
-        if (baseColor.empty()) {
-            auto [derivedFromState, derivedFromBaseName] = DetectColorState(derivedFrom);
-            if (!derivedFromState.empty()) {
-                if (processedColors.find(derivedFromBaseName) != processedColors.end()) {
-                    baseColor = processedColors[derivedFromBaseName];
-                }
-                else if (m_generatedColors.find(derivedFromBaseName) != m_generatedColors.end()) {
-                    baseColor = m_generatedColors.find(derivedFromBaseName)->second;
-                }
-            }
-        }
-
-        if (!baseColor.empty()) {
-            std::string adjust = attrs.adjust;
-            if (!adjust.empty()) {
-                processedColors[colorName] = ApplyAdjustments(baseColor, adjust);
-            }
-            else {
-                processedColors[colorName] = baseColor;
-            }
-        }
-    }
-
-    // 第3步：保留原颜色的透明度
-    for (const auto& pair : m_loadedConfigs) {
-        const std::string& colorName = pair.first;
         auto iter = processedColors.find(colorName);
         if (iter != processedColors.end()) {
             std::string oldColor = pair.second.value;
@@ -921,8 +1065,7 @@ std::string ThemeGenerator::GenerateThemeXml(bool isDark) const
         }
     }
 
-    // 第4步：对比度检查和修正
-    // 对所有processedColors中的颜色进行检查（只要在loadedConfigs中配置了contrast_bg）
+    // 第7步：对比度检查和修正（固定颜色不处理）
     for (const auto& pair : processedColors) {
         const std::string& colorName = pair.first;
 
@@ -932,11 +1075,11 @@ std::string ThemeGenerator::GenerateThemeXml(bool isDark) const
         }
 
         const ThemeColorConfig& attrs = itLoaded->second;
-        if (attrs.contrast_bg.empty()) {
+        if (attrs.fixed || attrs.contrast_bg.empty()) {
             continue;
         }
 
-        std::list<std::string> contrastBgList = StringUtil::Split(attrs.contrast_bg, ",");
+        std::vector<std::string> contrastBgList = StringUtil::Split(attrs.contrast_bg, ",");
         for (std::string& contrastBg : contrastBgList) {
             StringUtil::Trim(contrastBg);
             if (!contrastBg.empty()) {
@@ -954,18 +1097,7 @@ std::string ThemeGenerator::GenerateThemeXml(bool isDark) const
         }
     }
 
-    //颜色修正
-    processedColors["bg_split_disabled"] = GetGeneratedColor("--surface_4");
-
-    // 第5步：补充缺失的颜色
-    for (const auto& pair : m_loadedConfigs) {
-        const std::string& colorName = pair.first;
-        if (processedColors.find(colorName) == processedColors.end()) {
-            processedColors[colorName] = pair.second.value;
-        }
-    }
-
-    // 第6步：精确替换原始XML中的value值（保持原始格式和顺序）
+    // 第8步：精确替换原始XML中的value值（保持原始格式和顺序）
     std::string result = m_originalXmlContent;
 
     for (const auto& pair : processedColors) {
@@ -993,6 +1125,75 @@ std::string ThemeGenerator::GenerateThemeXml(bool isDark) const
         }
 
         result = result.substr(0, valueStart) + newValue + result.substr(valueEnd);
+    }
+
+    //第9步：修正主题的浅色/深色属性
+    //生成的XML基于原始主题文件（通常是浅色主题），需要按实际生成结果修正Theme节点的style和name，
+    //否则窗口加载生成的主题后，无法识别深色主题（影响IsColorThemeDarkMode相关的控件绘制逻辑）
+    const std::string newStyle = isDark ? "dark" : "light";
+    const std::string newThemeName = isDark ? "Dark" : "Light";
+    size_t themePos = result.find("<Theme ");
+    if (themePos != std::string::npos) {
+        size_t themeEnd = result.find('>', themePos);
+        if (themeEnd != std::string::npos) {
+            std::string themeTag = result.substr(themePos, themeEnd - themePos);
+            auto replaceAttribute = [](std::string& tag, const std::string& attrName, const std::string& attrValue) {
+                const std::string key = " " + attrName + "=\"";
+                size_t pos = tag.find(key);
+                if (pos == std::string::npos) {
+                    return;
+                }
+                size_t valueStart = pos + key.size();
+                size_t valueEnd = tag.find('"', valueStart);
+                if (valueEnd == std::string::npos) {
+                    return;
+                }
+                tag = tag.substr(0, valueStart) + attrValue + tag.substr(valueEnd);
+            };
+            replaceAttribute(themeTag, "style", newStyle);
+            replaceAttribute(themeTag, "name", newThemeName);
+            result.replace(themePos, themeEnd - themePos, themeTag);
+        }
+    }
+    //同步ThemeMeta中的基础亮度信息
+    const std::string oldLuminance = isDark ? "name=\"base_luminance\" value=\"light\"" : "name=\"base_luminance\" value=\"dark\"";
+    const std::string newLuminance = isDark ? "name=\"base_luminance\" value=\"dark\"" : "name=\"base_luminance\" value=\"light\"";
+    size_t luminancePos = result.find(oldLuminance);
+    if (luminancePos != std::string::npos) {
+        result.replace(luminancePos, oldLuminance.size(), newLuminance);
+    }
+
+    //同步ThemeMeta中的基础颜色与强调色
+    auto replaceMetaValue = [&result](const std::string& propertyName, const std::string& newValue) {
+        if (newValue.empty()) {
+            return;
+        }
+        const std::string key = "name=\"" + propertyName + "\" value=\"";
+        size_t pos = result.find(key);
+        if (pos == std::string::npos) {
+            return;
+        }
+        size_t valueStart = pos + key.size();
+        size_t valueEnd = result.find('"', valueStart);
+        if (valueEnd == std::string::npos) {
+            return;
+        }
+        result = result.substr(0, valueStart) + newValue + result.substr(valueEnd);
+    };
+    replaceMetaValue("base_color", GetGeneratedColor("--background"));
+    replaceMetaValue("accent_color", GetGeneratedColor("--accent"));
+    //同步ThemeMeta中的主题描述，避免深色主题仍显示浅色主题的描述文本
+    replaceMetaValue("description", isDark ?
+                     "Dark theme with base control styles for nim-duilib framework" :
+                     "Light theme with base control styles for nim-duilib framework");
+
+    //同步文件头注释中的主题模式描述
+    const std::string oldModeText = isDark ? "浅色主题" : "深色主题";
+    const std::string newModeText = isDark ? "深色主题" : "浅色主题";
+    size_t modePos = result.find(oldModeText);
+    while (modePos != std::string::npos) {
+        result.replace(modePos, oldModeText.size(), newModeText);
+        modePos = result.find(oldModeText, modePos + newModeText.size());
     }
 
     return result;

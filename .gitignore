@@ -16,6 +16,8 @@
 # Build results
 [Bb]in/*.exe
 [Bb]in/cef_temp
+# 示例程序运行时生成的用户设置（如TreeView示例的界面布局设置）
+[Bb]in/user/
 [Ll]ibs/
 [Tt]mp/
 [Dd]ebug/
@@ -357,3 +359,17 @@ healthchecksdb
 /.temp
 /msvc/PropertySheets/duilib_dll.flag
 /bin/*.dll
+# CMake 在构建后写入的“本示例由哪个配置构建”标记（供 pack.py 判定）
+/bin/.build-config/
+# 旧版本把标记写在 bin/ 根目录，保留忽略规则以兼容升级前的构建
+/bin/*.build-config
+# 自动化回归的构建/打包日志
+/.regress
+/dist
+/out
+/temp
+# 依赖自举运行时产生的锁文件
+/.duilib_deps.lock
+# Conan 本地验证（conan create / conan test）产生的构建目录与预设文件
+/packaging/conan/test_package/build/
+/packaging/conan/test_package/CMakeUserPresets.json

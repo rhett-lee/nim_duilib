@@ -12,6 +12,7 @@ ImagePlayer::ImagePlayer():
     m_pImage(nullptr),
     m_bAnimationPlaying(false),
     m_bAutoPlay(true),
+    m_bWaitingFrameData(false),
     m_nCycledCount(0),
     m_nMaxPlayCount(-1)
 {
@@ -28,9 +29,16 @@ void ImagePlayer::SetControl(Control* pControl)
 
 void ImagePlayer::SetImage(Image* pImage)
 {
+    //重新初始化图片时，先复位播放状态并取消旧的定时器，避免定时器仍按旧图片的状态运行
+    m_animWeakFlag.Cancel();
+    m_bAnimationPlaying = false;
+    m_bWaitingFrameData = false;
+    m_nCycledCount = 0;
+
     m_pImage = pImage;
     if (m_pImage != nullptr) {
-        ASSERT(m_pImage->IsMultiFrameImage());
+        //注意：此处不要求图片一定是多帧图片：图片切换为单帧图片时，播放器对象可能被复用，
+        //播放相关接口在非多帧图片时会直接返回，不会启动动画
         //初始化播放循环次数
         m_nMaxPlayCount = m_pImage->GetImageAttribute().m_nPlayCount;
         if (m_nMaxPlayCount == 0) {
@@ -124,12 +132,17 @@ bool ImagePlayer::StartImageAnimation(AnimationImagePos nStartFrame, int32_t nPl
     }
     m_nCycledCount = 0;
     m_bAnimationPlaying = true;
+    m_bWaitingFrameData = false;
     RedrawImage();
     auto animationPlayCallback = UiBind(&ImagePlayer::PlayingImageAnimation, this);
     bool bRet = GlobalManager::Instance().Timer().AddTimer(m_animWeakFlag.GetWeakFlag(),
                                                            animationPlayCallback,
                                                            nTimerInterval) != 0;
-    if ((m_pControl != nullptr) && (m_pImage != nullptr)) {
+    if (!bRet) {
+        //启动定时器失败，恢复为非播放状态，避免状态与实际不符
+        m_bAnimationPlaying = false;
+    }
+    if (bRet && (m_pControl != nullptr) && (m_pImage != nullptr)) {
         if (m_pControl->HasEventCallback(kEventImageAnimationStart)) {
             //触发一次动画开始事件
             ImageAnimationStatus animStatus;
@@ -162,7 +175,12 @@ void ImagePlayer::PlayingImageAnimation()
     uint32_t nFrameIndex = m_pImage->GetCurrentFrameIndex();
     if (!pImageInfo->IsFrameDataReady(nFrameIndex)) {
         //当前帧的数据尚未完成解码，如果未完成解码，应该是还没绘制: 跳过一个帧的时间
-        //TODO：（待优化实现方式：等下一帧解码完成后，立即显示）
+        //说明：此处的定时器是周期性触发的，直接返回后会在下一个定时器周期重试，
+        //      无需重新添加定时器
+        //请求继续异步解码：多帧图片只保持播放位置前方的预解码窗口，
+        //当窗口关闭后需要主动请求，才能继续解码后续的帧
+        m_bWaitingFrameData = true;
+        m_pControl->RequestAsyncDecodeImage(m_pImage);
         return;
     }    
     else {
@@ -173,9 +191,14 @@ void ImagePlayer::PlayingImageAnimation()
         }
         if (!pImageInfo->IsFrameDataReady(nNextFrameIndex)) {
             //下一帧图片数据尚未完成解码: 不切换到下一帧
+            //请求继续异步解码，避免因预解码窗口关闭而停止解码
+            m_bWaitingFrameData = true;
+            m_pControl->RequestAsyncDecodeImage(m_pImage);
             return;
         }
     }
+    //帧数据已就绪，可以推进播放
+    m_bWaitingFrameData = false;
 
     //播放下一帧
     int32_t nPreTimerInterval = pImageInfo->GetFrameDelayMs(nFrameIndex);
@@ -225,13 +248,15 @@ void ImagePlayer::PlayingImageAnimation()
 void ImagePlayer::StopImageAnimation(AnimationImagePos nStopFrame, bool bTriggerEvent)
 {
     m_bAnimationPlaying = false;
+    m_bWaitingFrameData = false;
     m_animWeakFlag.Cancel();
     if (IsMultiFrameImage() && (m_pImage != nullptr)) {
         uint32_t index = GetImageFrameIndex(nStopFrame);
         m_pImage->SetCurrentFrameIndex(index);
         RedrawImage();
     }
-    //一旦停止，标记为手动停止，不再自动播放动画
+    //停止后不再自动播放：控件每次绘制都会调用CheckStartImageAnimation，
+    //若不关闭自动播放，已停止(包括播放次数已用尽)的动画会在下次重绘时被重新启动
     m_bAutoPlay = false;
     if (bTriggerEvent && (m_pControl != nullptr) && (m_pImage != nullptr)) {
         if (m_pControl->HasEventCallback(kEventImageAnimationStop)) {
@@ -256,6 +281,20 @@ void ImagePlayer::SetAutoPlay(bool bAutoPlay)
 bool ImagePlayer::IsAutoPlay() const
 {
     return m_bAutoPlay;
+}
+
+void ImagePlayer::OnImageFrameDataReady()
+{
+    if (!m_bWaitingFrameData) {
+        //播放未因缺帧而暂停：保持现有定时器的播放节奏，避免提前推进
+        return;
+    }
+    if (!IsAnimationPlaying() || !IsMultiFrameImage()) {
+        m_bWaitingFrameData = false;
+        return;
+    }
+    //帧数据已就绪：立即按播放逻辑推进到下一帧，无需等待下一个定时器周期
+    PlayingImageAnimation();
 }
 
 uint32_t ImagePlayer::GetImageFrameIndex(AnimationImagePos frame) const

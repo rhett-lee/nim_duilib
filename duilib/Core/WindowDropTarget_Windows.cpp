@@ -5,6 +5,7 @@
 
 #include "duilib/Core/NativeWindow_Windows.h"
 #include "duilib/Core/Control.h"
+#include "duilib/Core/Box.h"
 
 namespace ui 
 {
@@ -210,10 +211,16 @@ HRESULT WindowDropTarget::Drop(IDataObject* pDataObj, DWORD grfKeyState, POINTL 
         }
     }
 
-    if (pdwEffect == nullptr) {
-        return S_FALSE;
-    }
-    if (*pdwEffect == DROPEFFECT_NONE) {
+    if ((pdwEffect == nullptr) || (*pdwEffect == DROPEFFECT_NONE)) {
+        //未能完成拖放：释放数据对象，并通知悬停的控件拖放结束
+        if (m_pDataObj != nullptr) {
+            m_pDataObj->Release();
+            m_pDataObj = nullptr;
+        }
+        if (m_pHoverDropTarget != nullptr) {
+            m_pHoverDropTarget->DragLeave();
+            m_pHoverDropTarget = nullptr;
+        }
         return S_FALSE;
     }
     HRESULT hr = S_FALSE;
@@ -240,8 +247,15 @@ ControlPtrT<ControlDropTarget_Windows> WindowDropTarget::GetControlDropTarget(co
     UiPoint pt = screenPt;
     m_pNativeWindow->ScreenToClient(pt);
     ControlPtr pNewHover = ControlPtr(m_pNativeWindow->FindControl(pt));
-    if (pNewHover != nullptr) {
-        return ControlPtrT<ControlDropTarget_Windows>(pNewHover->GetControlDropTarget());
+    //鼠标下如果是最上层的子控件，且该控件不支持拖放，则继续向上查找父控件：
+    //这样容器控件（比如XmlBox）设置支持拖放后，其内部子控件所在的区域也能接收到拖放操作
+    Control* pControl = pNewHover.get();
+    while (pControl != nullptr) {
+        ControlDropTarget_Windows* pDropTarget = pControl->GetControlDropTarget();
+        if (pDropTarget != nullptr) {
+            return ControlPtrT<ControlDropTarget_Windows>(pDropTarget);
+        }
+        pControl = pControl->GetParent();
     }
     return ControlPtrT<ControlDropTarget_Windows>();
 }

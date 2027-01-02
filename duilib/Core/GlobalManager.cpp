@@ -34,6 +34,36 @@
 
 namespace ui 
 {
+/** 判断是否为一个内部线程的标识号
+*/
+static bool IsInnerThreadIdentifier(int32_t nThreadIdentifier)
+{
+    return (nThreadIdentifier == ui::kThreadWorker)  ||
+           (nThreadIdentifier == ui::kThreadNetwork) ||
+           (nThreadIdentifier == ui::kThreadImage1)  ||
+           (nThreadIdentifier == ui::kThreadImage2)  ||
+           (nThreadIdentifier == ui::kThreadImage3)  ||
+           (nThreadIdentifier == ui::kThreadImage4);
+}
+
+/** 计算默认的图片解码线程数量（按CPU核数计算：核数/2-1，限制在2~4之间）
+*/
+static int32_t GetDefaultImageDecodeThreadCount()
+{
+    const uint32_t nCpuCores = std::thread::hardware_concurrency();
+    if (nCpuCores == 0) {
+        return kMinImageDecodeThreadCount;
+    }
+    int32_t nThreadCount = (int32_t)(nCpuCores / 2) - 1;
+    if (nThreadCount < kMinImageDecodeThreadCount) {
+        nThreadCount = kMinImageDecodeThreadCount;
+    }
+    if (nThreadCount > kMaxImageDecodeThreadCount) {
+        nThreadCount = kMaxImageDecodeThreadCount;
+    }
+    return nThreadCount;
+}
+
 /** 库内部的工作线程
 */
 class UiWorkerThread : public ui::FrameworkThread
@@ -74,9 +104,15 @@ private:
 
 GlobalManager::GlobalManager():
     m_platformData(nullptr),
+    m_bGlobalRenderBackendEnabled(false),
+    m_globalRenderBackendType(RenderBackendType::kRaster_BackendType),
+    m_globalMsaaSampleCount(0),
+    m_bGlobalDisableVsync(kDefaultDisableVsync),
     m_bAnimationEnabled(true),
     m_bStartup(false)
 {
+    //默认的图片解码线程数量（按CPU核数计算）
+    m_nImageDecodeThreadCount = GetDefaultImageDecodeThreadCount();
 }
 
 GlobalManager::~GlobalManager()
@@ -91,23 +127,26 @@ GlobalManager& GlobalManager::Instance()
 
 FilePath GlobalManager::GetResourceRootPath(bool bMacOsAppBundle)
 {
+    UNUSED_VARIABLE(bMacOsAppBundle); //该参数仅在macOS使用
     ui::FilePath resourcePath;
 #ifdef DUILIB_BUILD_FOR_MACOS
-    //MacOS平台，优先使用bundle的资源目录
     if (bMacOsAppBundle) {
-        resourcePath = ui::FilePathUtil::GetBundleResourcesPath();
-        if (!resourcePath.IsEmpty()) {
-            resourcePath.NormalizeDirectoryPath();
-            resourcePath += _T("duilib/");
-            if (!resourcePath.IsExistsDirectory()) {
-                resourcePath.Clear();
+        // MacOS平台：按调用参数选择资源根目录（默认按 App Bundle 布局）。
+        // 1. 标准App Bundle布局：<App>.app/Contents/Resources/duilib/resources/
+        // 2. false 或非 Bundle 程序：<可执行文件目录>/resources/
+        ui::FilePath bundleResourcePath = ui::FilePathUtil::GetBundleResourcesPath();
+        if (!bundleResourcePath.IsEmpty()) {
+            bundleResourcePath.NormalizeDirectoryPath();
+            bundleResourcePath += _T("duilib/");
+            bundleResourcePath += DUILIB_RESOURCE_DIR;
+            if (bundleResourcePath.IsExistsDirectory()) {
+                resourcePath = bundleResourcePath;
             }
         }
     }
-#else
-    UNUSED_VARIABLE(bMacOsAppBundle);
 #endif
     if (resourcePath.IsEmpty()) {
+        //非Bundle程序：<可执行文件目录>/resources/
         resourcePath = ui::FilePathUtil::GetCurrentModuleDirectory();
         resourcePath += DUILIB_RESOURCE_DIR;
     }
@@ -115,11 +154,48 @@ FilePath GlobalManager::GetResourceRootPath(bool bMacOsAppBundle)
     return resourcePath;
 }
 
-FilePath GlobalManager::GetResourceZipPath()
+FilePath GlobalManager::GetResourceZipPath(bool bMacOsAppBundle)
 {
-    ui::FilePath resourcePath = ui::FilePathUtil::GetCurrentModuleDirectory();
-    resourcePath += DUILIB_RESOURCE_ZIP;
-    resourcePath.NormalizeFilePath();
+    UNUSED_VARIABLE(bMacOsAppBundle); //该参数仅在macOS使用
+    FilePath resourcePath;
+#ifdef DUILIB_BUILD_FOR_MACOS
+    if (bMacOsAppBundle) {
+        // Bundle 布局：<App>.app/Contents/Resources/duilib/resources.zip
+        // 不能从 GetResourceRootPath() 派生：zip 模式下 Bundle 内没有 resources 目录，
+        // 根路径会回退到“可执行文件目录 + resources/”，父目录就成了 bin/，
+        // 结果会去 Bundle 外面找压缩包。
+        ui::FilePath bundleResourcePath = ui::FilePathUtil::GetBundleResourcesPath();
+        if (!bundleResourcePath.IsEmpty()) {
+            bundleResourcePath.NormalizeDirectoryPath();
+            bundleResourcePath += _T("duilib/");
+            bundleResourcePath += DUILIB_RESOURCE_ZIP;
+            if (bundleResourcePath.IsExistsFile()) {
+                bundleResourcePath.NormalizeFilePath();
+                resourcePath = bundleResourcePath;
+            }
+        }
+    }
+    if (resourcePath.IsEmpty()) {
+        FilePath resourceRootPath = GlobalManager::GetResourceRootPath(bMacOsAppBundle);
+        if (!resourceRootPath.IsEmpty()) {
+            DString resourcePathString = resourceRootPath.ToString();
+            StringUtil::TrimRight(resourcePathString);
+            if (!resourcePathString.empty() && resourcePathString.back() == FilePath::GetPathSeparator()) {
+                resourcePathString.pop_back();
+            }
+            FilePath parentPath = FilePath(resourcePathString).GetParentPath();
+            if (!parentPath.IsEmpty()) {
+                resourcePath = parentPath;
+                resourcePath.JoinFilePath(FilePath(DUILIB_RESOURCE_ZIP));
+            }
+        }
+    }
+#endif
+    if (resourcePath.IsEmpty()) {
+        resourcePath = ui::FilePathUtil::GetCurrentModuleDirectory();
+        resourcePath += DUILIB_RESOURCE_ZIP;
+        resourcePath.NormalizeFilePath();
+    }    
     return resourcePath;
 }
 
@@ -205,8 +281,10 @@ bool GlobalManager::Startup(const ResourceParam& resParam,
 
     //初始化线程池
     StartInnerThread(ThreadIdentifier::kThreadWorker);
-    StartInnerThread(ThreadIdentifier::kThreadImage1);
-    StartInnerThread(ThreadIdentifier::kThreadImage2);
+    //启动图片解码线程（数量可配置，默认按CPU核数计算）
+    for (int32_t nIndex = 0; nIndex < m_nImageDecodeThreadCount; ++nIndex) {
+        StartInnerThread((int32_t)ThreadIdentifier::kThreadImage1 + nIndex);
+    }
 
     //加载资源
     if (!LoadGlobalResource(resParam)) {
@@ -216,25 +294,16 @@ bool GlobalManager::Startup(const ResourceParam& resParam,
 
     //挂载主题变化事件
     m_themeManager.AddThemeChangeCallback([this](const ThemeInfo&) {
-        //刷新界面显示
+        //刷新界面显示：由窗口统一广播主题变化事件、通知控件树重新应用主题并重绘
         std::vector<WindowPtr> windowList = Windows().GetAllWindowList();
         for (const WindowPtr& pWindow : windowList) {
             if (pWindow != nullptr) {
                 pWindow->NotifyThemeChanged();
             }
-            if (pWindow != nullptr) {
-                Box* pBox = pWindow->GetRoot();
-                if (pBox != nullptr) {
-                    pBox->OnThemeChanged(false);
-                    pBox->SetPos(pBox->GetPos());
-                }
-            }
-            if (pWindow != nullptr) {
-                pWindow->InvalidateAll();
-            }
         }
         }, (size_t)this);
 
+    m_bStartup = true;
     return true;
 }
 
@@ -249,7 +318,7 @@ void GlobalManager::Shutdown()
     m_threadList.clear();
 
     //清空字体回退管理器
-    if (m_renderFactory->GetFontMgr() != nullptr) {
+    if ((m_renderFactory != nullptr) && (m_renderFactory->GetFontMgr() != nullptr)) {
         m_renderFactory->GetFontMgr()->SetFallbackFontMgr(nullptr);
     }
 
@@ -297,14 +366,8 @@ void GlobalManager::Shutdown()
 bool GlobalManager::StopInnerThread(int32_t nThreadIdentifier)
 {
     AssertUIThread();
-    ASSERT((nThreadIdentifier == ui::kThreadWorker)  ||
-           (nThreadIdentifier == ui::kThreadNetwork) ||
-           (nThreadIdentifier == ui::kThreadImage1)  ||
-           (nThreadIdentifier == ui::kThreadImage2));
-    if ((nThreadIdentifier != ui::kThreadWorker)  &&
-        (nThreadIdentifier != ui::kThreadNetwork) &&
-        (nThreadIdentifier != ui::kThreadImage1)  &&
-        (nThreadIdentifier != ui::kThreadImage2)) {
+    ASSERT(IsInnerThreadIdentifier(nThreadIdentifier));
+    if (!IsInnerThreadIdentifier(nThreadIdentifier)) {
         return false;
     }
     bool bRet = false;
@@ -323,14 +386,8 @@ bool GlobalManager::StopInnerThread(int32_t nThreadIdentifier)
 bool GlobalManager::StartInnerThread(int32_t nThreadIdentifier)
 {
     AssertUIThread();
-    ASSERT((nThreadIdentifier == ui::kThreadWorker)  ||
-           (nThreadIdentifier == ui::kThreadNetwork) ||
-           (nThreadIdentifier == ui::kThreadImage1)  ||
-           (nThreadIdentifier == ui::kThreadImage2));
-    if ((nThreadIdentifier != ui::kThreadWorker)  &&
-        (nThreadIdentifier != ui::kThreadNetwork) &&
-        (nThreadIdentifier != ui::kThreadImage1)  &&
-        (nThreadIdentifier != ui::kThreadImage2)) {
+    ASSERT(IsInnerThreadIdentifier(nThreadIdentifier));
+    if (!IsInnerThreadIdentifier(nThreadIdentifier)) {
         return false;
     }
     bool bRet = false;
@@ -346,7 +403,9 @@ bool GlobalManager::StartInnerThread(int32_t nThreadIdentifier)
         std::vector<UiWorkerThread::Param> threadParams = { {_T("Worker"), ThreadIdentifier::kThreadWorker},
                                                             {_T("Network"), ThreadIdentifier::kThreadNetwork},
                                                             {_T("Image1"), ThreadIdentifier::kThreadImage1},
-                                                            {_T("Image2"), ThreadIdentifier::kThreadImage2} };
+                                                            {_T("Image2"), ThreadIdentifier::kThreadImage2},
+                                                            {_T("Image3"), ThreadIdentifier::kThreadImage3},
+                                                            {_T("Image4"), ThreadIdentifier::kThreadImage4} };
         for (const UiWorkerThread::Param& param : threadParams) {
             if (param.nIdentifier != nThreadIdentifier) {
                 continue;
@@ -361,6 +420,71 @@ bool GlobalManager::StartInnerThread(int32_t nThreadIdentifier)
     return bRet;
 }
 
+void GlobalManager::SetImageDecodeThreadCount(int32_t nThreadCount)
+{
+    if (nThreadCount < kMinImageDecodeThreadCount) {
+        nThreadCount = kMinImageDecodeThreadCount;
+    }
+    if (nThreadCount > kMaxImageDecodeThreadCount) {
+        nThreadCount = kMaxImageDecodeThreadCount;
+    }
+    if (m_nImageDecodeThreadCount == nThreadCount) {
+        return;
+    }
+    m_nImageDecodeThreadCount = nThreadCount;
+    if (!m_bStartup) {
+        //启动阶段会按该数量创建线程
+        return;
+    }
+    //立即调整线程数量，使实际线程数量与配置一致
+    AssertUIThread();
+    for (int32_t nIndex = 0; nIndex < kMaxImageDecodeThreadCount; ++nIndex) {
+        const int32_t nThreadIdentifier = (int32_t)ThreadIdentifier::kThreadImage1 + nIndex;
+        if (nIndex < nThreadCount) {
+            StartInnerThread(nThreadIdentifier);
+        }
+        else {
+            StopInnerThread(nThreadIdentifier);
+        }
+    }
+}
+
+int32_t GlobalManager::GetImageDecodeThreadCount() const
+{
+    return m_nImageDecodeThreadCount;
+}
+
+void GlobalManager::SetImageLoadLimits(const ImageLoadLimits& loadLimits)
+{
+    m_imageLoadLimits = loadLimits;
+}
+
+const ImageLoadLimits& GlobalManager::GetImageLoadLimits() const
+{
+    return m_imageLoadLimits;
+}
+
+int32_t GlobalManager::GetNextImageDecodeThread()
+{
+    AssertUIThread();
+    const int32_t nThreadCount = m_nImageDecodeThreadCount;
+    if (nThreadCount <= 0) {
+        return ThreadIdentifier::kThreadNone;
+    }
+    //轮询选择：从上次选中的下一个线程开始，跳过没有启动的线程
+    const uint32_t nStartIndex = m_nImageDecodeThreadIndex % (uint32_t)nThreadCount;
+    m_nImageDecodeThreadIndex = (nStartIndex + 1) % (uint32_t)nThreadCount;
+    ThreadManager& threadManager = Thread();
+    for (uint32_t nOffset = 0; nOffset < (uint32_t)nThreadCount; ++nOffset) {
+        const int32_t nThreadIdentifier = (int32_t)ThreadIdentifier::kThreadImage1 +
+                                          (int32_t)((nStartIndex + nOffset) % (uint32_t)nThreadCount);
+        if (threadManager.HasThread(nThreadIdentifier)) {
+            return nThreadIdentifier;
+        }
+    }
+    return ThreadIdentifier::kThreadNone;
+}
+
 void GlobalManager::SetPlatformData(void* pPlatformData)
 {
     m_platformData = pPlatformData;
@@ -371,7 +495,7 @@ void* GlobalManager::GetPlatformData() const
     return m_platformData;
 }
 
-FilePath GlobalManager::GetResourceRootPath() const
+FilePath GlobalManager::GetCurrentResourceRootPath() const
 {
     return m_resourceRootPath;
 }
@@ -539,7 +663,7 @@ void GlobalManager::ClearThemeCache()
 
 /** 读取包含的语言文件列表
 */
-static void ReadIncludeLanguageFiles(const LangManager& langManager, std::list<DString>& includeLangFileList)
+static void ReadIncludeLanguageFiles(const LangManager& langManager, std::vector<DString>& includeLangFileList)
 {
     includeLangFileList.clear();
     DString includeLangFiles;
@@ -586,7 +710,7 @@ bool GlobalManager::ReloadLanguage(const FilePath& languagePath,
     bool bReadOk = LoadLanguageFile(newLanguagePath, languageFileName);
     if (bReadOk) {
         //加载包含的语言文件
-        std::list<DString> includeLangFileList;
+        std::vector<DString> includeLangFileList;
         ReadIncludeLanguageFiles(m_langManager, includeLangFileList);
         for (DString& includeLangFileName : includeLangFileList) {
             if (!LoadLanguageFile(newLanguagePath, includeLangFileName)) {
@@ -612,27 +736,11 @@ bool GlobalManager::ReloadLanguage(const FilePath& languagePath,
 
     ASSERT(bReadOk && "ReloadLanguage");
     if (bReadOk && bInvalidate) {
-        //刷新界面显示
+        //刷新界面显示：由窗口统一广播语言变化事件、通知控件树重新应用语言资源并重绘
         std::vector<WindowPtr> windowList = Windows().GetAllWindowList();
         for (const WindowPtr& pWindow : windowList) {
-            if (pWindow == nullptr) {
-                continue;
-            }
-            Box* pBox = pWindow->GetRoot();
-            //支持多语言时，TextId优先
-            if (!pWindow->GetTextId().empty()) {
-                //更新窗口标题栏文本
-                pWindow->SetTextId(pWindow->GetTextId());
-            }
-            if (pBox != nullptr) {
-                pBox->OnLanguageChanged(false);
-                pBox->SetPos(pBox->GetPos());
-            }
             if (pWindow != nullptr) {
                 pWindow->NotifyLanguageChanged();
-            }
-            if (pWindow != nullptr) {
-                pWindow->InvalidateAll();
             }
         }
     }
@@ -721,7 +829,7 @@ bool GlobalManager::GetLanguageList(std::vector<std::pair<DString, DString>>& la
                 if (langManager.HasStringByID(languageNameID)) {
                     displayName = langManager.GetStringByID(languageNameID);
                 }
-                std::list<DString> includeLangFileList;
+                std::vector<DString> includeLangFileList;
                 ReadIncludeLanguageFiles(langManager, includeLangFileList);
                 for (DString& includeLangFileName : includeLangFileList) {
                     includeLangFileSet.insert(includeLangFileName);
@@ -753,7 +861,7 @@ bool GlobalManager::GetLanguageList(std::vector<std::pair<DString, DString>>& la
                     if (langManager.HasStringByID(languageNameID)) {
                         displayName = langManager.GetStringByID(languageNameID);
                     }
-                    std::list<DString> includeLangFileList;
+                    std::vector<DString> includeLangFileList;
                     ReadIncludeLanguageFiles(langManager, includeLangFileList);
                     for (DString& includeLangFileName : includeLangFileList) {
                         includeLangFileSet.insert(includeLangFileName);
@@ -1234,6 +1342,8 @@ Box* GlobalManager::CreateBoxForXmlPreview(Window* pWindow,
     if (pWindow == nullptr) {
         return nullptr;
     }
+    m_lastXmlPreviewError.clear();
+    const DString xmlPathForError = xmlFilePath.IsEmpty() ? DString(_T("<XML data from memory>")) : xmlFilePath.ToString();
     bool bParseXmlResult = false;
     Box* pBox = nullptr;
     WindowBuilder builder;
@@ -1246,6 +1356,9 @@ Box* GlobalManager::CreateBoxForXmlPreview(Window* pWindow,
         if (builder.ParseXmlFile(xmlFilePath, pWindow->GetResourcePath())) {
             bParseXmlResult = true;
         }
+    }
+    else {
+        m_lastXmlPreviewError = _T("XML data is empty and XML file path is empty");
     }
     if (bParseXmlResult) {
         Control* pControl = builder.CreateControls(pWindow, nullptr);
@@ -1265,8 +1378,22 @@ Box* GlobalManager::CreateBoxForXmlPreview(Window* pWindow,
             xmlPreviewAttributes.m_windowThemeColorList = builder.GetWindowThemeColorList();
             xmlPreviewAttributes.m_globalFontIdList = builder.GetGlobalFontIdList();
         }
+        else {
+            m_lastXmlPreviewError = StringUtil::Printf(_T("Create controls failed: %s"), xmlPathForError.c_str());
+        }
+    }
+    else if (m_lastXmlPreviewError.empty()) {
+        m_lastXmlPreviewError = builder.GetLastError();
+        if (m_lastXmlPreviewError.empty()) {
+            m_lastXmlPreviewError = StringUtil::Printf(_T("XML parse failed: %s"), xmlPathForError.c_str());
+        }
     }
     return pBox;
+}
+
+const DString& GlobalManager::GetLastXmlPreviewError() const
+{
+    return m_lastXmlPreviewError;
 }
 
 bool GlobalManager::IsInUIThread() const
@@ -1276,7 +1403,8 @@ bool GlobalManager::IsInUIThread() const
 
 void GlobalManager::AssertUIThread() const
 {
-    ASSERT(m_dwUiThreadId == std::this_thread::get_id());
+    //Startup 前（单元测试只使用解析类接口时）不校验UI线程；初始化后必须为UI线程
+    ASSERT((m_dwUiThreadId == std::thread::id()) || (m_dwUiThreadId == std::this_thread::get_id()));
 }
 
 void GlobalManager::AddAtExitFunction(std::function<void()> atExitFunction)
@@ -1295,6 +1423,46 @@ void GlobalManager::SetAnimationEnabled(bool bEnable)
 bool GlobalManager::IsAnimationEnabled() const
 {
     return m_bAnimationEnabled;
+}
+
+void GlobalManager::SetGlobalRenderBackendType(RenderBackendType backendType,
+                                               int32_t nMsaaSampleCount,
+                                               bool bDisableVsync,
+                                               bool bEnable)
+{
+    if (nMsaaSampleCount < 0) {
+        nMsaaSampleCount = 0;
+    }
+    //该配置只作为之后新建窗口的默认值，不修改已存在窗口的渲染后端
+    m_bGlobalRenderBackendEnabled = bEnable;
+    m_globalRenderBackendType = backendType;
+    m_globalMsaaSampleCount = nMsaaSampleCount;
+    m_bGlobalDisableVsync = bDisableVsync;
+}
+
+void GlobalManager::ClearGlobalRenderBackendType()
+{
+    m_bGlobalRenderBackendEnabled = false;
+}
+
+bool GlobalManager::IsGlobalRenderBackendTypeEnabled() const
+{
+    return m_bGlobalRenderBackendEnabled;
+}
+
+RenderBackendType GlobalManager::GetGlobalRenderBackendType() const
+{
+    return m_globalRenderBackendType;
+}
+
+int32_t GlobalManager::GetGlobalMsaaSampleCount() const
+{
+    return m_globalMsaaSampleCount;
+}
+
+bool GlobalManager::IsGlobalDisableVsync() const
+{
+    return m_bGlobalDisableVsync;
 }
 
 void GlobalManager::AddAlias(const DString& name, const DString& value)
@@ -1376,6 +1544,10 @@ DString& GlobalManager::ExpandVarStrings(DString& varValue) const
 
     bool hasPlaceholder = true;
     size_t currentPos = 0; // 记录当前查找位置，避免重复扫描
+    //限制展开次数：变量值自引用（如 A=${A}）或循环引用时，替换后占位符仍然存在，
+    //若不限制会形成死循环；超过上限后保留剩余占位符并退出
+    const size_t maxExpandCount = 100;
+    size_t expandCount = 0;
     while (hasPlaceholder) {
         hasPlaceholder = false;
         size_t start = varValue.find(_T("${"), currentPos); // 从当前位置开始查找
@@ -1395,6 +1567,10 @@ DString& GlobalManager::ExpandVarStrings(DString& varValue) const
         DString varName(varValue, start + 2, end - start - 2);
         auto it = m_defineMap.find(varName);
         if (it != m_defineMap.end()) {
+            if (++expandCount > maxExpandCount) {
+                //达到展开次数上限，停止展开，避免变量自引用/循环引用导致死循环
+                break;
+            }
             // 4. 执行替换（支持空值替换）
             const DString& replaceValue = it->second;
             varValue.replace(start, end - start + 1, replaceValue);

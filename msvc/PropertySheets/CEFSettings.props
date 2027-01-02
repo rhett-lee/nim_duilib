@@ -28,13 +28,17 @@
         <LibCefIncludeDir Condition="'$(LibCefEnabled)' == '0'"></LibCefIncludeDir>
         <LibCefIncludeDir Condition="'$(LibCefEnabled)' != '0'">$(SolutionDir)\..\duilib\third_party\libcef\$(LibCefSrcDir)</LibCefIncludeDir>
 
+        <!-- CEF 预编译包的目录名：Win32/x64 与 VS 平台名一致，ARM64 为小写 arm64 -->
+        <LibCefPlatform>$(Platform)</LibCefPlatform>
+        <LibCefPlatform Condition="'$(Platform)'=='ARM64'">arm64</LibCefPlatform>
+
         <LibCefLibDir Condition="'$(LibCefEnabled)' == '0'"></LibCefLibDir>
-        <LibCefLibDir Condition="'$(LibCefEnabled)' != '0'">$(SolutionDir)\..\duilib\third_party\libcef\$(LibCefSrcDir)\lib\$(Platform)</LibCefLibDir>
+        <LibCefLibDir Condition="'$(LibCefEnabled)' != '0'">$(SolutionDir)\..\duilib\third_party\libcef\$(LibCefSrcDir)\lib\$(LibCefPlatform)</LibCefLibDir>
 
         <!-- libCEF的库的lib名称 -->
         <LibCefLibs Condition="'$(LibCefEnabled)' == '0'"></LibCefLibs>
-        <LibCefLibs Condition="'$(LibCefEnabled)' != '0' And '$(Configuration)' == 'Debug'">libcef.lib;$(LibCefDllWrapperName)_d.lib</LibCefLibs>
-        <LibCefLibs Condition="'$(LibCefEnabled)' != '0' And '$(Configuration)' == 'Release'">libcef.lib;$(LibCefDllWrapperName).lib</LibCefLibs>
+        <!-- D-2：wrapper 库不再带 _d，Debug/Release 同名，由 lib/<arch>/<Configuration>/ 目录区分 -->
+        <LibCefLibs Condition="'$(LibCefEnabled)' != '0'">libcef.lib;$(LibCefDllWrapperName).lib</LibCefLibs>
 
     </PropertyGroup>
 </Project>

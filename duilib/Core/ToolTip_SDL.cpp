@@ -7,6 +7,9 @@
 
 #ifdef DUILIB_BUILD_FOR_SDL
 
+#include <SDL3/SDL.h>
+#include "duilib/Core/VideoDriverUtil_SDL.h"
+
 namespace ui
 {
 class ToolTipWindow: public Window
@@ -208,17 +211,28 @@ void ToolTip::TImpl::ShowToolTip(WindowBase* pParentWnd,
     xmlPath += skinFile;
 
     UiPadding rcShadowCorner;
-    WindowBuilder windowBuilder;
-    if (windowBuilder.ParseXmlFile(xmlPath)) {
-        WindowCreateAttributes createAttributes;
-        if (windowBuilder.ParseWindowCreateAttributes(m_pTooltipWnd.get(), createAttributes)) {
-            rcShadowCorner = createAttributes.m_rcShadowCorner;
+    if (!m_pTooltipWnd->IsWindow()) {
+        WindowBuilder windowBuilder;
+        if (windowBuilder.ParseXmlFile(xmlPath)) {
+            WindowCreateAttributes createAttributes;
+            if (windowBuilder.ParseWindowCreateAttributes(m_pTooltipWnd.get(), createAttributes)) {
+                rcShadowCorner = createAttributes.m_rcShadowCorner;
+            }
         }
+    }
+    else {
+        //此处取未经DPI缩放的阴影九宫格值，与首次创建窗口时使用的一致性
+        //（GetCurrentShadowCorner返回的是已缩放的布局坐标，下面还会按DPI缩放，会重复放大）
+        rcShadowCorner = m_pTooltipWnd->GetShadowCorner();
     }
 
     WindowCreateParam createParam;
-    createParam.m_nX = windowPos.x + pParentWnd->Dpi().GetScaleInt(10); //在鼠标点，向右的偏移
-    createParam.m_nY = windowPos.y + pParentWnd->Dpi().GetScaleInt(10); //在鼠标点，向下的偏移
+    //在鼠标点的右下方显示：偏移量需大于鼠标箭头的大小（箭头自热点向右下约 12x20 逻辑像素），
+    //否则箭头会遮挡Tooltip的内容
+    const int32_t nOffsetX = pParentWnd->Dpi().GetScaleInt(16);
+    const int32_t nOffsetY = pParentWnd->Dpi().GetScaleInt(20);
+    createParam.m_nX = windowPos.x + nOffsetX;
+    createParam.m_nY = windowPos.y + nOffsetY;
     //阴影的偏移
     pParentWnd->Dpi().ScaleInt(rcShadowCorner.left);
     pParentWnd->Dpi().ScaleInt(rcShadowCorner.top);
@@ -231,19 +245,37 @@ void ToolTip::TImpl::ShowToolTip(WindowBase* pParentWnd,
     pParentWnd->Dpi().ScaleWindowSize(createParam.m_nX);
     pParentWnd->Dpi().ScaleWindowSize(createParam.m_nY);
 
+    //上面的坐标是相对父窗口客户区的坐标，而创建窗口/设置窗口位置的接口(Window::CreateWnd/Window::SetWindowPos)
+    //使用的是屏幕坐标，需要加上父窗口客户区原点在屏幕上的位置。
+    //否则父窗口不在屏幕左上角时ToolTip会整体偏移(例如在弹出窗口内显示的ToolTip)。
+    //注意：仅Wayland环境下需要此转换(Wayland弹出窗口的位置是相对父窗口的偏移量)，
+    //其他环境(Windows/X11/macOS)下SDL内部会自行处理坐标转换，加父窗口位置会导致ToolTip位置错误。
+    if (VideoDriverUtil::IsWayland()) {
+        UiPoint ptParentOrigin(0, 0);
+        pParentWnd->ClientToScreen(ptParentOrigin);
+        createParam.m_nX += ptParentOrigin.x;
+        createParam.m_nY += ptParentOrigin.y;
+    }
+
+    //先设置文本，确保创建窗口后，评估的宽度和高度都是正确的
+    m_pTooltipWnd->SetToolTipMaxWidth((int32_t)maxWidth);
+    m_pTooltipWnd->SetToolTipText(text);
+
     if (!m_pTooltipWnd->IsWindow()) {
         createParam.m_nWidth = pParentWnd->Dpi().GetScaleWindowSize(200); //窗口创建或者显示后，会自动设置宽度和高度
         createParam.m_nHeight = pParentWnd->Dpi().GetScaleWindowSize(80);
         createParam.m_dwStyle = kWS_POPUPWINDOW;
-        createParam.m_dwExStyle = kWS_EX_NOACTIVATE | kWS_EX_TRANSPARENT | kWS_EX_LAYERED | kWS_EX_TOOLTIP_WINDOW;
+        createParam.m_dwExStyle = kWS_EX_NOACTIVATE | kWS_EX_TRANSPARENT | kWS_EX_TOOLTIP_WINDOW;
         m_pTooltipWnd->CreateWnd(pParentWnd, createParam);
     }
 
+    //窗口显示前，先按新内容完成窗口大小调整和控件布局：
+    //SDL平台(Wayland)的弹出窗口(xdg_popup)在显示时就会固定窗口大小，显示后再调整窗口大小不会生效，
+    //如果复用已经存在的ToolTip窗口，窗口大小会保持上一次显示的尺寸，导致内容显示不完整
+    m_pTooltipWnd->UpdateWindowSizeAndLayout();
+
     //设置窗口位置
     m_pTooltipWnd->SetWindowPos(InsertAfterWnd(), createParam.m_nX, createParam.m_nY, 0, 0, kSWP_NOSIZE | kSWP_NOZORDER);
-
-    m_pTooltipWnd->SetToolTipMaxWidth((int32_t)maxWidth);
-    m_pTooltipWnd->SetToolTipText(text);
     m_pTooltipWnd->ShowWindow(kSW_SHOW_NOACTIVATE);
 }
 

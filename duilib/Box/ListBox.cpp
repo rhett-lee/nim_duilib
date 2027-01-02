@@ -2,8 +2,6 @@
 #include "ListBoxHelper.h"
 #include "duilib/Core/ScrollBar.h"
 #include "duilib/Core/Keyboard.h"
-#include "duilib/Layout/VirtualHTileLayout.h"
-#include "duilib/Layout/VirtualVTileLayout.h"
 
 namespace ui 
 {
@@ -39,6 +37,11 @@ ListBox::~ListBox()
         const size_t itemCount = GetItemCount();
         for (size_t i = 0; i < itemCount; ++i) {
             Control* p = GetItemAt(i);
+            IListBoxItem* pListItem = dynamic_cast<IListBoxItem*>(p);
+            if (pListItem != nullptr) {
+                //避免子项控件中保留已经销毁的ListBox指针
+                pListItem->SetOwner(nullptr);
+            }
             OnListBoxItemRemoved(p);
         }
     }
@@ -329,7 +332,7 @@ bool ListBox::OnListBoxKeyDown(const EventArgs& msg)
             //横向滚动条，向上1列
             size_t nColumns = 0;
             size_t nRows = 0;
-            GetDisplayItemCount(false, nColumns, nRows);
+            GetDisplayItemCount(true, nColumns, nRows);
             if ((m_iCurSel < GetItemCount()) && IsSelectableItem(m_iCurSel) &&
                 (GetItemCountBefore(m_iCurSel) >= nRows)) {
                 SelectItemCountN(true, true, false, nRows);
@@ -345,7 +348,7 @@ bool ListBox::OnListBoxKeyDown(const EventArgs& msg)
             //横向滚动条，向下1行
             size_t nColumns = 0;
             size_t nRows = 0;
-            GetDisplayItemCount(false, nColumns, nRows);
+            GetDisplayItemCount(true, nColumns, nRows);
             if ((m_iCurSel < GetItemCount()) && IsSelectableItem(m_iCurSel) &&
                 (GetItemCountAfter(m_iCurSel) >= nRows)) {
                 SelectItemCountN(true, true, true, nRows);
@@ -409,7 +412,8 @@ bool ListBox::OnListCtrlKeyDown(const EventArgs& msg)
     //该函数只实现非虚表情况下的快捷键逻辑，虚表模式下的相应逻辑在子类中实现
     ASSERT(msg.eventType == kEventKeyDown);
     bool bHandled = false;
-    bool bCtrlADown = (msg.eventType == kEventKeyDown) && ((msg.vkCode == _T('A')) || (msg.vkCode == _T('a')));
+    bool bCtrlADown = Keyboard::IsKeyDown(kVK_CONTROL) && (msg.eventType == kEventKeyDown) &&
+                      ((msg.vkCode == _T('A')) || (msg.vkCode == _T('a')));
     if (bCtrlADown) {
         //Ctrl + A 全选操作
         bHandled = true;
@@ -1319,7 +1323,7 @@ void ListBox::SetCurSel(size_t iIndex)
 {
     if (Box::IsValidItemIndex(iIndex)) {
         ASSERT(iIndex < GetItemCount());
-        if (iIndex > GetItemCount()) {
+        if (iIndex >= GetItemCount()) {
             return;
         }
     }    
@@ -2003,6 +2007,10 @@ size_t ListBox::EnsureVisible(size_t iIndex, ListBoxVerVisible vVisibleType, Lis
 
 bool ListBox::AddItem(Control* pControl)
 {
+    if (pControl != nullptr) {
+        //列表项不参与TAB键的焦点切换
+        pControl->SetTabStop(false);
+    }
     IListBoxItem* pListItem = dynamic_cast<IListBoxItem*>(pControl);
     if( pListItem != nullptr) {
         pListItem->SetOwner(this);
@@ -2018,6 +2026,10 @@ bool ListBox::AddItem(Control* pControl)
 
 bool ListBox::AddItemAt(Control* pControl, size_t iIndex)
 {
+    if (pControl != nullptr) {
+        //列表项不参与TAB键的焦点切换
+        pControl->SetTabStop(false);
+    }
     if (!ScrollBox::AddItemAt(pControl, iIndex)) {
         return false;
     }
@@ -2042,6 +2054,10 @@ bool ListBox::AddItemAt(Control* pControl, size_t iIndex)
     if (Box::IsValidItemIndex(m_iCurSel) && (m_iCurSel >= iIndex)) {
         m_iCurSel += 1;
     }
+    if (iIndex <= m_nLastNoShiftItem) {
+        //Shift 多选起点随插入位置后移，保持指向原来的那一项
+        m_nLastNoShiftItem += 1;
+    }
     OnListBoxItemAdded(pControl);
     return true;
 }
@@ -2057,15 +2073,16 @@ bool ListBox::RemoveItem(Control* pControl)
 
 bool ListBox::RemoveItemAt(size_t iIndex)
 {
+    if (!Box::IsValidItemIndex(iIndex) || (iIndex >= GetItemCount())) {
+        return false;
+    }
     if (!IsAutoDestroyChild()) {
         Control* p = GetItemAt(iIndex);
         IListBoxItem* pListItem = dynamic_cast<IListBoxItem*>(p);
         if (pListItem != nullptr) {
             pListItem->SetOwner(nullptr);
         }
-    }
-    if (!IsAutoDestroyChild()) {
-        OnListBoxItemRemoved(GetItemAt(iIndex));
+        OnListBoxItemRemoved(p);
     }
     if (!ScrollBox::RemoveItemAt(iIndex)) {
         return false;
@@ -2082,7 +2099,10 @@ bool ListBox::RemoveItemAt(size_t iIndex)
     if (Box::IsValidItemIndex(m_iCurSel)) {
         if (iIndex == m_iCurSel) {
             if (!IsMultiSelect() && m_bSelectNextWhenActiveRemoved) {
-                SelectItem(FindSelectable(m_iCurSel--, false));
+                //删除当前选择项后，选择下一个可选择的项（m_iCurSel临时置为无效，避免索引下溢）
+                size_t nNextSel = FindSelectable(m_iCurSel, false);
+                m_iCurSel = Box::InvalidIndex;
+                SelectItem(nNextSel);
             }
             else {
                 m_iCurSel = Box::InvalidIndex;
@@ -2092,6 +2112,10 @@ bool ListBox::RemoveItemAt(size_t iIndex)
             m_iCurSel -= 1;
         }
     }    
+    if ((m_nLastNoShiftItem >= iIndex) && (m_nLastNoShiftItem > 0)) {
+        //Shift 多选起点随删除位置前移，保持指向原来的那一项
+        m_nLastNoShiftItem -= 1;
+    }
     return true;
 }
 
@@ -2109,6 +2133,7 @@ void ListBox::RemoveAllItems()
         }
     }
     m_iCurSel = Box::InvalidIndex;
+    m_nLastNoShiftItem = 0;
     ScrollBox::RemoveAllItems();
 }
 
@@ -2144,6 +2169,8 @@ bool ListBox::SortItems(PFNCompareFunc pfnCompare, void* pCompareContext)
         }
     }
     SelectItem(Box::InvalidIndex);
+    //排序后原选择已清空，Shift 多选起点同步复位
+    m_nLastNoShiftItem = 0;
     SetPos(GetPos());
     Invalidate();
     return true;
@@ -2215,7 +2242,7 @@ bool ListBox::OnSwitchToSingleSelect()
     bool bChanged = false;
     IListBoxItem* pItem = nullptr;
     const size_t itemCount = m_items.size();
-    if (m_iCurSel > itemCount) { 
+    if (m_iCurSel >= itemCount) { 
         //如果单选状态不同步，使用第一个选择的作为最终单选的选择项
         for (size_t i = 0; i < itemCount; ++i) {
             pItem = dynamic_cast<IListBoxItem*>(m_items[i]);
@@ -2393,10 +2420,6 @@ void ListBox::GetScrollDeltaValue(int32_t& nHScrollValue, int32_t& nVScrollValue
     if (IsHorizontalLayout()) {
         //横向布局
         int32_t deltaValue = 0;
-        VirtualHTileLayout* pVirtualHTileLayout = dynamic_cast<VirtualHTileLayout*>(GetLayout());
-        if (pVirtualHTileLayout != nullptr) {
-            deltaValue = pVirtualHTileLayout->GetItemSize().cx * 2;
-        }
         HTileLayout* pHTileLayout = dynamic_cast<HTileLayout*>(GetLayout());
         if (pHTileLayout != nullptr) {
             deltaValue = pHTileLayout->GetItemSize().cx * 2;
@@ -2409,17 +2432,13 @@ void ListBox::GetScrollDeltaValue(int32_t& nHScrollValue, int32_t& nVScrollValue
     else {
         //纵向布局
         int32_t deltaValue = 0;
-        VirtualVTileLayout* pVirtualVTileLayout = dynamic_cast<VirtualVTileLayout*>(GetLayout());
-        if (pVirtualVTileLayout != nullptr) {
-            deltaValue = pVirtualVTileLayout->GetItemSize().cy * 2;            
-        }
-        VTileLayout* pVTileLayout = dynamic_cast<VirtualVTileLayout*>(GetLayout());
+        VTileLayout* pVTileLayout = dynamic_cast<VTileLayout*>(GetLayout());
         if (pVTileLayout != nullptr) {
             deltaValue = pVTileLayout->GetItemSize().cy * 2;
         }
         if (deltaValue > 0) {
             deltaValue = std::max(GetRect().Height() / 3, deltaValue);
-            nHScrollValue = deltaValue;
+            nVScrollValue = deltaValue;
         }
     }
 }

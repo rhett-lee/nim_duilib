@@ -1,29 +1,80 @@
 ﻿<?xml version="1.0" encoding="UTF-8"?>
-<Window text_id="MULTI_LANG_WINDOW_TEXT" size="600,400" min_size="80,50" caption="0,0,0,36" shadow_attached="true" size_box="4,4,4,4">
-    <Class name="btn_language" normal_image="file='language.svg' width='18' height='18' valign='center' halign='center'" hovered_color="AliceBlue" pressed_color="Lavender"/>
+<Window text_id="MULTI_LANG_WINDOW_TEXT" size="720,580" min_size="640,580" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}" size_box="4,4,4,4">
     <VBox bkcolor="bg_window_main" visible="true">
         <!-- 标题栏区域 -->
-        <HBox name="window_title_bar" width="stretch" height="36" bkcolor="bg_titlebar">
-            <Label text_id="MULTI_LANG_WINDOW_TEXT" height="32" width="stretch" margin="8,2,0,2" text_align="vcenter,left" mouse_enabled="false"/>
+        <HBox class="window_title_bar">
+            <Label class="title_bar_title" text_id="MULTI_LANG_WINDOW_TEXT" height="32" width="stretch" text_align="left,vcenter" margin="8,0,8,0"/>
             <Control width="40" mouse_enabled="false"/>
-            <Button class="btn_switch_theme" height="32" width="40" name="btn_window_theme" margin="0,2,0,2"/>
-            <Button class="btn_switch_lang" height="32" width="40" name="btn_window_language" margin="0,2,0,2"/>
-            <Button class="btn_wnd_min_11" height="32" width="40" name="btn_window_min" margin="0,2,0,2"/>
-            <Box height="stretch" width="40" margin="0,2,0,2">
-                <Button class="btn_wnd_max_11" height="32" width="stretch" name="btn_window_max"/>
-                <Button class="btn_wnd_restore_11" height="32" width="stretch" name="btn_window_restore" visible="false"/>
+            <Button class="btn_switch_theme" margin="0,2,0,2"/>
+            <Button class="btn_switch_language" margin="0,2,0,2"/>
+            <Button class="btn_window_min" margin="0,2,0,2"/>
+            <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
+                <Button class="btn_window_max" margin="0"/>
+                <Button class="btn_window_restore" visible="false" margin="0"/>
             </Box>
-            <Button class="btn_wnd_close_11" height="stretch" width="40" name="btn_window_close" margin="0,0,0,2"/>
+            <Button class="btn_window_close" margin="0"/>
         </HBox>
 
-        <!-- 工作区域，除了标题栏外的内容都放在这个大的Box区域 -->
-        <Box>
-            <VBox margin="0,0,0,0" valign="center" halign="center">
-                <Label text_id="LANGUAGE_DISPLAY_NAME" height="20%" width="100%" text_align="hcenter,vcenter" normal_text_color="black" bkcolor="AntiqueWhite"/>
-                <Label text_id="MULTI_LANG_LABEL_TEXT" height="20%" width="100%" text_align="hcenter,vcenter" normal_text_color="black" bkcolor="LightCyan"/>
-                <RichText trim_policy="none" text_id="MULTI_LANG_RICH_TEXT" height="20%" width="100%" text_color="black" text_align="hcenter,vcenter" bkcolor="NavajoWhite"/>
-                <Label rich_text="true" text_id="MULTI_LANG_RICH_TEXT" height="auto" width="auto" text_align="hcenter,vcenter" text_padding="10,10,10,10" normal_text_color="black" bkcolor="LightCyan"/>
+        <!-- 工作区域 -->
+        <VBox height="stretch" margin="18,12,18,16">
+
+            <!-- 当前语言：显示名称与语言文件名，由代码在运行时填充 -->
+            <Label text_id="MULTI_LANG_SECTION_CURRENT" height="20" text_align="left,vcenter" text_color="color_gray"/>
+            <HBox height="46" margin="0,6,0,0" bkcolor="bg_container" border_round="6,6" padding="14,0,14,0">
+                <Label text_id="MULTI_LANG_FIELD_NAME" width="auto" height="100%" text_align="left,vcenter" text_color="color_gray"/>
+                <Label name="lang_display_name" width="stretch" height="100%" margin="8,0,0,0" text_align="left,vcenter"/>
+                <Label text_id="MULTI_LANG_FIELD_FILE" width="auto" height="100%" margin="16,0,0,0" text_align="left,vcenter" text_color="color_gray"/>
+                <Label name="lang_file_name" width="stretch" height="100%" margin="8,0,0,0" text_align="left,vcenter"/>
+            </HBox>
+
+            <!-- 同一段文案的三种渲染方式 -->
+            <Label text_id="MULTI_LANG_SECTION_RENDER" height="20" margin="0,16,0,0" text_align="left,vcenter" text_color="color_gray"/>
+            <VBox bkcolor="bg_window_card" border_size="1" border_color="border_control_normal"
+                  border_round="6,6" padding="4,4,4,4" margin="0,6,0,0" height="stretch">
+                <HBox height="stretch" padding="12,0,12,0">
+                    <Label text_id="MULTI_LANG_ITEM_LABEL" width="196" height="100%" text_align="left,vcenter" text_color="color_gray"/>
+                    <Label text_id="MULTI_LANG_LABEL_TEXT" width="stretch" height="100%" text_align="left,vcenter"/>
+                </HBox>
+                <Control height="1" bkcolor="border_control_normal" margin="12,0,12,0" mouse_enabled="false"/>
+                <HBox height="stretch" padding="12,0,12,0">
+                    <Label text_id="MULTI_LANG_ITEM_RICHTEXT" width="196" height="100%" text_align="left,vcenter" text_color="color_gray"/>
+                    <RichText trim_policy="none" text_id="MULTI_LANG_RICH_TEXT" width="stretch" height="100%" text_align="left,vcenter"/>
+                </HBox>
+                <Control height="1" bkcolor="border_control_normal" margin="12,0,12,0" mouse_enabled="false"/>
+                <HBox height="stretch" padding="12,0,12,0">
+                    <Label text_id="MULTI_LANG_ITEM_LABEL_RICH" width="196" height="100%" text_align="left,vcenter" text_color="color_gray"/>
+                    <Label rich_text="true" text_id="MULTI_LANG_RICH_TEXT" width="stretch" height="100%" text_align="left,vcenter"/>
+                </HBox>
             </VBox>
-        </Box>
+
+            <!-- Label 双语言验证：富文本 + 自动宽度 / 纵向文本降级 / 自动提示 -->
+            <Label text_id="MULTI_LANG_SECTION_LABEL" height="20" margin="0,12,0,0" text_align="left,vcenter" text_color="color_gray"/>
+            <VBox bkcolor="bg_window_card" border_size="1" border_color="border_control_normal"
+                  border_round="6,6" padding="4,4,4,4" margin="0,6,0,0" height="auto">
+                <HBox height="40" padding="12,0,12,0">
+                    <Label text_id="MULTI_LANG_ITEM_RICH_AUTO" width="196" height="100%" text_align="left,vcenter" text_color="color_gray"/>
+                    <Label rich_text="true" text_id="MULTI_LANG_LABEL_RICH_AUTO" width="auto" height="100%"
+                           text_align="left,vcenter" padding="8,0,8,0" bkcolor="bg_container" border_round="4,4"/>
+                    <Label text_id="MULTI_LANG_LABEL_AUTO_WIDTH_HINT" width="stretch" height="100%" margin="12,0,0,0" text_align="left,vcenter" text_color="color_gray"/>
+                </HBox>
+                <Control height="1" bkcolor="border_control_normal" margin="12,0,12,0" mouse_enabled="false"/>
+                <HBox height="88" padding="12,0,12,0">
+                    <Label text_id="MULTI_LANG_ITEM_RICH_VERTICAL" width="196" height="100%" text_align="left,vcenter" text_color="color_gray"/>
+                    <Label rich_text="true" vertical_text="true" text_id="MULTI_LANG_LABEL_RICH_VERTICAL"
+                           width="auto" height="100%" text_align="left,top"/>
+                    <Label text_id="MULTI_LANG_LABEL_VERTICAL_HINT" width="stretch" height="100%" margin="12,0,0,0" text_align="left,vcenter" text_color="color_gray"/>
+                </HBox>
+                <Control height="1" bkcolor="border_control_normal" margin="12,0,12,0" mouse_enabled="false"/>
+                <HBox height="40" padding="12,0,12,0">
+                    <Label text_id="MULTI_LANG_ITEM_RICH_TOOLTIP" width="196" height="100%" text_align="left,vcenter" text_color="color_gray"/>
+                    <Label rich_text="true" auto_tooltip="true" text_id="MULTI_LANG_LABEL_RICH_TOOLTIP"
+                           width="220" height="100%" text_align="left,vcenter"/>
+                    <Label text_id="MULTI_LANG_LABEL_TOOLTIP_HINT" width="stretch" height="100%" margin="12,0,0,0" text_align="left,vcenter" text_color="color_gray"/>
+                </HBox>
+            </VBox>
+
+            <!-- 操作提示 -->
+            <Label text_id="MULTI_LANG_HINT" width="stretch" height="auto" margin="0,8,0,0" multi_line="true" text_align="left,top" text_color="color_gray"/>
+        </VBox>
     </VBox>
 </Window>

@@ -1,19 +1,42 @@
 #include "AnimationManager.h"
+#include "AnimationScheduler.h"
 #include "duilib/Core/Control.h"
 #include "duilib/Core/ControlPtrT.h"
+#include <vector>
 
 namespace ui 
 {
-// 显示 / 隐藏的动画类型列表
-std::vector<AnimationType> AnimationManager::s_animationList;
+namespace
+{
+/** 显示/隐藏时，需要触发的动画类型列表
+*   函数内静态常量：只初始化一次，且初始化过程是线程安全的
+*/
+const std::vector<AnimationType>& GetAppearAnimationList()
+{
+    static const std::vector<AnimationType> s_animationList =
+    {
+        AnimationType::kAnimationAlpha,
+        AnimationType::kAnimationWidth,
+        AnimationType::kAnimationHeight,
+        AnimationType::kAnimationSize,
+        AnimationType::kAnimationInoutXFromLeft,
+        AnimationType::kAnimationInoutXFromRight,
+        AnimationType::kAnimationInoutYFromTop,
+        AnimationType::kAnimationInoutYFromBottom
+    };
+    return s_animationList;
+}
+} // namespace
 
 AnimationManager::AnimationManager(Control* pControl) :
     m_pControl(pControl),
-    m_bControlVisible(false),
-    m_bControlVisibleInited(false),
     m_frameIntervalMillSeconds(-1),
     m_totalMillSeconds(-1),
-    m_easingFunctionType(EasingFunctionType::EaseInOutCubic)
+    m_easingFunctionType(EasingFunctionType::EaseInOutCubic),
+    m_easingFunctionTypeIn(EasingFunctionType::EaseOutCubic),
+    m_easingFunctionTypeOut(EasingFunctionType::EaseInCubic),
+    m_bControlVisible(false),
+    m_bControlVisibleInited(false)
 {
 }
 
@@ -86,7 +109,9 @@ AnimationPlayer* AnimationManager::SetFadeWidth(bool bFadeWidth)
                     if (nNewValue < 0) {
                         nNewValue = 0;
                     }
-                    pControl->SetFixedWidth(UiFixedInt(nNewValue), true, false);
+                    //由动画调度器在本帧统一重排（同一帧内多个尺寸动画只重排一次）
+                    pControl->SetFixedWidth(UiFixedInt(nNewValue), false, false);
+                    AnimationScheduler::Instance().RequestArrange(pControl);
                 }
             };
         pAnimationPlayer->SetPlayCallback(playCallback);
@@ -120,7 +145,9 @@ AnimationPlayer* AnimationManager::SetFadeHeight(bool bFadeHeight)
                     if (nNewValue < 0) {
                         nNewValue = 0;
                     }
-                    pControl->SetFixedHeight(UiFixedInt(nNewValue), true, false);
+                    //由动画调度器在本帧统一重排（同一帧内多个尺寸动画只重排一次）
+                    pControl->SetFixedHeight(UiFixedInt(nNewValue), false, false);
+                    AnimationScheduler::Instance().RequestArrange(pControl);
                 }
             };
         pAnimationPlayer->SetPlayCallback(playCallback);
@@ -158,8 +185,10 @@ AnimationPlayer* AnimationManager::SetFadeSize(bool bFadeSize)
                 if (nNewValue > 0) {
                     int32_t cxNow = TruncateToInt32((int64_t)cx * nNewValue / 100);
                     int32_t cyNow = TruncateToInt32((int64_t)cy * nNewValue / 100);
-                    pControl->SetFixedWidth(UiFixedInt(cxNow), true, false);
-                    pControl->SetFixedHeight(UiFixedInt(cyNow), true, false);
+                    //宽高必须同时更新，先设置尺寸（不重排），由动画调度器在本帧统一重排一次
+                    pControl->SetFixedWidth(UiFixedInt(cxNow), false, false);
+                    pControl->SetFixedHeight(UiFixedInt(cyNow), false, false);
+                    AnimationScheduler::Instance().RequestArrange(pControl);
                 }
             }
             };
@@ -251,17 +280,53 @@ AnimationPlayer* AnimationManager::SetFadeInOutY(bool bFade, bool bIsFromBottom)
     return pAnimationPlayer;
 }
 
-void AnimationManager::InitAppearAnimationList(std::vector<AnimationType>& animationList) const
+void AnimationManager::UpdateInoutStartValue()
 {
-    if (animationList.empty()) {
-        animationList.push_back(AnimationType::kAnimationAlpha);
-        animationList.push_back(AnimationType::kAnimationWidth);
-        animationList.push_back(AnimationType::kAnimationHeight);
-        animationList.push_back(AnimationType::kAnimationSize);
-        animationList.push_back(AnimationType::kAnimationInoutXFromLeft);
-        animationList.push_back(AnimationType::kAnimationInoutXFromRight);
-        animationList.push_back(AnimationType::kAnimationInoutYFromTop);
-        animationList.push_back(AnimationType::kAnimationInoutYFromBottom);
+    if (m_pControl == nullptr) {
+        return;
+    }
+    //控件的实际布局尺寸（控件尺寸可能是 stretch/auto 的，配置动画时拿到的尺寸并不准确）
+    const int32_t cx = m_pControl->GetRect().Width();
+    const int32_t cy = m_pControl->GetRect().Height();
+
+    //(动画类型, 滑动起始值)
+    const AnimationType inoutTypes[] =
+    {
+        AnimationType::kAnimationInoutXFromLeft,
+        AnimationType::kAnimationInoutXFromRight,
+        AnimationType::kAnimationInoutYFromTop,
+        AnimationType::kAnimationInoutYFromBottom
+    };
+    for (AnimationType animationType : inoutTypes) {
+        AnimationPlayer* pAnimationPlayer = GetAnimationPlayer(animationType);
+        if ((pAnimationPlayer == nullptr) || pAnimationPlayer->IsPlaying()) {
+            //播放中的动画不做修改，避免打断当前播放
+            continue;
+        }
+        int32_t nStartValue = 0;
+        switch (animationType) {
+        case AnimationType::kAnimationInoutXFromLeft:
+            nStartValue = cx;
+            break;
+        case AnimationType::kAnimationInoutXFromRight:
+            nStartValue = -cx;
+            break;
+        case AnimationType::kAnimationInoutYFromTop:
+            nStartValue = cy;
+            break;
+        case AnimationType::kAnimationInoutYFromBottom:
+            nStartValue = -cy;
+            break;
+        default:
+            continue;
+        }
+        if (nStartValue == 0) {
+            //控件还没有布局出实际尺寸，保留配置动画时的估算值
+            continue;
+        }
+        //先恢复到正向播放状态（反向播放时，起始值保存在结束值中，在此交换回来）
+        pAnimationPlayer->Stop();
+        pAnimationPlayer->SetStartValue(nStartValue);
     }
 }
 
@@ -278,31 +343,35 @@ void AnimationManager::Appear()
 
     m_pControl->SetVisible(true);
 
-    std::vector<AnimationType>& animationList = s_animationList;
-    InitAppearAnimationList(animationList);
-    if (!m_animationMap.empty()) {
-        for (AnimationType animationType : animationList) {
-            if (HasAnimationPlayer(animationType)) {
-                AnimationPlayer* pAnimationPlayer = m_animationMap[animationType].get();
-                pAnimationPlayer->SetCompleteCallback(AnimationCompleteCallback());
-                if (bOldVisibleInited && (bOldVisible == bNewVisible)) {
-                    //可见属性未发生变化
-                    if (pAnimationPlayer->IsPlaying()) {
-                        pAnimationPlayer->Continue();
-                    }
-                    else {
-                        pAnimationPlayer->Stop();
-                    }
-                }
-                else {
-                    //可见属性发生变化
-                    if (pAnimationPlayer->IsPlaying()) {
-                        pAnimationPlayer->Continue();
-                    }
-                    else {
-                        pAnimationPlayer->Start();
-                    }
-                }
+    //按控件的实际布局尺寸修正进出场动画的滑动起始值
+    UpdateInoutStartValue();
+
+    //可见属性是否发生变化
+    const bool bVisibleChanged = !bOldVisibleInited || (bOldVisible != bNewVisible);
+    for (AnimationType animationType : GetAppearAnimationList()) {
+        AnimationPlayer* pAnimationPlayer = GetAnimationPlayer(animationType);
+        if (pAnimationPlayer == nullptr) {
+            continue;
+        }
+        pAnimationPlayer->SetCompleteCallback(AnimationCompleteCallback());
+        //进场动画使用进场缓动曲线
+        pAnimationPlayer->SetEasingFunctionType(m_easingFunctionTypeIn);
+        if (bVisibleChanged) {
+            //可见属性发生变化
+            if (pAnimationPlayer->IsPlaying()) {
+                pAnimationPlayer->Continue();
+            }
+            else {
+                pAnimationPlayer->Start();
+            }
+        }
+        else {
+            //可见属性未发生变化
+            if (pAnimationPlayer->IsPlaying()) {
+                pAnimationPlayer->Continue();
+            }
+            else {
+                pAnimationPlayer->Stop();
             }
         }
     }
@@ -313,7 +382,6 @@ void AnimationManager::Appear()
 
 void AnimationManager::Disappear()
 {
-    bool handled = false;
     ASSERT(m_pControl != nullptr);
     if (m_pControl == nullptr) {
         return;
@@ -323,37 +391,43 @@ void AnimationManager::Disappear()
     const bool bOldVisibleInited = m_bControlVisibleInited;
     const bool bNewVisible = false;
 
+    bool handled = false;
     AnimationCompleteCallback completeCallback = UiBind(&Control::SetVisible, m_pControl, false);
-    std::vector<AnimationType>& animationList = s_animationList;
-    InitAppearAnimationList(animationList);
-    if (!m_animationMap.empty()) {
-        for (AnimationType animationType : animationList) {
-            if (HasAnimationPlayer(animationType)) {
-                AnimationPlayer* pAnimationPlayer = m_animationMap[animationType].get();
-                pAnimationPlayer->SetCompleteCallback(completeCallback);
-                if (bOldVisibleInited && (bOldVisible == bNewVisible)) {
-                    //可见属性未发生变化
-                    if (pAnimationPlayer->IsPlaying()) {
-                        pAnimationPlayer->ReverseContinue();
-                    }
-                    else {
-                        pAnimationPlayer->Stop();
-                    }
-                }
-                else {
-                    //可见属性发生变化
-                    if (pAnimationPlayer->IsPlaying()) {
-                        pAnimationPlayer->ReverseContinue();
-                    }
-                    else {
-                        pAnimationPlayer->ReverseStart();
-                    }
-                }
-                handled = true;
+
+    //按控件的实际布局尺寸修正进出场动画的滑动起始值
+    UpdateInoutStartValue();
+
+    //可见属性是否发生变化
+    const bool bVisibleChanged = !bOldVisibleInited || (bOldVisible != bNewVisible);
+    for (AnimationType animationType : GetAppearAnimationList()) {
+        AnimationPlayer* pAnimationPlayer = GetAnimationPlayer(animationType);
+        if (pAnimationPlayer == nullptr) {
+            continue;
+        }
+        pAnimationPlayer->SetCompleteCallback(completeCallback);
+        //出场动画使用出场缓动曲线
+        pAnimationPlayer->SetEasingFunctionType(m_easingFunctionTypeOut);
+        if (bVisibleChanged) {
+            //可见属性发生变化
+            if (pAnimationPlayer->IsPlaying()) {
+                pAnimationPlayer->ReverseContinue();
+            }
+            else {
+                pAnimationPlayer->ReverseStart();
             }
         }
+        else {
+            //可见属性未发生变化
+            if (pAnimationPlayer->IsPlaying()) {
+                pAnimationPlayer->ReverseContinue();
+            }
+            else {
+                pAnimationPlayer->Stop();
+            }
+        }
+        handled = true;
     }
-    
+
     if (!handled) {
         m_pControl->SetVisible(false);
     }
@@ -419,10 +493,17 @@ int32_t AnimationManager::GetTotalMillSeconds() const
 
 void AnimationManager::SetEasingFunctionType(EasingFunctionType easingFunctionType)
 {
-    m_easingFunctionType = easingFunctionType;
+    SetEasingFunctionType(easingFunctionType, easingFunctionType);
+}
+
+void AnimationManager::SetEasingFunctionType(EasingFunctionType easingInType, EasingFunctionType easingOutType)
+{
+    m_easingFunctionType = easingInType;
+    m_easingFunctionTypeIn = easingInType;
+    m_easingFunctionTypeOut = easingOutType;
     for (auto& iter : m_animationMap) {
         if (iter.second != nullptr) {
-            iter.second->SetEasingFunctionType(easingFunctionType);
+            iter.second->SetEasingFunctionType(easingInType);
         }
     }
 }

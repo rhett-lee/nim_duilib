@@ -10,6 +10,29 @@
 
 namespace ui
 {
+/** 文本可视区域对应的物理行范围（用于按可视区域懒构建绘制缓存）
+*/
+struct RichTextVisibleRange
+{
+    /** 起始物理行号（含） */
+    size_t m_nFirstLine = 0;
+
+    /** 结束物理行号（含） */
+    size_t m_nLastLine = 0;
+
+    /** 起始物理行对应的逻辑行号 */
+    uint32_t m_nFirstRowIndex = 0;
+
+    /** 起始物理行的顶部Y坐标（内容坐标，不含垂直对齐偏移） */
+    int32_t m_nFirstLineTop = 0;
+
+    /** 绘制缓存构建的内容底部Y坐标（到达该位置后停止构建） */
+    int32_t m_nBottom = 0;
+
+    /** 全文的逻辑行总数 */
+    uint32_t m_nTotalRowCount = 0;
+};
+
 /** 生成格式化文本的接口，用于绘制文本
 */
 class DUILIB_API IRichTextData
@@ -22,7 +45,7 @@ public:
     * @param [in] modifiedLines 有修改的行号（增量计算时使用）
     */
     virtual bool GetRichTextForDraw(const std::vector<std::wstring_view>& textView,
-                                    std::vector<RichTextData>& richTextDataList,
+                                    RichTextDataList& richTextDataList,
                                     size_t nStartLine = (size_t)-1,
                                     const std::vector<size_t>& modifiedLines = std::vector<size_t>()) const = 0;
 
@@ -58,6 +81,10 @@ public:
     /** 获取文本限制长度
     */
     virtual int32_t GetTextLimitLength() const = 0;
+
+    /** 文本长度超过限制，本次修改被丢弃时调用
+    */
+    virtual void OnTextLimitExceeded() = 0;
 
     /** 文本是否为只读模式
     */
@@ -134,9 +161,10 @@ public:
      * @param [in] nEndChar 结束下标值
      * @param [in] bCanUndo 是否可以撤销，true 为可以，否则为 false
      * @param [in] bClearRedo 是否清空Redo列表, 仅当bCanUndo为false时生效
+     * @param [in] bMergeUndo 是否尝试与上一条撤销记录合并（连续输入/连续删除合并为一条）
      * @return 返回true表示文本有变化，返回false表示文本无变化
      */
-    bool ReplaceText(int32_t nStartChar, int32_t nEndChar, const DStringW& text, bool bCanUndo = true, bool bClearRedo = true);
+    bool ReplaceText(int32_t nStartChar, int32_t nEndChar, const DStringW& text, bool bCanUndo = true, bool bClearRedo = true, bool bMergeUndo = false);
 
     /** 获取文本
     */
@@ -145,6 +173,21 @@ public:
     /** 获取文本视图，文本视图是按行组织，每行一条数据（以'\n'切分的行）
     */
     void GetTextView(std::vector<std::wstring_view>& textView) const;
+
+    /** 获取指定物理行范围的文本视图（用于按可视区域懒构建绘制缓存）
+    * @param [out] textView 返回的文本视图，每行一条数据
+    * @param [in] nFirstLine 起始物理行号
+    * @param [in] nLineCount 行数
+    */
+    void GetTextView(std::vector<std::wstring_view>& textView, size_t nFirstLine, size_t nLineCount) const;
+
+    /** 获取可视区域对应的物理行范围（上下各预取一屏，用于按可视区域懒构建绘制缓存）
+    * @param [in] rcDrawText 文本绘制区域（不含滚动偏移）
+    * @param [in] szScrollOffset 滚动条位置
+    * @param [out] range 返回的行范围信息
+    * @return 返回true表示成功，返回false表示行数据还未准备好（调用方应回退到全量构建）
+    */
+    bool GetVisibleLineRange(const UiRect& rcDrawText, const UiSize& szScrollOffset, RichTextVisibleRange& range) const;
 
     /** 获取内容的长度(按UTF16编码的字符个数)
      * @return 返回文本内容长度
@@ -265,6 +308,13 @@ public:
      */
     int32_t CharFromPos(UiPoint pt);
 
+    /** 获取有关距离编辑控件客户区中指定点最近的字符的信息
+     * @param[in] pt 坐标信息（调用方负责处理滚动条的偏移）
+     * @param[out] bAtRowEnd 返回true表示该点位于所在可视行内容的右侧（软换行时，光标需要显示在上一可视行的行尾）
+     * @return 返回值指定了距指定点最近字符的从零开始的字符索引。 如果指定点超出控件中的最后一个字符，则返回值会指示编辑控件中的最后一个字符。
+     */
+    int32_t CharFromPos(UiPoint pt, bool& bAtRowEnd);
+
     /** 获取指定字符所在行的区域（包含无文字的区域）
     * @param[in] nCharIndex 字符的索引下标
     */
@@ -321,6 +371,32 @@ public:
     */
     int32_t GetRowEndCharIndex(int32_t nCharIndex);
 
+    /** 获取本可视行（自动换行后的逻辑行）的行首的字符索引下标值
+    * @param [in] nCharIndex 字符的索引下标
+    * @return 返回本可视行的行首的字符索引下标值
+    */
+    int32_t GetVisualRowStartCharIndex(int32_t nCharIndex);
+
+    /** 获取本可视行（自动换行后的逻辑行）的行尾的光标索引下标值
+    * 软换行时，返回下一可视行的行首索引（光标需要显示在本可视行的行尾）；
+    * 硬换行时，返回换行符之前的位置（与GetRowEndCharIndex的返回值一致）
+    * @param [in] nCharIndex 字符的索引下标
+    * @return 返回本可视行的行尾的光标索引下标值
+    */
+    int32_t GetVisualRowEndCharIndex(int32_t nCharIndex);
+
+    /** 判断指定的索引下标是否为软换行（自动换行）产生的续行行首
+    * @param [in] nCharIndex 字符的索引下标
+    * @return 返回true表示该索引是软换行产生的行首（此时光标显示在上一可视行的行尾）
+    */
+    bool IsSoftWrapRowStartCharIndex(int32_t nCharIndex);
+
+    /** 获取指定索引下标显示在上一可视行行尾时的光标坐标
+    * @param [in] nCharIndex 字符的索引下标（必须是软换行产生的行首索引）
+    * @return 返回光标坐标（客户区坐标）
+    */
+    UiPoint CaretPosFromVisualRowEnd(int32_t nCharIndex);
+
     /** 获取索引下标对应的字符宽度
     * @param [in] nCharIndex 字符的索引下标
     */
@@ -338,6 +414,14 @@ public:
     /** 清除绘制缓存
     */
     void ClearDrawRichTextCache();
+
+    /** 设置绘制缓存覆盖的物理行范围
+    */
+    void SetDrawRichTextCacheRange(size_t nFirstLine, size_t nLineCount);
+
+    /** 绘制缓存覆盖的物理行范围是否与指定范围一致
+    */
+    bool IsDrawRichTextCacheRangeMatched(size_t nFirstLine, size_t nLineCount) const;
 
     /** 对重新计算做标记
     */
@@ -390,7 +474,7 @@ private:
 
     /** 记录操作到撤销列表
     */
-    void AddToUndoList(int32_t nStartChar, const DStringW& newText, const DStringW& oldText);
+    void AddToUndoList(int32_t nStartChar, const DStringW& newText, const DStringW& oldText, bool bMergeUndo = false);
 
     /** 从缓存中计算文本所占的矩形区域
     */
@@ -404,6 +488,11 @@ private:
     */
     void UpdateRowTextOffsetX(RichTextLineInfoList& lineTextInfo, HorAlignType hAlignType, std::vector<int32_t>& rowXOffset, bool& bTextRectXOffsetUpdated) const;
 
+    /** 更新物理行的索引数据：行号范围（m_lineRowBeginIndex）与行顶部坐标（m_lineTop）
+    * @param [in] nStartLine 从哪个物理行开始更新（之前的行数据保持不变）
+    */
+    void UpdateLineIndexData(size_t nStartLine);
+
     /** 计算文本的区域信息（全部重新计算）
     */
     void CalcTextRectsFull();
@@ -412,12 +501,10 @@ private:
     * @param [in] nStartLine 重新计算的起始行号
     * @param [in] modifiedLines 有修改的行号
     * @param [in] deletedLines 删除的行
-    * @param [in] nDeletedRows 删除了几行
     */
     void CalcTextRectsPart(size_t nStartLine,
                            const std::vector<size_t>& modifiedLines,
-                           const std::vector<size_t>& deletedLines,
-                           size_t nDeletedRows);
+                           const std::vector<size_t>& deletedLines);
 
     /** 在编辑状态下，如果最后的字符是换行符，追加一个空行，从而使得光标可以定位到最后的空行
     */
@@ -462,23 +549,23 @@ private:
     * @param [in] nCharIndex 字符索引位置
     * @param [out] nStartCharRowOffset 在逻辑行中的字符偏移量
     */
-    RichTextRowInfoPtr GetCharRowInfo(int32_t nCharIndex, size_t& nStartCharRowOffset) const;
+    const RichTextRowInfo* GetCharRowInfo(int32_t nCharIndex, size_t& nStartCharRowOffset) const;
 
     /** 获取一个点所在的行
     */
-    RichTextRowInfoPtr GetRowInfoFromPoint(const UiPoint& pt) const;
+    const RichTextRowInfo* GetRowInfoFromPoint(const UiPoint& pt) const;
 
     /** 获取首行的数据
     */
-    RichTextRowInfoPtr GetFirstRowInfo() const;
+    const RichTextRowInfo* GetFirstRowInfo() const;
 
     /** 获取尾行的数据
     */
-    RichTextRowInfoPtr GetLastRowInfo() const;
+    const RichTextRowInfo* GetLastRowInfo() const;
 
     /** 获取一行数据的起始字符下标值，如果找不到返回(size_t)-1
     */
-    size_t GetRowInfoStartIndex(const RichTextRowInfoPtr& spRowInfo) const;
+    size_t GetRowInfoStartIndex(const RichTextRowInfo* pRowInfo) const;
 
     /** 更新行高数据（增量绘制后的更新）
     * @param [in] nDrawStartLineIndex 从哪一行数据开始处理
@@ -552,6 +639,23 @@ private:
     */
     std::shared_ptr<DrawRichTextCache> m_spDrawRichTextCache;
 
+    /** 绘制缓存覆盖的起始物理行号（绘制缓存按可视区域懒构建，只覆盖部分行）
+    */
+    size_t m_nDrawCacheFirstLine = 0;
+
+    /** 绘制缓存覆盖的物理行数（0表示绘制缓存为空）
+    */
+    size_t m_nDrawCacheLineCount = 0;
+
+    /** 每个物理行的第一个逻辑行号（m_lineRowBeginIndex[i] 表示第 i 行之前的逻辑行数，
+        末尾多一个元素，表示全文的逻辑行总数）
+    */
+    std::vector<uint32_t> m_lineRowBeginIndex;
+
+    /** 每个物理行的顶部Y坐标（内容坐标，不包含垂直对齐的偏移）
+    */
+    std::vector<int32_t> m_lineTop;
+
     /** 缓存数据有效性标志
     */
     bool m_bCacheDirty;
@@ -573,6 +677,10 @@ private:
     /** Redo的数据列表
     */
     std::list<TUndoData> m_redoList;
+
+    /** 上一条撤销记录是否还允许继续合并（连续输入/连续删除时合并为一条记录）
+    */
+    bool m_bLastUndoCanMerge;
 
     /** 重做的最大次数限制
     */

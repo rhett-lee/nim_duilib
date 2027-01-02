@@ -89,6 +89,8 @@ public:
     void SetDefaultFontFamilyNames(const DString& defaultFontFamilyNames);
 
     /** 设置默认回退字体列表，用于显示Emoji字符/扩展汉字（2个UTF16字符表示的汉字）等
+    *   说明：该列表中的字体均无法显示某个字符时，会继续使用默认字体列表（SetDefaultFontFamilyNames）作为最后一级回退，
+    *        以保证Arial等不含常用汉字的字体也能正常显示中文等文字。
     * @param [in] fallbackFontFamilyNames 回退字体列表，不同字体用逗号分割，比如："Segoe UI Emoji,Noto Color Emoji, MingLiU-ExtB"
     */
     void SetFallbackFontFamilyNames(const DString& fallbackFontFamilyNames);
@@ -110,6 +112,10 @@ public:
     /** 清除字体的缓存（切换主题后，立即生效）
     */
     void ClearFontCache();
+
+    /** 获取字体缓存的版本号（每次清除字体缓存时递增，用于判断缓存的IFont*是否失效）
+    */
+    uint32_t GetCacheVersion() const;
 
 public:
     /** 获取可用的字体名称列表
@@ -166,9 +172,29 @@ private:
     friend class FallbackFontMgrImpl;
     std::unique_ptr<FallbackFontMgrImpl> m_pFallbackFontMgr;
 
-    /** 回退字体信息：Key是IFont*
+    /** 回退字体缓存条目
     */
-    std::unordered_map<const IFont*, std::vector<IFont*>> m_fallbackFontMap;
+    struct FallbackFontCacheEntry
+    {
+        /** 源字体的字体信息（用于诊断与校验）
+        */
+        UiFont m_fontInfo;
+
+        /** 回退字体列表（管理其生命周期）
+        */
+        std::vector<IFont*> m_fallbackFonts;
+
+        /** 每个字符对应的回退字体缓存：Key是UTF32字符编码，Value是对应的回退字体
+            （nullptr表示没有找到可用的回退字体）。
+            同一个字符（如emoji）在每次排版时都会查询回退字体，使用该缓存可以避免
+            重复扫描回退字体列表，显著降低含emoji等回退字符文本的排版耗时。
+        */
+        std::unordered_map<uint32_t, IFont*> m_charFontMap;
+    };
+
+    /** 回退字体信息：Key是字体的签名(IFont::GetFontKey，不受IFont对象生命周期影响)
+    */
+    std::unordered_map<uint64_t, FallbackFontCacheEntry> m_fallbackFontMap;
 
     /** 默认字体ID
     */
@@ -193,6 +219,10 @@ private:
     /** 回退字体列表是否已经完成初始化
     */
     bool m_bFallbackFontInited;
+
+    /** 字体缓存的版本号（每次清空字体缓存时递增）
+    */
+    uint32_t m_nCacheVersion;
 };
 
 }

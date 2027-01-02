@@ -1,5 +1,7 @@
 #include "ImageDecoderFactory.h"
 #include "duilib/Utils/PerformanceUtil.h"
+#include "duilib/Utils/FilePathUtil.h"
+#include "duilib/Utils/StringUtil.h"
 
 namespace ui 
 {
@@ -20,6 +22,7 @@ bool ImageDecoderFactory::AddImageDecoder(const std::shared_ptr<IImageDecoder>& 
     auto iter = std::find(m_imageDecoders.begin(), m_imageDecoders.end(), pImageDecoder);
     if (iter == m_imageDecoders.end()) {
         m_imageDecoders.push_back(pImageDecoder);
+        return true;
     }
     return false;
 }
@@ -47,10 +50,26 @@ std::unique_ptr<IImage> ImageDecoderFactory::LoadImageData(const ImageDecodePara
 {
     PerformanceUtil statPerformance(_T("ImageDecoderFactory::LoadImageData"));
     const bool bHasFileData = (decodeParam.m_pFileData != nullptr) && !decodeParam.m_pFileData->empty(); //图片文件数据
-    const DString imageFilePath = decodeParam.m_imageFilePath.NativePath(); //图片文件路径
+    //图片文件路径：必须使用ToString()（编码跟随DString，非Unicode时为UTF-8），
+    //不能用NativePathA()（非Unicode时为本地Ansi编码），否则含中文等字符的路径会被错误处理
+    const DString imageFilePath = decodeParam.m_imageFilePath.ToString();
     ASSERT(!imageFilePath.empty() || bHasFileData);
     if (imageFilePath.empty() && !bHasFileData) {
         return nullptr;
+    }
+
+    //检查图片文件的字节数是否超过限制（防止图片解压炸弹；在解码前检查，避免读取超大文件）
+    uint64_t nFileSize = bHasFileData ? (uint64_t)decodeParam.m_pFileData->size() : 0;
+    if ((nFileSize == 0) && !imageFilePath.empty()) {
+        nFileSize = decodeParam.m_imageFilePath.GetFileSize();
+    }
+    if (nFileSize > 0) {
+        DString formatName = FilePathUtil::GetFileExtension(imageFilePath);
+        StringUtil::MakeUpperString(formatName);
+        if (!CheckImageFileSizeLimit(decodeParam.m_loadLimits, nFileSize,
+                                     decodeParam.m_imageFilePath, formatName)) {
+            return nullptr;
+        }
     }
 
     //文件头数据，用做图片格式的签名校验
@@ -120,7 +139,9 @@ std::shared_ptr<IBitmap> ImageDecoderFactory::DecodeImageData(const ImageDecodeP
     newDecodeParam.m_bLoadAllFrames = false;//只加载单帧图片，不支持多帧
     newDecodeParam.m_bAsyncDecode = false;  //不支持异步线程解码
     std::shared_ptr<IImage> pImage = LoadImageData(newDecodeParam);
-    ASSERT(pImage != nullptr);
+    if (!newDecodeParam.m_bLoadLimitExceeded) {
+        ASSERT(pImage != nullptr); //图片加载失败时，断言（因超过图片加载限制被拒绝时不断言）
+    }
     if (pImage != nullptr) {
         ASSERT((pImage->GetImageType() == ImageType::kImageBitmap) || (pImage->GetImageType() == ImageType::kImageSvg));
         if (pImage->GetImageType() == ImageType::kImageBitmap) {
@@ -140,7 +161,7 @@ std::shared_ptr<IBitmap> ImageDecoderFactory::DecodeImageData(const ImageDecodeP
                 if ((newDecodeParam.m_rcMaxDestRectSize.cx > 0) && (pImage->GetWidth() > 0)) {
                     fRealScaleX = (float)newDecodeParam.m_rcMaxDestRectSize.cx / (float)pImage->GetWidth();
                 }
-                if (newDecodeParam.m_rcMaxDestRectSize.cy > 0) {
+                if ((newDecodeParam.m_rcMaxDestRectSize.cy > 0) && (pImage->GetHeight() > 0)) {
                     fRealScaleY = (float)newDecodeParam.m_rcMaxDestRectSize.cy / (float)pImage->GetHeight();
                 }
                 float fRealScale = std::max(fRealScaleX, fRealScaleY);

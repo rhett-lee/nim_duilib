@@ -18,8 +18,12 @@ Image::Image() :
 
 Image::~Image()
 {
-    if ((m_pImagePlayer != nullptr) && m_pImagePlayer->IsAnimationPlaying()) {
-        m_pImagePlayer->StopImageAnimation(AnimationImagePos::kFrameCurrent, false);
+    if (m_pImagePlayer != nullptr) {
+        //析构过程中关联的控件可能已进入销毁流程，先解除关联，避免停止动画时触发控件重绘
+        m_pImagePlayer->SetControl(nullptr);
+        if (m_pImagePlayer->IsAnimationPlaying()) {
+            m_pImagePlayer->StopImageAnimation(AnimationImagePos::kFrameCurrent, false);
+        }
     }
 }
 
@@ -86,7 +90,7 @@ void Image::SetImagePlayCount(int32_t nPlayCount)
 
 void Image::SetImageFade(uint8_t nFade)
 {
-    m_imageAttribute.m_bFade = nFade;
+    m_imageAttribute.m_nAlpha = nFade;
 }
 
 const ImageAttribute& Image::GetImageAttribute() const
@@ -122,7 +126,20 @@ const std::shared_ptr<ImageInfo>& Image::GetImageInfo() const
 
 void Image::SetImageInfo(const std::shared_ptr<ImageInfo>& imageInfo)
 {
+    const bool bImageChanged = (m_imageInfo != imageInfo);
     m_imageInfo = imageInfo;
+    if (bImageChanged && (m_pImagePlayer != nullptr)) {
+        if (IsMultiFrameImage()) {
+            //图片变化后，重新初始化动画的播放参数(播放次数、是否自动播放等)，并复位播放状态
+            m_pImagePlayer->SetImage(this);
+        }
+        else {
+            //新图片不是多帧图片：停止并释放残留的动画播放器，避免它按单帧图片继续运行
+            //(播放器在首次显示动画图片时创建，之后更换为单帧图片时需要及时释放)
+            m_pImagePlayer->StopImageAnimation(AnimationImagePos::kFrameCurrent, false);
+            m_pImagePlayer.reset();
+        }
+    }
 }
 
 void Image::ClearImageCache()
@@ -326,9 +343,9 @@ std::shared_ptr<IBitmap> Image::GetCurrentBitmap(bool bImageStretch,
         //如果设置了九宫格绘制，则按不拉伸处理(如果拉伸图片，四个角会变形)
         return GetBitmapData(rcSource, rcSourceCorners, bDecodeError);
     }
-    else if ((rcDest.Width() == rcSource.Width()) ||
+    else if ((rcDest.Width() == rcSource.Width()) &&
              (rcDest.Height() == rcSource.Height())) {
-        //如果绘制目标区域和图片源区域大小一致，无需拉伸
+        //如果绘制目标区域和图片源区域大小完全一致，无需拉伸
         return GetBitmapData(rcSource, rcSourceCorners, bDecodeError);
     }
     else {
@@ -413,6 +430,13 @@ void Image::PauseImageAnimation()
         bool bAutoPlay = m_pImagePlayer->IsAutoPlay();
         m_pImagePlayer->StopImageAnimation(AnimationImagePos::kFrameCurrent, true);
         m_pImagePlayer->SetAutoPlay(bAutoPlay);
+    }
+}
+
+void Image::OnImageFrameDataReady()
+{
+    if (m_pImagePlayer != nullptr) {
+        m_pImagePlayer->OnImageFrameDataReady();
     }
 }
 

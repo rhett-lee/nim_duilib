@@ -18,6 +18,7 @@
 
 #if defined (DUILIB_BUILD_FOR_SDL)
     #include <SDL3/SDL.h>
+    #include "duilib/Core/VideoDriverUtil_SDL.h"
 #endif
 
 namespace ui {
@@ -73,8 +74,14 @@ void CefControlOffScreen::ClientToControl(UiPoint& pt)
     pt.x = pt.x + offset.x - GetRect().left;
     pt.y = pt.y + offset.y - GetRect().top;
 
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    if (VideoDriverUtil::IsWayland()) {
+        //Wayland下，CEF的视图坐标使用设备像素(见GetViewRect)，无需再做DPI换算
+        return;
+    }
+#endif
     //传回的值，是未经DPI缩放的原始值(96 DPI)，然后CEF内部会进行DPI缩放
-    Dpi().UnscaleInt(pt.x);//TODO
+    Dpi().UnscaleInt(pt.x);
     Dpi().UnscaleInt(pt.y);
 }
 
@@ -150,9 +157,9 @@ void CefControlOffScreen::ReCreateBrowser()
         // Don't activate the browser window on creation.
         window_info.ex_style |= WS_EX_NOACTIVATE;
     }
-#elif defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#elif defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     CefWindowHandle hParenWindow = (CefWindowHandle)pWindow->NativeWnd()->GetX11WindowNumber();
-    if (pWindow->NativeWnd()->IsVideoDriverWayland()) {
+    if (VideoDriverUtil::IsWayland()) {
         hParenWindow = (CefWindowHandle)pWindow->NativeWnd()->GetWaylandDisplayPointer();
     }
     window_info.SetAsWindowless(hParenWindow);
@@ -222,8 +229,21 @@ void CefControlOffScreen::Paint(IRender* pRender, const UiRect& rcPaint)
         if (!m_rectPopup.IsEmpty() && m_pCefPopupMemData->IsValid()) {
             // 假如popup窗口位置在控件的范围外，则修正到控件范围内，指绘制控件范围内的popup窗口
             UiRect dcPaint = rect;
-            dcPaint.left += Dpi().GetScaleInt(m_rectPopup.x);
-            dcPaint.top += Dpi().GetScaleInt(m_rectPopup.y);
+            int32_t nPopupOffsetX = m_rectPopup.x;
+            int32_t nPopupOffsetY = m_rectPopup.y;
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+            //Wayland下，popup坐标使用设备像素，无需换算
+            const bool bNeedScale = !VideoDriverUtil::IsWayland();
+#else
+            const bool bNeedScale = true;
+#endif
+            if (bNeedScale) {
+                //popup坐标为DIP，需要转换为设备像素
+                nPopupOffsetX = Dpi().GetScaleInt(nPopupOffsetX);
+                nPopupOffsetY = Dpi().GetScaleInt(nPopupOffsetY);
+            }
+            dcPaint.left += nPopupOffsetX;
+            dcPaint.top += nPopupOffsetY;
             dcPaint.right = std::min(dcPaint.left + m_pCefPopupMemData->GetWidth(), rect.right);
             dcPaint.bottom = std::min(dcPaint.top + m_pCefPopupMemData->GetHeight(), rect.bottom);
             if (!rcPaint.IsEmpty()) {
@@ -246,7 +266,13 @@ void CefControlOffScreen::SetWindow(Window* pWindow)
 void CefControlOffScreen::AdaptDpiScale(CefMouseEvent& mouse_event)
 {
     if (CefManager::GetInstance()->IsEnableOffScreenRendering()) {
-        //离屏渲染模式，需要传给原始宽度和高度，因为CEF内部会进一步做DPI自适应
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+        if (VideoDriverUtil::IsWayland()) {
+            //Wayland下，CEF的视图坐标使用设备像素(见GetViewRect)，鼠标坐标无需再做DPI换算
+            return;
+        }
+#endif
+        //离屏渲染模式，需要传给原始坐标，因为CEF内部会进一步做DPI自适应
         if (GetWindow() != nullptr) {
             GetWindow()->Dpi().UnscaleInt(mouse_event.x);
             GetWindow()->Dpi().UnscaleInt(mouse_event.y);
@@ -585,7 +611,8 @@ void CefControlOffScreen::SendButtonUpEvent(const EventArgs& msg)
 
     UiPoint pt = msg.ptMouse;
     pt.Offset(GetScrollOffsetInScrollBox());
-    if (!GetRect().ContainsPt(pt) && !GetWindow()->IsCaptured()) {
+    Window* pWindow = GetWindow();
+    if (!GetRect().ContainsPt(pt) && ((pWindow == nullptr) || !pWindow->IsCaptured())) {
         return;
     }
 
@@ -643,9 +670,7 @@ void CefControlOffScreen::OnGotFocus()
 bool CefControlOffScreen::OnSetFocus(const EventArgs& /*msg*/)
 {
     //不调用基类的方法(基类的方法会关闭输入法)
-    if (GetState() == kControlStateNormal) {
-        SetState(kControlStateHovered);
-    }
+    //焦点视觉由焦点框表达，不再借用Hovered状态
 
     //设置输入法相关属性
     if (m_bHasFocusNode) {
@@ -904,7 +929,7 @@ static CefRect LogicalToDevice(const CefRect& value, float device_scale_factor)
 void CefControlOffScreen::OnImeCompositionRangeChanged(CefRefPtr<CefBrowser> /*browser*/, const CefRange& selected_range, const std::vector<CefRect>& character_bounds)
 {
 #if defined (DUILIB_BUILD_FOR_WIN) && !defined (DUILIB_BUILD_FOR_SDL)
-    CefCurrentlyOn(TID_UI);
+    ASSERT(CefCurrentlyOn(TID_UI));
     if (m_imeHandler != nullptr) {
         float device_scale_factor = Dpi().GetDisplayScale();
         // Convert from view coordinates to device coordinates.
@@ -978,7 +1003,7 @@ std::shared_ptr<IBitmap> CefControlOffScreen::MakeImageSnapshot()
     IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
     ASSERT(pRenderFactory != nullptr);
     if (pRenderFactory != nullptr) {
-        render.reset(pRenderFactory->CreateRender(GetWindow()->GetRenderDpi()));
+        render = pRenderFactory->CreateOffscreenRender(0, 0, GetWindow()->GetRenderDpi());
     }
     if ((render != nullptr) && m_pCefMemData->MakeImageSnapshot(render.get())) {
         return std::shared_ptr<IBitmap>(render->MakeImageSnapshot());
@@ -998,7 +1023,8 @@ LRESULT CefControlOffScreen::SendKeyEvent(UINT uMsg, WPARAM wParam, LPARAM lPara
         return 0;
     }
 
-    CefKeyEvent event;
+    //注意：CefKeyEvent的成员没有默认初始化，必须零初始化，避免将未初始化的字段传递给CEF
+    CefKeyEvent event = {};
     event.windows_key_code = static_cast<int>(wParam);
     event.native_key_code = static_cast<int>(lParam);
     event.is_system_key = uMsg == WM_SYSCHAR || uMsg == WM_SYSKEYDOWN || uMsg == WM_SYSKEYUP;

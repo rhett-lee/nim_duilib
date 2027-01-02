@@ -180,6 +180,24 @@ void ListCtrlListView::Refresh(bool bSync)
     BaseClass::Refresh(bSync);
 }
 
+void ListCtrlListView::OnModelDataChanged(size_t nStartElementIndex, size_t nEndElementIndex)
+{
+    if ((m_pListCtrl != nullptr) && !m_pListCtrl->IsEnableRefresh()) {
+        //刷新功能已经禁止
+        return;
+    }
+    BaseClass::OnModelDataChanged(nStartElementIndex, nEndElementIndex);
+}
+
+void ListCtrlListView::OnModelCountChanged()
+{
+    if ((m_pListCtrl != nullptr) && !m_pListCtrl->IsEnableRefresh()) {
+        //刷新功能已经禁止
+        return;
+    }
+    BaseClass::OnModelCountChanged();
+}
+
 Control* ListCtrlListView::CreateDataItem()
 {
     ASSERT(m_pListCtrl != nullptr);
@@ -208,7 +226,7 @@ bool ListCtrlListView::FillDataItem(Control* pControl,
     if ((pControl == nullptr) || (m_pListCtrl == nullptr)) {
         return false;
     }
-    ListCtrlSubItemData2Ptr pSubItemData;
+    const ListCtrlSubItemData2* pSubItemData = nullptr;
     int32_t nImageId = -1;
     size_t nColumnId = m_pListCtrl->GetColumnId(0); //取第一列的ID
     for (const ListCtrlSubItemData2Pair& pair : subItemList) {
@@ -255,11 +273,18 @@ bool ListCtrlListView::FillDataItem(Control* pControl,
         }
     }
     pItemImage->SetBkImage(imageString);
+    //控件是复用的，无图标时需复位尺寸，避免沿用上一行的图标尺寸
     if (imageSize.cx > 0) {
         pItemImage->SetFixedWidth(UiFixedInt(imageSize.cx), false, false);
     }
+    else {
+        pItemImage->SetFixedWidth(UiFixedInt(0), false, false);
+    }
     if (imageSize.cy > 0) {
         pItemImage->SetFixedHeight(UiFixedInt(imageSize.cy), false, false);
+    }
+    else {
+        pItemImage->SetFixedHeight(UiFixedInt(0), false, false);
     }
     if (m_bSingleLineFlag) {
         pItemLabel->SetSingleLine(m_bSingleLine);
@@ -299,7 +324,7 @@ bool ListCtrlListView::FillDataItem(Control* pControl,
     return true;
 }
 
-int32_t ListCtrlListView::GetMaxDataItemWidth(const std::vector<ListCtrlSubItemData2Ptr>& /*subItemList*/)
+int32_t ListCtrlListView::GetMaxDataItemWidth(const std::vector<const ListCtrlSubItemData2*>& /*subItemList*/)
 {
     //不需要实现
     return -1;

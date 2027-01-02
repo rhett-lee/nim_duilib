@@ -1,14 +1,35 @@
 #include "MessageLoop_SDL.h"
 #include "duilib/Utils/StringConvert.h"
+#include "duilib/Utils/SystemNotification.h"
+#include <algorithm>
+#include <vector>
 
 #if defined(DUILIB_BUILD_FOR_SDL)
 
 #include "NativeWindow_SDL.h"
+#include "VideoDriverUtil_SDL.h"
 #include <SDL3/SDL.h>
 
 namespace ui
 {
 std::unordered_map<uint32_t, SDLUserMessageCallback> MessageLoop_SDL::s_userMsgCallbacks;
+
+namespace
+{
+/** 是否创建过SDL托盘图标（Linux/FreeBSD 退出时用于规避 SDL 的 D-Bus 通知清理崩溃）
+*/
+bool g_bTrayIconCreated = false;
+} //namespace
+
+void MessageLoop_SDL::SetTrayIconCreated()
+{
+    g_bTrayIconCreated = true;
+}
+
+bool MessageLoop_SDL::IsTrayIconCreated()
+{
+    return g_bTrayIconCreated;
+}
 
 MessageLoop_SDL::MessageLoop_SDL()
 {
@@ -22,6 +43,11 @@ bool MessageLoop_SDL::CheckInitSDL(const DString& videoDriverName)
 {
     //Linux Wayland下支持DPI自适应
     SDL_SetHint(SDL_HINT_VIDEO_WAYLAND_SCALE_TO_DISPLAY, "true");
+
+    //允许点击激活窗口时同时派发鼠标点击事件
+    //SDL默认会丢弃"激活窗口的首次点击"（避免游戏误触），但在桌面窗口中会导致：
+    //点击刚获得焦点的弹出窗口（如Combo的下拉列表）时，首次点击被丢弃，控件点击无效
+    SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "true");
 
     //初始化SDL
     bool bRet = true;
@@ -52,12 +78,7 @@ bool MessageLoop_SDL::CheckInitSDL(const DString& videoDriverName)
 DString MessageLoop_SDL::GetCurrentVideoDriverName()
 {
     CheckInitSDL();
-    DString videoDriverName;
-    const char* videoDriver = SDL_GetCurrentVideoDriver();
-    if (videoDriver != nullptr) {
-        videoDriverName = StringConvert::UTF8ToT(videoDriver);
-    }
-    return videoDriverName;
+    return VideoDriverUtil::GetName();
 }
 
 float MessageLoop_SDL::GetPrimaryDisplayContentScale()
@@ -69,6 +90,30 @@ float MessageLoop_SDL::GetPrimaryDisplayContentScale()
         scale = SDL_GetDisplayContentScale(displayID);
     }
     return scale;
+}
+
+void MessageLoop_SDL::DispatchDropEvents()
+{
+    SDL_Event sdlEvent;
+    memset(&sdlEvent, 0, sizeof(sdlEvent));
+    std::vector<SDL_WindowID> dropWindowIds;
+    //只取出拖放事件进行派发，其他事件保留在消息队列中，由消息循环按原有流程处理
+    while (SDL_PeepEvents(&sdlEvent, 1, SDL_GETEVENT, SDL_EVENT_DROP_FIRST, SDL_EVENT_DROP_LAST) > 0) {
+        DispatchSDLEvent(sdlEvent);
+        SDL_WindowID windowID = NativeWindow_SDL::GetWindowIdFromEvent(sdlEvent);
+        if ((windowID != 0) && (std::find(dropWindowIds.begin(), dropWindowIds.end(), windowID) == dropWindowIds.end())) {
+            dropWindowIds.push_back(windowID);
+        }
+    }
+
+    //拖放过程中应用层的消息循环被阻塞，队列中的绘制消息无法被处理，
+    //这里同步绘制窗口，使拖放位置的变化（如RichEdit的光标位置）能够立即显示
+    for (SDL_WindowID windowID : dropWindowIds) {
+        NativeWindow_SDL* pNativeWindow = NativeWindow_SDL::GetWindowFromID(windowID);
+        if (pNativeWindow != nullptr) {
+            pNativeWindow->PaintWindow(false);
+        }
+    }
 }
 
 int32_t MessageLoop_SDL::Run(MessageLoopIdleCallback idleCallback)
@@ -107,8 +152,20 @@ int32_t MessageLoop_SDL::Run(MessageLoopIdleCallback idleCallback)
         }
     }
 
+    //进程退出前移除所有系统通知：通知未移除时，SDL_Quit 清理 D-Bus 通知过滤器可能导致崩溃
+    SystemNotification::RemoveAll();
+
+#if defined(SDL_PLATFORM_LINUX) || defined(SDL_PLATFORM_FREEBSD)
+    //已知问题：当前使用的SDL版本在销毁最后一个托盘图标时会关闭D-Bus会话连接，
+    //随后 SDL_Quit 清理通知过滤器时会在无效连接上执行 remove_filter，触发libdbus断言并崩溃。
+    //此时进程即将退出，跳过 SDL_Quit，相关资源由操作系统回收。
+    if (!IsTrayIconCreated()) {
+        SDL_Quit();
+    }
+#else
     //退出SDL
     SDL_Quit();
+#endif
     return 0;
 }
 

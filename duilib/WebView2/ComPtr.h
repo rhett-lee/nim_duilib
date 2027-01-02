@@ -284,7 +284,8 @@ public:
         if (!p) {
             return E_POINTER;
         }
-        return QueryInterface(IID_PPV_ARGS(p));
+        //注意：不能对ComPtr*使用IID_PPV_ARGS，这里取内部指针的地址再按IID查询
+        return AsIID<U>(__uuidof(U), reinterpret_cast<void**>(p->GetAddressOf()));
     }
 
     /** 查询接口，获取另一个COM接口
@@ -339,7 +340,10 @@ ComPtr<T> MakeComPtr(U* p)
 template<typename T>
 ComPtr<T> MakeComPtr()
 {
-    return ComPtr<T>(new T);
+    //注意：new创建的对象引用计数为1，直接写入内部指针（不调用AddRef），避免引用计数多1导致对象泄漏
+    ComPtr<T> spObject;
+    *spObject.GetAddressOf() = new T;
+    return spObject;
 }
 
 /**

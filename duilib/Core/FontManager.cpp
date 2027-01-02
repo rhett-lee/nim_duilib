@@ -4,10 +4,47 @@
 #include "duilib/Render/IRender.h"
 #include "duilib/Utils/StringUtil.h"
 #include "duilib/Utils/FilePathUtil.h"
+#include "duilib/Utils/LogUtil.h"
 #include <memory>
 
 namespace ui 
 {
+
+/** 计算字体签名：混合字体名、字号与字体样式
+*   注意：该函数只在字体实现未提供签名(IFont::GetFontKey返回0)时使用，保证回退字体缓存可用
+*/
+static uint64_t CalcFontKey(const IFont* pFont)
+{
+    const uint64_t fnvPrime = 1099511628211ULL;
+    uint64_t fontKey = 14695981039346656037ULL;
+    const DString fontName = pFont->FontName();
+    const uint8_t* pData = (const uint8_t*)fontName.c_str();
+    const size_t byteCount = StringUtil::StringLen(fontName.c_str()) * sizeof(DString::value_type);
+    for (size_t i = 0; i < byteCount; ++i) {
+        fontKey ^= pData[i];
+        fontKey *= fnvPrime;
+    }
+    uint8_t flags = 0;
+    if (pFont->IsBold()) {
+        flags |= 0x01;
+    }
+    if (pFont->IsItalic()) {
+        flags |= 0x02;
+    }
+    if (pFont->IsUnderline()) {
+        flags |= 0x04;
+    }
+    if (pFont->IsStrikeOut()) {
+        flags |= 0x08;
+    }
+    fontKey ^= (uint64_t)(uint32_t)pFont->FontSize();
+    fontKey *= fnvPrime;
+    fontKey ^= flags;
+    fontKey *= fnvPrime;
+    //0表示字体不支持签名，不能作为缓存键
+    return (fontKey != 0) ? fontKey : 1;
+}
+
 /** 字体回退管理器（当支持的字体无法显示字符时，会查询回退字体管理器，以正确显示文字）
 *   当前用于Emoji文字的显示，用于扩展汉字的显示等
 */
@@ -23,34 +60,63 @@ public:
 
     /** 创建指定字体的回退字体接口
     * @param [in] pFont 当前字体接口
-    * @param [in] unicodeChar UTF32字符，如果为0表示不支持字符检测
-    * @param [out] glyphId 如果unicodeChar不为0，返回对应的SkGlyphID值
+    * @param [in] unicodeChar UTF32字符，如果为0表示不校验字符是否支持
     * @return 返回对应的回退字体接口
     */
-    virtual IFont* CreateFallbackFont(const IFont* pFont, uint32_t unicodeChar, uint16_t* glyphId) override
+    virtual IFont* CreateFallbackFont(const IFont* pFont, uint32_t unicodeChar) override
     {
         ASSERT((pFont != nullptr) && (m_pFontManager != nullptr));
         if ((pFont == nullptr) || (m_pFontManager == nullptr)) {
             return nullptr;
         }
-        std::vector<DString> fallbackFontFamilyNames = m_pFontManager->m_fallbackFontFamilyNames;
-        if (fallbackFontFamilyNames.empty()) {
+        //注意：这里使用引用，避免每次回退时复制字体名称列表（热路径）
+        const std::vector<DString>& fallbackFontFamilyNames = m_pFontManager->m_fallbackFontFamilyNames;
+        const std::vector<DString>& defaultFontFamilyNames = m_pFontManager->m_defaultFontFamilyNames;
+        if (fallbackFontFamilyNames.empty() && defaultFontFamilyNames.empty()) {
             return nullptr;
         }
 
+        //获取字体签名，作为回退字体缓存的键
+        //使用预计算的整数字体签名：查找成本与指针键持平，且不受IFont对象生命周期影响
+        uint64_t fontKey = pFont->GetFontKey();
+        if (fontKey == 0) {
+            //该字体实现未提供签名(仅第三方实现会走到这里)，使用字体信息现场计算
+            fontKey = CalcFontKey(pFont);
+        }
+
         //首先查询缓存，如果缓存中存在，则直接返回
-        std::vector<IFont*>& fallbackFontList = m_pFontManager->m_fallbackFontMap[pFont];
-        for (IFont* pCacheFont : fallbackFontList) {
-            if (pCacheFont == nullptr) {
-                continue;
+        auto cacheIter = m_pFontManager->m_fallbackFontMap.find(fontKey);
+        if (cacheIter != m_pFontManager->m_fallbackFontMap.end()) {
+            //优先使用按字符维度的缓存：同一个字符（如emoji）的查询结果不会变化，
+            //直接命中可以避免每次排版都扫描回退字体列表（热路径优化）
+            if (unicodeChar != 0) {
+                auto charIter = cacheIter->second.m_charFontMap.find(unicodeChar);
+                if (charIter != cacheIter->second.m_charFontMap.end()) {
+                    return charIter->second;
+                }
             }
-            if (unicodeChar == 0) {
-                //不校验是否支持该字符
-                return pCacheFont;
-            }
-            else if (pCacheFont->IsUnicodeCharSupported(unicodeChar, glyphId)) {
-                //支持该字符，直接返回
-                return pCacheFont;
+#ifdef _DEBUG
+            //签名相同的条目应属于同一种字体（64位签名的碰撞概率可忽略，此处校验常用字段）
+            ASSERT(cacheIter->second.m_fontInfo.m_fontSize == pFont->FontSize());
+            ASSERT(cacheIter->second.m_fontInfo.m_bBold == pFont->IsBold());
+            ASSERT(cacheIter->second.m_fontInfo.m_bItalic == pFont->IsItalic());
+            ASSERT(cacheIter->second.m_fontInfo.m_bUnderline == pFont->IsUnderline());
+            ASSERT(cacheIter->second.m_fontInfo.m_bStrikeOut == pFont->IsStrikeOut());
+#endif
+            const std::vector<IFont*>& fallbackFontList = cacheIter->second.m_fallbackFonts;
+            for (IFont* pCacheFont : fallbackFontList) {
+                if (pCacheFont == nullptr) {
+                    continue;
+                }
+                if (unicodeChar == 0) {
+                    //不校验是否支持该字符
+                    return pCacheFont;
+                }
+                else if (pCacheFont->IsUnicodeCharSupported(unicodeChar)) {
+                    //支持该字符，记录字符缓存并直接返回
+                    cacheIter->second.m_charFontMap[unicodeChar] = pCacheFont;
+                    return pCacheFont;
+                }
             }
         }
 
@@ -64,51 +130,73 @@ public:
             return nullptr;
         }
 
+        //源字体的字体信息（创建回退字体时，只替换字体名）
+        UiFont fontInfo;
+        fontInfo.m_fontName = pFont->FontName();
+        fontInfo.m_fontSize = pFont->FontSize();
+        fontInfo.m_bUnderline = pFont->IsUnderline();
+        fontInfo.m_bStrikeOut = pFont->IsStrikeOut();
+        fontInfo.m_bItalic = pFont->IsItalic();
+        fontInfo.m_bBold = pFont->IsBold();
+
+        //回退字体缓存条目（记录源字体信息，便于诊断与校验）
+        FontManager::FallbackFontCacheEntry& cacheEntry = m_pFontManager->m_fallbackFontMap[fontKey];
+        cacheEntry.m_fontInfo = fontInfo;
+
         IFont* pRetFallbackFont = nullptr;
-        for (const DString& fallbackFontName : fallbackFontFamilyNames) {
-            if (fallbackFontName.empty()) {
-                continue;
-            }
-            if (!pFontMgr->HasFontName(fallbackFontName)) {
-                //不存在的字体
-                continue;
-            }
-            IFont* pFallbackFont = pRenderFactory->CreateIFont();
-            ASSERT(pFallbackFont != nullptr);
-            if (pFallbackFont == nullptr) {
-                continue;
-            }
-            // RAII 包装：异常路径下也能正确释放
-            std::unique_ptr<IFont> pFallbackFontHolder(pFallbackFont);
-            UiFont fontInfo;
-            fontInfo.m_fontSize = pFont->FontSize();
-            fontInfo.m_bUnderline = pFont->IsUnderline();
-            fontInfo.m_bStrikeOut = pFont->IsStrikeOut();
-            fontInfo.m_bItalic = pFont->IsItalic();
-            fontInfo.m_bBold = pFont->IsBold();
-
-            fontInfo.m_fontName = fallbackFontName; //设置回退的字体名称
-            bool isInitOk = pFallbackFont->InitFont(fontInfo);
-            ASSERT(isInitOk);
-            if (unicodeChar != 0) {
-                if (!pFallbackFont->IsUnicodeCharSupported(unicodeChar, glyphId)) {
-                    //该字体不支持这个字符
-                    isInitOk = false;
+        //回退顺序：
+        //1. 主题中配置的回退字体列表（Emoji、扩展汉字等专用字体），优先匹配，
+        //   避免Emoji等字符被正文字体渲染；
+        //2. 默认正文字体列表（如微软雅黑、宋体），作为最后一级回退，
+        //   保证Arial等不含常用汉字的字体也能正常显示中文等文字。
+        const std::vector<DString>* fontFamilyNameLists[] = { &fallbackFontFamilyNames, &defaultFontFamilyNames };
+        for (const std::vector<DString>* pFontFamilyNames : fontFamilyNameLists) {
+            for (const DString& fallbackFontName : *pFontFamilyNames) {
+                if (fallbackFontName.empty()) {
+                    continue;
                 }
-            }
-            if (!isInitOk) {
-                // RAII 自动释放 pFallbackFont
-                continue;
-            }
+                if (!pFontMgr->HasFontName(fallbackFontName)) {
+                    //不存在的字体
+                    continue;
+                }
+                IFont* pFallbackFont = pRenderFactory->CreateIFont();
+                ASSERT(pFallbackFont != nullptr);
+                if (pFallbackFont == nullptr) {
+                    continue;
+                }
+                // RAII 包装：异常路径下也能正确释放
+                std::unique_ptr<IFont> pFallbackFontHolder(pFallbackFont);
+                fontInfo.m_fontName = fallbackFontName; //设置回退的字体名称
+                bool isInitOk = pFallbackFont->InitFont(fontInfo);
+                ASSERT(isInitOk);
+                if (unicodeChar != 0) {
+                    if (!pFallbackFont->IsUnicodeCharSupported(unicodeChar)) {
+                        //该字体不支持这个字符
+                        isInitOk = false;
+                    }
+                }
+                if (!isInitOk) {
+                    // RAII 自动释放 pFallbackFont
+                    continue;
+                }
 
-            //找到第一个匹配的，停止
-            //转移所有权到 pRetFallbackFont，RAII 释放器置空
-            pRetFallbackFont = pFallbackFontHolder.release();
-            break;
+                //找到第一个匹配的，停止
+                //转移所有权到 pRetFallbackFont，RAII 释放器置空
+                pRetFallbackFont = pFallbackFontHolder.release();
+                break;
+            }
+            if (pRetFallbackFont != nullptr) {
+                //已在前面的字体列表中匹配到，不再尝试后续列表
+                break;
+            }
         }
         if (pRetFallbackFont != nullptr) {
             //放入缓存列表，管理其生命周期
-            fallbackFontList.push_back(pRetFallbackFont);
+            cacheEntry.m_fallbackFonts.push_back(pRetFallbackFont);
+        }
+        if (unicodeChar != 0) {
+            //记录该字符的查询结果（未找到时缓存nullptr，避免重复扫描）
+            cacheEntry.m_charFontMap[unicodeChar] = pRetFallbackFont;
         }
         return pRetFallbackFont;
     }
@@ -120,7 +208,8 @@ private:
 
 FontManager::FontManager():
     m_bDefaultFontInited(false),
-    m_bFallbackFontInited(false)
+    m_bFallbackFontInited(false),
+    m_nCacheVersion(0)
 {
     m_pFallbackFontMgr = std::make_unique<FallbackFontMgrImpl>(this);
 }
@@ -172,7 +261,7 @@ void FontManager::SetDefaultFontFamilyNames(const DString& defaultFontFamilyName
     m_defaultFontFamilyNames.clear();
     m_bDefaultFontInited = false;
     if (!defaultFontFamilyNames.empty()) {
-        std::list<DString> fontFamilyNames = StringUtil::Split(defaultFontFamilyNames, _T(","));
+        std::vector<DString> fontFamilyNames = StringUtil::Split(defaultFontFamilyNames, _T(","));
         for (DString fontFamilyName : fontFamilyNames) {
             StringUtil::Trim(fontFamilyName);
             if (!fontFamilyName.empty()) {
@@ -189,7 +278,7 @@ void FontManager::SetFallbackFontFamilyNames(const DString& fallbackFontFamilyNa
     m_fallbackFontFamilyNames.clear();
     m_bFallbackFontInited = false;
     if (!fallbackFontFamilyNames.empty()) {
-        std::list<DString> fontFamilyNames = StringUtil::Split(fallbackFontFamilyNames, _T(","));
+        std::vector<DString> fontFamilyNames = StringUtil::Split(fallbackFontFamilyNames, _T(","));
         for (DString fontFamilyName : fontFamilyNames) {
             StringUtil::Trim(fontFamilyName);
             if (!fontFamilyName.empty()) {
@@ -398,6 +487,7 @@ bool FontManager::RemoveFontId(const DString& fontId)
         return false;
     }
     bool bDeleted = false;
+    bool bFontDeleted = false;
     const DString zoomFontId = fontId + _T("@");
     auto iter = m_fontMap.begin();
     while (iter != m_fontMap.end()) {
@@ -406,6 +496,7 @@ bool FontManager::RemoveFontId(const DString& fontId)
             if (iter->second != nullptr) {
                 OnIFontDataRemoved(iter->second);
                 delete iter->second;//IFont指针
+                bFontDeleted = true;
             }
             bDeleted = true;
             iter = m_fontMap.erase(iter);
@@ -418,6 +509,10 @@ bool FontManager::RemoveFontId(const DString& fontId)
     if (pos != m_fontIdMap.end()) {
         m_fontIdMap.erase(pos);
         bDeleted = true;
+    }
+    if (bFontDeleted) {
+        //字体数据已删除，递增缓存版本号，使外部缓存的IFont*失效
+        ++m_nCacheVersion;
     }
     return bDeleted;
 }
@@ -433,6 +528,8 @@ bool FontManager::RemoveIFont(const DString& fontId, uint32_t nZoomPercent)
             if (iter->second != nullptr) {
                 OnIFontDataRemoved(iter->second);
                 delete iter->second;//IFont指针
+                //字体数据已删除，递增缓存版本号，使外部缓存的IFont*失效
+                ++m_nCacheVersion;
             }
             bDeleted = true;
             m_fontMap.erase(iter);
@@ -451,8 +548,11 @@ void FontManager::RemoveAllFonts()
 
 void FontManager::ClearFontCache()
 {
+    //字体缓存的版本号递增，用于使外部缓存的IFont*失效
+    ++m_nCacheVersion;
+
     //清理字体ID对应的字体缓存数据
-    for (auto fontInfo : m_fontMap) {
+    for (const auto& fontInfo : m_fontMap) {
         IFont* pFont = fontInfo.second;
         if (pFont != nullptr) {
             delete pFont;
@@ -461,8 +561,8 @@ void FontManager::ClearFontCache()
     m_fontMap.clear();
 
     //清理字体回退缓存
-    for (auto fallbackFont : m_fallbackFontMap) {
-        const std::vector<IFont*>& fontList = fallbackFont.second;
+    for (const auto& fallbackFont : m_fallbackFontMap) {
+        const std::vector<IFont*>& fontList = fallbackFont.second.m_fallbackFonts;
         for (IFont* pFont : fontList) {
             if (pFont != nullptr) {
                 delete pFont;
@@ -482,6 +582,11 @@ void FontManager::ClearFontCache()
     }
 }
 
+uint32_t FontManager::GetCacheVersion() const
+{
+    return m_nCacheVersion;
+}
+
 bool FontManager::AddFontFile(const DString& strFontFile, const DString& /*strFontDesc*/)
 {
     IFontMgr* pFontMgr = nullptr;
@@ -496,7 +601,7 @@ bool FontManager::AddFontFile(const DString& strFontFile, const DString& /*strFo
 
     std::vector<FilePath> searchDirList;
     searchDirList.push_back(GlobalManager::Instance().GetFontFilePath());
-    searchDirList.push_back(GlobalManager::Instance().GetResourceRootPath());
+    searchDirList.push_back(GlobalManager::Instance().GetCurrentResourceRootPath());
     bool bRet = false;
     for (const FilePath& searchDir : searchDirList) {
         FilePath fontFilePath = searchDir;
@@ -544,15 +649,25 @@ void FontManager::GetFontNameList(std::vector<DString>& fontNameList) const
     if (pFontMgr == nullptr) {
         return;
     }
-    DString fontName;
     uint32_t nFontCount = pFontMgr->GetFontCount();
     for (uint32_t nIndex = 0; nIndex < nFontCount; ++nIndex) {
-        if (pFontMgr->GetFontName(nIndex, fontName)) {
+        DString fontName = pFontMgr->GetFontName(nIndex);
+        if (!fontName.empty()) {
             fontNameList.push_back(fontName);
         }
     }
     if (!fontNameList.empty()) {
         std::sort(fontNameList.begin(), fontNameList.end());
+    }
+    else {
+        //字体列表为空通常意味着平台字体后端未启用：Linux/FreeBSD 走 Skia 的 fontconfig 后端
+        //（FontMgr_Skia.cpp 的 SkFontMgr_New_FontConfig），一旦 Skia 未开启该后端就会静默返回空集，
+        //表现为所有文本都无法显示且没有任何报错。此处输出告警，便于定位到构建配置而非误判为布局问题。
+        DString log = StringUtil::Printf(
+            _T("[WARN] FontManager::GetFontNameList: font list is empty, please check the font backend "
+               "of the platform (Linux/FreeBSD requires Skia built with "
+               "skia_enable_fontmgr_fontconfig=true and skia_use_freetype=true)"));
+        LogUtil::OutputLine(log);
     }
 }
 
@@ -587,9 +702,9 @@ void FontManager::GetFontSizeList(std::vector<FontSizeInfo>& fontSizeList) const
         //1英寸,95.6;大特号,83.7;特号,71.7;初号,56.0;小初,48.0;一号,34.7;小一,32.0;二号,29.3;小二,24.0;三号,21.3;小三,20.0;四号,18.7;小四,16.0;五号,14.0;小五,12.0;六号,10.0;小六,8.7;七号,7.3;八号,6.7
         DString fontSizeListString = GlobalManager::GetTextById(_T("STRID_PUBLIC_FONT_SIZE_LIST"));
         if (!fontSizeListString.empty()) {
-            std::list<DString> fontSizePairList = StringUtil::Split(fontSizeListString, _T(";"));
+            std::vector<DString> fontSizePairList = StringUtil::Split(fontSizeListString, _T(";"));
             for (const DString& fontSizePair : fontSizePairList) {
-                std::list<DString> fontSizeName = StringUtil::Split(fontSizePair, _T(","));
+                std::vector<DString> fontSizeName = StringUtil::Split(fontSizePair, _T(","));
                 if (fontSizeName.size() != 2) {
                     continue;
                 }
@@ -632,15 +747,22 @@ IFallbackFontMgr* FontManager::GetFallbackFontMgr() const
 
 void FontManager::OnIFontDataRemoved(IFont* pIFont)
 {
-    auto iter = m_fallbackFontMap.find(pIFont);
+    if (pIFont == nullptr) {
+        return;
+    }
+    //按字体签名查找（签名不受IFont对象生命周期影响）
+    uint64_t fontKey = pIFont->GetFontKey();
+    if (fontKey == 0) {
+        fontKey = CalcFontKey(pIFont);
+    }
+    auto iter = m_fallbackFontMap.find(fontKey);
     if (iter != m_fallbackFontMap.end()) {
-        std::vector<IFont*>& fontList = iter->second;
-        for (IFont* pFont : fontList) {
+        for (IFont* pFont : iter->second.m_fallbackFonts) {
             if (pFont != nullptr) {
                 delete pFont;
             }
         }
-        fontList.clear();
+        m_fallbackFontMap.erase(iter);
     }
 }
 

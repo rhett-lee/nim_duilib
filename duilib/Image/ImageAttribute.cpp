@@ -2,23 +2,16 @@
 #include "duilib/Core/DpiManager.h"
 #include "duilib/Core/GlobalManager.h"
 #include "duilib/Utils/AttributeUtil.h"
+#include "duilib/Utils/LogUtil.h"
 
 namespace ui 
 {
-ImageAttribute::ImageAttribute():
-    m_rcDest(nullptr),
-    m_rcMargin(nullptr),
-    m_rcSource(nullptr),
-    m_rcCorner(nullptr)
+ImageAttribute::ImageAttribute()
 {
     Init();
 }
 
-ImageAttribute::ImageAttribute(const ImageAttribute& r) :
-    m_rcDest(nullptr),
-    m_rcMargin(nullptr),
-    m_rcSource(nullptr),
-    m_rcCorner(nullptr)
+ImageAttribute::ImageAttribute(const ImageAttribute& r)
 {
     Init();
     *this = r;
@@ -44,7 +37,7 @@ ImageAttribute& ImageAttribute::operator=(const ImageAttribute& r)
     m_vAlign = r.m_vAlign;
     m_svgReplaceColors = r.m_svgReplaceColors;
 
-    m_bFade = r.m_bFade;
+    m_nAlpha = r.m_nAlpha;
     m_bWindowShadowMode = r.m_bWindowShadowMode;
     m_bAutoPlay = r.m_bAutoPlay;
     m_bAsyncLoad = r.m_bAsyncLoad;
@@ -67,57 +60,10 @@ ImageAttribute& ImageAttribute::operator=(const ImageAttribute& r)
         m_pTiledDrawParam.reset();
     }
 
-    if (r.m_rcDest != nullptr) {
-        if (m_rcDest == nullptr) {
-            m_rcDest = new UiRect;
-        }
-        *m_rcDest = *r.m_rcDest;
-    }
-    else {
-        if (m_rcDest != nullptr) {
-            delete m_rcDest;
-            m_rcDest = nullptr;
-        }
-    }
-
-    if (r.m_rcMargin != nullptr) {
-        if (m_rcMargin == nullptr) {
-            m_rcMargin = new UiMargin16;
-        }
-        *m_rcMargin = *r.m_rcMargin;
-    }
-    else {
-        if (m_rcMargin != nullptr) {
-            delete m_rcMargin;
-            m_rcMargin = nullptr;
-        }
-    }
-
-    if (r.m_rcSource != nullptr) {
-        if (m_rcSource == nullptr) {
-            m_rcSource = new UiRect;
-        }
-        *m_rcSource = *r.m_rcSource;
-    }
-    else {
-        if (m_rcSource != nullptr) {
-            delete m_rcSource;
-            m_rcSource = nullptr;
-        }
-    }
-
-    if (r.m_rcCorner != nullptr) {
-        if (m_rcCorner == nullptr) {
-            m_rcCorner = new UiRect;
-        }
-        *m_rcCorner = *r.m_rcCorner;
-    }
-    else {
-        if (m_rcCorner != nullptr) {
-            delete m_rcCorner;
-            m_rcCorner = nullptr;
-        }
-    }
+    m_rcDest = r.m_rcDest ? std::make_unique<UiRect>(*r.m_rcDest) : nullptr;
+    m_rcMargin = r.m_rcMargin ? std::make_unique<UiMargin16>(*r.m_rcMargin) : nullptr;
+    m_rcSource = r.m_rcSource ? std::make_unique<UiRect>(*r.m_rcSource) : nullptr;
+    m_rcCorner = r.m_rcCorner ? std::make_unique<UiRect>(*r.m_rcCorner) : nullptr;
 
     return *this;
 }
@@ -138,7 +84,7 @@ void ImageAttribute::Init()
     m_vAlign.clear();
     m_svgReplaceColors.clear();
 
-    m_bFade = 0xFF;
+    m_nAlpha = 0xFF;
     m_bWindowShadowMode = false;
     m_bAutoPlay = true;
     m_bAsyncLoad = GlobalManager::Instance().Image().IsImageAsyncLoad();
@@ -152,43 +98,15 @@ void ImageAttribute::Init()
     m_bAdaptiveDestRect = false;
     m_pTiledDrawParam.reset();
 
-    if (m_rcDest != nullptr) {
-        delete m_rcDest;
-        m_rcDest = nullptr;
-    }
-    if (m_rcSource != nullptr) {
-        delete m_rcSource;
-        m_rcSource = nullptr;
-    }
-    if (m_rcMargin != nullptr) {
-        delete m_rcMargin;
-        m_rcMargin = nullptr;
-    }
-    if (m_rcCorner != nullptr) {
-        delete m_rcCorner;
-        m_rcCorner = nullptr;
-    }
+    m_rcDest.reset();
+    m_rcSource.reset();
+    m_rcMargin.reset();
+    m_rcCorner.reset();
     m_rcMarginScale = 0;
 }
 
 ImageAttribute::~ImageAttribute()
 {
-    if (m_rcDest != nullptr) {
-        delete m_rcDest;
-        m_rcDest = nullptr;
-    }
-    if (m_rcSource != nullptr) {
-        delete m_rcSource;
-        m_rcSource = nullptr;
-    }
-    if (m_rcMargin != nullptr) {
-        delete m_rcMargin;
-        m_rcMargin = nullptr;
-    }
-    if (m_rcCorner != nullptr) {
-        delete m_rcCorner;
-        m_rcCorner = nullptr;
-    }
     m_pTiledDrawParam.reset();
 }
 
@@ -211,8 +129,7 @@ void ImageAttribute::ModifyAttribute(const DString& strImageString, const DpiMan
     AttributeUtil::ParseAttributeList(strImageString, attributeList);
 
     ImageAttribute& imageAttribute = *this;
-    imageAttribute.m_bImageDpiScaleEnabled = true;
-    imageAttribute.m_bDestDpiScaleEnabled = true;
+    //注意：DPI相关的开关只在Init()中恢复默认值，此处不能重置，否则部分属性更新会把之前设置的dpi_scale/dest_scale覆盖掉
     for (const auto& attribute : attributeList) {
         const DString& name = attribute.first;
         const DString& value = attribute.second;
@@ -238,7 +155,7 @@ void ImageAttribute::ModifyAttribute(const DString& strImageString, const DpiMan
         else if ((name == _T("src")) || (name == _T("source"))) {
             //图片源区域设置：可以用于仅包含源图片的部分图片内容（比如通过此机制，将按钮的各个状态图片整合到一张大图片上，方便管理图片资源）
             if (imageAttribute.m_rcSource == nullptr) {
-                imageAttribute.m_rcSource = new UiRect;
+                imageAttribute.m_rcSource = std::make_unique<UiRect>();
             }
             AttributeUtil::ParseRectValue(value.c_str(), *imageAttribute.m_rcSource);
             imageAttribute.m_rcSource->left = std::max(imageAttribute.m_rcSource->left, 0);
@@ -248,9 +165,12 @@ void ImageAttribute::ModifyAttribute(const DString& strImageString, const DpiMan
             //图片的圆角属性，如果设置此属性，绘制图片的时候，采用九宫格绘制方式绘制图片：
             //    四个角不拉伸图片，四个边部分拉伸，中间部分可以拉伸或者根据xtiled、ytiled属性来平铺绘制
             if (imageAttribute.m_rcCorner == nullptr) {
-                imageAttribute.m_rcCorner = new UiRect;
+                imageAttribute.m_rcCorner = std::make_unique<UiRect>();
             }
-            AttributeUtil::ParseRectValue(value.c_str(), *imageAttribute.m_rcCorner);
+            //corner 的 4 个值是四条边各自的内缩量，互相独立（如 corner='28,20,22,22' 表示左边 28、上边 20、
+            //右边 22、下边 22），不能按普通矩形做 "right - left >= 0" 的尺寸校验，
+            //否则非对称的九宫格（比如窗口阴影在箭头一侧多留 8 像素）会触发断言
+            AttributeUtil::ParseRectValue(value.c_str(), *imageAttribute.m_rcCorner, false);
             imageAttribute.m_rcCorner->left = std::max(imageAttribute.m_rcCorner->left, 0);
             imageAttribute.m_rcCorner->top = std::max(imageAttribute.m_rcCorner->top, 0);
             imageAttribute.m_rcCorner->right = std::max(imageAttribute.m_rcCorner->right, 0);
@@ -273,7 +193,7 @@ void ImageAttribute::ModifyAttribute(const DString& strImageString, const DpiMan
             //设置目标区域，该区域是指相对于所属控件的Rect区域
             if (!value.empty()) {
                 if (imageAttribute.m_rcDest == nullptr) {
-                    imageAttribute.m_rcDest = new UiRect;
+                    imageAttribute.m_rcDest = std::make_unique<UiRect>();
                 }
                 UiRect& rect = *imageAttribute.m_rcDest;
                 DString::value_type* pstr = nullptr;
@@ -313,8 +233,15 @@ void ImageAttribute::ModifyAttribute(const DString& strImageString, const DpiMan
             }
         }
         else if ((name == _T("fade")) || (name == _T("alpha"))) {
-            //图片的透明度
-            imageAttribute.m_bFade = (uint8_t)StringUtil::StringToInt32(value);
+            //图片的透明度（取值范围：0-255，越界时进行截断，避免uint8_t溢出）
+            int32_t nFade = StringUtil::StringToInt32(value);
+            if (nFade < 0) {
+                nFade = 0;
+            }
+            else if (nFade > 0xFF) {
+                nFade = 0xFF;
+            }
+            imageAttribute.m_nAlpha = (uint8_t)nFade;
         }
         else if (name == _T("xtiled")) {
             //横向平铺
@@ -376,7 +303,8 @@ void ImageAttribute::ModifyAttribute(const DString& strImageString, const DpiMan
         }
         else if ((name == _T("icon_size")) || (name == _T("iconsize"))) {
             //指定加载ICO文件的图片大小(仅当图片文件是ICO文件时有效)
-            imageAttribute.m_nIconSize = (uint32_t)StringUtil::StringToInt32(value);
+            const int32_t nIconSize = StringUtil::StringToInt32(value);
+            imageAttribute.m_nIconSize = nIconSize > 0 ? (uint32_t)nIconSize : 0;
         }
         else if (name == _T("icon_as_animation")) {
             //如果是ICO文件，指定是否按多帧图片加载（按动画图片显示）
@@ -391,7 +319,11 @@ void ImageAttribute::ModifyAttribute(const DString& strImageString, const DpiMan
         }
         else if (name == _T("pag_max_frame_rate")) {
             //如果是PAG文件，用于指定动画的帧率，默认为30.0f
-            imageAttribute.m_fPagMaxFrameRate = (float)StringUtil::StringToInt32(value);
+            //注意：此处允许小数（如12.5），只忽略非法值（负数或非数字），避免解码异常
+            const double fFrameRate = StringUtil::StringToDouble(value);
+            if (fFrameRate >= 0.0) {
+                imageAttribute.m_fPagMaxFrameRate = (float)fFrameRate;
+            }
         }
         else if ((name == _T("play_count")) || (name == _T("playcount"))) {
             //如果是动画图片，取值代表的含义
@@ -427,6 +359,14 @@ void ImageAttribute::ModifyAttribute(const DString& strImageString, const DpiMan
             imageAttribute.m_bAssertEnabled = (value == _T("true"));
         }
         else {
+            //未知属性：输出日志(Release版本也生效)，便于发现配置文件中的属性名拼写错误
+            DString log(_T("ImageAttribute::ModifyAttribute: unknown attribute, image name: "));
+            log += imageAttribute.m_sImageName.c_str();
+            log += _T(", attribute: ");
+            log += name;
+            log += _T("=");
+            log += value;
+            LogUtil::OutputLine(log);
             ASSERT(!"ImageAttribute::ModifyAttribute: fount unknown attribute!");
         }
     }
@@ -510,7 +450,7 @@ void ImageAttribute::SetImageMargin(const UiMargin& newMargin, bool bNeedDpiScal
         dpi.ScaleMargin(rcMarginDpi);
     }
     if (m_rcMargin == nullptr) {
-        m_rcMargin = new UiMargin16;
+        m_rcMargin = std::make_unique<UiMargin16>();
     }
     m_rcMargin->left = TruncateToUInt16(rcMarginDpi.left);
     m_rcMargin->top = TruncateToUInt16(rcMarginDpi.top);

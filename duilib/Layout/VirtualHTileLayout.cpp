@@ -258,6 +258,7 @@ void VirtualHTileLayout::LazyArrangeChild(UiRect rc) const
     size_t nTopIndex = GetTopElementIndex(rc);
     size_t iCount = 0;
     size_t nItemCount = pOwnerBox->m_items.size();
+    refreshDataList.reserve(nItemCount);
     for (size_t nItemIndex = 0; nItemIndex < nItemCount; ++nItemIndex) {
         Control* pControl = pOwnerBox->m_items[nItemIndex];
         if (pControl == nullptr) {
@@ -421,8 +422,13 @@ void VirtualHTileLayout::GetDisplayElements(UiRect rc, std::vector<size_t>& coll
     }
 
     int32_t nRows = CalcTileRows(rc.Height());
+    if (nRows < 1) {
+        return;
+    }
+    //按整列计算可见元素：可见列数（含右侧部分可见的一列）乘以行数
+    size_t nColumns = (size_t)(rc.Width() / nEleWidth) + 1;
     size_t min = (size_t)(pOwnerBox->GetScrollPos().cx / nEleWidth) * nRows;
-    size_t max = min + (size_t)(rc.Width() / nEleWidth) * nRows;
+    size_t max = min + nColumns * (size_t)nRows - 1;
 
     size_t nCount = pOwnerBox->GetElementCount();
     if (nCount > 0) {
@@ -464,7 +470,8 @@ void VirtualHTileLayout::EnsureVisible(UiRect rc, size_t iIndex, bool bToTop) co
     int64_t nNewPos = 0;
 
     if (bToTop) {
-        nNewPos = GetElementsWidth(rc, iIndex);
+        //把目标项所在的列滚动到最左侧：与"向左"分支一致，需按 iIndex+1 计算边界
+        nNewPos = GetElementsWidth(rc, iIndex + 1);
         if (nNewPos >= elementWidth) {
             nNewPos -= elementWidth;
         }

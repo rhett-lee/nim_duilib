@@ -36,6 +36,10 @@ public:
     */
     bool HasStateColors() const;
 
+    /** 判断指定状态的颜色值是否相同
+    */
+    bool EqualsStateColor(ControlStateType stateType, const DString& color) const;
+
 public:
     /** 绘制指定状态的颜色
     */
@@ -46,9 +50,9 @@ private:
     */
     Control* m_pControl;
 
-    /** 状态与颜色值的映射表
+    /** 状态与颜色值的映射表（状态数量固定为kControlStateCount，使用内置数组，避免额外的堆分配）
     */
-    std::vector<UiString> m_stateColors;
+    UiString m_stateColors[kControlStateCount];
 };
 
 } // namespace ui

@@ -8,6 +8,7 @@ class SkFontMgr;
 
 namespace ui 
 {
+class FontMgr_Skia;
 
 /** Skia字体接口的实现
 */
@@ -50,18 +51,34 @@ public:
 
     /** 当前字体是否支持指定的Unicode字符
     * @param [in] unicodeChar UTF32字符
-    * @param [out] glyphId 如果unicodeChar不为0，返回对应的SkGlyphID值
+    * @return 支持该字符返回true，否则返回false
     */
-    virtual bool IsUnicodeCharSupported(uint32_t unicodeChar, uint16_t* glyphId) override;
+    virtual bool IsUnicodeCharSupported(uint32_t unicodeChar) const override;
 
 public:
-    /** 获取字体句柄
+    /** 获取字体句柄（懒加载：首次调用时创建Skia字体对象）
     */
-    const SkFont* GetFontHandle();
+    const SkFont* GetFontHandle() const;
 
     /** 获取字体管理器接口
     */
-    IFontMgr* GetFontMgr() const;
+    virtual IFontMgr* GetFontMgr() const override;
+
+    /** 获取字体签名（由字体名、字号与字体样式计算，在InitFont时计算一次）
+    */
+    virtual uint64_t GetFontKey() const override;
+
+    /** 获取字体度量信息（不依赖Render/Canvas）
+    */
+    virtual bool GetFontMetrics(FontMetrics& metrics) const override;
+
+    /** 评估文本的绘制宽度（不依赖Render/Canvas；支持字体回退）
+    */
+    virtual float MeasureTextWidth(const DString& text) const override;
+
+    /** 获取创建该字体时使用的字体信息
+    */
+    virtual bool GetFontInfo(UiFont& fontInfo) const override;
 
 private:
     /** 删除Skia字体
@@ -72,11 +89,17 @@ private:
     //字体信息
     UiFont m_uiFont;
 
-    //字体句柄
-    SkFont* m_skFont;
+    //字体句柄（懒加载，const接口中也可创建，故声明为mutable）
+    mutable SkFont* m_skFont;
 
     //字体管理器
     std::shared_ptr<IFontMgr> m_spFontMgr;
+
+    //字体签名（用于字体相关的缓存，避免重复计算）
+    uint64_t m_fontKey;
+
+    //Skia字体管理器（缓存，避免重复的dynamic_cast）
+    FontMgr_Skia* m_pSkiaFontMgr;
 };
 
 } // namespace ui

@@ -160,6 +160,8 @@ void WindowImplBase::OnInitWindow()
 void WindowImplBase::OnInitLayout()
 {
     BaseClass::OnInitLayout();
+    //窗口已创建完成，按窗口的实际属性更新按钮的禁用状态
+    UpdateWindowButtonsEnabled();
 }
 
 void WindowImplBase::OnPreCloseWindow()
@@ -179,6 +181,11 @@ void WindowImplBase::OnFinalMessage()
 
 bool WindowImplBase::OnTitleBarDoubleClick(const EventArgs& /*param*/)
 {
+    if (!IsWindowMaximizable() && !IsWindowMaximized()) {
+        //窗口不支持最大化时，双击标题栏不执行最大化操作
+        //(已处于最大化状态时仍允许还原，兼容被窗口管理器外部最大化的情况)
+        return true;
+    }
     Control* pControl = GetBtnWindowMax();
     if ((pControl != nullptr) && pControl->IsVisible()) {
         //最大化按钮
@@ -210,17 +217,8 @@ void WindowImplBase::OnSelectLanguage(Control* pBtnSelectLanguage)
     point.y = rect.bottom;
     ClientToScreen(point);
 
-    //显示选择语言菜单
-    ui::Menu* menu = new ui::Menu(this, pBtnSelectLanguage);//需要设置父窗口，否在菜单弹出的时候，程序状态栏编程非激活状态
-    WindowPtr spMenuWnd(menu);
-
-    //设置菜单xml所在的目录
-    menu->SetSkinFolder(DString(DUILIB_PUBLIC_RES_DIR) + _T("/menu/"));
-    DString xml(_T("lang_menu.xml"));
-    menu->ShowMenu(xml, point);
-
     //当前语言文件
-    DString currentLangFileName = GlobalManager::Instance().GetLanguageFileName();
+    const DString currentLangFileName = GlobalManager::Instance().GetLanguageFileName();
 
     //可用语言文件列表和显示名称
     std::vector<std::pair<DString, DString>> languageList;
@@ -229,36 +227,47 @@ void WindowImplBase::OnSelectLanguage(Control* pBtnSelectLanguage)
         languageList.push_back({ currentLangFileName , _T("") });
     }
 
-    //动态添加菜单项
-    for (auto& lang : languageList) {
-        const DString fileName = lang.first;
-        DString& displayName = lang.second;
-        if (spMenuWnd == nullptr) {
-            break;
-        }
+    //显示选择语言菜单
+    Menu* menu = new ui::Menu(this, pBtnSelectLanguage);//需要设置父窗口，否在菜单弹出的时候，程序状态栏编程非激活状态
+    ControlPtrT<Menu> spMenuWnd(menu);
+    menu->AttachWindowOnInitMsg([spMenuWnd, languageList, currentLangFileName](const EventArgs&) {
+            //动态添加菜单项
+            for (auto& lang : languageList) {
+                const DString fileName = lang.first;
+                const DString& displayName = lang.second;
+                if (spMenuWnd == nullptr) {
+                    break;
+                }
 
-        MenuItem* pMenuItem = new MenuItem(menu);
-        pMenuItem->SetClass(_T("menu_element"));
-        CheckBox* pCheckBox = new CheckBox(menu);
-        pCheckBox->SetClass(_T("menu_language_select_class"));
-        pCheckBox->SetText(!displayName.empty() ? displayName : fileName);
-        pMenuItem->AddItem(pCheckBox);
-        menu->AddMenuItem(pMenuItem);
+                MenuItem* pMenuItem = new MenuItem(spMenuWnd.get());
+                pMenuItem->SetClass(_T("menu_element"));
+                CheckBox* pCheckBox = new CheckBox(spMenuWnd.get());
+                pCheckBox->SetClass(_T("menu_language_select_class"));
+                pCheckBox->SetText(!displayName.empty() ? displayName : fileName);
+                pMenuItem->AddItem(pCheckBox);
+                spMenuWnd->AddMenuItem(pMenuItem);
 
-        if (ui::StringUtil::IsEqualNoCase(fileName, currentLangFileName)) {
-            pCheckBox->Selected(true);
-        }
+                if (ui::StringUtil::IsEqualNoCase(fileName, currentLangFileName)) {
+                    pCheckBox->Selected(true);
+                }
 
-        //挂载选择语言事件
-        pMenuItem->AttachClick([fileName](const EventArgs& /*args*/) {
-            //切换语言
-            ui::GlobalManager& globalManager = ui::GlobalManager::Instance();
-            if (globalManager.GetLanguageFileName() != fileName) {
-                globalManager.ReloadLanguage(ui::FilePath(), fileName, true);
+                //挂载选择语言事件
+                pMenuItem->AttachClick([fileName](const EventArgs& /*args*/) {
+                    //切换语言
+                    GlobalManager& globalManager = GlobalManager::Instance();
+                    if (globalManager.GetLanguageFileName() != fileName) {
+                        globalManager.ReloadLanguage(ui::FilePath(), fileName, true);
+                    }
+                    return true;
+                    });
             }
             return true;
-            });
-    }
+        });
+
+    //设置菜单xml所在的目录，显示菜单
+    menu->SetSkinFolder(DString(DUILIB_PUBLIC_RES_DIR) + _T("/menu/"));
+    DString xml(_T("lang_menu.xml"));
+    menu->ShowMenu(xml, point);
 }
 
 void WindowImplBase::OnSelectTheme(Control* pBtnSelectTheme)
@@ -273,44 +282,48 @@ void WindowImplBase::OnSelectTheme(Control* pBtnSelectTheme)
     point.y = rect.bottom;
     ClientToScreen(point);
 
-    //显示选择主题菜单
-    ui::Menu* menu = new ui::Menu(this, pBtnSelectTheme);//需要设置父窗口，否在菜单弹出的时候，程序状态栏编程非激活状态
-    WindowPtr spMenuWnd(menu);
-    //设置菜单xml所在的目录
-    menu->SetSkinFolder(DString(DUILIB_PUBLIC_RES_DIR) + _T("/menu/"));
-    DString xml(_T("theme_menu.xml"));
-    menu->ShowMenu(xml, point);
-
     //可选的主题列表
     std::vector<FilePath> themePathList; //支持的主题列表
     std::vector<ThemeInfo> themeInfoList;
     ThemeManager& theme = GlobalManager::Instance().Theme();
     theme.GetAllThemes(themePathList, themeInfoList);
 
-    //动态添加菜单项    
-    for (const auto& themeInfo : themeInfoList) {
-        if (spMenuWnd == nullptr) {
-            break;
-        }
-        MenuItem* pMenuItem = new MenuItem(menu);
-        pMenuItem->SetClass(_T("menu_element"));
-        CheckBox* pCheckBox = new CheckBox(menu);
-        pCheckBox->SetClass(_T("menu_theme_select_class"));
-        pCheckBox->SetText(themeInfo.m_themeName);
-        pMenuItem->AddItem(pCheckBox);
-        menu->AddMenuItem(pMenuItem);
+    //显示选择主题菜单
+    ui::Menu* menu = new ui::Menu(this, pBtnSelectTheme);//需要设置父窗口，否在菜单弹出的时候，程序状态栏编程非激活状态
+    ControlPtrT<Menu> spMenuWnd(menu);
+    
+    menu->AttachWindowOnInitMsg([spMenuWnd, themeInfoList](const EventArgs&) {
+            //动态添加菜单项    
+            for (const auto& themeInfo : themeInfoList) {
+                if (spMenuWnd == nullptr) {
+                    break;
+                }
+                MenuItem* pMenuItem = new MenuItem(spMenuWnd.get());
+                pMenuItem->SetClass(_T("menu_element"));
+                CheckBox* pCheckBox = new CheckBox(spMenuWnd.get());
+                pCheckBox->SetClass(_T("menu_theme_select_class"));
+                pCheckBox->SetText(themeInfo.m_themeName);
+                pMenuItem->AddItem(pCheckBox);
+                spMenuWnd->AddMenuItem(pMenuItem);
 
-        if (themeInfo.m_bSelectedTheme) {
-            pCheckBox->Selected(true);
-        }
-        //挂载选择主题事件
-        pMenuItem->AttachClick([themeInfo](const EventArgs& /*args*/) {
-            //切换主题
-            GlobalManager& globalManager = ui::GlobalManager::Instance();
-            globalManager.Theme().SwitchColorTheme(themeInfo.m_themePath);
+                if (themeInfo.m_bSelectedTheme) {
+                    pCheckBox->Selected(true);
+                }
+                //挂载选择主题事件
+                pMenuItem->AttachClick([themeInfo](const EventArgs& /*args*/) {
+                    //切换主题
+                    GlobalManager& globalManager = ui::GlobalManager::Instance();
+                    globalManager.Theme().SwitchColorTheme(themeInfo.m_themePath);
+                    return true;
+                    });
+            }
             return true;
-            });
-    }
+        });
+
+    //设置菜单xml所在的目录，显示菜单
+    menu->SetSkinFolder(DString(DUILIB_PUBLIC_RES_DIR) + _T("/menu/"));
+    DString xml(_T("theme_menu.xml"));
+    menu->ShowMenu(xml, point);
 }
 
 LRESULT WindowImplBase::OnSizeMsg(WindowSizeType sizeType, const UiSize& newWindowSize, const NativeMsg& nativeMsg, bool& bHandled)
@@ -378,8 +391,8 @@ void WindowImplBase::OnWindowMinimized()
 
 void WindowImplBase::OnUseSystemCaptionBarChanged()
 {
-    BaseClass::OnUseSystemCaptionBarChanged();
     if (GetRoot() == nullptr) {
+        BaseClass::OnUseSystemCaptionBarChanged();
         return;
     }
     Control* pTitleBar = GetWindowTitleBar();
@@ -389,6 +402,7 @@ void WindowImplBase::OnUseSystemCaptionBarChanged()
             ProcessMaxRestoreStatus();
         }
     }
+    BaseClass::OnUseSystemCaptionBarChanged();
 }
 
 void WindowImplBase::OnWindowDisplayScaleChanged(uint32_t nOldScaleFactor, uint32_t nNewScaleFactor)
@@ -409,6 +423,43 @@ void WindowImplBase::ProcessMaxRestoreStatus()
     }
     if (pRestoreButton != nullptr) {
         pRestoreButton->SetFadeVisible(bWindowMax ? true : false);
+    }
+    //窗口状态变化后，同步更新按钮的禁用状态
+    UpdateWindowButtonsEnabled();
+}
+
+void WindowImplBase::UpdateWindowButtonsEnabled()
+{
+    if (IsUseSystemCaption() || (GetRoot() == nullptr)) {
+        return;
+    }
+    //不支持最大化的窗口(弹出窗口、工具窗口、固定尺寸的窗口等)：禁用最大化按钮
+    //注意：Windows 后端会按"是否存在最大化按钮"补充 WS_MAXIMIZEBOX，因此该禁用逻辑
+    //      主要作用于 SDL/X11 下的工具窗口、弹出窗口等场景
+    const bool bMaximizable = IsWindowMaximizable();
+    //不支持全屏的窗口：禁用全屏按钮(全屏的判据与最大化不同，比如 macOS/Wayland/Windows 下
+    //固定尺寸的窗口不能最大化、但可以全屏)
+    const bool bFullscreenSupported = IsWindowFullscreenSupported();
+    //窗口已处于最大化状态时，还原按钮始终可用：窗口可能被窗口管理器外部最大化
+    //(如平铺式窗口管理器)，此时不能因为"不支持最大化"而失去还原入口
+    const bool bRestorable = bMaximizable || IsWindowMaximized();
+
+    //最大化按钮
+    Control* pMaxButton = GetBtnWindowMax();
+    if (pMaxButton != nullptr) {
+        pMaxButton->SetEnabled(bMaximizable);
+    }
+
+    //还原按钮
+    Control* pRestoreButton = GetBtnWindowRestore();
+    if (pRestoreButton != nullptr) {
+        pRestoreButton->SetEnabled(bRestorable);
+    }
+
+    //全屏按钮
+    Control* pFullscreenButton = GetBtnWindowFullscreen();
+    if (pFullscreenButton != nullptr) {
+        pFullscreenButton->SetEnabled(bFullscreenSupported);
     }
 }
 

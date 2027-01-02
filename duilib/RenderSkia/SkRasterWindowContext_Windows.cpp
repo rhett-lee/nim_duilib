@@ -9,7 +9,8 @@ namespace ui {
 SkRasterWindowContext_Windows::SkRasterWindowContext_Windows(HWND hWnd, std::unique_ptr<const skwindow::DisplayParams> params):
     skwindow::internal::RasterWindowContext(std::move(params)),
     m_hWnd(hWnd),
-    m_hBitmap(nullptr)
+    m_hBitmap(nullptr),
+    m_bBackBufferValid(false)
 {
     fWidth = 0;
     fHeight = 0;
@@ -66,6 +67,9 @@ void SkRasterWindowContext_Windows::resize(int nWidth, int nHeight)
     fWidth = nWidth;
     fHeight = nHeight;
 
+    //缓冲重建，内容失效
+    m_bBackBufferValid = false;
+
     m_fBackbufferSurface.reset();
     if (m_hBitmap != nullptr) {
         ::DeleteObject(m_hBitmap);
@@ -115,7 +119,7 @@ void SkRasterWindowContext_Windows::onSwapBuffers()
 {
 }
 
-bool SkRasterWindowContext_Windows::PaintAndSwapBuffers(IRender* pRender, IRenderPaint* pRenderPaint)
+bool SkRasterWindowContext_Windows::PaintAndSwapBuffers(IRenderWindow* pRender, IRenderPaint* pRenderPaint)
 {
     HWND hWnd = m_hWnd;
     ASSERT(::IsWindow(hWnd));
@@ -138,24 +142,81 @@ bool SkRasterWindowContext_Windows::PaintAndSwapBuffers(IRender* pRender, IRende
         return false;
     }
 
+    //获取需要绘制的区域列表（可能是多个不连续的脏矩形）
+    std::vector<UiRect> rcPaintList;
+    UiRect rcPaint; //所有脏矩形的并集边界
+    UiRect rcClient;
+    GetClientRect(rcClient);
+    if (pRenderPaint->GetUpdateRects(rcPaintList)) {
+        std::vector<UiRect> rcValidList;
+        for (UiRect& rcItem : rcPaintList) {
+            rcItem.Intersect(rcClient);
+            if (!rcItem.IsEmpty()) {
+                rcValidList.push_back(rcItem);
+                rcPaint.Union(rcItem);
+            }
+        }
+        rcPaintList.swap(rcValidList);
+    }
+    if (rcPaint.IsEmpty()) {
+        rcPaint.left = rectUpdate.left;
+        rcPaint.top = rectUpdate.top;
+        rcPaint.right = rectUpdate.right;
+        rcPaint.bottom = rectUpdate.bottom;
+        rcPaintList.clear();
+        rcPaintList.push_back(rcPaint);
+    }
+
     //窗口透明度
     uint8_t nLayeredWindowAlpha = pRenderPaint->GetLayeredWindowAlpha();
 
+    //只重新提交后备缓冲（窗口暴露、遮挡恢复、最小化还原等场景）：
+    //此时后备缓冲的内容仍然有效，直接把缓冲内容提交到窗口，跳过整棵控件树的重新绘制
+    if (pRenderPaint->IsPresentOnly() && m_bBackBufferValid &&
+        (rcClient.Width() == width()) && (rcClient.Height() == height())) {
+        PAINTSTRUCT ps = { 0, };
+        HDC hPaintDC = ::BeginPaint(hWnd, &ps);
+        bool bPresented = false;
+        if (hPaintDC != nullptr) {
+            bPresented = SwapPaintBuffers(hPaintDC, rcPaintList, pRender, nLayeredWindowAlpha);
+        }
+        ::EndPaint(hWnd, &ps);
+        if (bPresented) {
+            return true;
+        }
+        //后备缓冲提交失败：退化为正常绘制流程
+    }
+
+    //是否为完全绘制
+    const bool bFullPaint = (rcPaint.Width() == rcClient.Width()) && (rcPaint.Height() == rcClient.Height());
+
     //开始绘制
     bool bRet = false;
+    bool bSwapped = false;
     PAINTSTRUCT ps = { 0, };
     HDC hPaintDC = ::BeginPaint(hWnd, &ps);
-    UiRect rcPaint;
-    rcPaint.left = ps.rcPaint.left;
-    rcPaint.top = ps.rcPaint.top;
-    rcPaint.right = ps.rcPaint.right;
-    rcPaint.bottom = ps.rcPaint.bottom;
     if (!rcPaint.IsEmpty() && (hPaintDC != nullptr)) {
-        //执行绘制
+        //完全绘制时，使用单个矩形，走快速路径
+        if (bFullPaint) {
+            rcPaintList.clear();
+            rcPaintList.push_back(rcClient);
+        }
+
+        //设置本次绘制的脏区列表及画布的裁剪区域（多个脏矩形的并集，脏区之外不会被重新光栅化）
+        int32_t nClipState = static_cast<IRender*>(pRender)->BeginPaintRects(rcPaintList);
+
+        //执行绘制（使用并集边界作为绘制范围，控件级使用脏区列表精确剔除）
         bRet = pRenderPaint->DoPaint(rcPaint);
 
+        //恢复裁剪状态
+        static_cast<IRender*>(pRender)->EndPaintRects(nClipState);
+
         //绘制完成后，更新到窗口
-        SwapPaintBuffers(hPaintDC, rcPaint, pRender, nLayeredWindowAlpha);
+        bSwapped = SwapPaintBuffers(hPaintDC, rcPaintList, pRender, nLayeredWindowAlpha);
+        //完整绘制成功后，后备缓冲保存了客户区的完整图像；局部绘制不会破坏其它区域的内容
+        if (bRet && bSwapped && bFullPaint) {
+            m_bBackBufferValid = true;
+        }
 
         //结束本次绘制
         ::EndPaint(hWnd, &ps);
@@ -172,22 +233,37 @@ bool SkRasterWindowContext_Windows::PaintAndSwapBuffers(IRender* pRender, IRende
         rcUpdate.top = rectUpdate.top;
         rcUpdate.right = rectUpdate.right;
         rcUpdate.bottom = rectUpdate.bottom;
+        rcPaintList.clear();
+        rcPaintList.push_back(rcUpdate);
+
+        //设置本次绘制的脏区列表及画布的裁剪区域
+        int32_t nClipState = static_cast<IRender*>(pRender)->BeginPaintRects(rcPaintList);
 
         //执行绘制
         bRet = pRenderPaint->DoPaint(rcUpdate);
 
+        //恢复裁剪状态
+        static_cast<IRender*>(pRender)->EndPaintRects(nClipState);
+
         //绘制完成后，更新到窗口
         hPaintDC = ::GetDC(hWnd);
-        SwapPaintBuffers(hPaintDC, rcUpdate, pRender, nLayeredWindowAlpha);
+        bSwapped = SwapPaintBuffers(hPaintDC, rcPaintList, pRender, nLayeredWindowAlpha);
+        //完整绘制成功后，后备缓冲保存了客户区的完整图像
+        if (bRet && bSwapped && bFullPaint) {
+            m_bBackBufferValid = true;
+        }
         ::ReleaseDC(hWnd, hPaintDC);
 
-        //标记绘制区域为有效区域
-        ::ValidateRect(hWnd, &rectUpdate);
+        //绘制并提交成功后，标记绘制区域为有效区域（提交失败时需要保留更新区域，下次重绘）
+        if (bSwapped) {
+            ::ValidateRect(hWnd, &rectUpdate);
+        }
     }
-    return bRet;
+    //提交失败等同于绘制失败：不能报告成功，否则调用方会清空内容变化标志，界面停留在旧内容上
+    return bRet && bSwapped;
 }
 
-bool SkRasterWindowContext_Windows::SwapPaintBuffers(HDC hPaintDC, const UiRect& rcPaint, IRender* pRender, uint8_t nLayeredWindowAlpha) const
+bool SkRasterWindowContext_Windows::SwapPaintBuffers(HDC hPaintDC, const std::vector<UiRect>& rcPaintList, IRenderWindow* pRender, uint8_t nLayeredWindowAlpha) const
 {
 #if DUILIB_PERFORMANCE_STAT_ENABLED
     //性能统计
@@ -204,8 +280,8 @@ bool SkRasterWindowContext_Windows::SwapPaintBuffers(HDC hPaintDC, const UiRect&
     if (hPaintDC == nullptr) {
         return false;
     }
-    //ASSERT(!rcPaint.IsEmpty()); //当窗口部分在屏幕外时，会出现为空的情况
-    if (rcPaint.IsEmpty()) {
+    //ASSERT(!rcPaintList.empty()); //当窗口部分在屏幕外时，会出现为空的情况
+    if (rcPaintList.empty()) {
         return false;
     }
     ASSERT(pRender != nullptr);
@@ -237,10 +313,10 @@ bool SkRasterWindowContext_Windows::SwapPaintBuffers(HDC hPaintDC, const UiRect&
         if (!bLayeredWindowAttributes) {
             UiRect rcWindow;
             GetWindowRect(rcWindow);
-            UiRect rcClient;
-            GetClientRect(rcClient);
             POINT pt = { rcWindow.left, rcWindow.top };
-            SIZE szWindow = { rcClient.Width(), rcClient.Height() };
+            //UpdateLayeredWindow的psize参数表示窗口的整体尺寸（而不是客户区尺寸），
+            //如果传入客户区尺寸，窗口会被系统重新设置为该尺寸（使用系统标题栏等有非客户区时，窗口会逐帧变小）
+            SIZE szWindow = { rcWindow.Width(), rcWindow.Height() };
             POINT ptSrc = { 0, 0 };
             BLENDFUNCTION bf = { AC_SRC_OVER, 0, nLayeredWindowAlpha, AC_SRC_ALPHA };
             //按分层窗口模式绘制
@@ -249,8 +325,36 @@ bool SkRasterWindowContext_Windows::SwapPaintBuffers(HDC hPaintDC, const UiRect&
     }
     if (!bPainted) {
         //按普通窗口模式绘制
-        bPainted = ::BitBlt(hPaintDC, rcPaint.left, rcPaint.top, rcPaint.Width(), rcPaint.Height(),
-                            hRenderDC, rcPaint.left, rcPaint.top, SRCCOPY) != FALSE;
+        bPainted = true;
+        //决定像素拷贝方式：脏矩形比较分散时按矩形逐个拷贝（减少拷贝的像素量），
+        //否则按并集边界一次拷贝（减少 BitBlt 的调用次数，每次调用都有固定的驱动开销）
+        UiRect rcUnion;
+        int64_t nRectsArea = 0;
+        for (const UiRect& rcPaint : rcPaintList) {
+            if (rcPaint.IsEmpty()) {
+                continue;
+            }
+            rcUnion.Union(rcPaint);
+            nRectsArea += (int64_t)rcPaint.Width() * rcPaint.Height();
+        }
+        const int64_t nUnionArea = (int64_t)rcUnion.Width() * rcUnion.Height();
+        const bool bCopyByRects = (rcPaintList.size() > 1) && (rcPaintList.size() <= 6) &&
+                                  (nRectsArea * 2 <= nUnionArea);
+        if (bCopyByRects) {
+            for (const UiRect& rcPaint : rcPaintList) {
+                if (rcPaint.IsEmpty()) {
+                    continue;
+                }
+                if (!::BitBlt(hPaintDC, rcPaint.left, rcPaint.top, rcPaint.Width(), rcPaint.Height(),
+                              hRenderDC, rcPaint.left, rcPaint.top, SRCCOPY)) {
+                    bPainted = false;
+                }
+            }
+        }
+        else if (!rcUnion.IsEmpty()) {
+            bPainted = ::BitBlt(hPaintDC, rcUnion.left, rcUnion.top, rcUnion.Width(), rcUnion.Height(),
+                                hRenderDC, rcUnion.left, rcUnion.top, SRCCOPY) != FALSE;
+        }
     }
     pRender->ReleaseRenderDC(hRenderDC);
     ASSERT(bPainted);

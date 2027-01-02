@@ -2,7 +2,7 @@
 
 #if defined (DUILIB_BUILD_FOR_WIN)
     #include "ProcessSingleton_Windows.h"
-#elif defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#elif defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     #include "ProcessSingleton_Linux.h"
 #elif defined (DUILIB_BUILD_FOR_MACOS)
     #include "ProcessSingleton_MacOS.h"

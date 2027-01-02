@@ -7,7 +7,18 @@
 namespace ui
 {
 
-/** 单选按钮控件
+/** 单选按钮控件（历史名称，XML 节点名 Option）
+
+    Option 是历史名称，作为 XML 资源兼容名永久保留，不要重命名。
+    其实际语义是单选按钮：继承 CheckBox 的两态与图标，通过 group 属性配合
+    Window 的 OptionGroup 表实现同组互斥。
+
+    新代码推荐使用等价控件 RadioButton（见 duilib/Control/RadioButton.h）：
+    两者是同一实现的两种标签，行为完全一致，且共用同一张组表——同名 group 下
+    跨两类仍然互斥。二者之间不得引入任何行为差异。
+
+    注意：本模板同时被 ListBoxItemTemplate / ListCtrlItemTemplate 继承，
+    在那里扮演"可选中项基类"的角色，因此模板名不做 Radio 化。
 */
 template<typename InheritType = Control>
 class OptionTemplate : public CheckBoxTemplate<InheritType>
@@ -106,7 +117,9 @@ void OptionTemplate<InheritType>::Selected(bool bSelected, bool bTriggerEvent, u
                 ASSERT(aOptionGroup);
                 if (aOptionGroup) {
                     for (auto it = aOptionGroup->begin(); it != aOptionGroup->end(); ++it) {
-                        auto pControl = static_cast<OptionTemplate<InheritType>*>(*it);
+                        //组内可能混有不同 InheritType 的实例（如 Option 与 OptionBox、
+                        //或派生自本模板的 RadioButton/ListBoxItem），必须用 dynamic_cast 校验
+                        auto pControl = dynamic_cast<OptionTemplate<InheritType>*>(*it);
                         if ((pControl != nullptr) && pControl != this) {
                             pControl->Selected(false, bTriggerEvent);
                         }

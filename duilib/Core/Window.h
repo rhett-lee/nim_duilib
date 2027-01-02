@@ -2,6 +2,7 @@
 #define UI_CORE_WINDOW_H_
 
 #include "duilib/Core/WindowBase.h"
+#include "duilib/Core/WindowAttributes.h"
 #include "duilib/Core/Shadow.h"
 #include "duilib/Core/ControlFinder.h"
 #include "duilib/Core/ColorManager.h"
@@ -80,16 +81,41 @@ public:
     */
     void PostQuitMsgWhenClosed(bool bPostQuitMsg);
 
-    /** 设置该窗口的渲染引擎绘制后台类型
-    *   该属性值只能在创建窗口前设置，或者在XML配置中指定，应用后不支持修改
+    /** 设置该窗口的渲染引擎绘制后台类型及参数
     * @param [in] backendType 渲染引擎绘制后台类型
+    *        注意：kNativeGL_BackendType仅在Windows平台且非SDL构建模式下支持；
+    *              SDL构建模式和其他平台会自动回退为CPU绘制，Windows ARM64也不支持GL
+    * @param [in] nMsaaSampleCount MSAA的采样数（仅OpenGL绘制有效；0表示使用默认值，最小值1，非法值按1处理）
+    * @param [in] bDisableVsync 是否禁用垂直同步（仅OpenGL绘制有效；true表示禁用，false表示启用）
     * @return 如果设置成功返回true, 否则返回false
     */
+    bool SetRenderBackendType(RenderBackendType backendType, int32_t nMsaaSampleCount = 0, bool bDisableVsync = kDefaultDisableVsync);
+
+    /** 设置该窗口的渲染引擎绘制后台类型
+     * @return 如果设置成功返回true, 否则返回false
+     */
     bool SetRenderBackendType(RenderBackendType backendType);
 
     /** 获取渲染引擎绘制后台类型
     */
     RenderBackendType GetRenderBackendType() const;
+
+    /** 获取渲染引擎的MSAA采样数
+    */
+    int32_t GetRenderMsaaSampleCount() const;
+
+    /** 获取渲染引擎的垂直同步设置（true表示禁用垂直同步）
+    */
+    bool IsRenderDisableVsync() const;
+
+    /** 保存窗口属性的请求值（由WindowBuilder在解析XML后调用）
+    *   动态切换（GL↔CPU、系统标题栏开关等）时，按请求值重新Resolve并恢复被冲突关闭的属性。
+    */
+    void SetRequestedWindowAttributes(const WindowAttributeValues& values);
+
+    /** 获取窗口属性的请求值（仅当SetRequestedWindowAttributes被调用过时有效）
+    */
+    const WindowAttributeValues& GetRequestedWindowAttributes() const;
 
     /** 设置窗口图标（支持*.ico格式，其他格式也支持，但推荐ICO格式）
     *  @param [in] iconFilePath 图标文件的路径（在资源根目录内的相对路径）
@@ -235,6 +261,17 @@ public:
     */
     void InvalidateAll();
 
+    /** 最近一次输入是否来自键盘（用于决定是否显示焦点框等键盘焦点提示）
+    *  Windows原生行为：使用键盘操作后显示焦点提示，使用鼠标点击后隐藏
+    * @return true 表示最近一次输入是键盘操作；false 表示是鼠标操作，或尚未有输入
+    */
+    bool IsKeyboardCueVisible() const { return m_bKeyboardCueVisible; }
+
+    /** 当前是否正在通过TAB键切换控件焦点（用于编辑框等控件区分焦点来源）
+    * @return true 表示正在通过TAB键切换焦点；false 表示其他方式（鼠标点击、代码设置等）
+    */
+    bool IsTabFocusChange() const { return m_bTabFocusChange; }
+
     /** @} */
 
 public:
@@ -372,6 +409,11 @@ public:
     */
     bool IsColorThemeDarkMode() const;
 
+    /** 获取窗口自身颜色主题的XML配置数据
+    * @return 返回通过 OpenColorTheme/OpenColorThemeData 设置的主题数据；未设置私有颜色主题时返回空串
+    */
+    const std::string& GetColorThemeXmlData() const;
+
     /** 获取默认禁用状态下字体颜色
      * @return 默认禁用状态颜色的字符串表示
      */
@@ -411,9 +453,23 @@ public:
     */
     bool IsKeyDown(const EventArgs& msg, ModifierKey modifierKey) const;
 
+    /** 判断绘制引擎对象是否已经创建
+    */
+    virtual bool IsRenderCreated() const override;
+
     /** 获取绘制引擎对象
     */
     virtual IRender* GetRender() const override;
+
+    /** 获取窗口绘制引擎对象（包含窗口刷新、平台DC与窗口形状等窗口相关能力）
+    */
+    IRenderWindow* GetRenderWindow() const;
+
+    /** 创建窗口内容的快照图片（将窗口客户区的内容绘制到离屏画布）
+    * @return 返回快照位图，由调用方管理；窗口未创建或创建失败时返回nullptr
+    * @note 必须在该窗口的UI线程中调用；快照不包含系统绘制的标题栏与系统阴影
+    */
+    std::shared_ptr<IBitmap> Snapshot();
 
     /** 获取为Render使用的本窗口关联的DPI转换对象
     */
@@ -496,12 +552,29 @@ public:
     */
     void ExitControlFullscreen();
 
+    /** 立即执行挂起的控件布局（不触发窗口绘制）
+    *   说明：控件的可见状态等变化只会登记"需要重新布局"，实际布局在窗口绘制时统一执行；
+    *        分层窗口的 UpdateWindow 不会触发 WM_PAINT（内部走 post 消息），
+    *        因此在显示浮层/弹出窗口前需要调用本函数，确保锚点控件的最终位置已经确定，
+    *        避免弹出窗口先在错误位置出现、之后再跳到正确位置（闪跳）。
+    */
+    void UpdateLayoutNow();
+
+    /** 立即完成窗口大小调整与控件布局（不触发窗口绘制）
+    *   说明：如果root的宽度或高度是auto类型，则先根据内容调整窗口大小，然后执行挂起的控件布局。
+    *        在显示弹出式窗口(ToolTip等)前需要调用本函数：SDL平台(Wayland)的弹出窗口(xdg_popup)
+    *        在显示时就会固定窗口大小，显示后再调整窗口大小不会生效，会导致内容显示不完整。
+    */
+    void UpdateWindowSizeAndLayout();
+
 public:
     /** 语言发生变化
+    *   更新窗口标题，通知控件树重新应用语言资源并重新布局，然后发送 kWindowLanguageChangedMsg 事件并重绘
     */
     void NotifyLanguageChanged();
 
     /** 主题发生变化
+    *   通知窗口自身和控件树重新应用主题并重新布局，发送 kWindowThemeChangedMsg 事件，并重绘界面
     */
     void NotifyThemeChanged();
 
@@ -542,6 +615,10 @@ protected:
     */
     virtual void OnWindowShadowTypeChanged() {};
 
+    /** 窗口的渲染对象创建事件（新建或者重建）
+    */
+    virtual void OnWindowRenderCreated();
+
     /** 语言切换事件（当前语言可通过GlobalManager获取）
     * @return 返回false表示不再触发窗口的kWindowLanguageChangedMsg事件, 否则触发该事件
     */
@@ -571,9 +648,29 @@ protected:
     */
     virtual void OnLayeredWindowChanged() override;
 
+    /** 运行时显式设置系统标题栏后，更新请求值
+    */
+    virtual void OnRequestedUseSystemCaptionChanged(bool bUseSystemCaption) override;
+
+    /** 运行时显式设置分层窗口后，更新请求值
+    */
+    virtual void OnRequestedLayeredWindowChanged(bool bIsLayeredWindow) override;
+
+    /** 运行时显式设置窗口透明度后，更新请求值
+    */
+    virtual void OnRequestedLayeredWindowAlphaChanged(int32_t nAlpha) override;
+
+    /** 运行时显式设置窗口不透明度后，更新请求值
+    */
+    virtual void OnRequestedLayeredWindowOpacityChanged(int32_t nOpacity) override;
+
     /** 窗口的透明度发生变化
     */
     virtual void OnWindowAlphaChanged() override;
+
+    /** 窗口激活状态发生变化
+    */
+    virtual void OnWindowActiveChanged(bool bActive) override;
 
     /** 进入全屏状态
     */
@@ -624,6 +721,7 @@ protected:
     virtual bool NeedSetWindowRgn() override;
 
     /** 获取设置窗口RGN的圆角值, 默认为窗口的圆角值，如果窗口未设置圆角值，则获取阴影的圆角值
+    * @return 返回圆角值（未经DPI缩放）
     */
     virtual UiSize GetWindowRgnRoundCorner() const override;
 
@@ -1074,6 +1172,26 @@ private:
     */
     Shadow* GetShadow() const;
 
+    /** 处理阴影变化事件相关业务
+    */
+    void ProcessWindowShadowTypeChanged();
+
+    /** 获取GL绘制方式下可用的阴影类型（GL不支持自绘阴影）
+    */
+    ShadowType GetGLShadowType(ShadowType nShadowType) const;
+
+    /** 应用阴影类型（内部使用，不保存阴影类型）
+    */
+    void ApplyShadowType(ShadowType nShadowType);
+
+    /** GL绘制方式下，应用可用的阴影类型（同时保存原来的阴影类型，供切换回CPU绘制时恢复）
+    */
+    void ApplyGLShadowType();
+
+    /** 切换回CPU绘制方式后，恢复原来保存的阴影类型
+    */
+    void RestoreShadowType();
+
 private:
     //焦点控件
     ControlPtr m_pFocus;
@@ -1104,7 +1222,17 @@ private:
     */
     std::unique_ptr<WindowRoot> m_windowRoot;
 
+    /** 更新“最近一次输入来源”状态（键盘/鼠标）：状态变化时重绘窗口，使焦点框立即显示或隐藏
+    */
+    void UpdateKeyboardCue(bool bFromKeyboard);
+
 private:
+    //最近一次输入是否来自键盘（用于决定是否显示焦点框等键盘焦点提示）
+    bool m_bKeyboardCueVisible = false;
+
+    //当前是否正在通过TAB键切换控件焦点
+    bool m_bTabFocusChange = false;
+
     //布局是否变化，如果变化(true)则需要重新计算布局
     bool m_bIsArranged;
 
@@ -1120,8 +1248,8 @@ private:
     //绘制时的偏移量（动画用）
     UiPoint m_renderOffset;
 
-    //绘制引擎
-    std::unique_ptr<IRender> m_render;
+    //绘制引擎（窗口渲染接口）
+    std::unique_ptr<IRenderWindow> m_render;
 
 private:
     /** 每个窗口的资源路径(相对于资源根目录的路径)
@@ -1148,6 +1276,10 @@ private:
     */
     std::unique_ptr<ColorManager> m_pColorManager;
 
+    /** 窗口自身颜色主题的XML配置数据（为空表示使用全局颜色主题）
+    */
+    std::string m_colorThemeXmlData;
+
 private:
     /** 窗口配置中class名称与属性映射关系
     */
@@ -1169,6 +1301,14 @@ private:
     */
     RenderBackendType m_renderBackendType;
 
+    /** OpenGL绘制时的MSAA采样数（0表示使用默认值）
+    */
+    int32_t m_nMsaaSampleCount;
+
+    /** OpenGL绘制时是否禁用垂直同步
+    */
+    bool m_bDisableVsync;
+
     /** 窗口的初始大小
     */
     UiSize m_szInitSize;
@@ -1181,9 +1321,46 @@ private:
     */
     bool m_bWindowAttributesApplied;
 
-    /** 窗口阴影是否进行过初始化
+    /** 窗口的初始化是否已经完成（PostInitWindow是否已经执行）
     */
-    bool m_bWindowShadowInited;
+    bool m_bWindowInitFinished;
+
+    /** 是否延迟窗口阴影相关状态的刷新（初始化期间合并多次更新，减少RGN/层窗口的重复处理）
+    */
+    bool m_bDeferShadowUpdate;
+
+    /** 是否存在被延迟的阴影状态刷新
+    */
+    bool m_bShadowUpdatePending;
+
+    /** 切换到GL绘制方式前保存的阴影类型（切换回CPU绘制时恢复，避免显示异常）
+    */
+    ShadowType m_savedShadowType;
+
+    /** 是否保存了阴影类型
+    */
+    bool m_bShadowTypeSaved;
+
+    /** 窗口属性的请求值（XML/Class/运行时API），用于动态切换时重新Resolve
+    */
+    WindowAttributeValues m_requestedAttributes;
+
+    /** 请求值是否有效（窗口XML属性已经解析并保存）
+    */
+    bool m_bRequestedAttributesValid;
+
+    /** 是否正在应用Resolve结果（避免内部应用过程更新请求值）
+    */
+    bool m_bApplyingResolvedAttributes;
+
+private:
+    /** 应用渲染后端配置（不更新请求值，供SetAttribute的逐字段修改使用）
+    */
+    bool ApplyRenderBackendType(RenderBackendType backendType, int32_t nMsaaSampleCount, bool bDisableVsync);
+
+    /** 按请求值重新Resolve，并恢复被动态切换关闭的分层窗口、透明度与阴影属性
+    */
+    void RestoreRequestedWindowAttributes();
 };
 
 } // namespace ui

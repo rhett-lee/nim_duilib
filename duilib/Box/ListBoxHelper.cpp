@@ -7,16 +7,16 @@ namespace ui
 {
 ListBoxHelper::ListBoxHelper(ListBox* pListBox) :
     m_pListBox(pListBox),
+    m_bMouseDownInView(false),
     m_bMouseDown(false),
     m_bRMouseDown(false),
     m_bInMouseMove(false),
     m_pMouseSender(nullptr),
-    m_bMouseDownInView(false),
     m_bEnableFrameSelection(false),
-    m_frameSelectionBorderSize(1),
-    m_frameSelectionBorderColor(_T("#FF0078D7")),
     m_frameSelectionColor(_T("#FFAACCEE")),
     m_frameSelectionAlpha(128),
+    m_frameSelectionBorderColor(_T("#FF0078D7")),
+    m_frameSelectionBorderSize(1),
     m_nNormalItemTop(-1)
 {
 }
@@ -69,6 +69,10 @@ void ListBoxHelper::SetFrameSelectionBorderSize(int32_t nBorderSize)
 {
     if (nBorderSize < 0) {
         nBorderSize = 0;
+    }
+    else if (nBorderSize > 255) {
+        //成员变量是uint8_t类型，避免截断
+        nBorderSize = 255;
     }
     m_frameSelectionBorderSize = (uint8_t)nBorderSize;
 }

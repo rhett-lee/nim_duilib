@@ -62,7 +62,7 @@ DString CefManager_Windows::GetCefMoudlePath() const
 //
 static void FixContextMenuBug(HWND hwnd)
 {
-    ::CreateWindowW(L"Static", L"", WS_CHILD, 0, 0, 0, 0, hwnd, nullptr, nullptr, nullptr);
+    ::CreateWindow(_T("Static"), _T(""), WS_CHILD, 0, 0, 0, 0, hwnd, nullptr, nullptr, nullptr);
     ::PostMessage(hwnd, WM_CLOSE, 0, 0);
 }
 
@@ -143,7 +143,7 @@ bool CefManager_Windows::Initialize(bool bEnableOffScreenRendering,
     }
 
     if (IsEnableOffScreenRendering()) {
-        HWND hwnd = ::CreateWindowW(L"Static", L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, nullptr, nullptr);
+        HWND hwnd = ::CreateWindow(_T("Static"), _T(""), WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, nullptr, nullptr);
         CefPostTask(TID_UI, base::BindOnce(&FixContextMenuBug, hwnd));
     }
 
@@ -184,8 +184,17 @@ void CefManager_Windows::AddCefDllToPath()
         return;
     }
 
-    TCHAR path_envirom[4096] = { 0 };
-    ::GetEnvironmentVariable(_T("path"), path_envirom, 4096);
+    //获取当前进程的PATH环境变量（PATH的最大长度可达32767，使用动态缓冲区，避免固定缓冲区导致内容被截断）
+    //注意：统一使用宽字符接口，避免非Unicode编译时Ansi编码转换失败导致PATH内容丢失（PATH中可能包含含中文字符的目录）
+    DStringW path_envirom;
+    DWORD nPathLen = ::GetEnvironmentVariableW(L"path", nullptr, 0);
+    if (nPathLen > 0) {
+        std::vector<DStringW::value_type> path_buffer(nPathLen, 0);
+        DWORD nRet = ::GetEnvironmentVariableW(L"path", path_buffer.data(), nPathLen);
+        if ((nRet > 0) && (nRet < nPathLen)) {
+            path_envirom.assign(path_buffer.data(), nRet);
+        }
+    }
 
     FilePath cefDllDir = ui::FilePathUtil::GetCurrentModuleDirectory();
     cefDllDir /= FilePath(cefMoudlePath);
@@ -193,14 +202,16 @@ void CefManager_Windows::AddCefDllToPath()
     FilePath cefDllPath = cefDllDir;
     cefDllPath /= FilePath(L"libcef.dll");
     if (!cefDllDir.IsExistsDirectory() || !cefDllPath.IsExistsFile()) {
-        DStringW errMsg = L"Load libcef.dll failed:\n";
-        errMsg += cefDllDir.ToStringW();
-        ::MessageBoxW(nullptr, errMsg.c_str(), L"CefManager Error", MB_OK);
+        //注意：使用不带A/W后缀的Win32接口，提示信息按编译模式转换为该接口期望的编码
+        DString errMsg = _T("Load libcef.dll failed:\n");
+        errMsg += cefDllDir.ToString();
+        ::MessageBox(nullptr, StringConvert::ToWindowText(errMsg).c_str(),
+                     StringConvert::ToWindowText(DString(_T("CefManager Error"))).c_str(), MB_OK);
         exit(0);
     }
-    DString new_envirom(cefDllDir.NativePath());
-    new_envirom.append(_T(";")).append(path_envirom);
-    ::SetEnvironmentVariable(_T("path"), new_envirom.c_str());
+    DStringW new_envirom = cefDllDir.ToStringW();
+    new_envirom.append(L";").append(path_envirom);
+    ::SetEnvironmentVariableW(L"path", new_envirom.c_str());
 }
 
 #if CEF_VERSION_MAJOR <= 109

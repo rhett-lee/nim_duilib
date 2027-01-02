@@ -1,672 +1,438 @@
+简体中文 | [English](README.en.md)
+
+> 英文版 `README.en.md` 同步于 2026-12-25。
+
 # nim_duilib
 
-[nim_duilib](https://github.com/rhett-lee/nim_duilib) 是一款基于C++开发的跨平台界面库，源于经典的 duilib 界面库并进行了深度优化与功能扩展，支持Windows/Linux/macOS/FreeBSD平台，支持的Linux系统包括OpenEuler、OpenKylin、UbuntuKylin、统信UOS、中科方德、Ubuntu、Fedora、Debian等，专注于简化桌面应用的高效开发。其设计融合了DirectUI理念，通过XML描述界面布局，实现视觉与逻辑的分离，显著提升开发灵活性与维护性。
+[![Stars](https://img.shields.io/github/stars/rhett-lee/nim_duilib?style=flat-square&color=blue)](https://github.com/rhett-lee/nim_duilib/stargazers)
+[![Forks](https://img.shields.io/github/forks/rhett-lee/nim_duilib?style=flat-square&color=blue)](https://github.com/rhett-lee/nim_duilib/network/members)
+[![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+[![CI](https://github.com/rhett-lee/nim_duilib/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rhett-lee/nim_duilib/actions/workflows/ci.yml)
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=flat-square)](https://isocpp.org/)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20FreeBSD-lightgrey?style=flat-square)](#平台验证状态)
+[![Website](https://img.shields.io/badge/website-rhett--lee.github.io-3898EC?style=flat-square)](https://rhett-lee.github.io/)
+[![Releases](https://img.shields.io/badge/download-releases-success?style=flat-square)](https://github.com/rhett-lee/nim_duilib/releases)
+[![Discussions](https://img.shields.io/badge/discussions-join-blueviolet?style=flat-square)](https://github.com/rhett-lee/nim_duilib/discussions)
 
-![GitHub](https://img.shields.io/badge/license-MIT-green.svg)
+**快速入口**：[下载体验包](https://github.com/rhett-lee/nim_duilib/releases) ｜ [5 分钟快速开始](#快速开始) ｜ [官网](https://rhett-lee.github.io/) ｜ [文档导航](docs/README.md) ｜ [文档索引](docs/Summary.md) ｜ [Discussions](https://github.com/rhett-lee/nim_duilib/discussions) ｜ [Issues](https://github.com/rhett-lee/nim_duilib/issues)
 
-## 核心技术特性
+[nim_duilib](https://github.com/rhett-lee/nim_duilib) 是基于 **C++20** 的跨平台桌面 UI 库，源于经典 duilib（经 NIM_Duilib_Framework 演进）：用 XML 描述界面结构与样式，用 C++ 编写业务逻辑，渲染由 Skia 完成。
+同一套界面代码可以构建到 Windows、Linux、macOS 与 FreeBSD，适合既需要原生窗口能力（托盘、网页控件、系统通知、DPI 感知）、又不想为每个平台重写一套界面的桌面客户端。
 
- - XML布局驱动：采用 XML 文件定义界面结构，将界面布局与业务逻辑完全分离。开发者可通过修改 XML 快速调整控件位置、尺寸和样式，无需改动 C++ 核心代码，极大提升开发与迭代效率。
- - 丰富的控件体系：内置按钮、文本框、列表视图、虚表控件、树形控件、滑块、进度条、菜单、颜色选择、属性页、标签页等基础控件，同时支持自定义控件开发，满足多样化界面设计需求。
- - 高效的渲染机制：使用Skia作为渲染引擎，实现控件的无窗口绘制，减少系统资源占用，提升界面刷新速度。支持硬件加速渲染（后端绘制支持使用CPU绘制或者GPU绘制），确保复杂界面流畅运行。
- - 事件驱动：基于消息机制的事件处理，使得UI交互逻辑清晰，支持在XML文件中配置事件响应代码。
- - 多种图片格式：支持SVG/PNG/GIF/JPG/BMP/APNG/WEBP/ICO图片格式。
- - 支持动画格式：支持GIF、APNG、WEBP、Lottie JSON、PAG动画文件格式。
- - 多语言与国际化：支持动态多种语言切换，便于开发全球化的应用程序。
- - 支持动态换肤：通过XML文件定义皮肤结构，可以轻松改变界面风格，支持动态换肤。
- - 支持窗口阴影：支持窗口的圆角阴影、直角阴影，并可选择阴影大小，可实时更新；在Windows和macOS系统中，支持使用系统阴影。
- - 支持DPI感知：有Unaware、SystemAware、PerMonitorAware、PerMonitorAware_V2四种模式，支持独立设置DPI，支持高清DPI的适配（仅限Windows平台）。
- - 支持CEF控件：支持libcef 109 版本，以兼容Windows 7系统；支持libcef 142 版本，支持Windows 10及以上操作系统，支持Linux和MacOS平台。
- - 支持WebView2控件：支持使用WebView2控件用于显示网页，其接口封装简单，更易于使用（仅支持Windows平台）。
- - 支持SDL3：可使用SDL3作为窗口管理和输入输出等基本功能提供者，从而支持跨平台（目前已经适配了Windows/Linux/MacOS/FreeBSD平台）。
- - 支持主题切换，默认支持浅色主题和深色主题，支持设置强调色，并提供设计主题的辅助工具。
+- 语言标准：常规开发使用 `main`（默认分支，C++20）；`develop` 为 C++20 开发分支，`develop-cpp17` 为 C++17（仅用于 Windows VS2017/VS2019）
+- 支持平台：Windows 7/10/11（x86/x64/arm64；Windows 7 使用 CEF 109）、Linux x64、macOS x64/arm64、FreeBSD x64
+- 版本信息：版本号见 [duilib/duilib_version.h](duilib/duilib_version.h)，发布包见 [GitHub Releases](https://github.com/rhett-lee/nim_duilib/releases)，变更记录见 [CHANGELOG.md](CHANGELOG.md)
+- 许可证：[MIT](LICENSE)
+
+## 30 秒了解
+
+| 维度 | 说明 |
+| :--- | :--- |
+| 这是什么 | 桌面客户端的 C++ **界面层**：窗口、布局、控件、渲染、资源与事件；网络、存储与业务逻辑仍由你自己的代码或第三方库负责 |
+| 适合谁 | 需要深度定制界面、同时覆盖 Windows/Linux/macOS 的桌面应用；从 duilib / NIM_Duilib_Framework 迁移的项目；需要网页控件、托盘、系统通知等原生能力的客户端 |
+| 不适合谁 | 想完全避开 C++ 工具链的项目；只需要命令行工具的场景；必须使用可视化拖拽设计器的团队（仓库不提供设计器） |
+| 最快体验 | 从 [Releases](https://github.com/rhett-lee/nim_duilib/releases) 下载 Windows 体验包直接运行示例；或按[快速开始](#快速开始)从源码构建（首次需编译 Skia，建议 10 GB 磁盘 + 8 GB 内存） |
+| 技术特点 | Skia 无窗口渲染 + XML 布局、50+ 新增控件/容器、四平台一套代码、CEF/WebView2、DPI 感知与多语言主题 |
+| AI 辅助 | 内置 Claude / WorkBuddy / TRAE 三套同源技能，可让 AI 直接生成窗口、XML 布局与事件代码，见 [AI 辅助开发](#ai-辅助开发) |
+
+## 界面预览
+
+界面中的字体、配色与图片都来自 `bin/resources` 下的 XML 皮肤资源，替换资源即可得到完全不同的视觉风格，这也是本项目支持动态换肤的基础。
+
+**控件大全（examples/controls）** ｜ **多语言与主题切换**
+
+<img width="420" src="docs/Images/readme/controls.webp" alt="nim_duilib 控件演示：按钮、输入框、列表、标签页等常用控件"/> <img width="420" src="docs/Images/readme/ColorTheme.webp" alt="nim_duilib 主题切换演示：浅色/深色主题与强调色"/>
+
+**聊天界面** ｜ **网页控件（CEF）**
+
+<img width="420" src="docs/Images/readme/chat.webp" alt="nim_duilib 聊天界面示例：会话列表、消息气泡与表情面板"/> <img width="420" src="docs/Images/readme/cef.webp" alt="nim_duilib 内嵌 CEF 浏览器控件示例"/>
+
+其余示例（basic、render、layout、ListCtrl、TreeView、CEF 等）的截图与说明见 [docs/Examples.md](docs/Examples.md)。
+
+## 目录
+
+- [30 秒了解](#30-秒了解) ｜ [界面预览](#界面预览)
+- [快速开始](#快速开始) ｜ [环境与依赖要求](#环境与依赖要求) ｜ [分平台构建与运行](#分平台构建与运行)
+- [主要特性](#主要特性) ｜ [AI 辅助开发](#ai-辅助开发) ｜ [为什么选择 nim_duilib](#为什么选择-nim_duilib)
+- [项目定位与能力边界](#项目定位与能力边界) ｜ [平台验证状态](#平台验证状态)
+- [新手学习路径](#新手学习路径) ｜ [下一步：创建你的第一个应用](#下一步创建你的第一个应用) ｜ [跨平台开发注意事项](#跨平台开发注意事项)
+- [目录结构](#目录结构) ｜ [打包与发布](#打包与发布) ｜ [进阶用法](#进阶用法) ｜ [常见问题](#常见问题)
+- [社区与贡献](#社区与贡献) ｜ [与上游 duilib / NIM_Duilib_Framework 的差异](#与上游-duilib--nim_duilib_framework-的差异)
+
+## 快速开始
+
+**第 0 步：先准备环境。** 各平台（Windows / macOS / FreeBSD / Linux 各发行版）的工具安装命令、编译器与 CMake 3.25+ / Python 3.8+ 要求、系统开发包，统一见 [build/docs/environment.md](build/docs/environment.md)；装好后运行 `python3 build/build.py doctor`，确认没有 `[ERROR]` 再开始编译。首次构建需要编译 Skia 并下载 CEF，建议预留 **10 GB 以上磁盘**与 **8 GB 以上内存**，并确保能访问 GitHub。
+
+```bash
+git clone https://github.com/rhett-lee/nim_duilib.git
+cd nim_duilib
+python3 build/build.py doctor
+python3 build/build.py
+```
+
+Windows 在 cmd 中执行同样的 4 条命令（`python3` 不可用时改用 `py -3`），四个平台共用同一条构建入口。
+
+构建成功后运行 `bin\basic.exe`（Unix 为 `./bin/basic`，macOS 为 `open bin/basic.app`）即可看到最小窗口；这一步通过就说明工具链、依赖与运行资源都已就绪。成功日志以 `[OK] 编译完成` 结束，失败时以 `[ERROR] 编译失败` 结束。
+
+- `doctor` 只做环境自检，不修改仓库；某项缺失或版本过低时会给出提示，先按提示修好环境再继续，正常输出类似：
+
+  ```
+  [OK] platform windows/x64
+  [OK] python3 3.13.0 (...)
+  [OK] cmake 4.0.2
+  [OK] generator Ninja
+  [OK] deps root ...
+  ```
+
+- 只想先确认库能编译通过：`python3 build/build.py build --no-examples --target duilib`。
+- 暂时跳过 CEF 相关示例：`python3 build/build.py --cmake-arg=-DDUILIB_ENABLE_CEF=OFF`（其余示例照常构建）。
+- 需要 Debug：`python3 build/build.py --config Debug`；一次调用只构建一个配置，需要两种配置时执行两次。
+
+> **Windows 提示**：没有 `python3` 命令时，把命令开头的 `python3` 换成 `py -3`（如 `py -3 build\build.py deps`），或换成指向 Python 3 的 `python`（先用 `--version` 确认版本）。这只改变 `build.py` 的启动方式；Skia 构建阶段仍要求 PATH 中存在 `python3`，否则会在编译 Skia 前报错终止。
+
+更细的分平台步骤、常用命令表、VS 解决方案与 DLL 模式见[分平台构建与运行](#分平台构建与运行)。
+
+### 为什么统一使用 `python3 build/build.py`
+
+仓库不再为各平台提供不同的构建脚本，所有命令统一写成 `python3 build/build.py`：Skia 的构建脚本固定调用 `python3`，缺少时会在编译 Skia 前直接失败；macOS/Linux 的常见环境也只提供 `python3`。`build.py` 会自动识别平台与编译器、选择生成器、准备依赖，并提供 `doctor`（环境自检）、`deps`（只准备依赖）、`test`（单元测试）、`pack`（出包）、`clean`（清理）等子命令。不带子命令时等价于 `python3 build/build.py build`，即构建 Release 的库与示例。
+
+## 环境与依赖要求
+
+编译 nim_duilib 本身的环境准备（Windows / macOS / FreeBSD / Linux 各发行版的安装命令、编译器与 CMake 3.25+ / Python 3.8+ 要求、Windows 11 SDK 10.0.26100 与 LLVM、gn/ninja 与系统开发包、`doctor` 检查范围与常见报错）统一维护在源码仓库的 **[build/docs/environment.md](build/docs/environment.md)**，本文不再重复；SDK 包内不含该文档。
+
+- **只用 SDK 包开发自己的应用**不需要上述编译环境（无需 Skia、gn/ninja、LLVM、Python、Git 或编译 CEF），只需支持 C++20 的编译器，使用 CMake 接入时需 CMake 3.25+（Windows MSVC 也可直接用 `.vcxproj` 接入）；Linux 上仍需 X11、Freetype、Fontconfig 系统开发包。详见 [docs/Release-Deployment.md](docs/Release-Deployment.md)。
+- 第三方源码依赖（Skia/SDL3/CEF）由 `build.py` 按 [版本清单](cmake/third_party_versions.json) 自动获取、编译并缓存到仓库同级目录，无需预装库文件。
+- **首次构建资源要求**：需要编译 Skia 并下载 CEF，建议预留 **10 GB 以上空闲磁盘**与 **8 GB 以上内存**；网络受限时可用 `--offline` 或 `--cef-archive <file>`，依赖目录可用 `--deps-root` 放到其他磁盘。
+
+### 平台验证状态
+
+下表只记录仓库中能找到证据的验证结果；没有验证记录的组合不会被写成“支持”。欢迎在 [Issues](https://github.com/rhett-lee/nim_duilib/issues) 提交你所在平台的验证报告。
+
+| 平台 / 架构 | 验证环境 | 状态 |
+| :--- | :--- | :--- |
+| Windows 7 x64 | 真机手动测试（CEF 109） | 已验证 |
+| Windows 10/11 x64 | VS 2022 17.14（MSVC 14.44）、VS 2026、CMake 4.3、Python 3.14；另测 MSYS2、llvm-mingw、x86 | 已验证 |
+| Windows arm64 | VS 2022 交叉工具链；构建、DLL 模式与出包 | 构建/出包已验证；无 arm64 真机，未做启动验证 |
+| macOS x64 | AppleClang 21、CMake 4.0.2、Python 3.13 | 已验证 |
+| macOS arm64 | 无 arm64 真机（不安排） | 未验证 |
+| Linux x64 | VMware 虚拟机、CMake 3.31、gcc（另测 clang） | 已验证；Ubuntu 之外的发行版待确认 |
+| FreeBSD x64 | FreeBSD 虚拟机、系统 clang | 已验证 |
+
+仍标注 **待确认** 的项目：Linux arm64、macOS arm64、Ubuntu 之外 Linux 发行版的实际验证、macOS 最低系统版本。详细用例、命令与结果见 [build/testing/docs/test-matrix.md](build/testing/docs/test-matrix.md)。
+
+## 分平台构建与运行
+
+### Windows（已验证：Windows 10/11 x64 + VS 2022/VS 2026）
+
+前置：按 [build/docs/environment.md](build/docs/environment.md) 的 Windows 一节装好 Visual Studio 2022/2026（“使用 C++ 的桌面开发” + Windows 11 SDK 10.0.26100.0+）、LLVM/clang、Git、Python 3.8+ 与命令行可用的 `python3`；仓库路径不能包含空格。
+
+```bat
+git clone https://github.com/rhett-lee/nim_duilib.git
+cd nim_duilib
+python3 build/build.py doctor
+python3 build/build.py
+bin\basic.exe
+```
+
+- 首次构建会先准备依赖再编译。成功时日志以 `[OK] 编译完成` 结束；失败时以 `[ERROR] 编译失败` 结束并提示查看上方的编译输出。
+- 产物：示例程序在 `bin\`（Debug/Release 同名），静态库在 `lib\x64\Release`，构建树在 `out\x64\Release`。`bin\basic.exe` 能正常打开窗口即说明工具链、依赖与运行资源都已就绪。
+
+### Linux / macOS / FreeBSD
+
+前置：按 [build/docs/environment.md](build/docs/environment.md) 安装平台工具与系统开发包（macOS 见 2.2、FreeBSD 见 2.3、Linux 各发行版见 2.4）。
+
+```bash
+git clone https://github.com/rhett-lee/nim_duilib.git
+cd nim_duilib
+python3 build/build.py doctor
+python3 build/build.py
+./bin/basic            # macOS 为 open bin/basic.app
+```
+
+- macOS 下 `basic` 默认编译为 `bin/basic.app`，示例 C++ 代码无需修改。
+- 构建成功的表现与 Windows 相同：日志以 `[OK] 编译完成` 结束，`bin/basic`（或 `bin/basic.app`）可以启动。
+- 若在 CMake 配置阶段报找不到 X11/字体相关包，或 Skia 编译阶段报找不到 `gn`/`ninja`/`clang`，按 [build/docs/environment.md](build/docs/environment.md) 补装后重试。
+
+### 常用构建与运行命令
+
+所有命令都在仓库根目录执行，且一次调用只构建一个架构 + 一个配置；需要 Debug 与 Release 时执行两次。Windows 与 Unix 使用同一条 `python3 build/build.py` 命令。
+
+| 目的 | 命令 |
+| :--- | :--- |
+| 环境自检 | `python3 build/build.py doctor` |
+| 构建 Release（库 + 示例） | `python3 build/build.py` |
+| 构建 Debug | `python3 build/build.py --config Debug` |
+| 只准备依赖（Skia/SDL3/CEF） | `python3 build/build.py deps` |
+| 只打印依赖构建命令（不执行） | `python3 build/build.py deps --dry-run`（输出 Skia 的 `gn gen`/`ninja` 与 SDL3 的 configure/build/install 命令，便于手工复现与排障） |
+| 只编译库 | `python3 build/build.py build --no-examples --target duilib` |
+| 运行单元测试 | `python3 build/build.py test` |
+| 生成 SDK 包 | `python3 build/build.py pack --with-cef`（需要示例时再加 `--with-examples`） |
+| 清理构建树 | `python3 build/build.py clean`（`clean --deps` 同时清理依赖） |
+| 启用 SDL3（Windows） | `python3 build/build.py --sdl` |
+| 动态运行库 | `python3 build/build.py --md` |
+| DLL 模式（仅 Windows MSVC） | `python3 build/build.py --dll`（隐式 `--md`；产物 `bin/duilib*.dll` + `lib/<arch>/<Config>/duilib.lib` 导入库） |
+| 指定架构 | `python3 build/build.py --arch arm64` |
+| 使用 CEF 109（Windows 7） | `python3 build/build.py --cef-version 109` |
+| 离线构建 | `python3 build/build.py --offline` |
+| 完整参数说明 | [build/docs/build-reference.md](build/docs/build-reference.md) |
+
+### 使用 Visual Studio 解决方案
+
+如果团队需要在 Visual Studio IDE 中调试，解决方案仍然可用，但它不会自动准备依赖，必须先执行一次依赖准备：
+
+```bat
+python3 build/build.py deps
+```
+
+启用 SDL 时（把 `msvc/PropertySheets/SDLSettings.props` 的 `SDLEnabled` 改为 `1`），
+还要按实际构建的配置安装 SDL3 变体：
+
+```bat
+python3 build/build.py deps --sdl --config Release
+python3 build/build.py deps --sdl --config Debug
+```
+
+静态（非 DLL）模式默认使用 `SDL3-static.lib`，运行时不复制也不需要 `SDL3.dll`；
+DLL 模式则需 `deps --sdl --dll --config <配置>` 并保持 `duilib_dll.flag` 存在。
+变体缺失时构建会在编译前给出期望路径和准备命令，详见
+[msvc/PropertySheets/README.md](msvc/PropertySheets/README.md) 第 7 节。
+
+然后打开 `build/examples.sln` 构建（不需要 CEF 时用 `build/examples_no_cef.sln`）。解决方案的 Debug 产物带 `_d` 后缀（如 `basic_d.exe`），与 `build.py` 输出的 `bin\basic.exe` 不同；两者中间目录也相互独立（解决方案为 `build/build_temp`，命令行入口为 `out/<arch>/<Config>`）。
+
+### DLL 模式（仅 Windows MSVC）
+
+默认构建产出静态库。如果希望把界面库做成可以动态加载的组件、缩小主程序的体积，或让多个程序共享同一份库，可以在 Windows MSVC 下使用 `--dll`：
+
+```bat
+python3 build/build.py --dll --config Release
+```
+
+- `--dll` 会隐式开启 `--md`（/MD、/MDd），并把 Skia 换成对应的 `.md`/`.mdd` 变体；`deps` 会自动准备，不需要手工处理。
+- 预期产物：`bin/duilib.dll`（Debug 为 `bin/duilib_d.dll`，x86 为 `duilib32*.dll`）与导入库 `lib/<arch>/<Config>/duilib.lib`；示例程序只链接导入库。构建成功的日志同样以 `[OK] 编译完成` 结束。
+- 发布时 `bin/duilib*.dll` 必须与可执行文件一起分发；漏发 DLL 的典型表现是程序启动阶段报“找不到 duilib.dll”。
+- 该模式只支持 Windows + MSVC；Linux/macOS/FreeBSD 仍构建静态库。`--dll` 不会顺带开启 SDL，需要时另加 `--sdl`。
+- 打包时 `pack.py` 会自动收集 `bin/duilib*.dll`，包名追加 `-dll`；在 DLL 与静态模式之间切换时构建目录会自动清理，避免混用旧产物。
+
+## 主要特性
+
+以下能力覆盖桌面客户端最常见的需求，多数可以直接在示例程序中运行验证。
+
+- **XML 布局驱动**：界面结构与业务逻辑分离，调整布局或换肤时只需改 XML，不必重新组织 C++ 代码。
+- **丰富的控件与容器**：基础控件、虚表列表、树、菜单、属性表、标签页等，并支持自定义控件与自定义容器。
+- **Skia 无窗口渲染**：绝大多数控件不依赖系统原生窗口句柄，后端可选择 CPU 或 GPU 绘制，复杂界面也能保持流畅。
+- **事件驱动**：既可在 C++ 中绑定回调，也可在 XML 中直接配置事件响应代码，交互逻辑集中且易读。
+- **图片格式**：SVG/PNG/GIF/JPG/BMP/APNG/WEBP/ICO。
+- **动画格式**：GIF、APNG、WEBP、Lottie JSON、PAG（默认关闭）。
+- **多语言、动态换肤、浅色/深色主题与强调色**：字符串与颜色集中管理，切换语言或主题不需要重启。
+- **窗口阴影**：圆角/直角阴影，Windows 与 macOS 还可使用系统阴影。
+- **DPI 感知**：Unaware、SystemAware、PerMonitorAware、PerMonitorAware_V2（Windows）。
+- **网页控件**：CEF（Windows/Linux/macOS）与 WebView2（仅 Windows）。
+
+## AI 辅助开发
+
+仓库内置 Claude、WorkBuddy 与 TRAE 三套 AI 技能，内容同源，只是加载方式不同；生成窗口、XML 布局、事件代码、主题与资源包时可以让 AI 直接按本项目规范产出，而不必先把文档喂给它。Claude 需先执行 `.claude/register.bat`（Windows）或 `bash .claude/register.sh`（Linux/macOS）注册技能，然后在任意项目中运行 `/nim-init`；WorkBuddy 与 TRAE 的项目级技能无需注册脚本，按语义触发即可。三份入口说明分别为 [CLAUDE.md](CLAUDE.md)、[WORKBUDDY.md](WORKBUDDY.md)、[TRAE.md](TRAE.md)，参考手册见 [.claude/docs/nim-duilib-llm-reference.md](.claude/docs/nim-duilib-llm-reference.md)。
+
+## 为什么选择 nim_duilib
+
+| 方案 | 适用场景 | 优势 | 代价 |
+| :--- | :--- | :--- | :--- |
+| **nim_duilib**（本项目） | 需要原生窗口能力 + 深度定制界面，同时覆盖 Windows/Linux/macOS | XML + Skia、50+ 新增控件、CEF/WebView2、DPI/多语言/主题、四平台一套代码 | 首次构建需编译 Skia（约 10 GB 磁盘）；无可视化设计器；社区规模仍小 |
+| 经典 duilib / NIM_Duilib_Framework | 仅 Windows 的历史项目维护 | 资料与示例多、体量小、上手快 | 以 GDI 渲染为主、无跨平台；本项目 API 与 XML 与其存在差异，需要按清单核对 |
+| Qt | 大型商业桌面应用，需要成熟 IDE、组件与商业支持 | 组件齐全、工具链与生态完善、文档与商业支持成熟 | LGPL/商业授权约束、体积较大；从 duilib 迁移相当于重写界面层 |
+| Dear ImGui | 工具面板、调试界面、即时模式交互 | 极轻量、上手快、与渲染后端解耦 | 不是完整的桌面 UI 框架（缺原生窗口、托盘、网页控件），复杂布局与长文本排版较弱 |
+| Electron / Web 技术栈 | 前端团队快速交付跨平台应用 | 前端生态成熟、跨平台表现一致 | 体积与内存占用高、非原生体验、系统集成能力弱 |
+
+## 项目定位与能力边界
+
+动手之前先确认这个库能覆盖哪些需求、哪些还需要额外工作，可以避免选型后返工。
+
+**定位**：面向桌面客户端的 C++ 界面库。适合需要深度定制界面、同时覆盖 Windows/Linux/macOS 的桌面应用，也适合从 duilib / NIM_Duilib_Framework 迁移的项目。它提供的是"界面层"：窗口、布局、控件、渲染、资源与事件；网络、存储、业务逻辑仍由你自己的代码或第三方库负责。
+
+**能力边界**（与上手直接相关的几点）：
+
+- **渲染**：Skia 是必需的后端，负责矢量绘制、文字与动画。构建脚本会按 [版本清单](cmake/third_party_versions.json) 自动准备并编译它，不需要手工编译；如果这一步失败，通常是网络或工具链问题，`doctor` 会指出缺少哪一项。
+- **开发方式**：以 XML + C++ 为主，仓库不包含可视化设计器；另内置 Claude、WorkBuddy、TRAE 三套 AI 技能（内容同源）辅助生成界面代码，见 [AI 辅助开发](#ai-辅助开发)。
+- **平台专属**：WebView2 仅 Windows；"DPI 独立设置"仅 Windows；系统窗口阴影仅 Windows/macOS。
+- **CEF**：Windows/Linux/macOS 默认启用，FreeBSD 与 MinGW 不支持。默认使用 156（要求 Windows 10+）；要在 Windows 7 上运行网页控件，构建时加 `--cef-version 109`。
+- **动画**：GIF/APNG/WebP/Lottie 默认可用；PAG 默认关闭，仅在 Windows + MSVC 解决方案下可启用（需自行编译 libpag）。
+- **SDL3**：Windows 默认关闭（加 `--sdl` 开启），Linux/macOS/FreeBSD 强制开启，用于窗口管理与输入。
+- **运行库**：Windows 默认静态运行库（/MT、/MTd）；需要动态运行库时加 `--md`（/MD、/MDd）。
+- **DLL 模式**：Windows MSVC 下加 `--dll` 可把库编译为动态库，产物为 `bin/duilib.dll`（Debug 为 `bin/duilib_d.dll`；x86 为 `duilib32*.dll`），导入库在 `lib/<arch>/<Config>/duilib.lib`。适合需要动态加载、缩小可执行体量，或让多个程序共享同一份库的场景；同一程序只能选用静态库或 DLL 中的一种，发布时必须随包分发 DLL。
+
+## 新手学习路径
+
+1. 按[快速开始](#快速开始)跑通 `basic`，确认工具链、依赖与资源都正常。
+2. 写第一个窗口：Windows + VS 用户看 [Getting-Started.md](docs/Getting-Started.md)；使用 CMake 的用户（Windows/Linux/macOS/FreeBSD）看 [Getting-Started-CMake.md](docs/Getting-Started-CMake.md)（SDK 接入详见 [Release-Deployment.md](docs/Release-Deployment.md)）。
+3. 学 XML 布局与控件：[窗口](docs/Window.md)、[容器/布局](docs/Box.md)、[控件](docs/Control.md)、[事件](docs/Events.md)。
+4. 对照 [examples/](examples) 找相近场景，改成自己的界面。
+5. 需要发布时看[打包与发布](#打包与发布)。
+
+### 下一步：创建你的第一个应用
+
+`examples/basic` 是最小模板：一个窗口 XML + 少量 C++ 入口代码。按用途选一条路径：
+
+**路径 A：以 basic 为模板学习（最快）**
+
+- 阅读 [examples/basic](examples/basic) 的入口代码、窗口 XML，以及 `bin/resources` 的资源引用方式。
+- 在自己的工程中照搬"加载 XML → 创建窗口 → 消息循环"的结构；界面资源可先复制仓库 `bin/resources/` 或 SDK 的 `resources/`，再按需修改。
+
+**路径 B：正式项目接入（推荐）**
+
+1. 生成 SDK 包：`python3 build/build.py pack --with-cef`（不需要 CEF 时去掉该参数），产物在 `dist/` 下。
+2. 按 [Release-Deployment.md](docs/Release-Deployment.md) 安装：
+   - CMake 工程：`find_package(nim_duilib CONFIG REQUIRED)`，链接 `nim_duilib::duilib`；
+   - Windows + VS：在 `.vcxproj` 末尾导入 `<SDK根>\msvc\nim_duilib.targets`。
+3. 最小工程结构：
+
+| 文件/目录 | 作用 |
+| :--- | :--- |
+| `CMakeLists.txt` 或 `.vcxproj` | 接入 SDK，启用 C++20 |
+| `main.cpp` | 程序入口：创建主窗口并进入消息循环 |
+| `MainForm.xml` | 窗口结构与样式 |
+| `resources/` | 皮肤、语言、图片资源，可先用 SDK 自带的一份 |
+| 运行期目录 | Windows 需要 `resources/`、CEF 目录、`WebView2Loader.dll`（动态 loader 构建）、`duilib*.dll`（DLL 模式） |
+
+CMake 最小片段（完整说明见 [Release-Deployment.md](docs/Release-Deployment.md)）：
+
+```cmake
+find_package(nim_duilib CONFIG REQUIRED)
+target_link_libraries(my_app PRIVATE nim_duilib::duilib)
+nim_duilib_copy_runtime(my_app RESOURCES)
+```
+
+工程已经在用 vcpkg 或 Conan 管理依赖时，不必自己维护 SDK 目录：按
+[通过 vcpkg / Conan 使用 nim_duilib](docs/Package-Manager-Usage.md) 接入
+（Windows 上注意静态 triplet / `-s compiler.runtime=static` 的 `/MT` 约束）。
+
+## 跨平台开发注意事项
+
+同一套 XML + C++ 可以构建到四个平台，但以下差异需要提前处理：
+
+- **资源路径区分大小写**：Linux/macOS/FreeBSD 区分大小写，XML 中的图片与字体路径必须和磁盘文件名大小写一致。
+- **源码编码**：源码与 XML 统一使用 UTF-8；MSVC 工程需开启 `/utf-8`（本仓库的 CMake 构建已统一设置）。
+- **字体**：Linux 需要 fontconfig 与中文字体，否则界面文字不显示（见 [environment.md](build/docs/environment.md) 第 4 节）。
+- **窗口引擎**：Linux/macOS/FreeBSD 强制使用 SDL3 管理窗口与输入；Windows 默认关闭，需要时加 `--sdl`。
+- **CEF 运行时目录**：Windows 为 `bin/libcef_win/<arch>`，Linux 为 `bin/libcef_linux`，macOS 由 App Bundle 携带。
+- **平台专属能力**：WebView2 与"DPI 独立设置"仅 Windows；系统窗口阴影仅 Windows/macOS。
+- **路径处理**：使用库提供的路径工具或 `std::filesystem`，不要手写 `\`；测试时覆盖包含中文与空格的路径。
+- **macOS 产物形态**：默认输出 `bin/<示例名>.app`，发布前按 [macos-app-bundle.md](build/docs/macos-app-bundle.md) 检查资源与 Frameworks。
 
 ## 目录结构
-| 目录          | 说明 |
-| :---          | :--- |
-| duilib        | 项目的源代码|
-| docs          | 项目的说明文档，包括各个控件的功能介绍与属性列表说明文档|
-| bin           | 各个示例程序输出目录，包含预设的皮肤和语言文件以及 CEF 依赖|
-| licenses      | 引用的其他开源代码对应的licenses文件|
-| cmake         | cmake编译时依赖的公共设置|
-| build         | 各个平台的编译脚本和编译工程（包括VC编译工程）|
-| msvc          | Windows平台的应用程序清单文件和VC工程公共配置|
-| examples      | 项目的示例程序源代码，涵盖所有控件的基本用法示例（示例程序，详见 [docs/Examples.md](docs/Examples.md)）|
-| duilib/third_party| 项目代码依赖的第三方库，详细内容见后续文档|
 
-## 基于NIM_Duilib_Framework源码做的主要修改
-<table>
-    <tr>
-        <th>分类</th>
-        <th>修改内容</th>
-    </tr>
-    <tr>
-        <td rowspan="12">整体改进</td>
-        <td align="left">1. 调整了代码的组织结构，按照功能模块划分，大文件按类拆分为多个小文件，有利于理解整个库的体系结构</td>
-    </tr>
-    <tr><td align="left">2. 梳理了代码的接口文件，补充各个接口的注释和功能注释，有利于阅读和理解代码</td></tr>
-    <tr><td align="left">3. 对配置XML文件进行优化，调整了属性命名规则，控件的宽度和高度可以按百分比设置，图片属性增加了部分扩展，优化了图片加载流程</td></tr>
-    <tr><td align="left">4. 扩展了图片资源的支持：新增加APNG/WEBP动画/Lottie JSON动画/PAG动画，新增对ICO的支持，并优化了图片加载引擎及代码实现逻辑</td></tr>
-    <tr><td align="left">5. 重新实现各个布局的代码，并新增了常见的界面布局方案，总体归类为：浮动布局、水平布局、垂直布局、水平流式布局、垂直流式布局、网格布局、水平瓦片布局、垂直瓦片布局、虚表水平布局、虚表垂直布局、虚表水平瓦片布局、虚表垂直瓦片布局，使布局的概念更易理解，易于扩展，详情可参考文档(docs/Box.md)</td></tr>
-    <tr><td align="left">6. XML文件解析引擎替换为pugixml parser，性能更优</td></tr>
-    <tr><td align="left">7. 移除对base库的依赖，消息循环和线程通信相关功能改为自己实现</td></tr>
-    <tr><td align="left">8. 集成了Skia引擎，并作为默认的渲染引擎</td></tr>
-    <tr><td align="left">9. 支持SDL3，支持跨平台（已经适配了Windows平台、Linux平台、MacOS平台、FreeBSD平台）</td></tr>
-    <tr><td align="left">10. CEF组件放到duilib工程，并对CEF的版本进行了升级（支持libcef 109 版本，以兼容Win7系统；支持libcef 142 版本，支持Win10及以上操作系统）</td></tr>
-    <tr><td align="left">11. 重新设计图片管理的接口和加载流程（Image目录），支持多线程加载图片，以更好的扩展其他图片格式支持</td></tr>
-    <tr><td align="left">12. 重新设计全局资源管理器的XML文件结构（global.xml），改进字体管理功能，支持字体回退功能，从而支持Emoji字体显示；支持浅色主题和深色主题，支持强调色</td></tr>
-    <tr>
-        <td rowspan="22">功能完善</td>
-        <td align="left">1. 对窗口类（Window）增加了新的属性：的功能进行了完善，提高对DPI自适应、窗口消息的代码容错，代码结构做了调整</td>
-    </tr>
-    <tr><td align="left">2. 对窗口类（Window）增加了新的属性：use_system_caption，snap_layout_menu，sys_menu，sys_menu_rect, icon属性，提供使用操作系统默认标题栏的选项，自绘标题栏的功能与系统标题栏的功能相似</td></tr>
-    <tr><td align="left">3. 对窗口（Window）引入WindowDropTarget辅助类，提供对基于窗口的拖放功能的支持</td></tr>
-    <tr><td align="left">4. 对资源管理相关的部分做了梳理，使得字体、颜色、图片等资源管理更容易理解</td></tr>
-    <tr><td align="left">5. 对ListBox控件进行了优化：细分为ListBox、VListBox、HListBox、VTileListBox、HTileListBox、VirtualListBox、VirtualVListBox、VirtualHListBox、VirtualVTileListBox、VirtualHTileListBox几种，功能更加完善，基于虚表的ListBox功能可用性提升</td></tr>
-    <tr><td align="left">6. 对组合框（Combo）关联的控件（CheckCombo、FilterCombo）进行了优化，提升可用性</td></tr>
-    <tr><td align="left">7. 对日期时间（DateTime）控件的编辑功能进行了完善</td></tr>
-    <tr><td align="left">8. 对菜单（CMenuWnd）类的功能代码进行优化，按新的结构重新实现菜单，使得菜单内的控件完全兼容现有容器/控件体系，易于理解和维护</td></tr>
-    <tr><td align="left">9. 对文本编辑控件（RichEdit）进行功能优化和扩展，丰富了较多常用功能</td></tr>
-    <tr><td align="left">10. 对树控件（TreeView）进行功能优化和扩展，丰富了较多常用功能，提升可用性</td></tr>
-    <tr><td align="left">11. 全局资源（GlobalManager）的接口进行了优化，使得所有资源全部通过此接口管理，易于理解和维护</td></tr>
-    <tr><td align="left">12. 同一个窗口内的不同容器之间，容器内的控件可以通过属性设置支持拖出和拖入操作</td></tr>
-    <tr><td align="left">13. 控件的背景色支持渐变色，新增前景色功能</td></tr>
-    <tr><td align="left">14. 完善了多国语言的功能，能够更好的支持多语言动态切换，并提供示例程序examples/MultiLang</td></tr>
-    <tr><td align="left">15. 完善了DPI感知功能，支持Unaware、SystemAware、PerMonitorAware、PerMonitorAware_V2四种模式，支持独立设置DPI，支持高清DPI的适配，提供了示例程序examples/DpiAware</td></tr>
-    <tr><td align="left">16. 移除了ui_components工程，CEF组件代码重新梳理，继承到duilib工程中，其他内容删除</td></tr>
-    <tr><td align="left">17. 优化窗口的阴影功能，窗口的阴影使用svg图片，增加了阴影类型属性（shadow_type），支持自绘阴影和系统阴影，详见`docs/Window.md`文档</td></tr>
-    <tr><td align="left">18. 新增对APNG/SVG/WEBP/ICO/LOTTIE/PAG图片格式的支持</td></tr>
-    <tr><td align="left">19. 重新设计控件的loading功能，使用Box容器展示loading功能，通过xml文件配置loading界面（包括动画图片），并支持与动画图片交互</td></tr>
-    <tr><td align="left">20. Label文本显示控件的功能加强：对文本齐方式新增加"两端对齐"，新增对竖排文本的支持（文本绘制方向从上到下，从右到左），新增支持设置行间距和设置字间距</td></tr>
-    <tr><td align="left">21. Control控件支持全屏显示（通过调用新增加的Window::SetFullscreenControl函数实现该功能），CEF控件和WebView2控件支持F11切换页面全屏</td></tr>
-    <tr><td align="left">22. 完善控件动画的功能细节，并引入缓动函数，支持设置控件动画的属性，比如设置缓动函数类型，设置动画总时长和播放间隔等</td></tr>
-    <tr>
-        <td rowspan="24">新增控件/新增容器</td>
-        <td align="left">1. GroupBox：分组容器</td>
-    </tr>
-    <tr><td align="left">2. HotKey：热键控件</td></tr>
-    <tr><td align="left">3. HyperLink：带有超级链接的文字</td></tr>
-    <tr><td align="left">4. IPAddress：IP地址控件</td></tr>
-    <tr><td align="left">5. Line：画线控件</td></tr>
-    <tr><td align="left">6. RichText：格式化文本（类HTML格式）</td></tr>
-    <tr><td align="left">7. Split: 分割条控件/容器</td></tr>
-    <tr><td align="left">8. TabCtrl：多标签控件（类似浏览器的多标签）</td></tr>
-    <tr><td align="left">9. ListCtrl：列表控件（Report/Icon/List三个视图）</td></tr>
-    <tr><td align="left">10. PropertyGrid: 属性表控件，支持文本、数字、复选框、字体、颜色、日期、IP地址、热键、文件路径、文件夹等属性</td></tr>
-    <tr><td align="left">11. ColorPicker：拾色器，独立窗口，其中的子控件，可以单独作为颜色控件来使用</td></tr>
-    <tr><td align="left">12. ComboButton：带有下拉组合框的按钮</td></tr>
-    <tr><td align="left">13. DirectoryTree：目录树控件，用于显示文件系统中的目录</td></tr>
-    <tr><td align="left">14. AddressBar：地址栏控件，用于显示本地文件系统的路径</td></tr>
-    <tr><td align="left">15. WebView2Control：封装了WebView2控件的基本功能</td></tr>
-    <tr><td align="left">16. GridBox/GridScrollBox：基于网格布局的控件</td></tr>
-    <tr><td align="left">17. HFlowBox/VFlowBox/HFlowScrollBox/VFlowScrollBox：基于水平流式布局和垂直流式布局的控件</td></tr>
-    <tr><td align="left">18. MenuBar：菜单栏控件</td></tr>
-    <tr><td align="left">19. IconControl/BitmapControl：用户显示基于内存的小图标和位图数据</td></tr>
-    <tr><td align="left">20. ChildWindow：子窗口控件，Windows平台的实现为系统原生子窗口（带有WS_CHILD属性）；其他平台为SDL的弹出式窗口，非原生子窗口，SDL不支持原生子窗口</td></tr>
-    <tr><td align="left">21. ControlDragableT(模板类，包含以下四个标准控件：ControlDragable/BoxDragable/HBoxDragable/VBoxDragable)：支持相同Box内的子控件通过拖动来调整顺序，支持在不同的Box内通过拖动来调整控件所属容器</td></tr>
-    <tr><td align="left">22. ControlMovableT(模板类，包含以下四个标准控件：ControlMovable/BoxMovable/HBoxMovable/VBoxMovable)：支持通过鼠标拖动来调整控件的位置，也支持通过鼠标拖动来调整父容器的位置</td></tr>
-    <tr><td align="left">23. ControlResizableT(模板类，包含以下四个标准控件：ControlResizable/BoxResizable/HBoxResizable/VBoxResizable)：支持通过鼠标拖动来调整控件的大小，功能与调整窗口大小的功能相似</td></tr>
-    <tr><td align="left">24. XmlBox：支持加载并预览界面库的XML文件的容器，可以用于预览XML文件中定义的控件显示效果</td></tr>
-    <tr>
-        <td rowspan="3">性能优化</td>
-        <td align="left">1. 优化了Control及子控件的内存占用，在界面元素较多的时候，内存占有率有大幅降低</td>
-    </tr>
-    <tr><td align="left">2. 优化了动画绘制流程，合并定时器的触发事件，避免播放控件动画或者播放动画图片的过程中导致界面很卡的现象</td></tr>
-    <tr><td align="left">3. 基于虚表的ListBox控件及关联控件：通过优化实现机制，使得可用性和性能有较大改善</td></tr>
-    <tr>
-        <td rowspan="15">示例程序完善</td>
-        <td align="left">1. examples/ColorPicker: 新增加了拾色器示例程序</td>
-    </tr>
-    <tr><td align="left">2. examples/ListCtrl：新增加了列表的示例程序，演示列表的个性功能</td></tr>
-    <tr><td align="left">3. examples/render：新增加了渲染引擎示例程序，演示了大部分容器、控件、资源管理的功能</td></tr>
-    <tr><td align="left">4. examples/TreeView：新增加了树控件的示例程序，演示了树控件的各种功能</td></tr>
-    <tr><td align="left">5. examples/RichEdit：新增加了富文本编辑控件的示例程序，演示了富文本编辑控件的各种功能</td></tr>
-    <tr><td align="left">6. examples/MultiLang：提供多语言的动态切换功能演示</td></tr>
-    <tr><td align="left">7. examples/DpiAware：提供了DPI感知功能的功能演示</td></tr>
-    <tr><td align="left">8. examples/threads：提供了多线程的功能演示</td></tr>
-    <tr><td align="left">9. examples/WebView2：提供了WebView2控件的功能演示</td></tr>
-    <tr><td align="left">10. examples/WebView2Browser：提供了WebView2控件的功能演示（多标签）</td></tr>
-    <tr><td align="left">11. examples/layout：所有布局和容器的功能演示</td></tr>
-    <tr><td align="left">12. examples/ChildWindow：子窗口控件的功能演示</td></tr>
-    <tr><td align="left">13. examples/XmlPreview：XML文件的界面效果预览功能测试（测试XmlBox容器）</td></tr>
-    <tr><td align="left">14. examples/ColorTheme：颜色主题的功能预览与测试程序</td></tr>
-    <tr><td align="left">15. 其他的示例程序：大部分进行了代码兼容性修改和优化，使得示例程序也可以当作测试程序使用</td></tr>
-    <tr>
-        <td rowspan="8">完善文档</td>
-        <td align="left">1. README.md和docs子目录的文档重新进行了梳理，使得阅读者更容易理解界面库的功能、用法，更易上手</td>
-    </tr>
-    <tr><td align="left">2. 各个控件的接口没有单独整理成文档，因为可以直接阅读接口文件中的注释来达到目的，目前各个接口的注释是比较完善的</td></tr>
-    <tr><td align="left">3. 各个平台的编译文档和依赖的编译脚本</td></tr>
-    <tr><td align="left">4. 重新整理主体项目、依赖第三方源码的授权文件，统一放在licenses目录中管理</td></tr>
-</table>
+了解目录划分有助于快速定位源码与文档；生成目录（`out/`、`lib/`、`dist/`）可以随时删除，重新构建即可恢复。
 
-## 使用的第三方库说明
-| 名称     |代码子目录                 | 用途                                 | license文件        | 协议分类          |
-| :---     | :---                      |:---                                  |:---               |:---               |
-|apng      |duilib/third_party/libpng  | 支持APNG图片格式                     |zlib/libpng License|zlib/libpng 许可协议，宽松型开源协议|
-|libpng    |duilib/third_party/libpng  | 支持PNG图片格式                      |[libpng.LICENSE.txt](licenses/libpng.LICENSE.txt)|自定义的 BSD 风格宽松协议|
-|zlib      |duilib/third_party/zlib    | 支持PNG/APNG图片格式<br>Zip文件解压  |[zlib.LICENSE.txt](licenses/zlib.LICENSE.txt)|zlib许可协议，宽松型开源协议|
-|cximage   |duilib/third_party/cximage | 支持ICO图片格式                      |[cximage.LICENSE.txt](licenses/cximage.LICENSE.txt)|MIT 风格协议（非标准 MIT 协议）|
-|giflib    |duilib/third_party/giflib  | 支持GIF图片格式                      |[giflib.LICENSE.txt](licenses/giflib.LICENSE.txt)|MIT 许可协议|
-|libwebp   |duilib/third_party/libwebp | 支持WebP图片格式                     |[libWebP.LICENSE.txt](licenses/libwebp.LICENSE.txt)|BSD 3条款许可协议|
-|stb_image |duilib/third_party/stb_image| 支持BMP图片格式<br>调整图片大小     |[stb_image.LICENSE.txt](licenses/stb_image.LICENSE.txt)|MIT 许可协议/公有领域协议|
-|libjpeg-turbo|duilib/third_party/libjpeg-turbo| 支持JPEG图片格式             |[libjpeg-turbo.LICENSE.md](licenses/libjpeg-turbo.LICENSE.md)|IJG 许可证和修改后的BSD 3条款许可协议|
-|nanosvg   |duilib/third_party/svg      | 支持SVG图片格式                     |[nanosvg.LICENSE.txt](licenses/nanosvg.LICENSE.txt)|zlib 许可协议|
-|pugixml   |duilib/third_party/xml      | 支持资源描述XML的解析               |[pugixml.LICENSE.txt](licenses/pugixml.LICENSE.txt)|MIT 许可协议|
-|ConvertUTF|duilib/third_party/convert_utf| 用于UTF-8/UTF-16编码转换         |[llvm.LICENSE.txt](licenses/llvm.LICENSE.txt)|Apache License Version 2.0 为主，<br>LLVM 例外条款补充，<br>历史版本兼容 legacy 协议|
-|skia      |项目未包含skia源码          | 界面库渲染引擎<br>支持SVG图片格式<br>支持Lottie JSON动画|[skia.LICENSE.txt](licenses/skia.LICENSE.txt)|BSD 3条款许可协议|
-|SDL       |项目未包含SDL源码           | 跨平台窗口管理                     |[SDL.LICENSE.txt](licenses/SDL.LICENSE.txt)|zlib 许可协议|
-|duilib    |                            | NIM_Duilib_Framework<br>是基于duilib开发  |[duilib.LICENSE.txt](licenses/duilib.LICENSE.txt)|BSD 2条款许可协议|
-|NIM_Duilib<br>Framework|               | 本项目是基于<br>NIM_Duilib_Framework开发   |[NIM_Duilib_Framework.LICENSE.txt](licenses/NIM_Duilib_Framework.LICENSE.txt)|MIT 许可协议|
-|libcef    |duilib/third_party/libcef   | 用于加载CEF模块|[libcef.LICENSE.txt](licenses/libcef.LICENSE.txt)|BSD 3条款许可协议|
-|udis86    |duilib/third_party/libudis86| 反汇编计算完整性指令最短长度         |[udis86.LICENSE.txt](licenses/udis86.LICENSE.txt)|BSD 2条款许可协议|
-|WebView2  |duilib/third_party/<br>Microsoft.Web.WebView2| 支持WebView2控件 |[Microsoft.Web.WebView2.LICENSE.txt](licenses/Microsoft.Web.WebView2.LICENSE.txt)|BSD 3条款许可协议|
-|libpag    |duilib/third_party/libpag   | 支持PAG动画文件<br>（该功能默认未启用，详见后续文档） |[libpag.LICENSE.txt](licenses/libpag.LICENSE.txt)|Apache License Version 2.0(主体)<br>libpag依赖的第三方组件的<br>授权协议很多，详见目录:<br>`duilib/third_party/libpag/licenses`<br>中的文件。如果介意libpag的授权协议<br>（包括主体协议/第三方组件协议），<br>可以不启用libpag。|
-
-## 界面效果预览
-使用该界面库编写的示例程序，该文档可以见到各个控件的展示效果：[docs/Examples.md](docs/Examples.md) 
-
-## 关于PAG动画文件格式
-* 目前PAG动画文件格式仅在Window平台支持，其他平台暂未支持
-* 支持PAG动画文件格式功能默认关闭（因为需要自己编译libpag.lib和libpag.dll，放进项目才能正常编译运行）
-* 支持PAG动画格式的开启方法：    
-（1）使用文本编译器打开[`msvc/PropertySheets/LibPagSettings.props`](msvc/PropertySheets/LibPagSettings.props)文件，将`LibPagEnabled`变量的支持修改为`1`    
-（2）参照以下文档编译libpag库：[`duilib/third_party/libpag/windows/libpag-build.md`](duilib/third_party/libpag/windows/libpag-build.md)     
-* 编译nim_duilib的时候，需要使用`build/duilib.sln`或者`build/examples.sln`编译，其他方式编译不支持。
-* libpag库的主体授权协议为Apache License Version 2.0，其依赖的第三方组件的授权协议很多，<br>详见目录:`duilib/third_party/libpag/licenses`中的文件。<br>如果介意libpag的授权协议（包括主体协议/第三方组件协议），可以不启用libpag。
-
-## 编程语言
-- C/C++: 编译器需要支持C++20（`main`分支）
-- C/C++: 编译器需要支持C++17（`develop-cpp17`分支，该分支仅用于支持Windows系统的VS2017/VS2019编译器，其他环境请使用主分支）
-
-## 支持的操作系统
-- Windows：7/10/11 及以上
-- Linux：OpenEuler、OpenKylin（开放麒麟）、UbuntuKylin（优麒麟）、中科方德、统信UOS、Ubuntu、Debian、Fedora、OpenSuse等
-- macOS：12+
-- FreeBSD
-
-## 支持的编译器
-- Visual Studio 2022/2026（Windows）
-- Visual Studio 2017/2019（Windows，这两个版本的编译器仅在`develop-cpp17`分支代码支持，其他分支代码均不支持；使用VS2017时，不支持CEF模块）
-- LLVM（Windows）
-- MinGW-W64：gcc/g++、clang/clang++（Windows）
-- gcc/g++（Linux）
-- clang/clang++（Linux）
-- clang/clang++（macOS）
-- clang/clang++（FreeBSD）
-
-## A. 编译过程（Windows平台）
-### 一、准备工作：安装必备的软件
-1. 安装python3（python的主版本需要是3，需要添加到Path环境变量）    
-（1）首先安装python3    
-（2）到`python.exe`所在目录中，复制一份`python.exe`，改名为`python3.exe`: 确保命令行参数中可以访问到`python3.exe`   
-（3）在命令行验证：`> python3.exe --version` 可以查看python的版本号     
-2. 安装Git For Windows: 2.44版本（其他版本也可以），git需要添加到Path环境变量，确保命令行参数中可以访问到`git.exe`    
-3. 安装Visual Studio，安装过程中注意同时选择安装正确的Windows SDK版本    
-   推荐安装Windows 11 SDK，因为CEF模块需要依赖Windows 11 SDK，Windows 10 SDK会导致CEF相关模块编译不过；    
-   如果不使用CEF功能，使用Windows 10 SDK也可以
-4. 安装LLVM：21.1.4 Win64 版本（其他版本也可以）    
-（1）安装目录：`C:\LLVM`    
-（2）注意事项：如果安装在其他目录，安装目录中不能有空格，否则编译会遇到问题。
-
-### 二、使用脚本自动编译（推荐）
-该脚本自动完成相关源码下载和编译工作。    
-选定一个工作目录（注意事项：路径中不能包含空格，否则编译脚本会出错），创建一个脚本`build.bat`，将下面已经整理好脚本复制进去，保存文件。    
-* 对于Visual Studio 2022/2026，脚本文件内容如下：    
-```
-REM For Visual Studio 2022/2026
-echo OFF
-set retry_delay=10
-
-:retry_clone_duilib
-if not exist ".\nim_duilib\.git" (
-    git clone https://github.com/rhett-lee/nim_duilib
-) else (  
-    git -C ./nim_duilib pull
-)
-if %errorlevel% neq 0 (
-    timeout /t %retry_delay% >nul
-    goto retry_clone_duilib
-)
-if not exist ".\nim_duilib\.git" (
-    echo clone duilib failed!
-    exit /b 1
-)
-.\nim_duilib\build\build_duilib_all_in_one.bat
-```
-上述脚本默认编译使用的是静态运行库(MT和MTd)，如果需要使用动态运行库（MD和MDd），需要将上述脚本的最后一行追加`/MD`参数，改为：    
-`.\nim_duilib\build\build_duilib_all_in_one.bat /MD`    
-备注1：如果nim_duilib最终编译为DLL库，那么就必须使用动态运行库。    
-备注2：如果nim_duilib使用动态运行库，那么Skia库也必须使用动态运行库，编译方法可参考skia_compile库的文档。    
-    
-* 对于Visual Studio 2017/2019（需要使用develop-cpp17分支代码），脚本文件内容如下：    
-```
-REM For Visual Studio 2017/2019
-echo OFF
-set retry_delay=10
-
-:retry_clone_duilib
-if not exist ".\nim_duilib\.git" (
-    git clone https://github.com/rhett-lee/nim_duilib
-) else (  
-    git -C ./nim_duilib pull
-)
-if %errorlevel% neq 0 (
-    timeout /t %retry_delay% >nul
-    goto retry_clone_duilib
-)
-if not exist ".\nim_duilib\.git" (
-    echo clone duilib failed!
-    exit /b 1
-)
-
-:retry_pull_duilib
-git -C ./nim_duilib checkout develop-cpp17
-git -C ./nim_duilib pull
-if %errorlevel% neq 0 (
-    timeout /t %retry_delay% >nul
-    goto retry_pull_duilib
-)
-.\nim_duilib\build\build_duilib_all_in_one.bat
-```
-上述脚本默认编译使用的是静态运行库(MT和MTd)，如果需要使用动态运行库（MD和MDd），需要将上述脚本的最后一行追加`/MD`参数，改为：    
-`.\nim_duilib\build\build_duilib_all_in_one.bat /MD`    
-备注1：如果nim_duilib最终编译为DLL库，那么就必须使用动态运行库。    
-备注2：如果nim_duilib使用动态运行库，那么Skia库也必须使用动态运行库，编译方法可参考skia_compile库的文档。    
-    
-* 脚本文件准备好以后，进入命令行控制台，运行该脚本： 
-```
-.\build.bat
-```
-编译完成的示例程序位于bin目录中。
-
-### 三、手动编译过程（Windows平台）
-1. 设置工作目录：`D:\develop`    
-2. 获取相关代码    
-（1）`git clone https://github.com/rhett-lee/nim_duilib`      
-（2）`git clone https://github.com/rhett-lee/skia_compile`    
-（3）`git clone https://github.com/google/skia.git`  
-3. 编译Skia源码    
-（1）nim_duilib内部使用Skia作为界面绘制引擎，所以先要编译skia，优先用LLVM编译，运行流畅    
-（2）按照skia_compile目录中的[Windows下编译skia.md](https://github.com/rhett-lee/skia_compile/blob/main/Windows%E4%B8%8B%E7%BC%96%E8%AF%91skia.md)文档中的方法，编译出skia相关的.lib文件      
-4. 如果使用的是Visual Studio 2017/2019，需要使用develop-cpp17分支代码，需要在命令运行以下命令：    
-   `git -C ./nim_duilib checkout develop-cpp17`
-5. 编译nim_duilib：进入 `build` 目录，打开 `examples.sln`（如果使用的是Visual Studio 2017，需要打开`examples_vs2017.sln`），可执行编译，编译完成的示例程序位于bin目录中。
-6. CEF模块的备注：    
-（1）CEF模块依赖Windows 11 SDK，如果是低版本SDK，会有编译错误。    
-（2）CEF模块仅支持Visual Studio 2019/2022/2026，不支持Visual Studio 2017。    
-（3）CEF模块如果不需要可关闭，编辑`msvc\PropertySheets\CEFSettings.props`文件，将`LibCefEnabled`的值改为`0`即可。    
-（4）关闭CEF模块后，可使用`duilib_no_cef.sln`或者`examples_no_cef.sln`工程来编译，从而减少libCEF代码的编译。    
-7. WebView2模块的备注：    
-（1）WebView2模块如果不需要可关闭，编辑`msvc\PropertySheets\WebView2Settings.props`文件，将`WebView2Enabled`的值改为`0`即可。    
-8. nim_duilib库默认使用静态运行库（/MT和/MTd），同时也支持动态运行库（/MD和/MDd），切换方法如下：    
-（1）Skia库编译时使用的运行库，与nim_duilib库使用的运行库必须相同。Skia库的编译方法可参考skia_compile库的文档。    
-（2）nim_duilib库切换为使用动态运行库，可运行以下脚本：    
-    `.\nim_duilib\msvc\PropertySheets\DuilibUseDynamicRuntime.bat`    
-（3）nim_duilib库切换为使用静态运行库，可运行以下脚本：    
-    `.\nim_duilib\msvc\PropertySheets\DuilibUseStaticRuntime.bat`    
-
-## B. 编译过程（Linux平台）
-### 一、准备工作：安装必备的软件
-不同的操作系统平台，可以按照以下列表安装必备的软件。
-| 操作系统平台            |桌面类型        |需要安装的模块及安装命令（必选） | 
-| :---                    | :---           | :---                    |
-|OpenEuler                |UKUI/DDE（X11） |`sudo dnf install -y gcc g++ gdb make git ninja-build gn python cmake llvm clang unzip fontconfig-devel mesa-libGL-devel mesa-libGLU-devel mesa-libGLES-devel mesa-libEGL-devel vulkan-devel libXext-devel libXcursor-devel libXi-devel libXrandr-devel dbus-devel ibus-devel`| 
-|OpenKylin（开放麒麟）    | Wayland        |`sudo apt install -y gcc g++ gdb make git ninja-build generate-ninja python3 cmake llvm clang unzip libfontconfig-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libvulkan-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libdbus-1-dev libibus-1.0-dev libwayland-dev libxkbcommon-dev`| 
-|UbuntuKylin（优麒麟）    | X11            |`sudo apt install -y gcc g++ gdb make git ninja-build generate-ninja python3 cmake llvm clang unzip libfontconfig-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libvulkan-devlibxext-dev libxcursor-dev libxi-dev libxrandr-dev libdbus-1-dev libibus-1.0-dev`| 
-|中科方德                 | X11            |`sudo apt install -y gcc g++ gdb make git ninja-build generate-ninja python3 cmake llvm clang unzip libfontconfig-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libvulkan-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libdbus-1-dev libibus-1.0-dev`| 
-|统信UOS                  | X11            |`sudo apt install -y gcc g++ gdb make git cmake python3 ninja-build wget unzip libfontconfig1-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libvulkan-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libdbus-1-dev libibus-1.0-dev`| 
-|Ubuntu                   |GNOME（Wayland）|`sudo apt install -y gcc g++ gdb make git ninja-build generate-ninja python3 cmake llvm clang unzip bzip2 libfontconfig-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libvulkan-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libdbus-1-dev libibus-1.0-dev libwayland-dev libxkbcommon-dev`| 
-|Debian                   |GNOME（Wayland）|`sudo apt install -y gcc g++ gdb make git ninja-build generate-ninja python3 cmake llvm clang unzip libfontconfig-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libvulkan-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libdbus-1-dev libibus-1.0-dev libwayland-dev libxkbcommon-dev`| 
-|Fedora                   |GNOME（Wayland）|`sudo dnf install -y gcc g++ gdb make git ninja-build gn python cmake llvm clang unzip fontconfig-devel mesa-libGL-devel mesa-libGLU-devel mesa-libGLES-devel mesa-libEGL-devel vulkan-devel libXext-devel libXcursor-devel libXi-devel libXrandr-devel dbus-devel ibus-devel wayland-devel libxkbcommon-devel`|
-|OpenSuse                 |KDE（X11）      |`sudo zypper install -y gcc gcc-c++ gdb make git ninja gn python cmake llvm clang unzip fontconfig-devel Mesa-libGL-devel Mesa-libEGL-devel Mesa-libGLESv3-devel glu-devel vulkan-devel libXext-devel libXcursor-devel libXi-devel libXrandr-devel dbus-1-devel ibus-devel`|
-
-### 二、使用脚本自动编译（推荐）
-该脚本自动完成相关源码下载和编译工作。    
-选定一个工作目录（注意事项：路径中不能包含空格，否则编译脚本会出错），创建一个脚本`build.sh`，将下面已经整理好脚本复制进去，保存文件。    
-然后在控制台，为脚本文件添加可执行权限，最后运行该脚本： 
-```
-chmod +x build.sh
-./build.sh
-```
-
-脚本文件内容如下：    
-```
-#!/bin/bash
-
-# Retry clone nim_duilib
-while true; do
-    if [ ! -d "./nim_duilib/.git" ]; then
-        git clone https://github.com/rhett-lee/nim_duilib
-    else
-        git -C ./nim_duilib pull
-    fi
-    if [ $? -ne 0 ]; then
-        sleep 10
-        continue
-    fi
-    break
-done
-
-chmod +x ./nim_duilib/build/build_duilib_all_in_one.sh
-./nim_duilib/build/build_duilib_all_in_one.sh
-```
-编译完成的示例程序位于bin目录中。    
-备注：UOS系统，需要先安装所需的开发环境，然后再安装，可参考文档：[统信UOS下编译skia.md](https://github.com/rhett-lee/skia_compile/blob/main/%E7%BB%9F%E4%BF%A1UOS%E4%B8%8B%E7%BC%96%E8%AF%91skia.md)。
-
-### 三、手动编译过程（Linux平台）
-1. 设置工作目录：`~/develop`    
-2. 获取相关代码    
-（1）`git clone https://github.com/rhett-lee/nim_duilib`      
-（2）`git clone https://github.com/rhett-lee/skia_compile`    
-（3）`git clone https://github.com/google/skia.git`  
-（4）`git clone https://github.com/libsdl-org/SDL.git`    
-3. 编译Skia库    
-
-| 操作系统平台            |参考文档（网络链接）    |  参考文档（本地文件） |
-| :---                    | :---       |:---   |
-|OpenEuler                |[OpenEuler下编译skia.md](https://github.com/rhett-lee/skia_compile/blob/main/OpenEuler%E4%B8%8B%E7%BC%96%E8%AF%91skia.md)|[OpenEuler下编译skia.md](../skia_compile/OpenEuler%E4%B8%8B%E7%BC%96%E8%AF%91skia.md)|
-|OpenKylin（开放麒麟）    |[OpenKylin下编译skia.md](https://github.com/rhett-lee/skia_compile/blob/main/OpenKylin%E4%B8%8B%E7%BC%96%E8%AF%91skia.md)|[OpenKylin下编译skia.md](../skia_compile/OpenKylin%E4%B8%8B%E7%BC%96%E8%AF%91skia.md)|
-|UbuntuKylin（优麒麟）    |[UbuntuKylin下编译skia.md](https://github.com/rhett-lee/skia_compile/blob/main/UbuntuKylin%E4%B8%8B%E7%BC%96%E8%AF%91skia.md)  |[UbuntuKylin下编译skia.md](../skia_compile/UbuntuKylin%E4%B8%8B%E7%BC%96%E8%AF%91skia.md)|
-|中科方德                 |[中科方德下编译skia.md](https://github.com/rhett-lee/skia_compile/blob/main/%E4%B8%AD%E7%A7%91%E6%96%B9%E5%BE%B7%E4%B8%8B%E7%BC%96%E8%AF%91skia.md)  |[中科方德下编译skia.md](../skia_compile/%E4%B8%AD%E7%A7%91%E6%96%B9%E5%BE%B7%E4%B8%8B%E7%BC%96%E8%AF%91skia.md) |
-|统信UOS                  |[统信UOS下编译skia.md](https://github.com/rhett-lee/skia_compile/blob/main/%E7%BB%9F%E4%BF%A1UOS%E4%B8%8B%E7%BC%96%E8%AF%91skia.md)|[统信UOS下编译skia.md](../skia_compile/%E7%BB%9F%E4%BF%A1UOS%E4%B8%8B%E7%BC%96%E8%AF%91skia.md)|
-|Ubuntu                   |[Ubuntu下编译skia.md](https://github.com/rhett-lee/skia_compile/blob/main/Ubuntu%E4%B8%8B%E7%BC%96%E8%AF%91skia.md) | [Ubuntu下编译skia.md](../skia_compile/Ubuntu%E4%B8%8B%E7%BC%96%E8%AF%91skia.md) |
-|Debian                   |[Debian下编译skia.md](https://github.com/rhett-lee/skia_compile/blob/main/Debian%E4%B8%8B%E7%BC%96%E8%AF%91skia.md)  |[Debian下编译skia.md](../skia_compile/Debian%E4%B8%8B%E7%BC%96%E8%AF%91skia.md) |
-|Fedora                   |[Fedora下编译skia.md](https://github.com/rhett-lee/skia_compile/blob/main/Fedora%E4%B8%8B%E7%BC%96%E8%AF%91skia.md)  |[Fedora下编译skia.md](../skia_compile/Fedora%E4%B8%8B%E7%BC%96%E8%AF%91skia.md)|
-|OpenSuse                 |[OpenSuse下编译skia.md](https://github.com/rhett-lee/skia_compile/blob/main/OpenSuse%E4%B8%8B%E7%BC%96%E8%AF%91skia.md) | [OpenSuse下编译skia.md](../skia_compile/OpenSuse%E4%B8%8B%E7%BC%96%E8%AF%91skia.md) |
-
-    注意事项：skia源码编译的时候，应使用LLVM编译，程序运行比较流畅。
-4. 编译SDL库 
-```
-#!/bin/bash
-cd ~/develop
-cmake -S "./SDL/" -B "./SDL.build" -DCMAKE_INSTALL_PREFIX="./SDL3/" -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_X11_XSCRNSAVER=OFF -DSDL_X11_XTEST=OFF -DCMAKE_BUILD_TYPE=Release
-cmake --build ./SDL.build
-cmake --install ./SDL.build
-```
-5. 编译nim_duilib
-```
-#!/bin/bash
-cd ~/develop/nim_duilib/
-chmod +x linux_build.sh
-./linux_build.sh
-```
-编译完成后，在bin目录中生成了可执行文件。    
-如果希望支持CEF，可以参考相关文档[docs/CEF.md](docs/CEF.md)。
-
-## C. 编译过程（macOS平台）
-### 一、准备工作：安装必备的软件
-安装完成系统后，需要做的工作：    
-#### 安装Xcode命令行工具
-```
-xcode-select --install
-```
-验证安装：
-```
-clang++ --version
-```
-#### 安装Homebrew
-```
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-```
-如果失败，可以查找其他源来安装。    
-更新Homebrew：    
-```
-brew update
-```
-#### 系统已经自带，无需安装的软件
-`git make unzip python3`
-
-#### 安装cmake
-```
-brew install cmake
-```
-#### 安装ninja
-```
-brew install ninja
-```
-#### 安装gn（需要从源码编译gn）
-```
-mkdir ~/develop
-cd ~/develop
-git clone https://github.com/timniederhausen/gn
-cd gn
-python3 build/gen.py
-ninja -C out
-sudo cp out/gn /usr/local/bin/
-gn --version
-```
-
-### 二、使用脚本自动编译（推荐）
-该脚本自动完成相关源码下载和编译工作。    
-选定一个工作目录（注意事项：路径中不能包含空格，否则编译脚本会出错），创建一个脚本`build.sh`，将下面已经整理好脚本复制进去，保存文件。    
-然后在控制台，为脚本文件添加可执行权限，最后运行该脚本： 
-```
-chmod +x build.sh
-./build.sh
-```
-
-脚本文件内容如下：    
-```
-#!/bin/bash
-
-# Retry clone nim_duilib
-while true; do
-    if [ ! -d "./nim_duilib/.git" ]; then
-        git clone https://github.com/rhett-lee/nim_duilib
-    else
-        git -C ./nim_duilib pull
-    fi
-    if [ $? -ne 0 ]; then
-        sleep 10
-        continue
-    fi
-    break
-done
-
-chmod +x ./nim_duilib/build/build_duilib_all_in_one.sh
-./nim_duilib/build/build_duilib_all_in_one.sh
-```
-编译完成的示例程序位于bin目录中。    
-
-### 三、手动编译过程（macOS平台）
-1. 设置工作目录：`~/develop`    
-2. 获取相关代码    
-（1）`git clone https://github.com/rhett-lee/nim_duilib`      
-（2）`git clone https://github.com/rhett-lee/skia_compile`    
-（3）`git clone https://github.com/google/skia.git`  
-（4）`git clone https://github.com/libsdl-org/SDL.git`  
-3. 编译Skia库    
-
-| 操作系统平台 |参考文档（网络链接） |  参考文档（本地文件） |
-| :---         | :---                |:---                   |
-|macOS         |[macOS下编译skia.md](https://github.com/rhett-lee/skia_compile/blob/main/macOS%E4%B8%8B%E7%BC%96%E8%AF%91skia.md) | [macOS下编译skia.md](../skia_compile/macOS%E4%B8%8B%E7%BC%96%E8%AF%91skia.md) |
-
-    注意事项：skia源码编译的时候，应使用LLVM编译，程序运行比较流畅。
-4. 编译SDL库 
-```
-#!/bin/bash
-cd ~/develop
-cmake -S "./SDL/" -B "./SDL.build" -DCMAKE_INSTALL_PREFIX="./SDL3/" -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_X11_XSCRNSAVER=OFF -DSDL_X11_XTEST=OFF -DCMAKE_BUILD_TYPE=Release
-cmake --build ./SDL.build
-cmake --install ./SDL.build
-```
-5. 编译nim_duilib
-```
-#!/bin/bash
-cd ~/develop/nim_duilib/
-chmod +x macos_build.sh
-./macos_build.sh
-```
-编译完成后，在bin目录中生成了可执行文件。    
-如果希望支持CEF，可以参考相关文档[docs/CEF.md](docs/CEF.md)。
-
-## D. 编译过程（FreeBSD平台）
-### 一、准备工作：安装必备的软件
-```
-sudo pkg install git unzip python3 cmake ninja gn llvm fontconfig freetype2
-```
-### 二、使用脚本自动编译（推荐）
-该脚本自动完成相关源码下载和编译工作。    
-选定一个工作目录（注意事项：路径中不能包含空格，否则编译脚本会出错），创建一个脚本`build.sh`，将下面已经整理好脚本复制进去，保存文件。    
-然后在控制台，为脚本文件添加可执行权限，最后运行该脚本： 
-```
-chmod +x build.sh
-./build.sh
-```
-
-脚本文件内容如下：    
-```
-#!/usr/bin/env bash
-
-# Retry clone nim_duilib
-while true; do
-    if [ ! -d "./nim_duilib/.git" ]; then
-        git clone https://github.com/rhett-lee/nim_duilib
-    else
-        git -C ./nim_duilib pull
-    fi
-    if [ $? -ne 0 ]; then
-        sleep 10
-        continue
-    fi
-    break
-done
-
-chmod +x ./nim_duilib/build/build_duilib_all_in_one.sh
-./nim_duilib/build/build_duilib_all_in_one.sh
-```
-编译完成的示例程序位于bin目录中。
-
-​​注意：FreeBSD 平台不支持 CEF（Chromium Embedded Framework）。
-### 三、手动编译过程（FreeBSD平台）
-1. 设置工作目录：`~/develop`    
-2. 获取相关代码    
-（1）`git clone https://github.com/rhett-lee/nim_duilib`      
-（2）`git clone https://github.com/rhett-lee/skia_compile`    
-（3）`git clone https://github.com/google/skia.git`  
-（4）`git clone https://github.com/libsdl-org/SDL.git`  
-3. 编译Skia库    
-
-| 操作系统平台 |参考文档（网络链接） |  参考文档（本地文件） |
-| :---         | :---                |:---                   |
-|FreeBSD         |[FreeBSD下编译skia.md](https://github.com/rhett-lee/skia_compile/blob/main/FreeBSD下编译skia.md) | [FreeBSD下编译skia.md](../skia_compile/FreeBSD下编译skia.md) |
-
-    注意事项：skia源码编译的时候，只支持使用LLVM编译。
-4. 编译SDL库 
-```
-#!/usr/bin/env bash
-cd ~/develop
-cmake -S "./SDL/" -B "./SDL.build" -DCMAKE_INSTALL_PREFIX="./SDL3/" -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_X11_XSCRNSAVER=OFF -DSDL_X11_XTEST=OFF -DCMAKE_BUILD_TYPE=Release
-cmake --build ./SDL.build
-cmake --install ./SDL.build
-```
-5. 编译nim_duilib
-```
-#!/usr/bin/env bash
-cd ~/develop/nim_duilib/
-chmod +x ./build/freebsd_build.sh
-./build/freebsd_build.sh
-```
-编译完成后，在bin目录中生成了可执行文件。    
-
-## 开发计划
- - 继续丰富界面库的控件，完善界面库的功能
- - 跨平台（Windows/Linux/macOS/FreeBSD）窗口引擎（基于[SDL3.0](https://www.libsdl.org/)）的不断测试与完善（目前X11/XWayland桌面环境下较稳定，但纯Wayland桌面环境下问题较多）
- - 测试界面库，发现缺陷并修复，不断完善代码
-
-## AI 辅助开发（Claude Code 集成）
-
-nim_duilib 提供了 AI 友好的文档和技能（Skills），可配合 [Claude Code](https://docs.anthropic.com/en/docs/claude-code) 实现 AI 辅助界面开发。
-
-### 功能说明
-注册后，Claude Code 在**任何项目**中都可以使用以下 nim_duilib 专属技能：
-
-| 指令 / 技能 | 说明 |
+| 目录 | 说明 |
 | :--- | :--- |
-| `/nim-init` | 为当前项目初始化 nim_duilib 开发环境（复制 LLM 参考文档、更新 CLAUDE.md） |
-| `/nim-duilib-create-window` | 创建新窗口（自动生成 C++ 类 + XML 布局文件） |
-| `/nim-duilib-xml-layout` | 设计 XML 界面布局（表单、分栏、工具栏、卡片网格等模板） |
-| `/nim-duilib-add-control` | 添加控件（15+ 种控件的 XML 片段和 C++ 事件绑定代码） |
-| `/nim-duilib-event-handler` | 事件处理（XML 内联事件和 C++ Attach 绑定） |
-| `/nim-duilib-theme` | 主题定制（预定义颜色、字体、100+ 通用样式 Class 速查） |
-| `/nim-duilib-resource-pack` | 资源打包与部署（ZIP 打包、嵌入 EXE 单文件发布） |
+| `duilib/` | 库源码，按模块划分：`Core`、`Control`、`Box`、`Layout`、`Render`、`RenderSkia`、`Image`、`Animation`、`CEFControl`、`WebView2`、`Utils`、`third_party` |
+| `examples/` | 仓库附带多个可直接运行的示例，覆盖基础窗口、控件演示、渲染、布局与 WebView 等场景；清单见 [docs/Examples.md](docs/Examples.md) |
+| `bin/` | 示例程序输出目录，包含 `resources/` 皮肤与语言资源、CEF 运行时（构建后） |
+| `docs/` | 控件、布局、事件、部署等文档与截图，索引见 [docs/Summary.md](docs/Summary.md) |
+| `build/` | 统一构建入口 `build.py`、出包与发布脚本、VS 解决方案；对外说明文档在 `build/docs/`，测试脚本与内部回归测试文档在 `build/testing/`（[环境准备](build/docs/environment.md)、[构建参考手册](build/docs/build-reference.md)、[编译产物目录](build/docs/artifact-layout.md)、[平台测试矩阵](build/testing/docs/test-matrix.md)） |
+| `cmake/` | 公共 CMake 模块与第三方版本清单 |
+| `msvc/` | Windows 清单文件与 VS 工程公共配置（如 libpag 开关） |
+| `packaging/` | SDK 接入层（CMake 包与 MSVC props/targets） |
+| `licenses/` | 第三方组件的许可证文件 |
+| `out/<arch>/<Config>` | 构建树（生成） |
+| `lib/<arch>/<Config>` | 库产物（生成） |
+| `dist/<版本>` | 发布包（`pack` 生成） |
+| `.claude/` | Claude 的 AI 技能定义与注册脚本 |
+| `.workbuddy/` | WorkBuddy 的项目级 AI 技能（与 `.claude` 同源） |
+| `.trae/` | TRAE 的项目级 AI 技能（与 `.claude` 同源） |
 
-### 快速开始
+## 打包与发布
 
-**前提条件：** 已安装 [Claude Code](https://docs.anthropic.com/en/docs/claude-code)
+`pack` 用于生成可分发的完整 SDK 包（根 CMake 工程默认关闭 `install()`，仅在 `-DDUILIB_INSTALL=ON` 时为 vcpkg/Conan 与 `cmake --install` 生成安装规则）：
 
-**第一步：注册（只需执行一次）**
-
-在 nim_duilib 根目录下执行：
 ```bash
-# Windows (CMD / PowerShell)
-.claude\register.bat
-
-# Linux / macOS
-bash .claude/register.sh
-```
-注册脚本会将所有技能安装到 `~/.claude/skills/`，全局生效。
-
-**第二步：在你的应用项目中使用**
-
-在任何需要使用 nim_duilib 的项目中打开 Claude Code，输入：
-```
-/nim-init
-```
-AI 会自动为该项目配置 LLM 参考文档和 CLAUDE.md。之后即可直接用自然语言指示 Claude 完成界面开发，例如：
-- "创建一个设置窗口，包含用户名输入框和保存按钮"
-- "设计一个左侧导航栏 + 右侧内容区的布局"
-- "给这个按钮添加点击事件"
-- "把资源打包成单个 EXE"
-
-### 更新技能
-当 nim_duilib 的 AI 技能文件（`.claude/skills/`）有更新时，重新执行注册脚本即可：
-```bash
-cd nim_duilib
-.claude\register.bat   # Windows
-# bash .claude/register.sh  # Linux / macOS
+python3 build/build.py pack                    # Release SDK
+python3 build/build.py pack --config Debug     # Debug SDK（包名带 -debug）
+python3 build/build.py pack --with-cef         # 包含 CEF 运行时
+python3 build/build.py pack --with-examples    # 包含示例程序
+python3 build/build.py pack --out-dir dist     # 指定输出目录（默认为 dist）
 ```
 
-### 注销
-如需移除所有全局技能：
-```bash
-bash nim_duilib/.claude/unregister.sh
-```
+- 产物：`dist/` 下的压缩包，文件名格式为 `nim_duilib-<版本>-<系统>-<架构>[-mingw-gcc|-mingw-llvm][-sdl][-cef|-cef109][-examples][-dll][-debug].zip`；通过 `build/release.py package` 发布时输出到 `dist/<版本>/`。正式发布资产是 `.7z` 固实压缩包（体积约为 zip 的一半）：`build/release.py flow` 会在校验后自动转换并删除 zip，`SHA256SUMS.txt` 也按 7z 生成。
+- 包内包含：`include/duilib/`、`lib/`（平面结构，架构与配置由包名区分）、`bin/`（运行期 DLL 与 `bin/resources/`）、`msvc/`（Windows MSVC 接入层）、`lib/cmake/nim_duilib/`、`docs/`、`LICENSES/`、`VERSION`、`MANIFEST.txt`、`SHA256SUMS`。分发 SDK 时必须保留 `LICENSES/` 与第三方声明。
+- 验证：解压后按 [Release-Deployment.md](docs/Release-Deployment.md) 编译一个最小工程并运行；带示例的包可直接运行 `bin/` 下的程序。
+- CEF：编译与打包必须使用同一 CEF 版本（默认 156，Windows 7 用 `--cef-version 109`）；只加 `--with-examples` 不加 `--with-cef` 时会自动跳过 CEF 示例。
 
-### 文件结构
-```
-nim_duilib/.claude/
-├── register.bat / register.ps1 / register.sh   # 全局注册脚本
-├── unregister.sh                                # 注销脚本
-├── docs/
-│   └── nim-duilib-llm-reference.md              # LLM 完整参考手册
-└── skills/                                      # AI 技能定义
-    ├── nim-duilib-create-window.md
-    ├── nim-duilib-xml-layout.md
-    ├── nim-duilib-add-control.md
-    ├── nim-duilib-event-handler.md
-    ├── nim-duilib-theme.md
-    └── nim-duilib-resource-pack.md
-```
+应用发布时的运行期文件清单：
 
-## 参考文档
+| 文件/目录 | 何时需要 |
+| :--- | :--- |
+| 应用可执行文件 | 必须 |
+| `resources/` | 必须（XML 皮肤、语言、图片），除非应用自带完整主题资源 |
+| `bin/libcef_win/<arch>` 或 `bin/libcef_linux` | 使用 CEF 时（macOS 由 `.app` 携带） |
+| `WebView2Loader.dll` | 使用 WebView2 且 duilib 以动态 loader 构建时（仅 Windows；CMake 构建与 MinGW 均需，原生 VS 解决方案的静态 loader 无需） |
+| `duilib*.dll` | 使用 DLL 模式时 |
+| VC++ 运行库 | 默认静态运行库（/MT）无需分发；改用 `--md` 时需要 |
+| 字体 | Linux 使用系统字体，不随包分发 |
 
- - [快速上手](docs/Getting-Started.md)
- - [示例程序](docs/Examples.md)
- - [全局样式：字体、颜色、图片等资源](docs/Global.md)
- - [窗口的样式](docs/Window.md)
- - [容器的样式](docs/Box.md)
- - [控件的样式](docs/Control.md)
- - [菜单的样式](docs/Menu.md)
- - [控件的事件/消息](docs/Events.md)
- - [XML文件中各控件的节点名称](docs/XmlNode.md)
- - [XML文件中直接响应控件的事件](docs/XmlEvents.md)
- - [CEF控件](docs/CEF.md)
- - [项目编译相关文档和脚本](build/build.md)
- - [参考文档](docs/Summary.md)
+完整参数、包结构与各平台差异见 [build/docs/build-reference.md](build/docs/build-reference.md) 的「出包」章节与 [Release-Deployment.md](docs/Release-Deployment.md)。
 
-## 相关链接
-1. Skia的编译文档库，点击访问：[skia_compile](https://github.com/rhett-lee/skia_compile) ：    
-2. 本项目是直接在NIM_Duilib_Framework项目的基础上继续开发的，项目地址：[NIM_Duilib_Framework](https://github.com/netease-im/NIM_Duilib_Framework/)
-3. NIM_Duilib_Framework项目是基于duilib开发的，项目地址：[duilib](https://github.com/duilib/duilib)
+## 进阶用法
+
+按任务查找：
+
+**写界面**
+
+- 第一个窗口：[examples/basic](examples/basic) 是最小工程；分步教程见 [docs/Getting-Started.md](docs/Getting-Started.md)（以 VS 解决方案为例，依赖准备请以 `python3 build/build.py deps` 为准，构建入口见[快速开始](#快速开始)）；使用 CMake 的用户见 [docs/Getting-Started-CMake.md](docs/Getting-Started-CMake.md)。
+- 界面开发文档：[窗口](docs/Window.md)、[容器/布局](docs/Box.md)、[控件](docs/Control.md)、[菜单](docs/Menu.md)、[全局样式](docs/Global.md)、[事件](docs/Events.md)、[XML 节点](docs/XmlNode.md)、[XML 事件](docs/XmlEvents.md)、[XML 编辑辅助工具](docs/XmlTools.md)（解析错误定位、静态检查、编辑器补全与校验）。
+
+**内置窗口与通知**
+
+- [MessageBoxWnd](docs/MessageBox.md)、[ToastWnd](docs/Toast.md)、[SystemNotification](docs/SystemNotification.md)。
+
+**网页控件**
+
+- [CEF 控件](docs/CEF.md)、[WebView2 示例](examples/WebView2)；CEF 运行需要对应的运行时目录：Windows 为 `bin/libcef_win/<arch>`，Linux 为 `bin/libcef_linux`，macOS 由 App Bundle 自动携带（见 [build/docs/macos-app-bundle.md](build/docs/macos-app-bundle.md)）。
+
+**接入、构建与发布**
+
+- 完整参数见 [build/docs/build-reference.md](build/docs/build-reference.md)，依赖目录与发布打包说明见 [build/README.md](build/README.md)。
+- SDK 接入：[Release-Deployment.md](docs/Release-Deployment.md)、[cmake/README.md](cmake/README.md)（CMake 包接入与排障，含英文版）。
+- macOS App Bundle：[build/docs/macos-app-bundle.md](build/docs/macos-app-bundle.md)。
+
+**其他**
+
+- 启用 PAG：仅 Windows + MSVC 解决方案。将 [msvc/PropertySheets/LibPagSettings.props](msvc/PropertySheets/LibPagSettings.props) 中的 `LibPagEnabled` 改为 `1`，并按 [libpag-build.md](duilib/third_party/libpag/windows/libpag-build.md) 编译 libpag；CMake 构建不包含 PAG。
+- AI 辅助开发：见 [AI 辅助开发](#ai-辅助开发)；可从 `/nim-duilib-create-window`、`/nim-duilib-xml-layout`、`/nim-duilib-add-control`、`/nim-duilib-event-handler`、`/nim-duilib-theme`、`/nim-duilib-resource-pack` 开始。
+- 变更记录：[CHANGELOG.md](CHANGELOG.md)。
+
+## 常见问题
+
+下表中列出了最常见的现象与处理方式；如果表中没有，`doctor` 的输出与 [build/docs/build-reference.md](build/docs/build-reference.md) 的排障章节通常能定位到具体环节。
+
+| 现象 | 处理 |
+| :--- | :--- |
+| 首次构建很慢 / 失败于下载 | 首次需要编译 Skia 并下载 CEF；已有缓存或本地归档时用 `--offline`、`--cef-archive <file>` |
+| 构建中途提示磁盘空间不足 | 预留 10 GB 以上空闲空间；用 `--deps-root <dir>` 把依赖目录放到其他磁盘 |
+| `doctor` 报找不到 Visual Studio | 安装 VS 2022 或 2026 的 C++ 桌面开发工作负载；多版本并存时用 `--vs-version 17`（或 `18`）显式指定 |
+| 报 CMake 版本过低 | 升级到 CMake 3.25+；中科方德/UOS 自带的 CMake 低于 3.25，需手工安装，见 [environment.md](build/docs/environment.md) |
+| Skia 编译报 unknown target CPU 'x86-64-v3' / bad value 'x86-64-v3' | 编译器版本过低：安装 clang 12+（推荐）或 gcc 11+；中科方德/UOS 自带编译器不满足要求，需自行升级 |
+| 找不到 `python3` 命令 | 安装 Python 3 并确保 `python3` 在 PATH 中；Windows 的特殊处理见[快速开始](#快速开始)的 Windows 提示 |
+| 切换 Debug/Release 后 `bin/` 仍是旧示例 | `build.py` 会自动清理另一种配置的示例；手工调用 CMake 时需自行清理 `bin/` |
+| CEF 示例无法运行 | 确认运行时目录存在：Windows 为 `bin/libcef_win/<arch>`（CEF 109 为 `bin/libcef_win_109/<arch>`），Linux 为 `bin/libcef_linux`，macOS 由 App Bundle 自动携带（见 [build/docs/macos-app-bundle.md](build/docs/macos-app-bundle.md)）；出包用 `pack --with-cef`，且编译与打包的 CEF 版本要一致 |
+| Linux 下界面文字不显示 | 安装 fontconfig 与中文字体，见 [build/docs/environment.md](build/docs/environment.md) 第 4 节 |
+| WebView2 示例启动失败 | 确认 `WebView2Loader.dll` 已生成/复制到可执行文件同级，详见 [cmake/README.md](cmake/README.md) 的常见问题 |
+| 不知道如何创建自己的工程 | 见[下一步：创建你的第一个应用](#下一步创建你的第一个应用)；正式项目按 [Release-Deployment.md](docs/Release-Deployment.md) 接入 SDK |
+| 打包后不确定要带哪些文件 | 见[打包与发布](#打包与发布)中的运行期文件清单 |
+| 其他构建问题 | [build/docs/build-reference.md §10 排障](build/docs/build-reference.md) |
+
+## 社区与贡献
+
+- **提问与讨论**：用法、选型、经验分享请到 [Discussions](https://github.com/rhett-lee/nim_duilib/discussions)；可复现的缺陷与明确的功能需求提到 [Issues](https://github.com/rhett-lee/nim_duilib/issues)，仓库提供 [bug 报告](.github/ISSUE_TEMPLATE/bug_report.md) 与 [功能建议](.github/ISSUE_TEMPLATE/feature_request.md) 模板。
+- **贡献代码**：先读[贡献指南](CONTRIBUTING.md)；PR 请指向 `develop` 分支，提交前建议运行 `python3 build/build.py test`，并确保至少一个平台的 Release 构建通过；新增或修改文档时保持中英文成对（`X.md` / `X.en.md`）。PR 检查清单见 [PR 模板](.github/pull_request_template.md)。
+- **行为准则**：所有项目空间遵循[行为准则](CODE_OF_CONDUCT.md)，遇到不可接受的行为请私密联系维护者。
+- **安全漏洞**：按[安全策略](SECURITY.md)私密报告，不要提交公开 Issue。
+- **平台验证招募**：macOS arm64、Linux arm64 与 Ubuntu 之外的发行版目前没有完整验证记录（见[平台验证状态](#平台验证状态)）。如果你在这些环境跑通了构建或示例，欢迎在 Issues 提交说明平台、编译器/版本、构建命令与运行结果，我们会据实更新文档。
+- **贡献者**：感谢所有[贡献者](https://github.com/rhett-lee/nim_duilib/graphs/contributors)，提交历史与各自改动可在该页面查看。
+- **当前开发计划**：丰富控件与功能；持续测试和完善基于 SDL3 的跨平台窗口引擎（X11、XWayland 与纯 Wayland 均已适配，无已知问题）；修复缺陷。
+- **许可证**：本项目使用 MIT 协议，见 [LICENSE](LICENSE)。分发衍生程序时请保留版权声明与许可文本。
+- **第三方组件**：汇总见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)，逐项许可证在 [licenses/](licenses)；SDK 包内为 `LICENSES/`，分发 SDK 时必须一并保留。
+
+## 与上游 duilib / NIM_Duilib_Framework 的差异
+
+本项目在 NIM_Duilib_Framework 基础上做了系统性改造：代码按功能模块拆分、XML 解析替换为 pugixml、移除 base 库依赖、集成 Skia 与 SDL3、重写布局体系，并新增 50+ 个控件/容器。因此它与上游在 API、XML 属性与控件行为上都可能存在差异，上游文档不能直接当作本项目文档使用；从上游迁移时建议先按清单核对。
+
+完整的差异清单（十余项整体改进、二十余项功能完善、50+ 个新增控件/容器、性能优化、示例程序与文档）以及上游项目链接，见 [docs/Differences.md](docs/Differences.md)。控件属性与用法以 [docs/Control.md](docs/Control.md) 为准。

@@ -10,14 +10,21 @@
 
 namespace ui {
 
+/** 数据内容发生变化时的通知回调，参数为发生变化的数据范围 [nStartIndex, nEndIndex]
+*/
 typedef std::function<void(size_t nStartIndex, size_t nEndIndex)> DataChangedNotify;
+/** 数据项个数发生变化时的通知回调
+*/
 typedef std::function<void()> CountChangedNotify;
 
 class VirtualListBox;
-class DUILIB_API VirtualListBoxElement : public virtual SupportWeakCallback
+/** 虚表数据代理接口：为 VirtualListBox 提供数据项的创建、填充与选择状态管理
+*/
+class DUILIB_API VirtualListBoxElement : public SupportWeakCallback
 {
 public:
     VirtualListBoxElement();
+    virtual ~VirtualListBoxElement() = default;
 
     /** 创建一个数据项
     * @param [in] pVirtualListBox 关联的虚表的接口
@@ -58,7 +65,7 @@ public:
     virtual bool IsMultiSelect() const = 0;
 
     /** 设置是否支持多选，由界面层调用，保持与界面控件一致
-    * @return bMultiSelect true表示支持多选，false表示不支持多选
+    * @param [in] bMultiSelect true表示支持多选，false表示不支持多选
     */
     virtual void SetMultiSelect(bool bMultiSelect) = 0;
 
@@ -133,7 +140,7 @@ public:
     virtual bool IsMultiSelect() const override;
 
     /** 设置是否支持多选，由界面层调用，保持与界面控件一致
-    * @return bMultiSelect true表示支持多选，false表示不支持多选
+    * @param [in] bMultiSelect true表示支持多选，false表示不支持多选
     */
     virtual void SetMultiSelect(bool bMultiSelect) override;
 
@@ -226,6 +233,17 @@ public:
     */
     void EnsureVisible(size_t nElementIndex, bool bToTop);
 
+    /** 是否允许刷新界面
+    * @param [in] bEnable 如果为true，允许通过Refresh系列函数刷新界面; 如果为false，则禁止通过Refresh系列函数刷新界面，
+                          并且数据变化的时候也不会自动刷新界面
+    * @return 返回旧的IsEnableRefresh()状态
+    */
+    bool SetEnableRefresh(bool bEnable);
+
+    /** 判断是否允许刷新界面
+    */
+    bool IsEnableRefresh() const;
+
     /** 刷新指定范围的数据，保持数据与界面显示同步，数据范围: [nStartElementIndex, nEndElementIndex]
     * @param [in] nStartElementIndex 数据的开始下标
     * @param [in] nEndElementIndex 数据的结束下标
@@ -233,7 +251,7 @@ public:
     void RefreshElements(size_t nStartElementIndex, size_t nEndElementIndex);
 
     /** 刷新指定的数据，保持数据与界面显示同步
-    * @param [elementIndexs] 列表中为元素索引号，有效范围：[0, GetElementCount())
+    * @param [in] elementIndexs 列表中为元素索引号，有效范围：[0, GetElementCount())
     */
     void RefreshElements(const std::vector<size_t>& elementIndexs);
 
@@ -460,6 +478,8 @@ protected:
     VirtualLayout* GetVirtualLayout() const;
 
 public:
+    /** 界面控件（Item）与数据元素（Element）的索引对应关系，用于界面刷新
+    */
     struct RefreshData
     {
         size_t nItemIndex = Box::InvalidIndex;      //界面控件的索引号
@@ -475,6 +495,15 @@ public:
     /** 执行了界面控件填充操作, 触发界面控件填充事件
     */
     virtual void OnFilledElements(const RefreshDataList& refreshDataList);
+
+protected:
+    /** 数据内容发生变化，在事件中需要重新加载展示数据，子类可重写此函数，来拦截自动刷新界面
+    */
+    virtual void OnModelDataChanged(size_t nStartElementIndex, size_t nEndElementIndex);
+
+    /** 数据个数发生变化，在事件中需要重新加载展示数据，子类可重写此函数，来拦截自动刷新界面
+    */
+    virtual void OnModelCountChanged();
 
 protected:
     /** 创建一个子项
@@ -493,13 +522,11 @@ protected:
     */
     void ReArrangeChild(bool bForce);
 
-    /** 数据内容发生变化，在事件中需要重新加载展示数据
+    /** 刷新可见区域内满足条件的数据元素（OnModelDataChanged 与 RefreshElements 的公共扫描逻辑）
+    * @param [in] isElementNeedRefresh 判断一个数据元素是否需要刷新的回调
+    * @param [in] nTargetCount 需要刷新的元素个数，为0表示不限制（命中足量元素后提前结束扫描）
     */
-    void OnModelDataChanged(size_t nStartElementIndex, size_t nEndElementIndex);
-
-    /** 数据个数发生变化，在事件中需要重新加载展示数据
-    */
-    void OnModelCountChanged();
+    void RefreshVisibleElements(const std::function<bool(size_t)>& isElementNeedRefresh, size_t nTargetCount);
 
     /** 是否允许从界面状态同步到存储状态
     */
@@ -576,6 +603,10 @@ private:
     /** 是否允许从界面状态同步到存储状态
     */
     bool m_bEnableUpdateProvider;
+
+    /** 是否允许刷新界面
+    */
+    bool m_bEnableRefresh;
 };
 
 /** 横向布局的虚表ListBox

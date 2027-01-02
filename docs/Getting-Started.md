@@ -1,8 +1,18 @@
-# 快速上手（Windows系统，以VS 2022为例）
+简体中文 | [English](Getting-Started.en.md)
 
-此示例将引导你快速部署一个基于 nim_duilib 的基本应用，此示例与 `examples` 中的 `basic` 项目相似，如果你更喜欢查看代码，可以打开`examples.sln`工程，参考示例代码而无需多花费时间。
+# 快速上手（Windows 系统，以 VS 2022 为例）
 
-## 获取项目代码并编译
+> 使用 CMake 的用户（Windows/Linux/macOS/FreeBSD），请参考 [快速上手（CMake）](Getting-Started-CMake.md)。
+
+此示例将引导你快速部署一个基于 nim_duilib 的基本应用。此示例与 `examples` 中的 `basic` 项目相似；如果你更喜欢直接看代码，可以打开 `build\examples.sln` 工程，参考示例代码而无需多花费时间。
+
+## 前置条件
+
+- Windows 10/11 x64；需要兼容 Windows 7 时使用 CEF 109（见 [CEF.md](CEF.md)）。
+- 编译环境（Visual Studio 2022/2026 与 C++ 工作负载、Windows 11 SDK 10.0.26100+、LLVM/clang、Git 2.44+、Python 3.8+、命令行可用的 `python3` 命令、路径不含空格等）统一见源码仓库的 [环境准备](../build/docs/environment.md) 的 Windows 一节（SDK 包内不含该文档）。装好后先运行 `python3 build/build.py doctor` 自检，确认没有 `[ERROR]` 再继续。
+- 不用 CEF 时可执行 `python build/build.py deps --no-cef`，并改用 `build\examples_no_cef.sln` 编译示例。
+
+## 获取项目代码并准备依赖
 
 1. 获取项目代码
 
@@ -10,35 +20,46 @@
 git clone https://github.com/rhett-lee/nim_duilib
 ```
 
-2. 获取skia代码的编译方法和修改的代码（nim_duilib使用skia作为绘制引擎，所以先要编译skia）
+2. 自检环境（只读，不下载、不修改文件；确认没有 `[ERROR]`）
 
 ```bash
-git clone https://github.com/rhett-lee/skia_compile
+cd nim_duilib
+python build/build.py doctor
 ```
 
-3. 编译skia源码：按照skia_compile项目文档[Windows下编译skia.md](https://github.com/rhett-lee/skia_compile/blob/main/Windows%E4%B8%8B%E7%BC%96%E8%AF%91skia.md)中的方法，编译出skia相关的lib文件    
-   注意事项：skia源码应该与nim_duilib源码位于相同的目录下。    
-   注意事项：skia源码编译的时候，应使用LLVM编译，程序运行比较流畅；如果使用VS编译，运行速度很慢，界面比较卡。    
-   检查方法：编译成功以后，在skia/out的子目录下，有生成skia.lib等lib文件。
-4. 在工作目录内，几个项目的源码目录的基本结构如下    
+3. 准备 Skia 绘制引擎等依赖（Skia 补丁归档随仓库提交在 `build/skia_patch/`，无需克隆外部仓库）
+
+```bash
+python build/build.py deps
+```
+
+Windows 上如果没有 `python3` 命令，请使用 `python` 或 `py -3` 执行；Linux/macOS 上通常使用 `python3`。编译 Skia 的脚本固定调用 `python3`，请按上文“前置条件”确保命令行中存在该命令（复制 `python.exe` 为 `python3.exe`）。
+如果不需要 CEF，可以执行 `python build/build.py deps --no-cef`，并改用 `build\examples_no_cef.sln` 编译示例。
+
+依赖准备完成后，Skia 源码位于与 `nim_duilib` 同级的 `skia/` 目录，并在 `skia/out/<平台配置目录>/` 下生成 `skia.lib` 等库文件（例如 x64 的 Debug 配置对应 `skia/out/llvm.x64.debug/skia.lib`）。使用现成的 VS 解决方案时，也必须先执行这一步。
+
+4. 在工作目录内，几个项目的源码目录的基本结构如下
 
 <img src="./Images/vs00.png"/>
 
-5. 编译nim_duilib：进入 `nim_duilib` 目录，使用 Visual Studio 打开 `examples.sln`，选择编译选项为Debug|x64或者Release|x64，按下 F7 即可编译所有示例程序（编译完成的示例程序位于bin目录中）。
+## 编译现有示例
+
+使用 Visual Studio 打开 `build\examples.sln`，选择 Debug|x64 或 Release|x64，按下 F7 即可编译所有示例程序。编译生成的可执行程序位于仓库根目录的 `bin` 目录中。
 
 ## 创建基础工程
 
-使用 Visual Studio 打开项目目录中 `examples.sln` 解决方案，新建一个 Windows 桌面应用，来一步一步完成第一个基于 duilib 界面库的程序。
+使用 Visual Studio 打开 `build\examples.sln` 解决方案，新建一个 Windows 桌面应用，来一步一步完成第一个基于 duilib 界面库的程序。
 
-1. 在`examples.sln` 解决方案中新建一个 Windows 桌面程序（VS2022，程序类型为：Windows Desktop Application）。
-假定程序名为：`MyDuilibApp`，源码放在`examples`子目录中。    
+1. 在解决方案中新建一个 Windows 桌面程序（VS2022，程序类型为：Windows Desktop Application）。
+假定程序名为 `MyDuilibApp`，位置选择仓库根目录下的 `examples` 目录（创建后工程文件位于 `examples\MyDuilibApp\MyDuilibApp.vcxproj`），平台选择 x64。    
 
 <img src="./Images/vs01.png"/>
 
-2. 将生成的代码清理一下，只保留关键的 wWinMain 函数：
-```cpp
-#include "MainThread.h"
+2. 关闭预编译头（推荐）。VS 的工程模板默认启用预编译头，而 nim_duilib 提供的属性文件没有配置预编译头，直接删除模板中的 `pch.h`/`pch.cpp` 会导致编译失败。
+可在“项目属性 → C/C++ → 预编译头 → 预编译头”中选择“不使用预编译头”，然后删除 `pch.h`、`pch.cpp` 以及代码中的 `#include "pch.h"`；也可以保留这些文件并保持预编译头开启。
 
+3. 清理生成的代码，只保留关键的 wWinMain 函数（`MainThread` 在后面的“引入线程库”一节创建，届时再补上对它的调用）：
+```cpp
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_opt_ HINSTANCE hPrevInstance,
                      _In_ LPWSTR    lpCmdLine,
@@ -54,119 +75,24 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 ```
 
 ## 配置项目属性
-- 使用nim_duilib提供的通用配置（`msvc\PropertySheets\BinCommonSettings.props`）    
+- 使用 nim_duilib 提供的通用配置（`msvc\PropertySheets\BinCommonSettings.props`）    
 （1）用文本编辑器打开刚刚创建的工程文件（`examples\MyDuilibApp\MyDuilibApp.vcxproj`）    
-（2）找到`<Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />`这一行的位置，在这行的后面插入一行，添加一下内容：    
+（2）找到 `<Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />` 这一行的位置，在这行的后面插入一行，添加以下内容：    
          `<Import Project="..\..\msvc\PropertySheets\BinCommonSettings.props" />`    
-（3）保存该工程文件的修改，如果已经在VS中打开，需要重新加载。    
+（3）保存该工程文件的修改，如果已经在 VS 中打开，需要重新加载。    
 
 <img src="./Images/vs02.png"/>
 
-- 项目右键->添加->引用，将 duilib作为引用项目，这样就不需要手动引入库文件了。
+- 项目右键 -> 添加 -> 引用，将 duilib 作为引用项目，这样就不需要手动引入库文件了。
 
 <img src="./Images/vs03.png"/>
 
 添加成功后，可以看到引用成功的项目：    
 <img src="./Images/vs04.png"/>  
 
-## 引入线程库
-
-在创建的项目中增加自定义的线程类MainThread（主线程和一个工作线程）    
-创建两个文件（`MainThread.h` 和 `MainThread.cpp`），并添加到VS工程中，两个文件的内容分别如下：
-
-MainThread.h    
-```cpp
-#ifndef EXAMPLES_MAIN_THREAD_H_
-#define EXAMPLES_MAIN_THREAD_H_
-
-// duilib
-#include "duilib/duilib.h"
-
-/** 主线程
-*/
-class MainThread : public ui::FrameworkThread
-{
-public:
-    MainThread();
-    virtual ~MainThread() override;
-
-private:
-    /** 运行前初始化，在进入消息循环前调用，如果初始化失败则不进入消息循环
-    * @return 初始化成功返回true，初始化失败返回false
-    */
-    virtual bool OnInit() override;
-
-    /** 退出时清理，在退出消息循环后调用
-    */
-    virtual void OnCleanup() override;
-};
-
-#endif // EXAMPLES_MAIN_THREAD_H_
-```
-
-MainThread.cpp    
-```cpp
-#include "MainThread.h"
-#include "MainForm.h"
-
-MainThread::MainThread() :
-    FrameworkThread(_T("MainThread"), ui::kThreadUI)
-{
-}
-
-MainThread::~MainThread()
-{
-}
-
-bool MainThread::OnInit()
-{
-    //初始化全局资源, 使用本地文件夹作为资源
-    ui::FilePath resourcePath = ui::GlobalManager::GetResourceRootPath(false);
-    ui::GlobalManager::Instance().Startup(ui::LocalFilesResParam(resourcePath));
-
-    //在下面加入启动窗口代码
-    //
-    //创建一个默认带有阴影的居中窗口
-    MainForm* window = new MainForm();
-    window->CreateWnd(nullptr, ui::WindowCreateParam(_T("MyDuilibApp"), true));
-    window->PostQuitMsgWhenClosed(true);
-    window->ShowWindow(ui::kSW_SHOW_NORMAL);
-    return true;
-}
-
-void MainThread::OnCleanup()
-{
-    ui::GlobalManager::Instance().Shutdown();
-}
-```
-
-在 wWinMain 实例化主线程对象，并调用执行主线程循环，添加后 wWinMain 函数修改如下：
-
-```cpp
-#include "MainThread.h"
-
-int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
-                     _In_opt_ HINSTANCE hPrevInstance,
-                     _In_ LPWSTR    lpCmdLine,
-                     _In_ int       nCmdShow)
-{
-    UNREFERENCED_PARAMETER(hPrevInstance);
-    UNREFERENCED_PARAMETER(lpCmdLine);
-
-    //创建主线程
-    MainThread thread;
-
-    //执行主线程消息循环
-    thread.RunMessageLoop();
-
-    //正常退出程序
-    return 0;
-}
-```
-
 ## 创建一个简单窗口
 
-创建一个窗口类MainForm，继承 `ui::WindowImplBase` 类，并覆写 `GetSkinFolder` `GetSkinFile` 等方法。
+创建一个窗口类 MainForm，继承 `ui::WindowImplBase` 类，并覆写 `GetSkinFolder`、`GetSkinFile` 等方法。
 
 ```cpp
 //MainForm.h
@@ -239,7 +165,7 @@ void MainForm::OnInitWindow()
 
 在我们创建的窗口类中，指定了窗口描述文件目录是 `my_duilib_app`，指定窗口的描述文件为 `MyDuilibForm.xml`。
 接下来在 `bin\resources\themes\default` 目录下创建 `my_duilib_app` 文件夹并新建一个 `MyDuilibForm.xml` 文件，写下如下内容。    
-注意事项：XML文件的编码格式是UTF-8。  
+注意事项：XML 文件的编码格式是 UTF-8；该文件不需要加入 VS 工程，程序运行时直接从 `bin\resources` 目录读取。  
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <Window size="75%,75%" min_size="240,100"
@@ -249,20 +175,18 @@ void MainForm::OnInitWindow()
     <!-- 整个窗口中，所有控件都放在这个VBox容器中 -->
     <VBox bkcolor="bg_window_main">
         <!-- 标题栏区域 -->
-        <HBox name="window_title_bar" width="stretch" height="36" bkcolor="bg_titlebar">
+        <HBox class="window_title_bar">
             <!-- 标题栏：窗口左上角显示区域 -->
             <Control mouse_enabled="false"/>
             <!-- 标题栏：右侧窗口控制区域，窗口最小化、最大化、还原、关闭按钮 -->
-            <HBox margin="0,0,0,0" valign="center" width="auto" height="36">
-                <Button class="btn_switch_theme" height="32" width="40" name="btn_window_theme" margin="0,2,0,2"/>
-                <Button class="btn_switch_lang" height="32" width="40" name="btn_window_language" margin="0,2,0,2"/>
-                <Button class="btn_wnd_fullscreen_11" height="32" width="40" name="btn_window_fullscreen" margin="0,2,0,2"/>
-                <Button class="btn_wnd_min_11" height="32" width="40" name="btn_window_min" margin="0,2,0,2"/>
-                <Box height="stretch" width="40" margin="0,2,0,2">
-                    <Button class="btn_wnd_max_11" height="32" width="stretch" name="btn_window_max"/>
-                    <Button class="btn_wnd_restore_11" height="32" width="stretch" name="btn_window_restore" visible="false"/>
+            <HBox valign="center" width="auto" height="${SIZE_TITLEBAR_HEIGHT}">
+                <Button class="btn_window_fullscreen" margin="0,2,0,2"/>
+                <Button class="btn_window_min" margin="0,2,0,2"/>
+                <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
+                    <Button class="btn_window_max" margin="0"/>
+                    <Button class="btn_window_restore" visible="false" margin="0"/>
                 </Box>
-                <Button class="btn_wnd_close_11" height="stretch" width="40" name="btn_window_close" margin="0,0,0,2"/>
+                <Button class="btn_window_close" margin="0"/>
             </HBox>
         </HBox>
         <!-- 标题栏区域结束 -->
@@ -270,47 +194,148 @@ void MainForm::OnInitWindow()
         <!-- 工作区域，除了标题栏外的内容都放在这个大的Box区域 -->
         <Box bkcolor="bg_container">
             <VBox margin="0,0,0,0" valign="center" halign="center">
-                <Label name="tooltip" text="这是一个简单的nim_duilib窗口，带有标题栏和常规按钮。" height="100%" width="100%" text_align="hcenter,vcenter"/>
+                <Label name="tooltip" text="这是一个简单的 nim_duilib 窗口，带有标题栏和常规按钮。" height="100%" width="100%" text_align="hcenter,vcenter"/>
             </VBox>
         </Box>
     </VBox>
 </Window>
 ```
 
-## 显示窗口
+说明：本示例没有放置主题切换按钮和语言切换按钮。界面资源的查找顺序是：当前颜色主题目录（如 `themes\color_light`）→ 图标主题目录 → 默认主题目录（`themes\default`），逐级回退查找，因此放在 `themes\default\my_duilib_app` 下的皮肤在切换主题后仍能正常加载，不需要复制到其他主题目录。只有需要针对某个主题替换外观时，才把同名文件放到 `themes\color_light` 或 `themes\color_dark` 下覆盖默认资源。如需这两个按钮，在标题栏右侧区域加入 `<Button class="btn_switch_theme" margin="0,2,0,2"/>` 和 `<Button class="btn_switch_language" margin="0,2,0,2"/>` 即可（这两个内置 Class 已定义 `control_name`，`WindowImplBase` 会自动弹出选择菜单并刷新界面），完整写法可参考 `bin/resources/themes/default/basic/basic.xml`。
 
-在主线程的 `MainThread::OnInit` 方法中，创建窗口并居中显示，创建窗口前先引入窗口的头文件，修改后的代码如下：    
-（首先在文件中包含头文件：`#include "MainForm.h"`）
+## 引入线程库
 
+在创建的项目中增加自定义的线程类 MainThread（界面主线程）    
+创建两个文件（`MainThread.h` 和 `MainThread.cpp`），并添加到 VS 工程中，两个文件的内容分别如下：
+
+MainThread.h    
 ```cpp
+#ifndef EXAMPLES_MAIN_THREAD_H_
+#define EXAMPLES_MAIN_THREAD_H_
+
+// duilib
+#include "duilib/duilib.h"
+
+/** 主线程
+*/
+class MainThread : public ui::FrameworkThread
+{
+public:
+    MainThread();
+    virtual ~MainThread() override;
+
+private:
+    /** 运行前初始化，在进入消息循环前调用，如果初始化失败则不进入消息循环
+    * @return 初始化成功返回true，初始化失败返回false
+    */
+    virtual bool OnInit() override;
+
+    /** 退出时清理，在退出消息循环后调用
+    */
+    virtual void OnCleanup() override;
+};
+
+#endif // EXAMPLES_MAIN_THREAD_H_
+```
+
+MainThread.cpp    
+```cpp
+#include "MainThread.h"
+#include "MainForm.h"
+
+MainThread::MainThread() :
+    FrameworkThread(_T("MainThread"), ui::kThreadUI)
+{
+}
+
+MainThread::~MainThread()
+{
+}
+
 bool MainThread::OnInit()
 {
-    //初始化全局资源, 使用本地文件夹作为资源
-    ui::FilePath resourcePath = ui::GlobalManager::GetResourceRootPath(false);
-    ui::GlobalManager::Instance().Startup(ui::LocalFilesResParam(resourcePath));
+    //初始化全局资源，使用本地文件夹作为资源（资源目录为：可执行文件目录/resources/）
+    ui::FilePath resourcePath = ui::GlobalManager::GetResourceRootPath();
+    if (!ui::GlobalManager::Instance().Startup(ui::LocalFilesResParam(resourcePath))) {
+        //资源加载失败（通常是 bin/resources 目录不存在），返回false后不会进入消息循环
+        return false;
+    }
 
-    //在下面加入启动窗口代码
-    //
-    //创建一个默认带有阴影的居中窗口
+    //创建并显示主窗口（居中显示，默认带有阴影）
     MainForm* window = new MainForm();
     window->CreateWnd(nullptr, ui::WindowCreateParam(_T("MyDuilibApp"), true));
     window->PostQuitMsgWhenClosed(true);
     window->ShowWindow(ui::kSW_SHOW_NORMAL);
     return true;
 }
+
+void MainThread::OnCleanup()
+{
+    ui::GlobalManager::Instance().Shutdown();
+}
 ```
 
-这样一个简单的带有最小化、最大化、还原和关闭按钮、全屏按钮，具有阴影效果和一行文字提示的窗口就创建出来了，你可以编译运行以下代码看一看窗口效果。
-   
-## 在程序中使用libCEF
+在 wWinMain 实例化主线程对象，并调用执行主线程循环，添加后 wWinMain 函数修改如下：
+
+```cpp
+#include "MainThread.h"
+
+int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
+                     _In_opt_ HINSTANCE hPrevInstance,
+                     _In_ LPWSTR    lpCmdLine,
+                     _In_ int       nCmdShow)
+{
+    UNREFERENCED_PARAMETER(hPrevInstance);
+    UNREFERENCED_PARAMETER(lpCmdLine);
+
+    //创建主线程
+    MainThread thread;
+
+    //执行主线程消息循环
+    thread.RunMessageLoop();
+
+    //正常退出程序
+    return 0;
+}
+```
+
+## 编译运行
+
+1. 在解决方案资源管理器中右键 `MyDuilibApp` 项目，选择“设为启动项目”。
+2. 选择 Debug|x64 或 Release|x64，按 F5 编译并运行。
+
+这样一个简单的带有最小化、最大化、还原和关闭按钮、全屏按钮，具有阴影效果和一行文字提示的窗口就创建出来了。
+
+程序从可执行文件所在目录查找资源（即 `bin\resources`），因此不需要额外设置 VS 的调试工作目录。如果出现窗口空白或创建失败，请检查：
+- `bin\resources` 目录是否存在（仓库中已包含该目录）；
+- `bin\resources\themes\default\my_duilib_app\MyDuilibForm.xml` 是否存在，且文件编码为 UTF-8。
+
+## 在程序中使用 libCEF
 可以参考相关的文档[CEF.md](CEF.md)
 
-## 关于Visual Studio的工程配置
-项目中关于Visual Studio的工程配置是使用属性文件，保存在以下目录：`nim_duilib\msvc\PropertySheets`
+## 统一构建入口与跨平台编译
+Windows / Linux / macOS / FreeBSD 使用同一个构建脚本 `build/build.py`（并非只适用于 Windows）：
+
+```bash
+python3 build/build.py doctor   # 环境自检（只读，确认没有 [ERROR]）
+python3 build/build.py deps     # 只准备依赖（Skia / SDL3 / CEF）
+python3 build/build.py          # 准备依赖并编译（默认 Release）
+```
+
+常用参数：`--config Debug|Release`、`--arch auto|x86|x64|arm64`、`--dll`、`--sdl`、`--no-cef`、`--jobs N`；完整参数说明见 [build/docs/build-reference.md](../build/docs/build-reference.md)。
+- 各平台编译环境与系统依赖安装：统一见 [build/docs/environment.md](../build/docs/environment.md)（Windows / macOS / FreeBSD / Linux 各发行版）。
+- macOS 应用打包（App Bundle）：见 [build/docs/macos-app-bundle.md](../build/docs/macos-app-bundle.md)
+- Windows 上没有 `python3` 命令时，可以使用 `python build/build.py` 或 `py -3 build/build.py`。
+
+## 关于 Visual Studio 的工程配置
+项目中关于 Visual Studio 的工程配置是使用属性文件，保存在以下目录：`nim_duilib\msvc\PropertySheets`
+
+需要启用 SDL3 时，见该目录 [README](../msvc/PropertySheets/README.md) 第 7 节：把 `SDLSettings.props` 的 `SDLEnabled` 改为 `1`，并按实际构建的配置执行 `python3 build/build.py deps --sdl --config Release`（Debug 换 `Debug`）。静态（非 DLL）模式链接 `SDL3-static.lib`，运行期不需要 `SDL3.dll`；DLL 模式使用 `deps --sdl --dll` 并保持 `duilib_dll.flag` 存在。
     
-## 如何设置项目中使用的源代码文件编码为UTF-8格式
-1. 在项目根目录创建一个格式配置文件，文件名为：.editorconfig
-2. 文件内容如下：
+## 如何设置项目中使用的源代码文件编码为 UTF-8 格式
+仓库根目录已经提供了 `.editorconfig` 文件，使用本仓库时无需再创建。如果需要在其他工程中配置，可参考以下步骤：
+1. 在工程根目录创建格式配置文件，文件名为：`.editorconfig`
+2. 文件内容如下（EditorConfig 规范不支持行尾注释，注释需要单独占一行）：
 ```
 # Visual Studio generated .editorconfig file with C++ settings.
 root = true
@@ -319,12 +344,29 @@ root = true
 
 # Visual C++ Formatting settings
 
-end_of_line = crlf               # 行尾格式，可选值为 lf（Unix 风格）、cr（Mac 风格）或 crlf（Windows 风格）
-charset = utf-8                  # 文件编码字符集为 UTF-8（可选值为 utf-8、utf-8-bom、latin1 等）
-trim_trailing_whitespace = true  # 删除文件末尾空格
-insert_final_newline = true      # 末尾插入新行
-indent_style = space             # 以空格代替 tab
-indent_size = 4                  # 代替 tab 的空格数量
-tab_width = 4                    # 制表符的宽度
+# 行尾格式，可选值为 lf（Unix 风格）、cr（Mac 风格）或 crlf（Windows 风格）
+end_of_line = crlf
+# 文件编码字符集为 UTF-8（可选值为 utf-8、utf-8-bom、latin1 等）
+charset = utf-8
+# 删除文件末尾空格
+trim_trailing_whitespace = true
+# 末尾插入新行
+insert_final_newline = true
+# 以空格代替 tab
+indent_style = space
+# 代替 tab 的空格数量
+indent_size = 4
+# 制表符的宽度
+tab_width = 4
 ```
-3. 该方法适用于Visual Studio 2022。
+3. 该方法适用于 Visual Studio 2017 及以上版本。
+
+## 下一步
+
+窗口已经能运行了，接下来按顺序做下去：
+
+1. 在窗口里加控件、绑定事件、做列表、接多语言并打包分发：[第一个应用：从窗口到可分发程序](FirstApp.md)
+2. 需要中英文切换时看：[多语言（界面文本与语言切换）](MultiLang.md)
+3. 界面布局与常用控件：[容器与布局](Box.md)、[控件参考](Control.md)、[事件使用指南](Events.md)、[全局样式（字体/颜色/图片）](Global.md)
+4. 对照示例改成自己的界面：[示例程序说明](Examples.md)（按“你想做什么”选示例）
+5. 用独立工程的 SDK 包接入：见 [SDK 使用说明](Release-Deployment.md)，或在 [快速上手（CMake）](Getting-Started-CMake.md) 末尾查看“使用 SDK 的正式项目”。

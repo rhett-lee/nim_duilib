@@ -1,6 +1,37 @@
+简体中文 | [English](WindowShadow.en.md)
+
 # 窗口阴影使用指南
 
 本文从用户使用角度介绍 duilib 中窗口阴影（Window Shadow）的功能，包括 XML 配置、C++ 代码接口、可用的阴影类型以及跨平台兼容性说明等，供开发者参考。
+
+## 目录
+
+- [快速选择](#快速选择)
+- [1. 功能简介](#1-功能简介)
+- [2. 快速上手](#2-快速上手)
+- [3. XML 配置属性](#3-xml-配置属性)
+- [4. 阴影类型 shadow_type](#4-阴影类型-shadow_type)
+- [5. 自定义阴影](#5-自定义阴影shadow_typecustom)
+- [6. C++ 代码接口](#6-c-代码接口)
+- [7. 常用窗口 XML 模板](#7-常用窗口-xml-模板)
+- [8. 与其他窗口属性的关系](#8-与其他窗口属性的关系)
+- [9. 常见问题](#9-常见问题)
+- [10. 相关文档与源码](#10-相关文档与源码)
+
+## 快速选择
+
+| 场景 | 推荐配置 | 说明 |
+| :--- | :--- | :--- |
+| 普通窗口，跨平台一致 | `shadow_type="big_round"` | 自绘阴影，圆角，效果稳定 |
+| 希望贴近系统原生窗口 | `shadow_type="system_default"` | Windows / macOS 可用；Linux 自动回退 |
+| Win11 圆角系统阴影 | `shadow_type="system_round"` | 仅 Win11 / macOS 支持 |
+| 菜单、下拉、Tooltip | `shadow_type="menu_round"` | 小阴影，适合弹出层 |
+| 不需要阴影，但保留圆角 | `shadow_type="none_round"` | 框架自动裁剪圆角 |
+| 完全不要阴影和圆角 | `shadow_type="none"` 或 `shadow_attached="false"` | 直角窗口 |
+| 使用自己的阴影素材 | `shadow_type="custom"` | 需配置 `shadow_image`、`shadow_corner` 等 |
+| OpenGL 渲染窗口 | 系统阴影 | GL 窗口不能是分层窗口，自绘阴影不可用 |
+
+最短配置只需要在 `<Window>` 上设置 `shadow_type`；阴影的开启、分层窗口、圆角等由框架按需推导。
 
 ---
 
@@ -49,11 +80,11 @@ duilib 的窗口阴影为窗口提供"立体悬浮"的视觉外观。实现方�
 
 | 属性 | 默认值 | 类型 | 说明 |
 | :--- | :--- | :--- | :--- |
-| `shadow_attached` | `true` | bool | 是否启用阴影。`true` 启用，`false` 关闭。若同时设置 `shadow_type`，则 `shadow_type` 会隐式将 `shadow_attached` 置为 `true`，一般不必再单独设置。 |
+| `shadow_attached` | `true` | bool | 是否启用阴影。默认即为 `true`，一般只需在需要**关闭**阴影时设置为 `false`；设置 `shadow_type` 已代表开启阴影，无需再写 `shadow_attached="true"`。 |
 | `shadow_type` | - | string | 阴影类型，可选值见下文。 |
 | `shadow_image` | - | string | 自定义阴影图片，一般仅在 `shadow_type="custom"` 时使用。例如 `file='public/shadow/shadow_big.svg' corner='64,64,68,70'`。 |
 | `shadow_corner` | `"0,0,0,0"` | rect | 阴影图片的九宫格描述（左、上、右、下），一般仅在 `custom` 模式时使用。 |
-| `shadow_border_round` | `"0,0"` | size | 阴影的圆角大小（宽、高），仅在 `custom` 模式时使用。 |
+| `shadow_border_round` | `"0,0"` | size | 阴影的圆角大小（宽、高）。`custom` 模式使用；`none_round` 时框架也会用它设置窗口圆角。 |
 | `shadow_border_color` | - | string | 阴影的边框颜色（`#RRGGBB` 或主题颜色名）。深色主题时默认为 `#FF444444`，浅色主题默认为 `#FFB5B5B5`。 |
 | `shadow_border_size` | `2` | int | 阴影边框的像素大小。实际显示宽度为该值的一半（如 `2` 显示 1 像素）。 |
 | `shadow_snap` | `true` | bool | 窗口贴近屏幕边缘时，对应侧的阴影是否自动隐藏。**仅自绘阴影有效**。 |
@@ -78,7 +109,7 @@ duilib 的窗口阴影为窗口提供"立体悬浮"的视觉外观。实现方�
 | `menu` | 小阴影，直角，有边框 | 弹出式窗口、菜单 |
 | `menu_round` | 小阴影，圆角，有边框 | 弹出式窗口、菜单（推荐） |
 | `none` | 无阴影，直角，仅有边框 | 无阴影窗口 |
-| `none_round` | 无阴影，圆角，仅有边框 | 无阴影窗口 |
+| `none_round` | 无阴影，圆角，仅有边框。框架会自动设置窗口圆角（通过 RGN 裁剪）以避免四个角出现黑色内容，无需额外配置 | 无阴影窗口 |
 | `custom` | 自定义自绘阴影，需配合 `shadow_image` 等使用 | 个性化阴影 |
 
 ### 4.2 系统阴影（使用操作系统原生阴影）
@@ -193,7 +224,7 @@ pWindow->SetEnableShadowSnap(true);
 </Option>
 ```
 
-完整示例参见 [render/page_window_shadow.xml](../../bin/resources/themes/default/render/page_window_shadow.xml)。
+完整示例参见 [render/page_window_shadow.xml](../bin/resources/themes/default/render/page_window_shadow.xml)。
 
 ---
 
@@ -240,11 +271,11 @@ pWindow->SetEnableShadowSnap(true);
 
 ## 8. 与其他窗口属性的关系
 
-- **`use_system_caption`**：若启用系统标题栏，未显式设置 `shadow_attached="false"` 时，duilib 会自动关闭自绘阴影以避免双重阴影；如需自绘阴影，请同时设置 `shadow_attached="true"` 并选择自绘类型。
+- **`use_system_caption`**：若启用系统标题栏，duilib 会自动关闭自绘阴影以避免双重阴影（此时即使设置 `shadow_attached="true"` 也不会生效）；如需自绘阴影，请关闭系统标题栏（`use_system_caption="false"`）并选择自绘阴影类型。
 - **`layered_window`**：使用自绘阴影时无需手动设置 `layered_window`，duilib 会按需开启分层窗口属性。系统阴影与分层窗口互斥。
 - **`size`**：默认情况下，`size` 只表示客户区大小，不包含阴影。设置 `size_contain_shadow="true"` 可让 `size` 包含阴影的尺寸。
-- **`round_corner`**：使用自绘阴影时窗口自然有圆角（由 `shadow_*` 决定），一般不必再设置 `round_corner`。
-- **`render_backend_type="GL"`**：OpenGL 渲染的窗口不能是分层窗口，因此与自绘阴影不兼容；通常配合系统阴影使用。
+- **`round_corner`**：使用自绘阴影时窗口自然有圆角（由 `shadow_*` 决定），一般不必再设置 `round_corner`。`round_corner` 的值**未经 DPI 缩放**（逻辑像素），框架内部会按当前 DPI 自动缩放后应用。当阴影类型为 `none_round` 时，框架会自动设置窗口圆角（取 `shadow_border_round` 的值），无需手动配置 `round_corner`。
+- **`render_backend_type="GL"`**：OpenGL 渲染的窗口不能是分层窗口，因此与自绘阴影不兼容；通常配合系统阴影使用。GL 后端仅在 Windows 平台且非 SDL 构建模式下支持，不支持时会自动回退为 CPU 绘制。
 
 ---
 
@@ -253,7 +284,7 @@ pWindow->SetEnableShadowSnap(true);
 **Q1：设置了阴影但看不到效果？**
 
 - 检查窗口是否处于最大化状态：最大化时自绘阴影会自动隐藏。
-- 检查 `use_system_caption` 是否为 `true`：开启系统标题栏时自绘阴影不会显示，请显式设置 `shadow_attached="true"` 并选择自绘类型。
+- 检查 `use_system_caption` 是否为 `true`：开启系统标题栏时自绘阴影会被强制关闭（此时设置 `shadow_attached="true"` 也无效）；如需自绘阴影，请关闭系统标题栏并选择自绘类型。
 - 检查 `shadow_attached` 是否被设置为 `false`。
 
 **Q2：在 Win7 / Win10 上设置了 `system_round`，为什么不生效？**
@@ -288,5 +319,5 @@ Win7、Win10 仅 `system_default` 可用，其他 3 个 `system_*` 类型会自�
 - 系统阴影定义：[NativeWindowShadow.h](../duilib/Core/NativeWindowShadow.h)
 - XML 解析：[WindowBuilder.cpp](../duilib/Core/WindowBuilder.cpp)
 - 窗口属性表：[Window.md](./Window.md)
-- 阴影演示页：[page_window_shadow.xml](../../bin/resources/themes/default/render/page_window_shadow.xml)
+- 阴影演示页：[page_window_shadow.xml](../bin/resources/themes/default/render/page_window_shadow.xml)
 - 自绘阴影素材：`public/shadow/`（`shadow_big.svg`、`shadow_big_round.svg`、`shadow_small.svg`、`shadow_small_round.svg`、`shadow_menu.svg`、`shadow_menu_round.svg`）

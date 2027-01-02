@@ -106,6 +106,87 @@ static void UiGifFreeDecoder(GifFileType* gif, int* error_code)
     DGifCloseFile(gif, error_code);
 }
 
+/** 预扫描GIF帧数（不分配像素内存，避免DGifSlurp一次性解码全部帧时耗尽内存）
+* @param [in] fileData 图片文件数据（如果为空，则按文件路径打开）
+* @param [in] imageFilePath 图片文件路径
+* @param [in] nMaxFrames 帧数上限（扫描到超过该值时提前结束）
+* @return 返回帧数；返回0表示扫描失败（图片数据有错误）
+*/
+static uint32_t UiGifGetFrameCount(const std::vector<uint8_t>& fileData,
+                                   const FilePath& imageFilePath,
+                                   uint32_t nMaxFrames)
+{
+    int nErrorCode = 0;
+    GifFileType* dec = nullptr;
+    if (!fileData.empty()) {
+        dec = UiGifInitDecoder(fileData.data(), fileData.size(), &nErrorCode);
+    }
+    else {
+        DStringA gifFileName = imageFilePath.NativePathA();
+        dec = DGifOpenFileName(gifFileName.c_str(), &nErrorCode);
+    }
+    if (dec == nullptr) {
+        return 0;
+    }
+
+    uint32_t nFrameCount = 0;
+    bool bOk = true;
+    GifRecordType recordType = UNDEFINED_RECORD_TYPE;
+    do {
+        if (DGifGetRecordType(dec, &recordType) == GIF_ERROR) {
+            bOk = false;
+            break;
+        }
+        if (recordType == IMAGE_DESC_RECORD_TYPE) {
+            ++nFrameCount;
+            if (DGifGetImageHeader(dec) == GIF_ERROR) {
+                bOk = false;
+                break;
+            }
+            //跳过该帧的像素数据
+            int nCodeSize = 0;
+            GifByteType* pCodeBlock = nullptr;
+            if (DGifGetCode(dec, &nCodeSize, &pCodeBlock) == GIF_ERROR) {
+                bOk = false;
+                break;
+            }
+            while (pCodeBlock != nullptr) {
+                if (DGifGetCodeNext(dec, &pCodeBlock) == GIF_ERROR) {
+                    bOk = false;
+                    break;
+                }
+            }
+            if (!bOk) {
+                break;
+            }
+            if (nFrameCount > nMaxFrames) {
+                //已超过帧数上限，无需继续扫描
+                break;
+            }
+        }
+        else if (recordType == EXTENSION_RECORD_TYPE) {
+            int nExtCode = 0;
+            GifByteType* pExtension = nullptr;
+            if (DGifGetExtension(dec, &nExtCode, &pExtension) == GIF_ERROR) {
+                bOk = false;
+                break;
+            }
+            while (pExtension != nullptr) {
+                if (DGifGetExtensionNext(dec, &pExtension) == GIF_ERROR) {
+                    bOk = false;
+                    break;
+                }
+            }
+            if (!bOk) {
+                break;
+            }
+        }
+    } while (recordType != TERMINATE_RECORD_TYPE);
+
+    UiGifFreeDecoder(dec, &nErrorCode);
+    return bOk ? nFrameCount : 0;
+}
+
 // RGBA 像素结构体
 struct UiGifRGBA {
     uint8_t r, g, b, a;
@@ -179,22 +260,29 @@ static AnimationFramePtr UiGifToRgbaFrames(FrameSequence_gif& gif,
     pFrameData->m_pBitmap = pBitmap;
 
     // 获取当前帧的数据
-    gif.DrawFrame(nFrameIndex, (Color8888*)canvas.data(), outputPixelStride, nPrevFrameIndex);
+    if (!gif.DrawFrame(nFrameIndex, (Color8888*)canvas.data(), outputPixelStride, nPrevFrameIndex)) {
+        return nullptr;
+    }
 
     // 更新位图数据
+    bool bInitOk = false;
 #ifdef DUILIB_BUILD_FOR_WIN
-    std::vector<UiGifRGBA> canvasWin = canvas;
-    //交换R和G，Windows平台使用ABGR格式
-    for (int y = 0; y < nImageHeight; y++) {
-        for (int x = 0; x < nImageWidth; x++) {
-            UiGifRGBA& pixelColor = canvasWin[y * outputPixelStride + x];
-            std::swap(pixelColor.b, pixelColor.r);
-        }
+    //Windows平台使用BGRA格式：先原地交换R和B通道，生成位图后再交换回来
+    //（避免每帧都复制一整幅画布，减少内存分配与数据拷贝）
+    for (auto& pixelColor : canvas) {
+        std::swap(pixelColor.b, pixelColor.r);
     }
-    pFrameData->m_pBitmap->Init(nImageWidth, nImageHeight, canvasWin.data(), fImageSizeScale);
+    bInitOk = pFrameData->m_pBitmap->Init(nImageWidth, nImageHeight, canvas.data(), fImageSizeScale);
+    for (auto& pixelColor : canvas) {
+        std::swap(pixelColor.b, pixelColor.r);
+    }
 #else
-    pFrameData->m_pBitmap->Init(nImageWidth, nImageHeight, canvas.data(), fImageSizeScale);
+    bInitOk = pFrameData->m_pBitmap->Init(nImageWidth, nImageHeight, canvas.data(), fImageSizeScale);
 #endif
+    if (!bInitOk) {
+        //位图初始化失败，视为解码失败
+        return nullptr;
+    }
 
     nPrevFrameIndex = nFrameIndex;
     return pFrameData;
@@ -386,16 +474,48 @@ bool Image_GIF::LoadImageFile(std::vector<uint8_t>& fileData,
                               bool bAsyncDecode,
                               float fImageSizeScale,
                               const UiSize& rcMaxDestRectSize,
-                              bool bAssertEnabled)
+                              bool bAssertEnabled,
+                              const ImageLoadLimits& loadLimits,
+                              bool* bLimitExceeded)
 {
+    if (bLimitExceeded != nullptr) {
+        *bLimitExceeded = false;
+    }
     ASSERT(!fileData.empty() || !imageFilePath.IsEmpty());
     if (fileData.empty() && imageFilePath.IsEmpty()) {
         return false;
     }
+    m_impl->m_bDecodeError = false;
     m_impl->m_bAssertEnabled = bAssertEnabled;
     m_impl->m_imageFilePath = imageFilePath;
     m_impl->m_fileData.clear();
     m_impl->m_fileData.swap(fileData);
+
+    //检查画布尺寸和帧数是否超过限制（必须在DGifSlurp分配像素内存之前）
+    auto CheckGifLimit = [&](GifFileType* dec, bool& bLimit) -> bool {
+        bLimit = false;
+        const uint32_t nCanvasWidth = (uint32_t)dec->SWidth;
+        const uint32_t nCanvasHeight = (uint32_t)dec->SHeight;
+        if (!CheckImageSizeLimit(loadLimits, nCanvasWidth, nCanvasHeight, 1,
+                                 imageFilePath, _T("GIF"))) {
+            bLimit = true;
+            return false;
+        }
+        const uint32_t nFrameCount = UiGifGetFrameCount(m_impl->m_fileData, imageFilePath,
+                                                        loadLimits.m_nMaxFrames);
+        if (nFrameCount == 0) {
+            //图片数据有错误
+            return false;
+        }
+        if (nFrameCount > loadLimits.m_nMaxFrames) {
+            //帧数超过限制（输出日志）
+            CheckImageSizeLimit(loadLimits, nCanvasWidth, nCanvasHeight, nFrameCount,
+                                imageFilePath, _T("GIF"));
+            bLimit = true;
+            return false;
+        }
+        return true;
+    };
 
     if (!m_impl->m_fileData.empty()) {
         int nErrorCode = 0;
@@ -403,6 +523,16 @@ bool Image_GIF::LoadImageFile(std::vector<uint8_t>& fileData,
         if (dec == nullptr) {
             //加载失败时，需要恢复原文件数据
             m_impl->m_fileData.swap(fileData);
+            return false;
+        }
+        bool bLimit = false;
+        if (!CheckGifLimit(dec, bLimit)) {
+            UiGifFreeDecoder(dec, nullptr);
+            if (bLimit && (bLimitExceeded != nullptr)) {
+                *bLimitExceeded = true;
+            }
+            m_impl->m_fileData.swap(fileData);
+            m_impl->m_bDecodeError = true;
             return false;
         }
         return m_impl->InitImageData(dec, fileData, bLoadAllFrames, bAsyncDecode, fImageSizeScale, rcMaxDestRectSize);
@@ -413,6 +543,15 @@ bool Image_GIF::LoadImageFile(std::vector<uint8_t>& fileData,
         int nErrorCode = 0;
         GifFileType* dec = DGifOpenFileName(gifFileName.c_str(), &nErrorCode);
         if (dec == nullptr) {
+            return false;
+        }
+        bool bLimit = false;
+        if (!CheckGifLimit(dec, bLimit)) {
+            UiGifFreeDecoder(dec, nullptr);
+            if (bLimit && (bLimitExceeded != nullptr)) {
+                *bLimitExceeded = true;
+            }
+            m_impl->m_bDecodeError = true;
             return false;
         }
         std::vector<uint8_t> emptyFileData;
@@ -446,19 +585,22 @@ bool Image_GIF::IsDelayDecodeFinished() const
 uint32_t Image_GIF::GetDecodedFrameIndex() const
 {
     if (m_impl->m_frames.empty()) {
-        return 0;
+        //没有已解码的帧
+        return (uint32_t)-1;
     }
     else {
         return (uint32_t)m_impl->m_frames.size() - 1;
     }
 }
 
+void Image_GIF::SetAsyncDecoding(bool bDecoding)
+{
+    m_impl->m_bAsyncDecoding = bDecoding;
+}
+
 bool Image_GIF::DelayDecode(uint32_t nMinFrameIndex, std::function<bool(void)> IsAborted, bool* bDecodeError)
 {
     if (!IsDelayDecodeEnabled()) {
-        return false;
-    }
-    if (m_impl->m_bAsyncDecoding) {
         return false;
     }
     ASSERT(m_impl->m_nFrameCount > 0);
@@ -471,6 +613,7 @@ bool Image_GIF::DelayDecode(uint32_t nMinFrameIndex, std::function<bool(void)> I
         }
         return false;
     }
+    //正常调度时，该状态已由UI线程在提交任务前置位；此处置位用于兼容直接调用DelayDecode的场景
     m_impl->m_bAsyncDecoding = true;
     const size_t nFrameCount = (size_t)m_impl->m_nFrameCount;
 
@@ -488,7 +631,13 @@ bool Image_GIF::DelayDecode(uint32_t nMinFrameIndex, std::function<bool(void)> I
                                                m_impl->m_gifCanvas,
                                                m_impl->m_nLastFrameIndex);
         if (pNewAnimationFrame != nullptr) {
-            pNewAnimationFrame->SetDelayMs(GetFrameDelayMs(nFrameIndex));
+            //注意：此处不能调用GetFrameDelayMs()，该函数会读取UI线程合并数据的m_frames；
+            //      工作线程只读取加载阶段写入后不再修改的m_framesDelayMs
+            int32_t nFrameDelayMs = IMAGE_ANIMATION_DELAY_MS;
+            if ((size_t)nFrameIndex < m_impl->m_framesDelayMs.size()) {
+                nFrameDelayMs = m_impl->m_framesDelayMs[(size_t)nFrameIndex];
+            }
+            pNewAnimationFrame->SetDelayMs(nFrameDelayMs);
             m_impl->m_delayFrames.push_back(pNewAnimationFrame);
         }
         else {
@@ -623,7 +772,8 @@ bool Image_GIF::ReadFrameData(int32_t nFrameIndex, const UiSize& /*szDestRectSiz
                                                    m_impl->m_nLastFrameIndex);
 
             if (pNewAnimationFrame != nullptr) {
-                pNewAnimationFrame->SetDelayMs(GetFrameDelayMs(nFrameIndex));
+                //注意：这里的延迟时间是当前正在解码的帧(nInitFrameIndex)的延迟，不能使用目标帧的延迟
+                pNewAnimationFrame->SetDelayMs(GetFrameDelayMs(nInitFrameIndex));
                 m_impl->m_frames.push_back(pNewAnimationFrame);
             }
             else {

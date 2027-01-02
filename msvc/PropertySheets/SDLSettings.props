@@ -6,21 +6,101 @@
         <!-- 是否支持SDL的宏定义： 0表示不支持；1 表示支持，同时设置SDLLibs的值 -->
         <SDLEnabled>0</SDLEnabled>
 
-        <!-- SDL的include目录 -->
+        <!-- SDL3 安装根目录。Windows 下每个“架构 × 配置 × 运行库”都是完整安装
+             前缀（<root>/<variant>，规则见 cmake/duilib_sdl_variants.cmake）：
+             SDL3 源码不设置 DEBUG_POSTFIX，Debug/Release 的静态库同名；MT/MTd/
+             MD/MDd 的 RuntimeLibrary 互斥，混链会报 LNK2038。
+             变体目录不存在时回退 <root>（兼容自备的单前缀安装）。 -->
+        <SDL3RootDir>$(SolutionDir)\..\..\SDL3</SDL3RootDir>
+
+        <!-- 变体目录名（MSVC）：msvc.<arch>.<debug|release>[.mdd|.md] -->
+        <SDLVariant Condition="'$(Configuration)|$(Platform)'=='Release|x64' And Exists('$(SDL3RootDir)\msvc.x64.release')">msvc.x64.release</SDLVariant>
+        <SDLVariant Condition="'$(Configuration)|$(Platform)'=='Debug|x64' And Exists('$(SDL3RootDir)\msvc.x64.debug')">msvc.x64.debug</SDLVariant>
+        <SDLVariant Condition="'$(Configuration)|$(Platform)'=='Release|Win32' And Exists('$(SDL3RootDir)\msvc.x86.release')">msvc.x86.release</SDLVariant>
+        <SDLVariant Condition="'$(Configuration)|$(Platform)'=='Debug|Win32' And Exists('$(SDL3RootDir)\msvc.x86.debug')">msvc.x86.debug</SDLVariant>
+        <SDLVariant Condition="'$(Configuration)|$(Platform)'=='Release|ARM64' And Exists('$(SDL3RootDir)\msvc.arm64.release')">msvc.arm64.release</SDLVariant>
+        <SDLVariant Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64' And Exists('$(SDL3RootDir)\msvc.arm64.debug')">msvc.arm64.debug</SDLVariant>
+
+        <!-- DLL模式（存在 duilib_dll.flag 时）：duilib 用 /MD 动态运行库，
+             必须链接同样使用 /MD 编译的 SDL3，否则 LNK2038(RuntimeLibrary 不匹配)。
+             Release 对应 msvc.<arch>.release.md，Debug 对应 msvc.<arch>.debug.mdd -->
+        <SDLVariant Condition="'$(Configuration)|$(Platform)'=='Release|x64' And Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And Exists('$(SDL3RootDir)\msvc.x64.release.md')">msvc.x64.release.md</SDLVariant>
+        <SDLVariant Condition="'$(Configuration)|$(Platform)'=='Debug|x64' And Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And Exists('$(SDL3RootDir)\msvc.x64.debug.mdd')">msvc.x64.debug.mdd</SDLVariant>
+        <SDLVariant Condition="'$(Configuration)|$(Platform)'=='Release|Win32' And Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And Exists('$(SDL3RootDir)\msvc.x86.release.md')">msvc.x86.release.md</SDLVariant>
+        <SDLVariant Condition="'$(Configuration)|$(Platform)'=='Debug|Win32' And Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And Exists('$(SDL3RootDir)\msvc.x86.debug.mdd')">msvc.x86.debug.mdd</SDLVariant>
+        <SDLVariant Condition="'$(Configuration)|$(Platform)'=='Release|ARM64' And Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And Exists('$(SDL3RootDir)\msvc.arm64.release.md')">msvc.arm64.release.md</SDLVariant>
+        <SDLVariant Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64' And Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And Exists('$(SDL3RootDir)\msvc.arm64.debug.mdd')">msvc.arm64.debug.mdd</SDLVariant>
+
+        <!-- 期望的变体目录名（不判断是否存在，仅用于缺失时的错误提示） -->
+        <SDLVariantExpected Condition="'$(Configuration)|$(Platform)'=='Release|x64'">msvc.x64.release</SDLVariantExpected>
+        <SDLVariantExpected Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">msvc.x64.debug</SDLVariantExpected>
+        <SDLVariantExpected Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">msvc.x86.release</SDLVariantExpected>
+        <SDLVariantExpected Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">msvc.x86.debug</SDLVariantExpected>
+        <SDLVariantExpected Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">msvc.arm64.release</SDLVariantExpected>
+        <SDLVariantExpected Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">msvc.arm64.debug</SDLVariantExpected>
+        <SDLVariantExpected Condition="Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And '$(Configuration)|$(Platform)'=='Release|x64'">msvc.x64.release.md</SDLVariantExpected>
+        <SDLVariantExpected Condition="Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And '$(Configuration)|$(Platform)'=='Debug|x64'">msvc.x64.debug.mdd</SDLVariantExpected>
+        <SDLVariantExpected Condition="Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And '$(Configuration)|$(Platform)'=='Release|Win32'">msvc.x86.release.md</SDLVariantExpected>
+        <SDLVariantExpected Condition="Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And '$(Configuration)|$(Platform)'=='Debug|Win32'">msvc.x86.debug.mdd</SDLVariantExpected>
+        <SDLVariantExpected Condition="Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And '$(Configuration)|$(Platform)'=='Release|ARM64'">msvc.arm64.release.md</SDLVariantExpected>
+        <SDLVariantExpected Condition="Exists('$(MSBuildThisFileDirectory)duilib_dll.flag') And '$(Configuration)|$(Platform)'=='Debug|ARM64'">msvc.arm64.debug.mdd</SDLVariantExpected>
+
+        <!-- SDL的include目录（变体优先，缺失时回退根目录） -->
         <SDLIncludeDir Condition="'$(SDLEnabled)' == '0'"></SDLIncludeDir>
-        <SDLIncludeDir Condition="'$(SDLEnabled)' != '0'">$(SolutionDir)\..\..\SDL3\include</SDLIncludeDir>
+        <SDLIncludeDir Condition="'$(SDLEnabled)' != '0' And '$(SDLVariant)' != ''">$(SDL3RootDir)\$(SDLVariant)\include</SDLIncludeDir>
+        <SDLIncludeDir Condition="'$(SDLEnabled)' != '0' And '$(SDLVariant)' == ''">$(SDL3RootDir)\include</SDLIncludeDir>
 
-        <!-- SDL的lib目录 -->
+        <!-- SDL的lib目录（变体优先，缺失时回退根目录） -->
         <SDLLibDir Condition="'$(SDLEnabled)' == '0'"></SDLLibDir>
-        <SDLLibDir Condition="'$(SDLEnabled)' != '0' And '$(Configuration)|$(Platform)'=='Release|x64'">$(SolutionDir)\..\..\SDL3\lib</SDLLibDir>
-        <SDLLibDir Condition="'$(SDLEnabled)' != '0' And '$(Configuration)|$(Platform)'=='Debug|x64'">$(SolutionDir)\..\..\SDL3\lib</SDLLibDir>
-        <SDLLibDir Condition="'$(SDLEnabled)' != '0' And '$(Configuration)|$(Platform)'=='Release|Win32'">$(SolutionDir)\..\..\SDL3\lib</SDLLibDir>
-        <SDLLibDir Condition="'$(SDLEnabled)' != '0' And '$(Configuration)|$(Platform)'=='Debug|Win32'">$(SolutionDir)\..\..\SDL3\lib</SDLLibDir>
+        <SDLLibDir Condition="'$(SDLEnabled)' != '0' And '$(SDLVariant)' != ''">$(SDL3RootDir)\$(SDLVariant)\lib</SDLLibDir>
+        <SDLLibDir Condition="'$(SDLEnabled)' != '0' And '$(SDLVariant)' == ''">$(SDL3RootDir)\lib</SDLLibDir>
 
-        <!-- SDL的lib列表 -->
-        <SDLLibs Condition="'$(SDLEnabled)' != '0'">SDL3-static.lib;Version.lib;Winmm.lib;Imm32.lib;Setupapi.lib</SDLLibs>
+        <!-- 链接形态：DLL 模式（duilib_dll.flag 存在，/MD）使用共享 SDL3，
+             需要导入库和 SDL3.dll；其余情况使用静态 SDL3，运行期不需要 DLL。 -->
+        <SDLShared Condition="'$(SDLEnabled)' != '0' And Exists('$(MSBuildThisFileDirectory)duilib_dll.flag')">1</SDLShared>
+        <SDLShared Condition="'$(SDLEnabled)' == '0' Or !Exists('$(MSBuildThisFileDirectory)duilib_dll.flag')">0</SDLShared>
+
+        <!-- SDL的lib列表：DLL 模式为导入库，静态模式为静态库；系统库两种模式共用 -->
+        <SDLLibs Condition="'$(SDLEnabled)' != '0' And '$(SDLShared)' == '1'">SDL3.lib;Version.lib;Winmm.lib;Imm32.lib;Setupapi.lib</SDLLibs>
+        <SDLLibs Condition="'$(SDLEnabled)' != '0' And '$(SDLShared)' != '1'">SDL3-static.lib;Version.lib;Winmm.lib;Imm32.lib;Setupapi.lib</SDLLibs>
         <SDLLibs Condition="'$(SDLEnabled)' == '0'"></SDLLibs>
 
+        <!-- SDL3.dll 所在目录（共享库安装前缀的 bin/，与 lib/ 同级） -->
+        <SDLRuntimeDir Condition="'$(SDLShared)' == '1' And '$(SDLVariant)' != ''">$(SDL3RootDir)\$(SDLVariant)\bin</SDLRuntimeDir>
+        <SDLRuntimeDir Condition="'$(SDLShared)' == '1' And '$(SDLVariant)' == ''">$(SDL3RootDir)\bin</SDLRuntimeDir>
+
     </PropertyGroup>
+
+    <!-- DLL 模式的 SDL3 是共享库：把 SDL3.dll 复制到共享 bin/，供 duilib.dll
+         与示例程序共同加载（同一进程只应有一份 SDL 状态）。只在 duilib 工程
+         执行，避免多个示例并行复制同一个文件；静态模式不复制。 -->
+    <Target Name="SDLCopyRuntime" AfterTargets="Build"
+            Condition="'$(SDLShared)' == '1' And '$(ProjectName)' == 'duilib'">
+        <ItemGroup>
+            <_SDLRuntimeDll Include="$(SDLRuntimeDir)\SDL3.dll"
+                            Condition="Exists('$(SDLRuntimeDir)\SDL3.dll')" />
+        </ItemGroup>
+        <Copy SourceFiles="@(_SDLRuntimeDll)"
+              DestinationFolder="$(SolutionDir)\..\bin"
+              SkipUnchangedFiles="true"
+              Condition="'@(_SDLRuntimeDll)' != ''" />
+        <Warning Condition="'@(_SDLRuntimeDll)' == ''"
+                 Text="未找到 SDL3.dll：$(SDLRuntimeDir)\SDL3.dll（请先执行 build.py deps --sdl --dll 安装共享库版本的 SDL3）" />
+    </Target>
+
+    <!-- 启用 SDL 时提前校验安装前缀，缺失时给出可直接执行的准备命令，
+         避免只看到 C1083/LNK1104 而不知道要装哪个变体。 -->
+    <Target Name="SDLValidate" BeforeTargets="ClCompile" Condition="'$(SDLEnabled)' != '0'">
+        <PropertyGroup>
+            <_SDLDepsHint>python build/build.py deps --sdl --config $(Configuration)</_SDLDepsHint>
+            <_SDLDepsHint Condition="'$(SDLShared)' == '1'">python build/build.py deps --sdl --dll --config $(Configuration)（并通过 build.py build --dll 生成 duilib_dll.flag）</_SDLDepsHint>
+        </PropertyGroup>
+        <Error Condition="!Exists('$(SDLIncludeDir)\SDL3\SDL.h')"
+               Text="未找到 SDL3 头文件：$(SDLIncludeDir)\SDL3\SDL.h（期望变体 $(SDLVariantExpected)，SDL3RootDir=$(SDL3RootDir)）。请先执行 $(_SDLDepsHint)，或把 SDL3RootDir 指向已有的 SDL3 安装前缀。" />
+        <Error Condition="'$(SDLShared)' == '1' And !Exists('$(SDLLibDir)\SDL3.lib')"
+               Text="未找到 SDL3 导入库：$(SDLLibDir)\SDL3.lib。请先执行 $(_SDLDepsHint)，或把 SDL3RootDir 指向共享库版本的 SDL3 安装前缀。" />
+        <Error Condition="'$(SDLShared)' != '1' And !Exists('$(SDLLibDir)\SDL3-static.lib')"
+               Text="未找到 SDL3 静态库：$(SDLLibDir)\SDL3-static.lib。请先执行 $(_SDLDepsHint)，或把 SDL3RootDir 指向静态库版本的 SDL3 安装前缀。" />
+    </Target>
 
 </Project>

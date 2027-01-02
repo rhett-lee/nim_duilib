@@ -4,6 +4,26 @@
 // duilib
 #include "duilib/duilib.h"
 
+/** 查找/替换使用的选项
+*/
+struct RichEditFindOptions
+{
+    //查找内容
+    DString findText;
+
+    //替换内容
+    DString replaceText;
+
+    //搜索方向：true表示向下搜索，false表示向上搜索
+    bool bFindDown = true;
+
+    //是否区分大小写
+    bool bMatchCase = true;
+
+    //是否全字匹配
+    bool bMatchWholeWord = false;
+};
+
 class RichEditFindReplace
 {
 public:
@@ -15,16 +35,28 @@ public:
 
 public:
     //查找
-    bool FindRichText(const DString& findText, bool bFindDown, bool bMatchCase, bool bMatchWholeWord, ui::Window* pWndDialog);
+    bool FindRichText(const RichEditFindOptions& options, ui::Window* pWndDialog);
+
+    //是否已有查找内容
+    bool HasFindText() const;
 
     //查找下一个
     bool FindNext();
 
     //替换
-    bool ReplaceRichText(const DString& findText, const DString& replaceText, bool bFindDown, bool bMatchCase, bool bMatchWholeWord, ui::Window* pWndDialog);
+    bool ReplaceRichText(const RichEditFindOptions& options, ui::Window* pWndDialog);
     
     //全部替换
-    bool ReplaceAllRichText(const DString& findText, const DString& replaceText, bool bFindDown, bool bMatchCase, bool bMatchWholeWord, ui::Window* pWndDialog);
+    bool ReplaceAllRichText(const RichEditFindOptions& options);
+
+    //上一次替换操作替换的处数
+    int32_t GetLastReplaceCount() const;
+
+    /** 统计当前查找条件的匹配情况（不改变当前选区）
+    @param [out] nIndex 当前选区所在的匹配序号（从1开始；当前选区不是匹配项时为0）
+    @param [out] nTotal 全文匹配总数
+    */
+    void GetMatchInfo(int32_t& nIndex, int32_t& nTotal) const;
 
 protected:
     //没找到，回调函数
@@ -37,8 +69,14 @@ protected:
     virtual void OnReplaceAllCoreEnd(int replaceCount);
 
 private:
-    //查找函数实现
-    bool FindTextSimple(const DString& findText, bool bFindDown, bool bMatchCase, bool bMatchWholeWord);
+    //保存新的查找选项（条件变化时重新开始查找）
+    void ApplyOptions(const RichEditFindOptions& options);
+
+    //按当前保存的查找选项查找并选择，查找范围不包含当前选区
+    bool FindTextSimple();
+
+    //替换当前选中的内容，并调整光标位置，便于按搜索方向继续查找
+    bool ReplaceSelectedText();
 
     //查找并选择
     bool FindAndSelect(const ui::FindTextParam& findParam);
@@ -70,6 +108,9 @@ private:
 
     //是否全字匹配
     bool m_bMatchWholeWord;
+
+    //上一次替换操作替换的处数
+    int32_t m_nLastReplaceCount;
 
 private:
     //查找状态: 是否为第一次搜索

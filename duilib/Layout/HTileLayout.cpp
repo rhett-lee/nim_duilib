@@ -123,7 +123,8 @@ void HTileLayout::CalcTileRows(const std::vector<ItemSizeInfo>& normalItems, con
         while (totalHeight > 0) {
             totalHeight -= tileHeight;
             if (nRows != 0) {
-                totalHeight -= childMarginX;
+                //纵向排列，行间距使用Y轴方向的子控件间距
+                totalHeight -= childMarginY;
             }
             if (totalHeight >= 0) {
                 ++nRows;
@@ -434,7 +435,8 @@ UiSize64 HTileLayout::ArrangeChildNormal(const std::vector<Control*>& items,
     if (!bEstimateOnly && !fixedRowHeights.empty()) {
         int32_t cyTotal = std::accumulate(fixedRowHeights.begin(), fixedRowHeights.end(), 0);
         if (fixedRowHeights.size() > 1) {
-            cyTotal += ((int32_t)fixedRowHeights.size() - 1) * GetChildMarginX();
+            //行是纵向排列，行间距使用Y轴方向的子控件间距
+            cyTotal += ((int32_t)fixedRowHeights.size() - 1) * GetChildMarginY();
         }
         if (cyTotal < rc.Height()) {
             VerAlignType vAlign = GetChildVAlignType();
@@ -512,6 +514,10 @@ UiSize64 HTileLayout::ArrangeChildNormal(const std::vector<Control*>& items,
             int32_t tileHeight = (m_szItem.cy > 0) ? m_szItem.cy : cyHeight;    
             rowHeights[rowIndex] = std::max(tileHeight, rowHeights[rowIndex]);
         }
+    }
+    //最后一列正好排满时会多出一个空列（宽度为0），需要去掉，避免多计算一个列间距
+    if ((columnWidths.size() > 1) && (columnWidths.back() == 0)) {
+        columnWidths.pop_back();
     }
 
     //由于内边距已经剪掉，计算宽度和高度的时候，需要算上内边距

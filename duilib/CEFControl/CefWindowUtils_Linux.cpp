@@ -1,9 +1,10 @@
 #include "CefWindowUtils.h"
 #include "duilib/Core/Window.h"
 
-#if (defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)) && defined (DUILIB_BUILD_FOR_CEF)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE) && defined (DUILIB_BUILD_FOR_CEF)
 //Linux/FreeBSD OS
 
+#include "duilib/Core/VideoDriverUtil_SDL.h"
 #include "include/cef_task.h"
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -182,14 +183,9 @@ void SetCefWindowParent(CefWindowHandle cefWindow, CefControl* pCefControl)
 
 bool DoCaptureCefWindowBitmap(CefWindowHandle cefWindow, std::vector<uint8_t>& bitmap, int32_t& width, int32_t& height)
 {
-    // 检查X11环境更加健壮
-    const char* sessionType = std::getenv("XDG_SESSION_TYPE");
-    if (!sessionType || (std::string(sessionType) != "x11" && std::string(sessionType) != "X11")) {
-        // 尝试使用DISPLAY环境变量进行二次检查
-        const char* displayEnv = std::getenv("DISPLAY");
-        if (!displayEnv || !*displayEnv) {
-            return false;
-        }
+    // 检查X11环境更加健壮：会话类型不是X11时，用DISPLAY环境变量兜底判断
+    if (!VideoDriverUtil::IsX11Session(true)) {
+        return false;
     }
 
     XDisplay* display = cef_get_xdisplay();
@@ -221,8 +217,8 @@ bool DoCaptureCefWindowBitmap(CefWindowHandle cefWindow, std::vector<uint8_t>& b
         ~ImageDestroyer() { if (img) XDestroyImage(img); }
     } imgDestroyer{ image };
 
-    // 分配内存并复制像素数据
-    bitmap.resize(width * height * 4);
+    //分配内存并复制像素数据（先转换为 size_t，避免 width * height * 4 在 int 范围内溢出）
+    bitmap.resize((size_t)width * height * 4);
 
     // 使用更安全的像素格式转换
     bool isRgbOrder = (image->red_mask == 0xFF0000);
@@ -295,4 +291,4 @@ void RemoveCefWindowFromParent(CefWindowHandle cefWindow)
 
 } //namespace ui
 
-#endif // (defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)) && defined (DUILIB_BUILD_FOR_CEF)
+#endif // defined (DUILIB_BUILD_FOR_LINUX_LIKE) && defined (DUILIB_BUILD_FOR_CEF)

@@ -8,6 +8,8 @@
 #include "duilib/Core/ControlResizable.h"
 #include "duilib/Core/ScrollBar.h"
 #include "duilib/Core/WindowCreateAttributes.h"
+#include "duilib/Core/WindowAttributes.h"
+#include "duilib/Utils/LogUtil.h"
 
 #include "duilib/Control/TreeView.h"
 #include "duilib/Control/DirectoryTree.h"
@@ -16,13 +18,45 @@
 #include "duilib/Control/FilterCombo.h"
 #include "duilib/Control/CheckCombo.h"
 #include "duilib/Control/Slider.h"
+#include "duilib/Control/RangeSlider.h"
 #include "duilib/Control/Progress.h"
 #include "duilib/Control/CircleProgress.h"
 #include "duilib/Control/RichEdit.h"
+#include "duilib/Control/SpinBox.h"
+#include "duilib/Control/SearchBox.h"
+#include "duilib/Control/UrlBar.h"
+#include "duilib/Control/Switch.h"
+#include "duilib/Control/Option.h"
+#include "duilib/Control/RadioButton.h"
+#include "duilib/Control/Badge.h"
+#include "duilib/Control/Avatar.h"
+#include "duilib/Control/TagInput.h"
+#include "duilib/Control/AutoComplete.h"
+#include "duilib/Control/Mask.h"
 #include "duilib/Control/RichText.h"
 #include "duilib/Control/DateTime.h"
+#include "duilib/Control/Calendar.h"
+#include "duilib/Control/CalendarFlyout.h"
+#include "duilib/Control/NavigationView.h"
+#include "duilib/Control/Chart.h"
+#include "duilib/Control/Marquee.h"
+#include "duilib/Control/Timeline.h"
+#include "duilib/Control/ChatMessageList.h"
+#include "duilib/Control/Stepper.h"
+#include "duilib/Control/Rating.h"
+#include "duilib/Control/Carousel.h"
+#include "duilib/Control/Pagination.h"
+
+#include <algorithm>
+#include "duilib/Control/Breadcrumb.h"
+#include "duilib/Control/CascadingSelect.h"
+#include "duilib/Control/Popover.h"
+#include "duilib/Control/Popconfirm.h"
+#include "duilib/Control/TreeGrid.h"
 #include "duilib/Control/Split.h"
 #include "duilib/Control/GroupBox.h"
+#include "duilib/Control/StatusBar.h"
+#include "duilib/Control/ToolBar.h"
 
 #include "duilib/Control/ColorControl.h"
 #include "duilib/Control/ColorSlider.h"
@@ -53,18 +87,74 @@
 #include "duilib/Box/ScrollBox.h"
 #include "duilib/Box/ListBox.h"
 #include "duilib/Box/VirtualListBox.h"
+#include "duilib/Box/Panel.h"
 
 #include "duilib/Utils/StringUtil.h"
 #include "duilib/Utils/StringConvert.h"
 #include "duilib/Utils/AttributeUtil.h"
 #include "duilib/Utils/FilePathUtil.h"
 #include "duilib/Utils/FileUtil.h"
+#include "duilib/Utils/LogUtil.h"
 
 #include "duilib/third_party/xml/pugixml.hpp"
-#include <set>
 
 namespace ui 
 {
+
+namespace
+{
+    /** 计算XML数据中某个字节偏移对应的行号和列号（行号、列号均从1开始计数）
+    * @param [in] data XML数据（UTF-8 或者 UTF-16 编码）
+    * @param [in] dataSize XML数据的字节数
+    * @param [in] offsetBytes 解析失败位置的字节偏移
+    * @param [out] nLine 行号
+    * @param [out] nColumn 列号
+    */
+    template<typename CharType>
+    void CalcXmlParseErrorPosition(const CharType* data, size_t dataSize, size_t offsetBytes, uint32_t& nLine, uint32_t& nColumn)
+    {
+        nLine = 1;
+        nColumn = 1;
+        if ((data == nullptr) || (dataSize == 0)) {
+            return;
+        }
+        const size_t charCount = dataSize / sizeof(CharType);
+        size_t nIndex = offsetBytes / sizeof(CharType);
+        if (nIndex > charCount) {
+            nIndex = charCount;
+        }
+        for (size_t i = 0; i < nIndex; ++i) {
+            const CharType ch = data[i];
+            if (ch == static_cast<CharType>('\n')) {
+                ++nLine;
+                nColumn = 1;
+            }
+            else if (ch == static_cast<CharType>('\r')) {
+                //换行符(\r\n)中的'\r'，不单独计数
+            }
+            else if constexpr (sizeof(CharType) == 1) {
+                if ((static_cast<unsigned char>(ch) & 0xC0) == 0x80) {
+                    //UTF-8 编码中的后续字节，不单独计数
+                    continue;
+                }
+                ++nColumn;
+            }
+            else {
+                ++nColumn;
+            }
+        }
+    }
+
+    /** 生成XML解析失败的错误信息（包含文件路径、行号、列号和失败原因）
+    */
+    DString MakeXmlParseError(const FilePath& xmlFilePath, const pugi::xml_parse_result& result, uint32_t nLine, uint32_t nColumn)
+    {
+        const DString strDescription = StringConvert::UTF8ToT(std::string(result.description()));
+        return StringUtil::Printf(_T("XML parse failed: %s, line %u, column %u: %s"),
+                                  xmlFilePath.ToString().c_str(), nLine, nColumn, strDescription.c_str());
+    }
+}
+
 
 WindowBuilder::WindowBuilder()
 {
@@ -131,6 +221,12 @@ Control* WindowBuilder::CreateControlByClass(const DString& strControlClass, Win
         {DUI_CTR_BUTTONVBOX, [](Window* pWindow) { return new ButtonVBox(pWindow); }},
         {DUI_CTR_OPTION, [](Window* pWindow) { return new Option(pWindow); }},
         {DUI_CTR_OPTIONBOX, [](Window* pWindow) { return new OptionBox(pWindow); }},
+        {DUI_CTR_OPTIONHBOX, [](Window* pWindow) { return new OptionHBox(pWindow); }},
+        {DUI_CTR_OPTIONVBOX, [](Window* pWindow) { return new OptionVBox(pWindow); }},
+        {DUI_CTR_RADIOBUTTON, [](Window* pWindow) { return new RadioButton(pWindow); }},
+        {DUI_CTR_RADIOBUTTONBOX, [](Window* pWindow) { return new RadioButtonBox(pWindow); }},
+        {DUI_CTR_RADIOBUTTONHBOX, [](Window* pWindow) { return new RadioButtonHBox(pWindow); }},
+        {DUI_CTR_RADIOBUTTONVBOX, [](Window* pWindow) { return new RadioButtonVBox(pWindow); }},
         {DUI_CTR_CHECKBOX, [](Window* pWindow) { return new CheckBox(pWindow); }},
         {DUI_CTR_CHECKBOXBOX, [](Window* pWindow) { return new CheckBoxBox(pWindow); }},
         {DUI_CTR_CHECKBOXHBOX, [](Window* pWindow) { return new CheckBoxHBox(pWindow); }},
@@ -143,6 +239,7 @@ Control* WindowBuilder::CreateControlByClass(const DString& strControlClass, Win
         {DUI_CTR_FILTER_COMBO, [](Window* pWindow) { return new FilterCombo(pWindow); }},
         {DUI_CTR_CHECK_COMBO, [](Window* pWindow) { return new CheckCombo(pWindow); }},
         {DUI_CTR_SLIDER, [](Window* pWindow) { return new Slider(pWindow); }},
+        {DUI_CTR_RANGE_SLIDER, [](Window* pWindow) { return new RangeSlider(pWindow); }},
         {DUI_CTR_PROGRESS, [](Window* pWindow) { return new Progress(pWindow); }},
         {DUI_CTR_CIRCLEPROGRESS, [](Window* pWindow) { return new CircleProgress(pWindow); }},
         {DUI_CTR_RICHTEXT, [](Window* pWindow) { return new RichText(pWindow); }},
@@ -151,7 +248,32 @@ Control* WindowBuilder::CreateControlByClass(const DString& strControlClass, Win
         {DUI_CTR_RICHTEXT_VBOX, [](Window* pWindow) { return new RichTextVBox(pWindow); }},
         {DUI_CTR_RICHEDIT, [](Window* pWindow) { return new RichEdit(pWindow); }},
         {DUI_CTR_RICHEDIT2, [](Window* pWindow) { return new RichEdit2(pWindow); }},
+        {DUI_CTR_SPIN_BOX, [](Window* pWindow) { return new SpinBox(pWindow); }},
+        {DUI_CTR_SEARCH_BOX, [](Window* pWindow) { return new SearchBox(pWindow); }},
+        {DUI_CTR_URL_BAR, [](Window* pWindow) { return new UrlBar(pWindow); }},
+        {DUI_CTR_SWITCH, [](Window* pWindow) { return new Switch(pWindow); }},
+        {DUI_CTR_BADGE, [](Window* pWindow) { return new Badge(pWindow); }},
+        {DUI_CTR_AVATAR, [](Window* pWindow) { return new Avatar(pWindow); }},
+        {DUI_CTR_TAG_INPUT, [](Window* pWindow) { return new TagInput(pWindow); }},
+        {DUI_CTR_AUTO_COMPLETE, [](Window* pWindow) { return new AutoComplete(pWindow); }},
+        {DUI_CTR_MASK, [](Window* pWindow) { return new Mask(pWindow); }},
         {DUI_CTR_DATETIME, [](Window* pWindow) { return new DateTime(pWindow); }},
+        {DUI_CTR_CALENDAR, [](Window* pWindow) { return new Calendar(pWindow); }},
+        {DUI_CTR_NAVIGATIONVIEW, [](Window* pWindow) { return new NavigationView(pWindow); }},
+        {DUI_CTR_NAVIGATION_VIEW_ITEM, [](Window* pWindow) { return new NavigationViewItem(pWindow); }},
+        {DUI_CTR_CHART, [](Window* pWindow) { return new Chart(pWindow); }},
+        {DUI_CTR_MARQUEE, [](Window* pWindow) { return new Marquee(pWindow); }},
+        {DUI_CTR_TIMELINE, [](Window* pWindow) { return new Timeline(pWindow); }},
+        {DUI_CTR_CHATMESSAGELIST, [](Window* pWindow) { return new ChatMessageList(pWindow); }},
+        {DUI_CTR_STEPPER, [](Window* pWindow) { return new Stepper(pWindow); }},
+        {DUI_CTR_RATING, [](Window* pWindow) { return new Rating(pWindow); }},
+        {DUI_CTR_CAROUSEL, [](Window* pWindow) { return new Carousel(pWindow); }},
+        {DUI_CTR_PAGINATION, [](Window* pWindow) { return new Pagination(pWindow); }},
+        {DUI_CTR_BREADCRUMB, [](Window* pWindow) { return new Breadcrumb(pWindow); }},
+        {DUI_CTR_CASCADING_SELECT, [](Window* pWindow) { return new CascadingSelect(pWindow); }},
+        {DUI_CTR_POPOVER, [](Window* pWindow) { return new Popover(pWindow); }},
+        {DUI_CTR_POPCONFIRM, [](Window* pWindow) { return new Popconfirm(pWindow); }},
+        {DUI_CTR_TREE_GRID, [](Window* pWindow) { return new TreeGrid(pWindow); }},
         {DUI_CTR_COLOR_CONTROL, [](Window* pWindow) { return new ColorControl(pWindow); }},
         {DUI_CTR_COLOR_SLIDER, [](Window* pWindow) { return new ColorSlider(pWindow); }},
         {DUI_CTR_COLOR_PICKER_REGULAR, [](Window* pWindow) { return new ColorPickerRegular(pWindow); }},
@@ -168,6 +290,8 @@ Control* WindowBuilder::CreateControlByClass(const DString& strControlClass, Win
         {DUI_CTR_BITMAP_CONTROL, [](Window* pWindow) { return new BitmapControl(pWindow); }},
         {DUI_CTR_ADDRESS_BAR, [](Window* pWindow) { return new AddressBar(pWindow); }},
         {DUI_CTR_MENU_BAR, [](Window* pWindow) { return new MenuBar(pWindow); }},
+        {DUI_CTR_STATUS_BAR, [](Window* pWindow) { return new StatusBar(pWindow); }},
+        {DUI_CTR_TOOL_BAR, [](Window* pWindow) { return new ToolBar(pWindow); }},
         {DUI_CTR_CHILD_WINDOW, [](Window* pWindow) { return new ChildWindow(pWindow); }},
 
         {DUI_CTR_SPLIT, [](Window* pWindow) { return new Split(pWindow); }},
@@ -175,6 +299,10 @@ Control* WindowBuilder::CreateControlByClass(const DString& strControlClass, Win
         {DUI_CTR_GROUP_BOX, [](Window* pWindow) { return new GroupBox(pWindow); }},
         {DUI_CTR_GROUP_HBOX, [](Window* pWindow) { return new GroupHBox(pWindow); }},
         {DUI_CTR_GROUP_VBOX, [](Window* pWindow) { return new GroupVBox(pWindow); }},
+
+        {DUI_CTR_PANEL, [](Window* pWindow) { return new Panel(pWindow); }},
+        {DUI_CTR_PANEL_HBOX, [](Window* pWindow) { return new PanelHBox(pWindow); }},
+        {DUI_CTR_PANEL_VBOX, [](Window* pWindow) { return new PanelVBox(pWindow); }},
 
         {DUI_CTR_BOX_DRAGABLE, [](Window* pWindow) { return new BoxDragable(pWindow); }},
         {DUI_CTR_HBOX_DRAGABLE, [](Window* pWindow) { return new HBoxDragable(pWindow); }},
@@ -198,8 +326,11 @@ Control* WindowBuilder::CreateControlByClass(const DString& strControlClass, Win
 
 bool WindowBuilder::ParseXmlData(const DString& xmlFileData, const FilePath& xmlFilePath)
 {
+    m_lastError.clear();
     ASSERT(!xmlFileData.empty() && _T("xmlFileData is empty!"));
     if (xmlFileData.empty()) {
+        m_lastError = StringUtil::Printf(_T("XML data is empty, file: %s"), xmlFilePath.ToString().c_str());
+        LogUtil::OutputLine(m_lastError, false);
         return false;
     }
     bool isLoaded = false;
@@ -207,7 +338,8 @@ bool WindowBuilder::ParseXmlData(const DString& xmlFileData, const FilePath& xml
     //如果使用了 zip 压缩包，则从内存中读取
     if (xmlFileData.front() == _T('<')) {
 #ifdef DUILIB_UNICODE
-        pugi::xml_encoding encoding = pugi::xml_encoding::encoding_utf16;
+        //自动适配wchar_t的编码：Windows为UTF16，Linux/macOS为UTF32
+        pugi::xml_encoding encoding = pugi::xml_encoding::encoding_wchar;
 #else
         pugi::xml_encoding encoding = pugi::xml_encoding::encoding_utf8;
 #endif
@@ -215,9 +347,22 @@ bool WindowBuilder::ParseXmlData(const DString& xmlFileData, const FilePath& xml
                                                            xmlFileData.size() * sizeof(DString::value_type),
                                                            pugi::parse_default, encoding);
         isLoaded = result.status == pugi::status_ok;
+        if (!isLoaded) {
+            uint32_t nLine = 1;
+            uint32_t nColumn = 1;
+            CalcXmlParseErrorPosition(xmlFileData.data(), xmlFileData.size() * sizeof(DString::value_type),
+                                      (size_t)result.offset, nLine, nColumn);
+            m_lastError = MakeXmlParseError(xmlFilePath, result, nLine, nColumn);
+            LogUtil::OutputLine(m_lastError, false);
+        }
+    }
+    else {
+        m_lastError = StringUtil::Printf(_T("XML data does not start with '<', file: %s"), xmlFilePath.ToString().c_str());
+        LogUtil::OutputLine(m_lastError, false);
     }
     if (!isLoaded) {
-        ASSERT(!_T("WindowBuilder::ParseXmlData load xmlFileData failed!"));
+        //加载失败属于可预期的解析错误，由调用方检查返回值处理，不能在这里断言
+        //（否则 Debug 单元测试会因断言输出干扰，甚至弹出对话框）
         return false;
     }
     m_xmlFilePath = xmlFilePath;
@@ -226,8 +371,11 @@ bool WindowBuilder::ParseXmlData(const DString& xmlFileData, const FilePath& xml
 
 bool WindowBuilder::ParseXmlData(const std::vector<unsigned char>& xmlFileData, const FilePath& xmlFilePath)
 {
+    m_lastError.clear();
     ASSERT(!xmlFileData.empty() && _T("xmlFileData is empty!"));
     if (xmlFileData.empty()) {
+        m_lastError = StringUtil::Printf(_T("XML data is empty, file: %s"), xmlFilePath.ToString().c_str());
+        LogUtil::OutputLine(m_lastError, false);
         return false;
     }
     pugi::xml_encoding encoding = pugi::xml_encoding::encoding_auto;
@@ -236,6 +384,11 @@ bool WindowBuilder::ParseXmlData(const std::vector<unsigned char>& xmlFileData, 
                                                        pugi::parse_default, encoding);
     bool isLoaded = result.status == pugi::status_ok;
     if (!isLoaded) {
+        uint32_t nLine = 1;
+        uint32_t nColumn = 1;
+        CalcXmlParseErrorPosition(xmlFileData.data(), xmlFileData.size(), (size_t)result.offset, nLine, nColumn);
+        m_lastError = MakeXmlParseError(xmlFilePath, result, nLine, nColumn);
+        LogUtil::OutputLine(m_lastError, false);
         ASSERT(!_T("WindowBuilder::ParseXmlData load xmlFileData failed!"));
         return false;
     }
@@ -245,8 +398,11 @@ bool WindowBuilder::ParseXmlData(const std::vector<unsigned char>& xmlFileData, 
 
 bool WindowBuilder::ParseXmlFile(const FilePath& xmlFilePath, const FilePath& windowResPath)
 {
+    m_lastError.clear();
     ASSERT(!xmlFilePath.IsEmpty() && _T("xmlFilePath is empty!"));
     if (xmlFilePath.IsEmpty()) {
+        m_lastError = _T("XML file path is empty");
+        LogUtil::OutputLine(m_lastError, false);
         return false;
     }
 
@@ -258,14 +414,30 @@ bool WindowBuilder::ParseXmlFile(const FilePath& xmlFilePath, const FilePath& wi
         if (!xmlFileData.empty()) {
             pugi::xml_parse_result result = m_xml->load_buffer(xmlFileData.data(), xmlFileData.size());
             if (result.status != pugi::status_ok) {
+                uint32_t nLine = 1;
+                uint32_t nColumn = 1;
+                CalcXmlParseErrorPosition(xmlFileData.data(), xmlFileData.size(), (size_t)result.offset, nLine, nColumn);
+                m_lastError = MakeXmlParseError(xmlFilePath, result, nLine, nColumn);
+                LogUtil::OutputLine(m_lastError, false);
                 ASSERT(!_T("WindowBuilder::ParseXmlFile load xml from zip data failed!"));
                 return false;
             }
             isLoaded = true;
         }
         else if (!xmlFileFullPath.IsEmpty()) {
-            pugi::xml_parse_result result = m_xml->load_file(xmlFileFullPath.NativePathA().c_str());
+            //注意：使用宽字符路径（UTF16）加载XML文件，不能使用NativePathA()：
+            //窄字符路径只能表示本地Ansi编码的字符，含中文等字符的路径在部分系统代码页下会打开失败
+            pugi::xml_parse_result result = m_xml->load_file(xmlFileFullPath.ToStringW().c_str());
             if (result.status != pugi::status_ok) {
+                //解析磁盘文件失败：重新读取文件内容，用于计算错误位置的行号和列号
+                uint32_t nLine = 1;
+                uint32_t nColumn = 1;
+                std::vector<uint8_t> fileData;
+                if (FileUtil::ReadFileData(xmlFileFullPath, fileData) && !fileData.empty()) {
+                    CalcXmlParseErrorPosition(fileData.data(), fileData.size(), (size_t)result.offset, nLine, nColumn);
+                }
+                m_lastError = MakeXmlParseError(xmlFileFullPath, result, nLine, nColumn);
+                LogUtil::OutputLine(m_lastError, false);
                 ASSERT(!_T("WindowBuilder::ParseXmlFile load xml file failed!"));
                 return false;
             }
@@ -273,12 +445,21 @@ bool WindowBuilder::ParseXmlFile(const FilePath& xmlFilePath, const FilePath& wi
         }
     }
     if (!isLoaded) {
+        m_lastError = StringUtil::Printf(_T("XML file not found: %s, windowResPath: %s"),
+                                         xmlFilePath.ToString().c_str(), windowResPath.ToString().c_str());
+        LogUtil::OutputLine(m_lastError, false);
         ASSERT(!_T("WindowBuilder::ParseXmlFile load xmlFilePath failed!"));
         return false;
     }
     m_xmlFilePath = xmlFilePath;
     return true;
 }
+
+const DString& WindowBuilder::GetLastError() const
+{
+    return m_lastError;
+}
+
 
 std::string WindowBuilder::ReadXmlFileData(const FilePath& xmlFilePath, const FilePath& windowResPath) const
 {
@@ -347,6 +528,10 @@ Control* WindowBuilder::CreateControls(Window* pWindow, CreateControlCallback pC
         if (IsIgnoreNodeName(strClass)) {
             //忽略这几个属性
         }
+        else if ((strClass == _T("Include")) && (StringUtil::StringCompare(root.name(), _T("Global")) == 0)) {
+            //全局资源中的Include节点，已在ParseGlobalAttributes中处理，这里跳过
+            continue;
+        }
         else {
             if (pUserDefinedBox == nullptr) {
                 return ParseXmlNodeChildren(root, pParent, pWindow);
@@ -369,248 +554,247 @@ Control* WindowBuilder::CreateControls(Window* pWindow, CreateControlCallback pC
     return nullptr;
 }
 
+namespace
+{
+    /** 输出窗口配置的告警信息（属性值非法或配置冲突时的纠正说明），输出后清空列表
+    */
+    void OutputWindowConfigWarnings(std::vector<DString>& warnings)
+    {
+        for (const DString& warning : warnings) {
+            LogUtil::OutputLine(StringUtil::Printf(_T("WindowBuilder: %s"), warning.c_str()));
+        }
+        warnings.clear();
+    }
+
+    /** 构造渲染后端的默认配置（窗口当前配置与全局配置，后者优先作为默认值）
+    */
+    RenderBackendResolveParam MakeRenderBackendResolveParam(Window* pWindow)
+    {
+        RenderBackendResolveParam renderParam;
+        if (pWindow != nullptr) {
+            renderParam.m_defaultBackendType = pWindow->GetRenderBackendType();
+            renderParam.m_nDefaultMsaaSampleCount = pWindow->GetRenderMsaaSampleCount();
+            renderParam.m_bDefaultDisableVsync = pWindow->IsRenderDisableVsync();
+        }
+        const GlobalManager& globalManager = GlobalManager::Instance();
+        if (globalManager.IsGlobalRenderBackendTypeEnabled()) {
+            renderParam.m_defaultBackendType = globalManager.GetGlobalRenderBackendType();
+            renderParam.m_nDefaultMsaaSampleCount = globalManager.GetGlobalMsaaSampleCount();
+            renderParam.m_bDefaultDisableVsync = globalManager.IsGlobalDisableVsync();
+        }
+        return renderParam;
+    }
+
+    /** 构造阴影/分层窗口推导的平台参数
+    */
+    ShadowResolveParam MakeShadowResolveParam(Window* pWindow, bool bLayeredWindow)
+    {
+        ShadowResolveParam param;
+        if (pWindow != nullptr) {
+            param.m_bSystemShadowSupported = pWindow->NativeWnd()->IsSystemShadowSupported();
+        }
+        param.m_bLayeredWindow = bLayeredWindow;
+        return param;
+    }
+}
+
 bool WindowBuilder::ParseWindowCreateAttributes(Window* pWindow, WindowCreateAttributes& createAttributes)
 {
+    //该函数应在窗口创建前调用
+    if (pWindow != nullptr) {
+        ASSERT(!pWindow->IsWindow());
+    }
     pugi::xml_node root = m_xml->root().first_child();
     ASSERT(!root.empty());
     if (root.empty()) {
         return false;
     }
-    DString strClass = root.name();
-    ASSERT(strClass == _T("Window"));
-    if (strClass != _T("Window")) {
+    // 根节点必须是 Window：不是时按无效 XML 返回 false（由 ParseWindowAttributeValues 统一校验）。
+    // 这里不能用 ASSERT，否则 Debug 下传入无效根节点会弹出断言对话框并阻塞单元测试。
+    //单趟解析XML中窗口的全部属性（属性的书写顺序不影响解析结果）
+    WindowAttributeValues values;
+    if (!ParseWindowAttributeValues(root, values, nullptr)) {
         return false;
     }
 
-    UiSize szMinSize;
-    UiSize szMaxSize;
-    bool bScaledCX = false;
-    bool bScaledCY = false;
-    bool bPercentCX = false;
-    bool bPercentCY = false;
+    //窗口创建依赖的属性：直接映射解析结果
+    createAttributes.m_bUseSystemCaption = values.m_bUseSystemCaption;
+    createAttributes.m_bUseSystemCaptionDefined = values.m_bUseSystemCaptionDefined;
 
-    //窗口配置的size是否包含阴影
-    bool bSizeContainShadow = false;
+    createAttributes.m_rcSizeBox = values.m_rcSizeBox;
+    createAttributes.m_bSizeBoxDefined = values.m_bSizeBoxDefined;
 
-    //XML文件中是否定义了分层窗口属性
-    bool bIsLayeredWindowDefined = false;
+    createAttributes.m_rcCaption = values.m_rcCaption;
+    createAttributes.m_bCaptionDefined = values.m_bCaptionDefined;
 
-    //阴影相关参数
-    ShadowType nShadowType = ShadowType::kShadowDefault;
-    UiPadding rcShadowCorner;
+    createAttributes.m_sdlRenderName = values.m_sdlRenderName;
 
-    RenderBackendType backendType = RenderBackendType::kRaster_BackendType;
-    DString strName;
-    DString strValue;
-    for (pugi::xml_attribute attr : root.attributes()) {
-        strName = attr.name();
-        strValue = attr.value();
-        if (strName == _T("render_backend_type")) {            
-            if (StringUtil::IsEqualNoCase(strValue, _T("GL")) || StringUtil::IsEqualNoCase(strValue, _T("GPU"))) {
-                backendType = RenderBackendType::kNativeGL_BackendType;
-            }
-            else if (StringUtil::IsEqualNoCase(strValue, _T("CPU"))) {
-                backendType = RenderBackendType::kRaster_BackendType;
-            }
-        }
-        else if (strName == _T("use_system_caption")) {
-            createAttributes.m_bUseSystemCaption = (StringUtil::IsValueTrue(strValue));
-            createAttributes.m_bUseSystemCaptionDefined = true;
-        }
-        else if ((strName == _T("size_box")) || (strName == _T("sizebox"))) {
-            AttributeUtil::ParseRectValue(strValue.c_str(), createAttributes.m_rcSizeBox);
-            createAttributes.m_bSizeBoxDefined = true;
-        }
-        else if (strName == _T("caption")) {
-            AttributeUtil::ParseRectValue(strValue.c_str(), createAttributes.m_rcCaption);
-            createAttributes.m_bCaptionDefined = true;
-        }
-        else if ((strName == _T("shadow_attached")) || (strName == _T("shadowattached"))) {
-            createAttributes.m_bShadowAttached = (StringUtil::IsValueTrue(strValue));
-            createAttributes.m_bShadowAttachedDefined = true;
-        }
-        else if (strName == _T("shadow_type")) {
-            //设置阴影类型
-            Shadow::GetShadowType(strValue, nShadowType);
-        }
-        else if ((strName == _T("shadow_corner")) || (strName == _T("shadowcorner"))) {
-            //设置窗口阴影的九宫格属性            
-            AttributeUtil::ParsePaddingValue(strValue.c_str(), rcShadowCorner);
-        }
-        else if ((strName == _T("layered_window")) || (strName == _T("layeredwindow"))) {
-            createAttributes.m_bIsLayeredWindow = (StringUtil::IsValueTrue(strValue));
-            createAttributes.m_bIsLayeredWindowDefined = true;
-            bIsLayeredWindowDefined = true;
-        }
-        else if (strName == _T("alpha")) {
-            //设置窗口的透明度（0 - 255），仅当使用层窗口时有效，在在UpdateLayeredWindow函数中作为参数使用
-            int32_t nAlpha = StringUtil::StringToInt32(strValue);
-            ASSERT(nAlpha >= 0 && nAlpha <= 255);
-            if ((nAlpha >= 0) && (nAlpha < 255)) {
-                createAttributes.m_nLayeredWindowAlpha = (uint8_t)nAlpha;
-                createAttributes.m_bLayeredWindowAlphaDefined = true;
-            }
-        }
-        else if (strName == _T("opacity")) {
-            //设置窗口的不透明度（0 - 255），该值在SetLayeredWindowAttributes函数中作为参数使用(bAlpha)
-            const int32_t nAlpha = StringUtil::StringToInt32(strValue);
-            ASSERT(nAlpha >= 0 && nAlpha <= 255);
-            if ((nAlpha >= 0) && (nAlpha < 255)) {
-                createAttributes.m_nLayeredWindowOpacity = (uint8_t)nAlpha;
-                createAttributes.m_bLayeredWindowOpacityDefined = true;
-            }
-        }
-        else if (strName == _T("size")) {
-            AttributeUtil::ParseWindowSize(nullptr, strValue.c_str(), createAttributes.m_szInitSize, &bScaledCX, &bScaledCY, &bPercentCX, &bPercentCY);
-            createAttributes.m_bInitSizeDefined = true;
-        }
-        else if (strName == _T("size_contain_shadow")) {
-            //窗口配置的size是否包含阴影
-            bSizeContainShadow = (StringUtil::IsValueTrue(strValue));
-        }
-        else if ((strName == _T("min_size")) || (strName == _T("mininfo"))) {
-            AttributeUtil::ParseSizeValue(strValue.c_str(), szMinSize);
-        }
-        else if ((strName == _T("max_size")) || (strName == _T("maxinfo"))) {
-            AttributeUtil::ParseSizeValue(strValue.c_str(), szMaxSize);
-        }
-        else if (strName == _T("sdl_render_name")) {
-            //期望的SDL Render的名称
-            createAttributes.m_sdlRenderName = strValue;
-        }
+    //创建前统一Resolve：与创建后使用同一套规则，避免两套推导结果不一致
+    const RenderBackendResolveParam renderParam = MakeRenderBackendResolveParam(pWindow);
+    std::vector<DString> warnings = values.m_warnings;
+    const ShadowResolveParam resolveParam = MakeShadowResolveParam(pWindow, false);
+    const ResolvedWindowAttributes resolved = ResolveWindowAttributes(values, renderParam, resolveParam, &warnings);
+    OutputWindowConfigWarnings(warnings);
+
+    createAttributes.m_bShadowAttached = resolved.m_shadow.m_bShadowAttached;
+    createAttributes.m_bShadowAttachedDefined = values.m_bShadowAttachedDefined;
+
+    createAttributes.m_bIsLayeredWindow = resolved.m_layered.m_bIsLayeredWindow;
+    createAttributes.m_bIsLayeredWindowDefined = resolved.m_layered.m_bIsLayeredWindowDefined;
+    createAttributes.m_nLayeredWindowAlpha = (uint8_t)resolved.m_layered.m_nAlpha;
+    createAttributes.m_bLayeredWindowAlphaDefined = resolved.m_layered.m_bAlphaDefined;
+    createAttributes.m_nLayeredWindowOpacity = (uint8_t)resolved.m_layered.m_nOpacity;
+    createAttributes.m_bLayeredWindowOpacityDefined = resolved.m_layered.m_bOpacityDefined;
+    createAttributes.m_rcShadowCorner = resolved.m_shadow.m_rcShadowCorner;
+
+    //评估窗口的初始大小（必须依据最终的阴影九宫格与min/max属性）
+    if (values.m_bSizeDefined) {
+        WindowInitSizeResolveParam sizeParam;
+        sizeParam.m_szMinSize = values.m_szMinSize;
+        sizeParam.m_szMaxSize = values.m_szMaxSize;
+        sizeParam.m_rcShadowCorner = resolved.m_shadow.m_rcShadowCorner;
+        sizeParam.m_bShadowAttached = resolved.m_shadow.m_bShadowAttached;
+        sizeParam.m_bSizeContainShadow = values.m_bSizeContainShadow;
+        sizeParam.m_pWindow = nullptr;
+        createAttributes.m_szInitSize = ResolveWindowInitSize(values, sizeParam, GlobalManager::Instance().Dpi());
+        createAttributes.m_bInitSizeDefined = true;
     }
-
-    //设置分层窗口的默认值
-    const bool bUseSystemCaption = createAttributes.m_bUseSystemCaptionDefined && createAttributes.m_bUseSystemCaption;
-    const bool bShadowAttached = !createAttributes.m_bShadowAttachedDefined || (createAttributes.m_bShadowAttachedDefined && createAttributes.m_bShadowAttached);
-    if (!createAttributes.m_bIsLayeredWindowDefined &&
-        !bUseSystemCaption &&
-        createAttributes.m_bLayeredWindowOpacityDefined) {
-        //使用Opacity属性，默认需要开启分层窗口
-        createAttributes.m_bIsLayeredWindowDefined = true;
-        createAttributes.m_bIsLayeredWindow = true;
-    }
-    else if (!createAttributes.m_bIsLayeredWindowDefined && bUseSystemCaption) {
-        //使用系统标题栏属性，默认不开启分层窗口
-        createAttributes.m_bIsLayeredWindowDefined = true;
-        createAttributes.m_bIsLayeredWindow = false;
-    }
-    if (!createAttributes.m_bIsLayeredWindowDefined && bShadowAttached && !bUseSystemCaption) {
-        //阴影启用
-        ShadowType shadowType = nShadowType;
-        if (shadowType == ShadowType::kShadowDefault) {
-            shadowType = Shadow::GetDefaultShadowType(pWindow);
-        }
-        if (Shadow::IsShadowTypeNeedLayeredWindow(shadowType)) {
-            //使用自绘阴影，默认需要开启分层窗口
-            createAttributes.m_bIsLayeredWindowDefined = true;
-            createAttributes.m_bIsLayeredWindow = true;
-        }
-    }
-
-    //校验
-#ifdef _DEBUG
-    //使用系统标题栏时，不应该开启分层窗口属性
-    if (bUseSystemCaption) {
-        ASSERT(!createAttributes.m_bIsLayeredWindow);
-    }    
-    //使用Opacity属性时，应该开启分层窗口属性
-    if (createAttributes.m_bLayeredWindowOpacityDefined) {
-        ASSERT(createAttributes.m_bIsLayeredWindow);
-    }
-#endif
-
-#if defined (DUILIB_BUILD_FOR_SDL)
-    //默认开启支持透明度(SDL在Windows系统中，未使用分层窗口属性)
-    if (!bIsLayeredWindowDefined) {
-        createAttributes.m_bIsLayeredWindowDefined = true;
-        createAttributes.m_bIsLayeredWindow = true;
-    }
-#endif
-
-#if defined (DUILIB_BUILD_FOR_WIN) && !defined (DUILIB_BUILD_FOR_SDL)
-    if (backendType == RenderBackendType::kNativeGL_BackendType) {
-        //使用OpenGL时，不能使用层窗口
-        if (!createAttributes.m_bLayeredWindowOpacityDefined &&
-            createAttributes.m_bIsLayeredWindowDefined && createAttributes.m_bIsLayeredWindow) {
-            ASSERT(!createAttributes.m_bIsLayeredWindow);
-            createAttributes.m_bIsLayeredWindow = false;
-        }
-    }
-#else
-    UNUSED_VARIABLE(backendType);
-#endif
-
-    //评估阴影的九宫格属性, 用于确定最终的窗口大小
-    if (createAttributes.m_bShadowAttachedDefined && !createAttributes.m_bShadowAttached) {
-        //阴影被禁用
-        rcShadowCorner.Clear();
-    }
-    else if (rcShadowCorner.IsEmpty()) {
-        UiSize szBorderRound;
-        DString shadowImage;
-        if (pWindow != nullptr) {
-            bool bLayeredWindow = createAttributes.m_bIsLayeredWindowDefined && createAttributes.m_bIsLayeredWindow;
-            bool bOldLayeredWindow = pWindow->IsLayeredWindow();
-            pWindow->SetLayeredWindow(bLayeredWindow, false);
-            Shadow::GetShadowParam(pWindow, nShadowType, szBorderRound, rcShadowCorner, shadowImage);
-            pWindow->SetLayeredWindow(bOldLayeredWindow, false);
-        }
-        else {
-            Shadow::GetShadowParam(pWindow, nShadowType, szBorderRound, rcShadowCorner, shadowImage);
-        }
-    }
-    createAttributes.m_rcShadowCorner = rcShadowCorner;
-
-    if (createAttributes.m_bInitSizeDefined) {
-        int32_t cx = createAttributes.m_szInitSize.cx;
-        int32_t cy = createAttributes.m_szInitSize.cy;
-        UiSize minSize = szMinSize;
-        UiSize maxSize = szMaxSize;
-        if (bScaledCX) {
-            GlobalManager::Instance().Dpi().ScaleWindowSize(minSize.cx);
-            GlobalManager::Instance().Dpi().ScaleWindowSize(maxSize.cx);
-        }
-        if (bScaledCY) {
-            GlobalManager::Instance().Dpi().ScaleWindowSize(minSize.cy);
-            GlobalManager::Instance().Dpi().ScaleWindowSize(maxSize.cy);
-        }
-        if ((minSize.cx > 0) && (cx < minSize.cx)) {
-            cx = minSize.cx;
-        }
-        if ((maxSize.cx > 0) && (cx > maxSize.cx)) {
-            cx = maxSize.cx;
-        }
-        if ((minSize.cy > 0) && (cy < minSize.cy)) {
-            cy = minSize.cy;
-        }
-        if ((maxSize.cy > 0) && (cy > maxSize.cy)) {
-            cy = maxSize.cy;
-        }
-        if (!bScaledCX) {
-            GlobalManager::Instance().Dpi().ScaleWindowSize(cx);
-        }
-        if (!bScaledCY) {
-            GlobalManager::Instance().Dpi().ScaleWindowSize(cy);
-        }
-        if (!bSizeContainShadow) {
-            if (!bPercentCX) {
-                GlobalManager::Instance().Dpi().ScaleWindowSize(rcShadowCorner.left);
-                GlobalManager::Instance().Dpi().ScaleWindowSize(rcShadowCorner.right);
-                cx += rcShadowCorner.left + rcShadowCorner.right;
-            }
-            if (!bPercentCY) {
-                GlobalManager::Instance().Dpi().ScaleWindowSize(rcShadowCorner.top);
-                GlobalManager::Instance().Dpi().ScaleWindowSize(rcShadowCorner.bottom);
-                cy += rcShadowCorner.top + rcShadowCorner.bottom;
-            }
-        }
-        AttributeUtil::ValidateWindowSize(nullptr, cx, cy);
-        createAttributes.m_szInitSize.cx = cx;
-        createAttributes.m_szInitSize.cy = cy;
-    }
-
     return true;
+}
+
+namespace
+{
+    /** 将解析后的窗口属性应用到窗口
+    *   按固定阶段执行，每个属性只出现一处，不依赖XML中属性的书写顺序：
+    *   1. 渲染后端（后续属性的设置依赖Render对象）；
+    *   2. 结构性属性（min/max大小、系统标题栏、标题栏区域等）；
+    *   3. 阴影（先阴影类型，再显式配置，最后设置是否支持阴影）；
+    *   4. 层窗口与透明度；
+    *   5. 无依赖的属性；
+    *   6. 窗口的初始大小（最后设置）。
+    */
+    void ApplyWindowAttributes(Window* pWindow, const WindowAttributeValues& values)
+    {
+        ASSERT(pWindow != nullptr);
+        if (pWindow == nullptr) {
+            return;
+        }
+
+        //统一Resolve：渲染后端 → 阴影 → 分层窗口（与创建前使用同一套规则）
+        const RenderBackendResolveParam renderParam = MakeRenderBackendResolveParam(pWindow);
+        const ShadowResolveParam resolveParam = MakeShadowResolveParam(pWindow, pWindow->IsLayeredWindow());
+        std::vector<DString> warnings = values.m_warnings;
+        const ResolvedWindowAttributes resolved = ResolveWindowAttributes(values, renderParam, resolveParam, &warnings);
+        OutputWindowConfigWarnings(warnings);
+
+        //【阶段1】渲染后端：必须最先设置，后续属性依赖Render对象
+        pWindow->SetRenderBackendType(resolved.m_render.m_backendType,
+                                      resolved.m_render.m_nMsaaSampleCount,
+                                      resolved.m_render.m_bDisableVsync);
+
+        //【阶段2】结构性属性：其他属性依赖这些属性（尤其是use_system_caption）
+        if (values.m_bMinSizeDefined) {
+            pWindow->SetWindowMinimumSize(values.m_szMinSize, true);
+        }
+        if (values.m_bMaxSizeDefined) {
+            pWindow->SetWindowMaximumSize(values.m_szMaxSize, true);
+        }
+        if (values.m_bUseSystemCaptionDefined) {
+            pWindow->SetUseSystemCaption(values.m_bUseSystemCaption);
+        }
+        if (values.m_bSizeBoxDefined) {
+            pWindow->SetSizeBox(values.m_rcSizeBox, true);
+        }
+        if (values.m_bCaptionDefined) {
+            pWindow->SetCaptionRect(values.m_rcCaption, true);
+        }
+        if (values.m_bEnableSnapLayoutMenuDefined) {
+            pWindow->SetEnableSnapLayoutMenu(values.m_bEnableSnapLayoutMenu);
+        }
+        if (values.m_bEnableSysMenuDefined) {
+            pWindow->SetEnableSysMenu(values.m_bEnableSysMenu);
+        }
+        if (values.m_bSysMenuRectDefined) {
+            pWindow->SetSysMenuRect(values.m_rcSysMenuRect, true);
+        }
+        if (values.m_bWindowIconDefined && !values.m_windowIcon.empty()) {
+            pWindow->SetWindowIcon(values.m_windowIcon);
+        }
+        if (values.m_bWindowTextDefined) {
+            pWindow->SetText(values.m_windowText);
+        }
+        if (values.m_bWindowTextIdDefined) {
+            pWindow->SetTextId(values.m_windowTextId);
+        }
+        if (values.m_bRoundCornerDefined) {
+            pWindow->SetRoundCorner(values.m_szRoundCorner.cx, values.m_szRoundCorner.cy);
+        }
+
+        //【阶段3】阴影：使用Resolve后的有效类型，再应用显式配置，最后应用有效开关
+        pWindow->SetShadowType(resolved.m_shadow.m_nShadowType);
+        if (values.m_bShadowImageDefined) {
+            pWindow->SetShadowImage(values.m_shadowImage);
+        }
+        if (values.m_bShadowCornerDefined) {
+            pWindow->SetShadowCorner(values.m_rcShadowCorner);
+        }
+        if (values.m_bShadowBorderRoundDefined) {
+            pWindow->SetShadowBorderRound(values.m_szShadowBorderRound);
+        }
+        if (values.m_bShadowBorderSizeDefined) {
+            pWindow->SetShadowBorderSize(values.m_nShadowBorderSize);
+        }
+        if (values.m_bShadowBorderColorDefined) {
+            pWindow->SetShadowBorderColor(values.m_shadowBorderColor);
+        }
+        if (values.m_bEnableShadowSnapDefined) {
+            pWindow->SetEnableShadowSnap(values.m_bEnableShadowSnap);
+        }
+        //最后设置，避免受到"shadow_type"自动开启阴影的影响
+        if (pWindow->IsShadowAttached() != resolved.m_shadow.m_bShadowAttached) {
+            pWindow->SetShadowAttached(resolved.m_shadow.m_bShadowAttached);
+        }
+
+        //【阶段4】层窗口与透明度（互斥与降级规则已在统一Resolve中处理）
+        if (!pWindow->IsLayeredWindowSetByUser() &&
+            resolved.m_layered.m_bIsLayeredWindowDefined &&
+            (resolved.m_layered.m_bIsLayeredWindow != pWindow->IsLayeredWindow())) {
+            //仅当推导结果与窗口当前状态不同时才设置（窗口创建时已按相同规则设置过）
+            LogUtil::OutputLine(StringUtil::Printf(_T("WindowBuilder: apply layered window: %s, current: %s"),
+                                                   resolved.m_layered.m_bIsLayeredWindow ? _T("true") : _T("false"),
+                                                   pWindow->IsLayeredWindow() ? _T("true") : _T("false")));
+            //窗口配置应用不标记为"外部设置"，后续内部仍可按阴影、系统标题栏等需求自动调整
+            pWindow->SetLayeredWindowForConfig(resolved.m_layered.m_bIsLayeredWindow, false);
+        }
+        if (resolved.m_layered.m_bAlphaDefined) {
+            pWindow->SetLayeredWindowAlpha(resolved.m_layered.m_nAlpha);
+        }
+        if (resolved.m_layered.m_bOpacityDefined) {
+            //SDL下opacity不依赖透明窗口；Windows下Resolve已保证只在分层窗口有效时才标记为Defined
+            pWindow->SetLayeredWindowOpacity(resolved.m_layered.m_nOpacity);
+        }
+
+        //【阶段5】无依赖的属性
+        if (values.m_bEnableDragDropDefined) {
+            pWindow->SetEnableDragDrop(values.m_bEnableDragDrop);
+        }
+
+        //【阶段6】窗口的初始化大小：最后设置，因为初始化大小与阴影、最小/最大尺寸相关
+        if (values.m_bSizeDefined) {
+            WindowInitSizeResolveParam sizeParam;
+            sizeParam.m_szMinSize = pWindow->GetWindowMinimumSize();
+            sizeParam.m_szMaxSize = pWindow->GetWindowMaximumSize();
+            sizeParam.m_bMinMaxScaled = true;//窗口中的min/max已经是DPI缩放后的值
+            sizeParam.m_rcShadowCorner = pWindow->GetShadowCorner();
+            sizeParam.m_bShadowAttached = pWindow->IsShadowAttached();
+            sizeParam.m_bSizeContainShadow = values.m_bSizeContainShadow;
+            sizeParam.m_bWindowMaximized = pWindow->IsWindowMaximized();
+            sizeParam.m_pWindow = pWindow;
+            const UiSize initSize = ResolveWindowInitSize(values, sizeParam, pWindow->Dpi(), &warnings);
+            OutputWindowConfigWarnings(warnings);
+            pWindow->SetInitSize(initSize.cx, initSize.cy);
+        }
+    }
 }
 
 void WindowBuilder::ParseWindowAttributes(Window* pWindow, const pugi::xml_node& root) const
@@ -620,285 +804,28 @@ void WindowBuilder::ParseWindowAttributes(Window* pWindow, const pugi::xml_node&
         return;
     }
 
-    std::set<DString> knownNames;//支持的属性名称
-    DString strName;
-    DString strValue;
-
-    bool bInitRenderBackendType = false;
-    //首先设置"render_backend_type"属性
-    for (pugi::xml_attribute attr : root.attributes()) {
-        strName = attr.name();
-        strValue = attr.value();
-        if (strName == _T("render_backend_type")) {
-            knownNames.insert(strName);
-            RenderBackendType backendType = RenderBackendType::kRaster_BackendType;
-            if (StringUtil::IsEqualNoCase(strValue, _T("GL")) || StringUtil::IsEqualNoCase(strValue, _T("GPU"))) {
-                backendType = RenderBackendType::kNativeGL_BackendType;
-            }
-            else if (StringUtil::IsEqualNoCase(strValue, _T("CPU"))) {
-                backendType = RenderBackendType::kRaster_BackendType;
-            }
-            else {
-                ASSERT(0);
-            }
-            pWindow->SetRenderBackendType(backendType);
-            bInitRenderBackendType = true;
-            break;
-        }
-    }
-    if (!bInitRenderBackendType) {
-        //首先初始化Render后台绘制方式, 此调用会创建Render
-        pWindow->SetRenderBackendType(RenderBackendType::kRaster_BackendType);
-    }
-     
-    //首先处理min_size/max_size/use_system_caption，因为其他属性有用到这些个属性的
-    for (pugi::xml_attribute attr : root.attributes()) {
-        strName = attr.name();
-        strValue = attr.value();
-        if ((strName == _T("min_size")) || (strName == _T("mininfo"))) {
-            knownNames.insert(strName);
-            UiSize size;
-            AttributeUtil::ParseSizeValue(strValue.c_str(), size);
-            pWindow->SetWindowMinimumSize(size, true);
-        }
-        else if ((strName == _T("max_size")) || (strName == _T("maxinfo"))) {
-            knownNames.insert(strName);
-            UiSize size;
-            AttributeUtil::ParseSizeValue(strValue.c_str(), size);
-            pWindow->SetWindowMaximumSize(size, true);
-        }
-        else if (strName == _T("use_system_caption")) {
-            knownNames.insert(strName);
-            pWindow->SetUseSystemCaption(StringUtil::IsValueTrue(strValue));
-        }
-    }
-    //窗口配置的size是否包含阴影
-    bool bSizeContainShadow = false;
-
-    //窗口阴影是否开启
-    bool bShadowAttached = false;
-    bool bHasShadowAttached = false;
-    ShadowType nShadowType = ShadowType::kShadowDefault;
-
-    //注：如果use_system_caption为true，则层窗口关闭（因为这两个属性互斥的）
-    for (pugi::xml_attribute attr : root.attributes()) {
-        strName = attr.name();
-        strValue = attr.value();
-        if ((strName == _T("size_box")) || (strName == _T("sizebox"))) {
-            knownNames.insert(strName);
-            UiRect rcSizeBox;
-            AttributeUtil::ParseRectValue(strValue.c_str(), rcSizeBox, false);
-            pWindow->SetSizeBox(rcSizeBox, true);
-        }
-        else if (strName == _T("caption")) {
-            knownNames.insert(strName);
-            UiRect rcCaption;
-            AttributeUtil::ParseRectValue(strValue.c_str(), rcCaption);
-            pWindow->SetCaptionRect(rcCaption, true);
-        }
-        else if (strName == _T("snap_layout_menu")) {
-            knownNames.insert(strName);
-            pWindow->SetEnableSnapLayoutMenu(StringUtil::IsValueTrue(strValue));
-        }
-        else if (strName == _T("sys_menu")) {
-            knownNames.insert(strName);
-            pWindow->SetEnableSysMenu(StringUtil::IsValueTrue(strValue));
-        }
-        else if (strName == _T("sys_menu_rect")) {
-            knownNames.insert(strName);
-            UiRect rcSysMenuRect;
-            AttributeUtil::ParseRectValue(strValue.c_str(), rcSysMenuRect);
-            pWindow->SetSysMenuRect(rcSysMenuRect, true);
-        }
-        else if (strName == _T("icon")) {
-            knownNames.insert(strName);
-            if (!strValue.empty()) {
-                //设置窗口图标
-                pWindow->SetWindowIcon(strValue);
-            }
-        }
-        else if (strName == _T("text")) {
-            knownNames.insert(strName);
-            pWindow->SetText(strValue);
-        }
-        else if ((strName == _T("text_id")) || (strName == _T("textid"))) {
-            knownNames.insert(strName);
-            pWindow->SetTextId(strValue);
-        }
-        else if (strName == _T("round_corner") || strName == _T("roundcorner")) {
-            knownNames.insert(strName);
-            UiSize size;
-            AttributeUtil::ParseSizeValue(strValue.c_str(), size);
-            pWindow->SetRoundCorner(size.cx, size.cy, true);
-        }
-        else if (strName == _T("size_contain_shadow")) {
-            knownNames.insert(strName);
-            //窗口配置的size是否包含阴影
-            bSizeContainShadow = (StringUtil::IsValueTrue(strValue));
-        }
-        else if ((strName == _T("shadow_attached")) || (strName == _T("shadowattached"))) {
-            knownNames.insert(strName);
-            //设置是否支持窗口阴影（阴影实现有两种：分层窗口和普通窗口）
-            bShadowAttached = (StringUtil::IsValueTrue(strValue));
-            bHasShadowAttached = true;            
-        }
-        else if (strName == _T("shadow_type")) {
-            knownNames.insert(strName);
-            //设置阴影类型
-            if (Shadow::GetShadowType(strValue, nShadowType)) {
-                pWindow->SetShadowType(nShadowType);
-            }
-        }
-        else if ((strName == _T("shadow_image")) || (strName == _T("shadowimage"))) {
-            knownNames.insert(strName);
-            //设置阴影图片
-            pWindow->SetShadowImage(strValue);
-        }
-        else if ((strName == _T("shadow_corner")) || (strName == _T("shadowcorner"))) {
-            knownNames.insert(strName);
-            //设置窗口阴影的九宫格属性
-            UiPadding padding;
-            AttributeUtil::ParsePaddingValue(strValue.c_str(), padding);
-            pWindow->SetShadowCorner(padding);
-        }
-        else if (strName == _T("shadow_border_round")) {
-            knownNames.insert(strName);
-            //设置窗口阴影的圆角大小
-            UiSize szBorderRound;
-            AttributeUtil::ParseSizeValue(strValue.c_str(), szBorderRound);
-            pWindow->SetShadowBorderRound(szBorderRound);
-        }
-        else if (strName == _T("shadow_border_size")) {
-            knownNames.insert(strName);
-            //设置窗口阴影的边框大小
-            pWindow->SetShadowBorderSize(StringUtil::StringToInt32(strValue));
-        }
-        else if (strName == _T("shadow_border_color")) {
-            knownNames.insert(strName);
-            //设置窗口阴影的边框颜色
-            pWindow->SetShadowBorderColor(strValue);
-        }
-        else if (strName == _T("shadow_snap")) {
-            knownNames.insert(strName);
-            //设置阴影是否支持窗口贴边操作
-            pWindow->SetEnableShadowSnap(StringUtil::IsValueTrue(strValue));
-        }
-        else if ((strName == _T("layered_window")) || (strName == _T("layeredwindow"))) {
-            knownNames.insert(strName);
-            //设置是否设置分层窗口属性（分层窗口还是普通窗口）
-            pWindow->SetLayeredWindow(StringUtil::IsValueTrue(strValue), false);
-        }
-        else if (strName == _T("alpha")) {
-            knownNames.insert(strName);
-            //设置窗口的透明度（0 - 255），仅当使用层窗口时有效，在在UpdateLayeredWindow函数中作为参数使用
-            int32_t nAlpha = StringUtil::StringToInt32(strValue);
-            ASSERT(nAlpha >= 0 && nAlpha <= 255);
-            if ((nAlpha >= 0) && (nAlpha <= 255)) {
-                pWindow->SetLayeredWindowAlpha(nAlpha);
-            }
-        }
-        else if (strName == _T("drag_drop")) {
-            knownNames.insert(strName);
-            pWindow->SetEnableDragDrop(StringUtil::IsValueTrue(strValue));
-        }
+    //1. 单趟解析XML中的窗口属性（无副作用）
+    WindowAttributeValues values;
+    if (!ParseWindowAttributeValues(root, values, pWindow)) {
+        return;
     }
 
-    if (bHasShadowAttached) {
-        //后设置，避免受到"shadow_type"的影响
-        if (!bShadowAttached) {
-            pWindow->SetShadowAttached(bShadowAttached);
-        }
-        else if (!pWindow->IsUseSystemCaption()) {
-            pWindow->SetShadowAttached(bShadowAttached);
-        }
-    }
-
-    bool bScaledCX = false;
-    bool bScaledCY = false;
-    bool bPercentCX = false;
-    bool bPercentCY = false;
-
-    //最后设置窗口的初始化大小，因为初始化大小与是否阴影等相关
-    bool bLayeredWindowOpacityDefined = false;
-    for (pugi::xml_attribute attr : root.attributes()) {
-        strName = attr.name();
-        strValue = attr.value();
-        if (strName == _T("size")) {
-            knownNames.insert(strName);
-            UiSize windowSize;
-            AttributeUtil::ParseWindowSize(pWindow, strValue.c_str(), windowSize, &bScaledCX, &bScaledCY, &bPercentCX, &bPercentCY);
-            int32_t cx = windowSize.cx;
-            int32_t cy = windowSize.cy;
-            UiSize minSize = pWindow->GetWindowMinimumSize();
-            UiSize maxSize = pWindow->GetWindowMaximumSize();
-            if ((minSize.cx > 0) && (cx < minSize.cx)) {
-                cx = minSize.cx;
-            }
-            if ((maxSize.cx > 0) && (cx > maxSize.cx)) {
-                cx = maxSize.cx;
-            }
-            if ((minSize.cy > 0) && (cy < minSize.cy)) {
-                cy = minSize.cy;
-            }
-            if ((maxSize.cy > 0) && (cy > maxSize.cy)) {
-                cy = maxSize.cy;
-            }
-
-            if (!bSizeContainShadow) {
-                //XML配置中指定的窗口大小，如果设置的是固定值，则不包含阴影部分
-                UiPadding rcShadowCorner = pWindow->GetShadowCorner();                
-                if (!bPercentCX && pWindow->IsShadowAttached() && !pWindow->IsWindowMaximized()) {
-                    pWindow->Dpi().ScaleWindowSize(rcShadowCorner.left);
-                    pWindow->Dpi().ScaleWindowSize(rcShadowCorner.right);
-                    cx += rcShadowCorner.left + rcShadowCorner.right;
-                }
-                if (!bPercentCY && pWindow->IsShadowAttached() && !pWindow->IsWindowMaximized()) {
-                    pWindow->Dpi().ScaleWindowSize(rcShadowCorner.top);
-                    pWindow->Dpi().ScaleWindowSize(rcShadowCorner.bottom);
-                    cy += rcShadowCorner.top + rcShadowCorner.bottom;
-                }
-            }
-            AttributeUtil::ValidateWindowSize(pWindow, cx, cy);
-            pWindow->SetInitSize(cx, cy);
-        }
-        else if (strName == _T("opacity")) {
-            knownNames.insert(strName);
-            //设置窗口的不透明度（0 - 255），该值在SetLayeredWindowAttributes函数中作为参数使用(bAlpha)
-            const int32_t nAlpha = StringUtil::StringToInt32(strValue);
-            ASSERT(nAlpha >= 0 && nAlpha <= 255);
-            if ((nAlpha >= 0) && (nAlpha <= 255)) {
-                pWindow->SetLayeredWindowOpacity(nAlpha);
-                bLayeredWindowOpacityDefined = true;
-            }
-        }
-    }
-
-#if defined (DUILIB_BUILD_FOR_WIN) && !defined (DUILIB_BUILD_FOR_SDL)
-    if (pWindow->GetRenderBackendType() == RenderBackendType::kNativeGL_BackendType) {
-        //使用OpenGL时，不能使用层窗口
-        if (!bLayeredWindowOpacityDefined || (pWindow->GetLayeredWindowOpacity() == 255)) {
-            pWindow->SetLayeredWindow(false, false);
-        }
-        if (pWindow->IsShadowAttached() && !pWindow->IsUseSystemCaption()) {
-            //如果使用了阴影，则自动切换为使用系统标题栏，避免出现显示异常
-            pWindow->SetUseSystemCaption(true);
-        }
-    }
-#else
-    UNUSED_VARIABLE(bLayeredWindowOpacityDefined);
-#endif
-
+    //2. 预警不认识的属性（减少配置错误问题）
 #ifdef _DEBUG
-    //检查是否有不支持的属性，然后预警，减少配置错误问题
-    std::vector<DString> unknownNames;
-    for (pugi::xml_attribute attr : root.attributes()) {
-        strName = attr.name();
-        if (knownNames.find(strName) == knownNames.end()) {
-            unknownNames.push_back(strName);
-        }
-    }
-    ASSERT_UNUSED_VARIABLE(unknownNames.empty() && "Found unknown window attributes in xml!");
+    ASSERT_UNUSED_VARIABLE(values.m_unknownAttributes.empty() && "Found unknown window attributes in xml!");
 #endif
+    for (const DString& unknownName : values.m_unknownAttributes) {
+        LogUtil::OutputLine(StringUtil::Printf(_T("WindowBuilder: unknown window attribute: %s"), unknownName.c_str()));
+    }
+
+    //3. 输出属性值非法或配置冲突时的纠正信息
+    OutputWindowConfigWarnings(values.m_warnings);
+
+    //4. 按固定阶段应用到窗口
+    ApplyWindowAttributes(pWindow, values);
+
+    //5. 保存请求值：动态切换（GL↔CPU、标题栏开关等）需要按请求值重新Resolve并恢复冲突属性
+    pWindow->SetRequestedWindowAttributes(values);
 }
 
 void WindowBuilder::ParseWindowShareAttributes(Window* pWindow, const pugi::xml_node& root)
@@ -982,6 +909,43 @@ static DString GetPlatformFontPropName()
 
 void WindowBuilder::ParseGlobalAttributes(const pugi::xml_node& root)
 {
+    //全局渲染配置（可选）：在Global节点上设置render_backend_type后，之后新建的窗口默认使用该配置
+    //支持属性：render_backend_type（"CPU"/"GL"/"GPU"）、vsync（"true"/"false"）、msaa（整数）
+    //注意："GL"/"GPU"仅在Windows平台且非SDL构建模式下支持，其他情况会自动回退为CPU绘制
+    {
+        DString renderBackendType;
+        int32_t nMsaaSampleCount = 0;
+        bool bDisableVsync = kDefaultDisableVsync;
+        for (pugi::xml_attribute attr : root.attributes()) {
+            const DString strAttrName = attr.name();
+            const DString strAttrValue = attr.value();
+            if (strAttrName == _T("render_backend_type")) {
+                renderBackendType = strAttrValue;
+            }
+            else if (strAttrName == _T("vsync")) {
+                bDisableVsync = !StringUtil::IsValueTrue(strAttrValue);
+            }
+            else if (strAttrName == _T("msaa")) {
+                nMsaaSampleCount = StringUtil::StringToInt32(strAttrValue);
+                if (nMsaaSampleCount < 0) {
+                    nMsaaSampleCount = 0;
+                }
+            }
+        }
+        if (!renderBackendType.empty()) {
+            RenderBackendType backendType = RenderBackendType::kRaster_BackendType;
+            if (StringUtil::IsEqualNoCase(renderBackendType, _T("GL")) ||
+                StringUtil::IsEqualNoCase(renderBackendType, _T("GPU"))) {
+                backendType = RenderBackendType::kNativeGL_BackendType;
+            }
+            else if (!StringUtil::IsEqualNoCase(renderBackendType, _T("CPU"))) {
+                ASSERT(0);
+            }
+            //启用全局开关（仅作为之后新建窗口的默认值，不修改已存在窗口）
+            GlobalManager::Instance().SetGlobalRenderBackendType(backendType, nMsaaSampleCount, bDisableVsync, true);
+        }
+    }
+
     const DString fontPropName = GetPlatformFontPropName();
     DString strClass;
     DString strName;
@@ -1085,6 +1049,57 @@ void WindowBuilder::ParseGlobalAttributes(const pugi::xml_node& root)
         }
         else if (strClass == _T("Theme")) {
             //跳过(主题名称，在其他地方解析)
+        }
+        else if (strClass == _T("Include")) {
+            //Include节点：引用同目录的XML文件，注册其中的全局资源
+            ParseGlobalIncludeXmlNode(node);
+        }
+    }
+}
+
+void WindowBuilder::ParseGlobalIncludeXmlNode(const pugi::xml_node& node)
+{
+    if (node.attributes().empty()) {
+        return;
+    }
+    pugi::xml_attribute sourceAttr = node.attribute(_T("src"));
+    DString sourceValue = sourceAttr.as_string();
+    if (sourceValue.empty()) {
+        sourceAttr = node.attribute(_T("source"));
+        sourceValue = sourceAttr.as_string();
+    }
+    if (sourceValue.empty()) {
+        return;
+    }
+
+    //统一路径分隔符
+    StringUtil::ReplaceAll(_T("/"), m_xmlFilePath.GetPathSeparatorStr(), sourceValue);
+    StringUtil::ReplaceAll(_T("\\"), m_xmlFilePath.GetPathSeparatorStr(), sourceValue);
+
+    FilePath sourceXmlFilePath(sourceValue);
+    if (!m_xmlFilePath.IsEmpty()) {
+        //优先尝试在原XML文件相同目录加载被引用的XML文件
+        DString xmlFilePath = m_xmlFilePath.ToString();
+        size_t pos = xmlFilePath.find_last_of(_T("\\/"));
+        if (pos != DString::npos) {
+            FilePath srcFilePath(xmlFilePath.substr(0, pos));
+            srcFilePath.JoinFilePath(FilePath(sourceValue));
+            if (GlobalManager::Instance().Theme().IsResFileExists(srcFilePath, FilePath())) {
+                sourceXmlFilePath = srcFilePath;
+            }
+        }
+    }
+
+    //使用独立的WindowBuilder解析被引用的XML文件，避免覆盖当前正在遍历的文档
+    WindowBuilder builder;
+    if (builder.ParseXmlFile(sourceXmlFilePath, FilePath())) {
+        pugi::xml_node root = builder.m_xml->root().first_child();
+        if (!root.empty() && (StringUtil::StringCompare(root.name(), _T("Global")) == 0)) {
+            //被引用的文件根节点为"Global"，递归解析其中的全局资源声明
+            builder.ParseGlobalAttributes(root);
+        }
+        else {
+            ASSERT(!"ParseGlobalIncludeXmlNode: the included file root node must be 'Global'");
         }
     }
 }
@@ -1341,10 +1356,18 @@ Control* WindowBuilder::ParseXmlNodeChildren(const pugi::xml_node& xmlNode, Cont
         // Process attributes
         if(!node.attributes().empty()) {
             //读取节点的属性，设置控件的属性
+#ifdef _DEBUG
             int32_t i = 0;
+#endif
             for (pugi::xml_attribute attr : node.attributes()) {
-                ASSERT_UNUSED_VARIABLE(i == 0 || StringUtil::StringCompare(attr.name(), _T("class")) != 0);    //class必须是第一个属性
+#ifdef _DEBUG
+                // 约束class必须是第一个属性,否则可能会出现属性的值被class中的同名属性覆盖的问题
+                // 仅在Debug版本进行校验
+                if ((StringUtil::StringCompare(attr.name(), _T("class")) == 0) && (i != 0)) {
+                    ASSERT((i == 0) && "The class attribute ‌must be the first attribute‌ in the element.");
+                }
                 ++i;
+#endif
                 pControl->SetAttribute(attr.name(), attr.value());
             }
         }
@@ -1428,6 +1451,8 @@ Control* WindowBuilder::ParseIncludeXmlNode(const pugi::xml_node& node, Control*
     }
     ASSERT(!sourceXmlFilePath.IsEmpty());
     if (sourceXmlFilePath.IsEmpty()) {
+        LogUtil::OutputLine(StringUtil::Printf(_T("Include node has no 'src' attribute, included from: %s"),
+                                               m_xmlFilePath.ToString().c_str()), false);
         return nullptr;
     }
     Control* pReturn = nullptr;
@@ -1442,6 +1467,11 @@ Control* WindowBuilder::ParseIncludeXmlNode(const pugi::xml_node& node, Control*
             if (pReturn == nullptr) {
                 pReturn = pControl;
             }
+        }
+        else {
+            LogUtil::OutputLine(StringUtil::Printf(_T("Include XML load failed: %s, included from: %s"),
+                                                   sourceXmlFilePath.ToString().c_str(),
+                                                   m_xmlFilePath.ToString().c_str()), false);
         }
     }
     return pReturn;
@@ -1459,6 +1489,8 @@ void WindowBuilder::ParseMenuBarItemXmlNode(const pugi::xml_node& node, Control*
     DString menuText = node.attribute(_T("text")).as_string();
     DString menuTextId = node.attribute(_T("text_id")).as_string();
     DString menuXmlPath = node.attribute(_T("xml_path")).as_string();
+    DString menuTextButtonClass = node.attribute(_T("class")).as_string();
+    DString menuTextButtonAttributes = node.attribute(_T("attributes")).as_string();
     ASSERT(!menuText.empty() || !menuTextId.empty());
     if (menuText.empty() && menuTextId.empty()) {
         return;
@@ -1476,12 +1508,12 @@ void WindowBuilder::ParseMenuBarItemXmlNode(const pugi::xml_node& node, Control*
             };
             xml_string_writer writer;
             menuNode.print(writer, _T("    "), pugi::format_default);
-            menuXmlPath = _T("<Window shadow_type = \"menu_round\" shadow_border_size = \"1\" shadow_border_color = \"border_window\">");
+            menuXmlPath = _T("<Window class = \"menu_window\">");
             menuXmlPath += writer.result;
             menuXmlPath += _T("</Window>");
         }
     }
-    pMenuBar->AddTopMenu(menuItemId, menuText, menuTextId, menuXmlPath);
+    pMenuBar->AddTopMenu(menuItemId, menuText, menuTextId, menuXmlPath, menuTextButtonClass, menuTextButtonAttributes);
 }
 
 void WindowBuilder::ParsePropertyGridGroupXmlNode(const pugi::xml_node& node, Control* pParent, Window* /*pWindow*/) const
@@ -1681,14 +1713,15 @@ void WindowBuilder::ParseListCtrlXmlNode(const pugi::xml_node& node, Control* pP
 bool WindowBuilder::ParseRichTextXmlText(const DString& xmlText, Control* pControl)
 {
 #ifdef DUILIB_UNICODE
-    pugi::xml_encoding encoding = pugi::xml_encoding::encoding_utf16;
+    //自动适配wchar_t的编码：Windows为UTF16，Linux/macOS为UTF32
+    pugi::xml_encoding encoding = pugi::xml_encoding::encoding_wchar;
 #else
     pugi::xml_encoding encoding = pugi::xml_encoding::encoding_utf8;
 #endif
     pugi::xml_document doc;
     pugi::xml_parse_result result = doc.load_buffer(xmlText.c_str(),
                                                     xmlText.size() * sizeof(DString::value_type),
-                                                    pugi::parse_default,
+                                                    pugi::parse_default | pugi::parse_ws_pcdata,
                                                     encoding);
     if (result.status != pugi::status_ok) {
         ASSERT(!_T("WindowBuilder::ParseRichTextXmlText load xml text failed!"));
@@ -1701,8 +1734,11 @@ bool WindowBuilder::ParseRichTextXmlText(const DString& xmlText, Control* pContr
         root = doc.root().first_child();
     }
     rootName = root.name();
-    ASSERT(rootName == DUI_CTR_RICHTEXT);
-    if (rootName != DUI_CTR_RICHTEXT) {
+    //根标签名称不区分大小写（兼容 <RichText>、<richtext> 等写法）
+    const DString richtextTagName = StringUtil::MakeLowerString(DString(DUI_CTR_RICHTEXT));
+    const DString rootNameLower = StringUtil::MakeLowerString(rootName);
+    ASSERT(rootNameLower == richtextTagName);
+    if (rootNameLower != richtextTagName) {
         return false;
     }
     return ParseRichTextXmlNode(root, pControl, nullptr);
@@ -1750,10 +1786,36 @@ bool WindowBuilder::ParseRichTextXmlNode(const pugi::xml_node& xmlNode, RichText
     }
 
     DString nodeName;
+    bool bFirstNode = true;
+    //上一个节点是否为块级节点：块级节点结束后，后续的行内内容也需要另起一段
+    bool bPrevBlockNode = false;
     for (pugi::xml_node node : xmlNode.children()) {
         RichTextSlice textSlice;
         textSlice.m_nodeName = node.name();
         nodeName = textSlice.m_nodeName.c_str();
+        //标签名称不区分大小写（兼容HTML的写法，如 <B>、<Font>）
+        const DString lowerNodeName = StringUtil::MakeLowerString(nodeName);
+
+        const bool bBlockNode = IsRichTextBlockTagName(lowerNodeName);
+        //文本节点只有包含可见内容时才参与段落判断，避免格式化文本的换行/缩进产生空行
+        const bool bHasVisibleText = !nodeName.empty() || HasRichTextVisibleText(node.value());
+        if (!bFirstNode && (bBlockNode ||
+                            (bPrevBlockNode && bHasVisibleText && (lowerNodeName != _T("br"))))) {
+            //块级节点：先插入换行，保证另起一段（段间距附加在新行的行首元素上）
+            RichTextSlice blockBreakSlice;
+            blockBreakSlice.m_text = L"\n";
+            blockBreakSlice.m_fRowSpacingAdd = (float)pRichTextImpl->GetParagraphSpacing();
+            if (pTextSlice != nullptr) {
+                pTextSlice->m_children.emplace_back(std::move(blockBreakSlice));
+            }
+            else {
+                pRichTextImpl->AppendTextSlice(std::move(blockBreakSlice), false);
+            }
+        }
+        if (!nodeName.empty() || bHasVisibleText) {
+            bFirstNode = false;
+        }
+        bPrevBlockNode = bBlockNode;
 
         bool bParseChildren = true;
         if (nodeName.empty()) {            
@@ -1765,51 +1827,108 @@ bool WindowBuilder::ParseRichTextXmlNode(const pugi::xml_node& xmlNode, RichText
 #endif
             bParseChildren = false;
         }        
-        else if (nodeName == _T("a")) {
-#ifdef DUILIB_UNICODE
-            textSlice.m_text = pRichTextImpl->TrimText(node.first_child().value());
-#else
-            textSlice.m_text = StringConvert::UTF8ToWString(pRichTextImpl->TrimText(node.first_child().value()));
-#endif
+        else if (lowerNodeName == _T("a")) {
+            //超级链接节点：href属性作用于所有子节点，子节点可以包含格式（如粗体、斜体等）
             textSlice.m_linkUrl = StringUtil::Trim(node.attribute(_T("href")).as_string());
-            //超级链接节点, 不需要递归遍历子节点
+            //自定义的链接提示文本（为空时使用URL作为提示）
+            textSlice.m_linkTitle = StringUtil::Trim(node.attribute(_T("title")).as_string());
+        }
+        else if (lowerNodeName == _T("span")) {
+            //行内样式容器（别名）：仅承载颜色属性，文本格式由子节点决定
+            textSlice.m_textColor = StringUtil::Trim(node.attribute(_T("color")).as_string());
+        }
+        else if (lowerNodeName == _T("p")) {
+            //段落：支持 align 属性（left/center/right/justify）
+            textSlice.m_nHAlign = ParseRichTextHAlignValue(node.attribute(_T("align")).as_string());
+        }
+        else if ((lowerNodeName == _T("h1")) || (lowerNodeName == _T("h2")) || (lowerNodeName == _T("h3")) ||
+                 (lowerNodeName == _T("h4")) || (lowerNodeName == _T("h5")) || (lowerNodeName == _T("h6"))) {
+            //标题：按级别设置字号缩放比例，并使用粗体
+            const DString::value_type chLevel = lowerNodeName[1];
+            static const float kHeadingScale[] = { 2.0f, 1.6f, 1.3f, 1.1f, 1.0f, 0.9f };
+            const int32_t nLevelIndex = (int32_t)(chLevel - _T('1'));
+            if ((nLevelIndex >= 0) && (nLevelIndex < (int32_t)(sizeof(kHeadingScale) / sizeof(kHeadingScale[0])))) {
+                textSlice.m_fFontScale = kHeadingScale[nLevelIndex];
+            }
+            textSlice.m_fontInfo.m_bBold = true;
+            textSlice.m_nHAlign = ParseRichTextHAlignValue(node.attribute(_T("align")).as_string());
+        }
+        else if ((lowerNodeName == _T("ul")) || (lowerNodeName == _T("ol"))) {
+            //列表容器：仅作为块级容器，不产生额外的显示内容
+        }
+        else if (lowerNodeName == _T("li")) {
+            //列表项：在内容前加项目符号（无序列表用实心圆点）
+            textSlice.m_text = L"\u2022 ";
+        }
+        else if (lowerNodeName == _T("sup")) {
+            //上标：字号缩小，并按父节点字号的比例向上偏移基线
+            textSlice.m_fFontScale = 0.8f;
+            textSlice.m_fBaselineScale = -0.15f;
+        }
+        else if (lowerNodeName == _T("sub")) {
+            //下标：字号缩小，并按父节点字号的比例向下偏移基线（需抵消字号缩小时基线被抬高部分）
+            textSlice.m_fFontScale = 0.8f;
+            textSlice.m_fBaselineScale = 0.45f;
+        }
+        else if (lowerNodeName == _T("hr")) {
+            //水平分割线：没有文本内容，独占一行绘制
+            textSlice.m_bHorizontalRule = true;
+            textSlice.m_textColor = StringUtil::Trim(node.attribute(_T("color")).as_string());
             bParseChildren = false;
         }
-        else if (nodeName == _T("b")) {
+        else if (lowerNodeName == _T("img")) {
+            //内联图片：图片底部与当前文本的基线对齐
+            textSlice.m_imageSrc = StringUtil::Trim(node.attribute(_T("src")).as_string());
+            //显示尺寸(96 DPI)，未指定时使用图片的原始尺寸；限制有效范围，避免异常值
+            const int32_t nImageWidth = node.attribute(_T("width")).as_int();
+            const int32_t nImageHeight = node.attribute(_T("height")).as_int();
+            if (nImageWidth > 0) {
+                textSlice.m_nImageWidth = std::min(nImageWidth, 10000);
+            }
+            if (nImageHeight > 0) {
+                textSlice.m_nImageHeight = std::min(nImageHeight, 10000);
+            }
+            bParseChildren = false;
+        }
+        else if (lowerNodeName == _T("b")) {
             //粗体字
             textSlice.m_fontInfo.m_bBold = true;
         }
-        else if (nodeName == _T("i")) {
+        else if (lowerNodeName == _T("i")) {
             //斜体字
             textSlice.m_fontInfo.m_bItalic = true;
         }
-        else if ((nodeName == _T("del")) || (nodeName == _T("s")) || (nodeName == _T("strike"))) {
+        else if ((lowerNodeName == _T("del")) || (lowerNodeName == _T("s")) || (lowerNodeName == _T("strike"))) {
             //删除字
             textSlice.m_fontInfo.m_bStrikeOut = true;
         }
-        else if ( (nodeName == _T("ins")) || (nodeName == _T("u")) ){
+        else if ( (lowerNodeName == _T("ins")) || (lowerNodeName == _T("u")) ){
             //下划线
             textSlice.m_fontInfo.m_bUnderline = true;
         }
-        else if (nodeName == _T("bgcolor")) {
+        else if (lowerNodeName == _T("bgcolor")) {
             //背景颜色
             textSlice.m_bgColor = StringUtil::Trim(node.attribute(_T("color")).as_string());
         }
-        else if (nodeName == _T("font")) {
+        else if (lowerNodeName == _T("font")) {
             //字体设置：文本颜色
             textSlice.m_textColor = node.attribute(_T("color")).as_string();
             textSlice.m_fontInfo.m_fontName = node.attribute(_T("face")).as_string();
-            //字号不需要进行DPI缩放，绘制的时候，会根据当时的DPI进行缩放
-            textSlice.m_fontInfo.m_fontSize = node.attribute(_T("size")).as_int();            
+            //字号在解析时进行DPI缩放（见RichTextImpl::ParseTextSlice）；此处限制有效范围，避免异常值
+            int32_t nFontSize = node.attribute(_T("size")).as_int();
+            if (nFontSize > 0) {
+                textSlice.m_fontInfo.m_fontSize = std::clamp(nFontSize, 1, 512);
+            }
         }
-        else if (nodeName == _T("br")) {
+        else if (lowerNodeName == _T("br")) {
             textSlice.m_text = L"\n";
             //换行节点, 不需要递归遍历子节点
             bParseChildren = false;
         }
         else {
-            //遇到不认识的节点，忽略
+            //遇到不认识的节点：忽略标签本身，但保留其子内容，避免文本丢失
             ASSERT(!"Found unknown xml node name!");
+            ParseRichTextXmlNode(node, pRichTextImpl, pTextSlice);
             continue;
         }
         if (bParseChildren) {
@@ -1821,7 +1940,8 @@ bool WindowBuilder::ParseRichTextXmlNode(const pugi::xml_node& xmlNode, RichText
             pTextSlice->m_children.emplace_back(std::move(textSlice));
         }
         else {
-            pRichTextImpl->AppendTextSlice(std::move(textSlice));
+            //解析过程中不触发重绘，解析完成后由SetText统一重绘，避免逐节点重绘
+            pRichTextImpl->AppendTextSlice(std::move(textSlice), false);
         }
     }
     return true;

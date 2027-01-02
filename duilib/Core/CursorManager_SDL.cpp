@@ -34,12 +34,12 @@ CursorManager::TImpl::TImpl()
 
 CursorManager::TImpl::~TImpl()
 {
-    for (auto iter : m_cursorMap) {
+    for (const auto& iter : m_cursorMap) {
         if (iter.second != nullptr) {
             SDL_DestroyCursor(iter.second);
         }
     }
-    for (auto iter : m_systemCursorMap) {
+    for (const auto& iter : m_systemCursorMap) {
         if (iter.second != nullptr) {
             SDL_DestroyCursor(iter.second);
         }
@@ -142,6 +142,7 @@ static SDL_Cursor* LoadCursorFromData(const Window* pWindow, std::vector<uint8_t
     decodeParam.m_imageFilePath = imageFilePath;
     decodeParam.m_fImageSizeScale = fImageSizeScale;
     decodeParam.m_pFileData = std::make_shared<std::vector<uint8_t>>(fileData);
+    decodeParam.m_loadLimits = GlobalManager::Instance().GetImageLoadLimits(); //图片加载限制（防止图片解压炸弹）
     std::shared_ptr<IBitmap> pBitmap = imageDecoders.DecodeImageData(decodeParam);
     if (pBitmap == nullptr) {
         return nullptr;
@@ -178,6 +179,7 @@ static SDL_Cursor* LoadCursorFromData(const Window* pWindow, std::vector<uint8_t
     SDL_Surface* cursorSurface = SDL_CreateSurfaceFrom(nWidth, nHeight, SDL_PIXELFORMAT_RGBA32, pPixelBits, nWidth * sizeof(uint32_t));
     ASSERT(cursorSurface != nullptr);
     if (cursorSurface == nullptr) {
+        pBitmap->UnLockPixelBits();
         return nullptr;
     }
 
@@ -206,6 +208,7 @@ static SDL_Cursor* LoadCursorFromData(const Window* pWindow, std::vector<uint8_t
     SDL_Cursor* sdlCursor = SDL_CreateColorCursor(cursorSurface, hot_x, hot_y);
     SDL_DestroySurface(cursorSurface);
     cursorSurface = nullptr;
+    pBitmap->UnLockPixelBits();
 
     ASSERT(sdlCursor != nullptr);
     return sdlCursor;

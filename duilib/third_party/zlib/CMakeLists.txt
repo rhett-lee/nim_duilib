@@ -3,9 +3,9 @@ cmake_minimum_required(VERSION 3.18)
 # duilib
 # MSVC runtime library flags are selected by an abstraction.
 set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
-if("${DUILIB_MD}" STREQUAL "ON")
+if(DUILIB_MD)
     # MD/MDd
-    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL$<$<CONFIG:Debug>:Debug>")
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
 else()
     # MT/MTd
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -13,8 +13,6 @@ endif()
 
 # output lib directory and lib file name
 get_filename_component(DUILIB_SRC_ROOT_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../" ABSOLUTE)
-set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${DUILIB_SRC_ROOT_DIR}/lib/")
-set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${DUILIB_SRC_ROOT_DIR}/lib/")
 set(DUILIB_ZLIB_OUTPUT_NAME "duilib-zlib")
 
 set(ZLIB_BUILD_TESTING "OFF")
@@ -28,6 +26,9 @@ project(
     VERSION 1.3.2
     HOMEPAGE_URL "https://zlib.net/"
     DESCRIPTION "a general-purpose lossless data-compression library")
+
+# 库输出目录（D-2：按平台/配置分目录）
+include("${DUILIB_SRC_ROOT_DIR}/cmake/duilib_lib_output.cmake")
 
 # ============================================================================
 # CPack
@@ -171,10 +172,12 @@ set(ZLIB_SRCS
     uncompr.c
     zutil.c)
 
-if(WIN32)
-    set(zlib_static_suffix "s")
-    set(CMAKE_DEBUG_POSTFIX "d")
-endif(WIN32)
+# duilib
+# if(WIN32)
+#     set(zlib_static_suffix "s")
+#     set(CMAKE_DEBUG_POSTFIX "d")
+# endif(WIN32)
+# duilib end
 
 if(ZLIB_BUILD_SHARED)
     add_library(
@@ -223,16 +226,18 @@ if(ZLIB_BUILD_SHARED)
 endif(ZLIB_BUILD_SHARED)
 
 if(ZLIB_BUILD_STATIC)
-    add_library(zlibstatic STATIC ${ZLIB_SRCS} ${ZLIB_PUBLIC_HDRS}
-                                  ${ZLIB_PRIVATE_HDRS})
-    add_library(ZLIB::ZLIBSTATIC ALIAS zlibstatic)
+# duilib: 目标名与库文件名保持一致（duilib-zlib），便于 DUILIB_LIBS 直接按目标名链接，
+#         由 CMake 自动处理构建依赖和库文件路径
+    add_library(duilib-zlib STATIC ${ZLIB_SRCS} ${ZLIB_PUBLIC_HDRS}
+                                   ${ZLIB_PRIVATE_HDRS})
+    add_library(ZLIB::ZLIBSTATIC ALIAS duilib-zlib)
     target_include_directories(
-        zlibstatic
+        duilib-zlib
         PUBLIC $<BUILD_INTERFACE:${zlib_BINARY_DIR}>
                $<BUILD_INTERFACE:${zlib_SOURCE_DIR}>
                $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
     target_compile_definitions(
-        zlibstatic
+        duilib-zlib
         PRIVATE ZLIB_BUILD
                 $<$<BOOL:NOT:${HAVE_FSEEKO}>:NO_FSEEKO>
                 $<$<BOOL:${HAVE___ATTR__VIS_HIDDEN}>:HAVE_HIDDEN>
@@ -241,9 +246,12 @@ if(ZLIB_BUILD_STATIC)
         PUBLIC $<$<BOOL:${HAVE_OFF64_T}>:_LARGEFILE64_SOURCE=1>)
 # duilib
     set_target_properties(
-        zlibstatic PROPERTIES EXPORT_NAME ZLIBSTATIC OUTPUT_NAME
-                                                     ${DUILIB_ZLIB_OUTPUT_NAME}
-                                                     DEBUG_POSTFIX "")
+        duilib-zlib PROPERTIES EXPORT_NAME ZLIBSTATIC OUTPUT_NAME
+                                                      ${DUILIB_ZLIB_OUTPUT_NAME})
+    # libjpeg-turbo 3.2+ 的预编译 turbojpeg-static.lib 内嵌了一份 Z_PREFIX 构建的 zlib，
+    # 但 zutil.c 中的 z_errmsg 不在 zconf.h 的 Z_PREFIX 列表内，仍以原名导出，与本目标
+    # 冲突（LNK2005）。z_errmsg 是 zlib 内部符号（仅 zutil.h 使用），改名不影响 API。
+    target_compile_definitions(duilib-zlib PRIVATE z_errmsg=duilib_z_errmsg)
 # duilib end
 endif(ZLIB_BUILD_STATIC)
 
@@ -274,7 +282,7 @@ if(ZLIB_INSTALL)
 
     if(ZLIB_BUILD_STATIC)
         install(
-            TARGETS zlibstatic
+            TARGETS duilib-zlib
             COMPONENT Development
             EXPORT zlibStaticExport
             RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"

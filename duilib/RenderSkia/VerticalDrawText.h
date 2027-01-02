@@ -41,10 +41,6 @@ public:
     void DrawString(const DString& strText, const DrawStringParam& drawParam);
 
 private:
-    /** 获取UTF32字符串，并做预处理（纵向绘制文本）
-    */
-    UTF32String GetDrawStringUTF32(const DString& strText, bool bSingleLineMode) const;
-
     /** 计算每个字符的绘制所占的矩形范围
     * @param [in] textUTF32 字符串
     * @param [in] pFont 字体
@@ -66,7 +62,7 @@ private:
      * @param [in] bSingleLineMode true表示单行文本模式，true表示多行文本模式
      * @param [in] fSpacingMul 行间距倍数: 字体大小的倍数比例（默认值通常为 1.0，即 100% 字体大小），用于按比例调整行间距
      * @param [in] fSpacingAdd 行间距附加量: 是固定的附加像素值（默认值通常为 0），用于在比例调整的基础上增加固定偏移（像素）
-     * @param [in] fWordVerticalSpacing 每个字在纵向的间隔（像素）
+     * @param [in] fLetterSpacing 每个字在纵向的间隔（像素）
      * @param [in] fDefaultCharWidth 默认的列宽
      * @param [in] fDefaultCharHeight 默认的行高
      * @param [out] pColumnRows 返回每列每行字符在charRects容器中对应的下标值
@@ -75,7 +71,7 @@ private:
      * @return 包含所有字符的总绘制矩形（SkRect）
      */
     SkRect CalculateVerticalTextBounds(const std::vector<TVerticalChar>& charRects, int32_t height, bool bSingleLineMode,
-                                       float fSpacingMul, float fSpacingAdd, float fWordVerticalSpacing,
+                                       float fSpacingMul, float fSpacingAdd, float fLetterSpacing,
                                        float fDefaultCharWidth, float fDefaultCharHeight,
                                        std::vector<std::vector<int32_t>>* pColumnRows,
                                        std::vector<float>* pColumnWidths,

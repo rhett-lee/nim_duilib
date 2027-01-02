@@ -12,13 +12,13 @@ namespace ui
 
 /** 控件的位置、大小、外观形状的基本封装
 */
-class DUILIB_API PlaceHolder : public virtual SupportWeakCallback
+class DUILIB_API PlaceHolder : public SupportWeakCallback
 {
 public:
     explicit PlaceHolder(Window* pWindow);
     PlaceHolder(const PlaceHolder& r) = delete;
     PlaceHolder& operator=(const PlaceHolder& r) = delete;
-    virtual ~PlaceHolder() override;
+    virtual ~PlaceHolder();
 
     /** 控件类型
     */
@@ -55,6 +55,11 @@ public:
     * @param [in] strName 要获取的祖先容器名称
     */
     Box* GetAncestor(const DString& strName);
+
+    /** 根据名称获取祖先容器指针（const版本）
+    * @param [in] strName 要获取的祖先容器名称
+    */
+    const Box* GetAncestor(const DString& strName) const;
 
     /** 设置容器所属窗口
      * @param [in] pParent 父容器指针
@@ -219,6 +224,8 @@ public:
     /**@brief 设置最小宽度
      * @param [in] cx 要设置的最小宽度（包含内边距，不包含外边距）（值 >= 0）
      * @param [in] bNeedDpiScale 是否需要做DPI自适应
+     * @note 若设置值大于当前最大宽度，会同步把最大宽度调整为该值，
+     *       从而始终保证最小宽度 <= 最大宽度，设置结果与最小/最大宽度的调用顺序无关
      */
     void SetMinWidth(int32_t cx, bool bNeedDpiScale);
 
@@ -230,6 +237,8 @@ public:
     /** 设置最大宽度
      * @param [in] cx 要设置的最大宽度（包含内边距，不包含外边距）（值 >= 0）
      * @param [in] bNeedDpiScale 是否需要做DPI自适应
+     * @note 若设置值小于当前最小宽度，会同步把最小宽度调整为该值，
+     *       从而始终保证最小宽度 <= 最大宽度，设置结果与最小/最大宽度的调用顺序无关
      */
     void SetMaxWidth(int32_t cx, bool bNeedDpiScale);
 
@@ -241,6 +250,8 @@ public:
     /** 设置最小高度
      * @param [in] cy 要设置的最小高度（包含内边距，不包含外边距）（值 >= 0）
      * @param [in] bNeedDpiScale 是否需要做DPI自适应
+     * @note 若设置值大于当前最大高度，会同步把最大高度调整为该值，
+     *       从而始终保证最小高度 <= 最大高度，设置结果与最小/最大高度的调用顺序无关
      */
     void SetMinHeight(int32_t cy, bool bNeedDpiScale);
 
@@ -252,6 +263,8 @@ public:
     /** 设置最大高度
      * @param[in] cy 要设置的最大高度（包含内边距，不包含外边距）（值 >= 0）
      * @param [in] bNeedDpiScale 是否需要做DPI自适应
+     * @note 若设置值小于当前最小高度，会同步把最小高度调整为该值，
+     *       从而始终保证最小高度 <= 最大高度，设置结果与最小/最大高度的调用顺序无关
      */
     void SetMaxHeight(int32_t cy, bool bNeedDpiScale);
 
@@ -338,6 +351,9 @@ public:
     void SetRect(const UiRect& rc);
 
     /** 设置单元格合并属性（占几行），仅在GridLayout布局中生效
+    * @param [in] rowSpan 合并的行数，有效范围为[1, 32767]：
+    *                     <= 0 时忽略本次设置（Debug下断言）；> 32767 时按32767存储（Debug下断言）
+    * @note 值发生变化后会触发重新布局
     */
     void SetRowSpan(int32_t rowSpan);
 
@@ -347,6 +363,9 @@ public:
     int32_t GetRowSpan() const;
 
     /** 设置单元格合并属性（占几列），仅在GridLayout布局中生效
+    * @param [in] colSpan 合并的列数，有效范围为[1, 32767]：
+    *                     <= 0 时忽略本次设置（Debug下断言）；> 32767 时按32767存储（Debug下断言）
+    * @note 值发生变化后会触发重新布局
     */
     void SetColumnSpan(int32_t colSpan);
 
@@ -356,11 +375,17 @@ public:
     int32_t GetColumnSpan() const;
 
     /** 重绘控件
+    * @note 重绘区域按控件的绝对坐标（窗口客户区坐标）计算，内部会减去各层父容器的滚动偏移；
+    *       该区域最终受32位坐标限制，当内容滚动偏移超出int32范围时坐标会失真
     */
     virtual void Invalidate();
 
     /** 重绘控件的部分区域
-    * @param [in] rc 需要重绘的区域
+    * @param [in] rc 需要重绘的区域，使用控件的绝对坐标（窗口客户区坐标），
+    *                不包含父容器的滚动偏移；内部会先与控件的绘制区域（含box-shadow外展）
+    *                取交集，再减去各层父容器的滚动偏移后提交重绘
+    * @note 该区域最终受32位坐标限制，当内容滚动偏移超出int32范围时坐标会失真
+    *       （仅虚拟列表等极端数据量场景才会出现）
     */
     virtual void InvalidateRect(const UiRect& rc);
 
@@ -374,7 +399,11 @@ public:
     virtual void Arrange();
 
     /** 让父容器进行布局重排
-     */
+    *  若控件尚未关联窗口（或窗口无Root），则让父容器重排；没有父容器时调用本控件的ArrangeSelf()。
+    *  本函数只发起重排请求，实际布局在窗口处理布局消息时统一执行。
+    * @note ArrangeSelf()在控件不可见时直接返回，因此调用本函数不代表布局一定已经执行；
+    *       各布局相关的Setter约定在属性值未变化时不调用本函数，以避免无意义的重排与重绘
+    */
     virtual void ArrangeAncestor();
 
     /** 根据控件属性，判断需要重排布局或者只是重绘
@@ -400,9 +429,16 @@ public:
     bool IsClip() const { return m_bClip; }
 
     /** 获取外层滚动偏移(X方向和Y方向)
+     *  说明：子类可重写该函数，以适配特殊的坐标口径（例如 ListCtrl 的冻结列区域固定显示、
+     *        不随横向滚动移动，其内部控件的横向偏移量需要按0计）
      */
-    UiPoint GetScrollOffsetInScrollBox() const;
-    UiSize64 GetScrollOffsetInScrollBox64() const;
+    virtual UiPoint GetScrollOffsetInScrollBox() const;
+    virtual UiSize64 GetScrollOffsetInScrollBox64() const;
+
+    /** 当前控件是否为滚动容器（ScrollBox或者其派生类）
+     *  说明：提供该接口用于替代dynamic_cast，避免在绘制、重绘等高频路径上使用RTTI判断
+     */
+    virtual bool IsScrollBox() const { return false; }
 
     /** 判断两个控件是否相等，是否存在父子或者子孙关系
      * @param [in] pAncestor 父祖级别的控件
@@ -461,6 +497,7 @@ protected:
 
 protected:
     /** 让自己重排
+    * @note 控件不可见时直接返回，不标记任何重排状态
     */
     virtual void ArrangeSelf();
 
@@ -482,6 +519,9 @@ private:
         //构造函数
         TPlaceHolderData();
 
+        //控件名称，用于查找控件等操作
+        UiString m_sName;
+
         //获取与父控件的相对位置(仅当控件为浮动控件时有效)
         UiSize m_uiFloatPos;
 
@@ -502,9 +542,6 @@ private:
     };
 
 private:
-    //控件名称，用于查找控件等操作
-    UiString m_sName;
-
     //关联的窗口对象
     Window* m_pWindow;
 
@@ -520,7 +557,7 @@ private:
     //估算控件大小的结果(仅当控件的宽度或者高度为auto时，才会用到此值)
     std::unique_ptr<UiEstResult> m_pEstResult;
 
-    //不常用数据
+    //不常用数据（包含控件名称、浮动位置、大小最小值/最大值、单元格合并属性等）
     std::unique_ptr<TPlaceHolderData> m_pData;
 
     //控件的外边距属性（上，下，左，右边距），外边距是m_uiRect以外的空间，不包含在m_uiRect以内

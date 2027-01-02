@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Window size="80%,80%" text="CascadingSelect Test" use_system_caption="false" caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}"
+        shadow_type="default" size_box="4,4,4,4" min_size="700,600">
+    <VBox bkcolor="bg_window_main">
+        <!-- 标题栏 -->
+        <HBox class="window_title_bar">
+            <Control class="title_bar_logo"/>
+            <Label class="title_bar_title" text_id="STRID_CASCADING_SELECT_WINDOW_TITLE"/>
+            <Control/>
+            <Button class="btn_window_close" margin="0"/>
+        </HBox>
+
+        <!-- 提示区 -->
+        <HBox height="38" padding="12,8,12,0">
+            <Label text_id="STRID_CASCADING_SELECT_HINT" text_color="text_muted" valign="center"
+                   text_align="left,vcenter" width="stretch" auto_tooltip="true"/>
+        </HBox>
+
+        <!-- 内容区：内容超出窗口高度时允许纵向滚动 -->
+        <VScrollBox padding="12,8,12,12" width="stretch" height="stretch" vscrollbar="true" hscrollbar="false">
+            <!-- 基础形态：三级级联，父项变更自动过滤并重置子项 -->
+            <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="4,4"
+                  padding="16,16,16,16" width="stretch" height="auto">
+                <Label text_id="STRID_CASCADING_SELECT_BASIC_TITLE" font="system_bold_15" text_color="text_default"
+                       valign="center" margin="0,0,0,12"/>
+                <CascadingSelect class="cascader_inline" name="cascading_basic" width="stretch" height="174"
+                                 items_id="STRID_CS_EAST/STRID_CS_SHANGHAI/STRID_CS_PUDONG|STRID_CS_EAST/STRID_CS_SHANGHAI/STRID_CS_XUHUI|STRID_CS_EAST/STRID_CS_HANGZHOU/STRID_CS_XIHU|STRID_CS_SOUTH/STRID_CS_GUANGZHOU/STRID_CS_TIANHE|STRID_CS_SOUTH/STRID_CS_SHENZHEN/STRID_CS_NANSHAN|STRID_CS_NORTH/STRID_CS_BEIJING/STRID_CS_HAIDIAN"/>
+            </VBox>
+
+            <!-- 操作按钮与当前选择回显 -->
+            <HBox height="40" child_margin="8" margin="0,10,0,0">
+                <Button class="btn_global" name="btn_cs_select" text_id="STRID_CASCADING_SELECT_BTN_SELECT" width="96" height="28" border_round="3,3"/>
+                <Button class="btn_global" name="btn_cs_clear" text_id="STRID_CASCADING_SELECT_BTN_CLEAR" width="80" height="28" border_round="3,3"/>
+                <Button class="btn_global" name="btn_cs_add" text_id="STRID_CASCADING_SELECT_BTN_ADD" width="110" height="28" border_round="3,3"/>
+                <Button class="btn_global" name="btn_cs_disable" text_id="STRID_CASCADING_SELECT_BTN_DISABLE" width="auto" min_width="96" height="28" border_round="3,3" padding="8,0,8,0"/>
+                <Button class="btn_global" name="btn_cs_enable" text_id="STRID_CASCADING_SELECT_BTN_ENABLE" width="96" height="28" border_round="3,3"/>
+                <Button class="btn_global" name="btn_cs_read" text_id="STRID_CASCADING_SELECT_BTN_READ" width="96" height="28" border_round="3,3"/>
+            </HBox>
+
+            <!-- 事件回显 -->
+            <HBox height="30" margin="0,4,0,0">
+                <Label name="cascading_event" text_id="STRID_CASCADING_SELECT_EVENT_NONE" text_color="text_default"
+                       valign="center" width="stretch" auto_tooltip="true"/>
+            </HBox>
+
+            <!-- 自定义形态：自定义路径分隔符 + 固定列宽 + 禁用路径 -->
+            <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="4,4"
+                  padding="16,16,16,16" width="stretch" height="auto" margin="0,10,0,0">
+                <Label text_id="STRID_CASCADING_SELECT_CUSTOM_TITLE" font="system_bold_15" text_color="text_default"
+                       valign="center" margin="0,0,0,12"/>
+                <CascadingSelect class="cascader_inline" name="cascading_custom" width="stretch" height="116"
+                                 path_separator="&gt;" column_width="150"
+                                 disabled_paths="STRID_CS_SYSTEM&gt;STRID_CS_NETWORK&gt;STRID_CS_DNS"
+                                 items_id="STRID_CS_SYSTEM&gt;STRID_CS_NETWORK&gt;STRID_CS_PROXY|STRID_CS_SYSTEM&gt;STRID_CS_NETWORK&gt;STRID_CS_DNS|STRID_CS_SYSTEM&gt;STRID_CS_DISPLAY&gt;STRID_CS_THEME|STRID_CS_SYSTEM&gt;STRID_CS_DISPLAY&gt;STRID_CS_DPI"/>
+            </VBox>
+            <!-- 下拉列表框形态：选择框 + 弹出多列级联浮层 -->
+            <VBox bkcolor="bg_window_card" border_size="1" bordercolor="border_window" border_round="4,4"
+                  padding="16,16,16,16" width="stretch" height="auto" margin="0,10,0,0">
+                <Label text_id="STRID_CASCADING_SELECT_DROPDOWN_TITLE" font="system_bold_15" text_color="text_default"
+                       valign="center" margin="0,0,0,12"/>
+                <HBox height="32" child_margin="0,0,8,0">
+                    <CascadingSelect class="cascader" name="cascader_basic" dropdown="true" width="stretch" height="32"
+                                     placeholder_id="STRID_CASCADING_SELECT_PLACEHOLDER"
+                                     items_id="STRID_CS_EAST/STRID_CS_SHANGHAI/STRID_CS_PUDONG|STRID_CS_EAST/STRID_CS_SHANGHAI/STRID_CS_XUHUI|STRID_CS_EAST/STRID_CS_HANGZHOU/STRID_CS_XIHU|STRID_CS_SOUTH/STRID_CS_GUANGZHOU/STRID_CS_TIANHE|STRID_CS_SOUTH/STRID_CS_SHENZHEN/STRID_CS_NANSHAN|STRID_CS_NORTH/STRID_CS_BEIJING/STRID_CS_HAIDIAN"/>
+                    <CascadingSelect class="cascader" name="cascader_custom" dropdown="true" width="stretch" height="32"
+                                     placeholder_id="STRID_CASCADING_SELECT_PLACEHOLDER_CUSTOM"
+                                     path_separator="&gt;" value_separator="&gt;"
+                                     disabled_paths="STRID_CS_SYSTEM&gt;STRID_CS_NETWORK&gt;STRID_CS_DNS"
+                                     items_id="STRID_CS_SYSTEM&gt;STRID_CS_NETWORK&gt;STRID_CS_PROXY|STRID_CS_SYSTEM&gt;STRID_CS_NETWORK&gt;STRID_CS_DNS|STRID_CS_SYSTEM&gt;STRID_CS_DISPLAY&gt;STRID_CS_THEME|STRID_CS_SYSTEM&gt;STRID_CS_DISPLAY&gt;STRID_CS_DPI"/>
+                </HBox>
+                <HBox height="32" child_margin="0,0,8,0" margin="0,8,0,0">
+                    <CascadingSelect class="cascader" name="cascader_hover" dropdown="true" width="stretch" height="32"
+                                     placeholder_id="STRID_CASCADING_SELECT_PLACEHOLDER_HOVER" expand_on_hover="true"
+                                     items_id="STRID_CS_EAST/STRID_CS_SHANGHAI/STRID_CS_PUDONG|STRID_CS_EAST/STRID_CS_HANGZHOU/STRID_CS_XIHU|STRID_CS_SOUTH/STRID_CS_GUANGZHOU/STRID_CS_TIANHE|STRID_CS_NORTH/STRID_CS_BEIJING/STRID_CS_HAIDIAN"/>
+                    <CascadingSelect class="cascader" name="cascader_no_clear" dropdown="true" width="stretch" height="32"
+                                     placeholder_id="STRID_CASCADING_SELECT_PLACEHOLDER_NO_CLEAR" allow_clear="false"
+                                     items_id="STRID_CS_EAST/STRID_CS_SHANGHAI/STRID_CS_PUDONG|STRID_CS_SOUTH/STRID_CS_SHENZHEN/STRID_CS_NANSHAN"/>
+                </HBox>
+                <HBox height="40" child_margin="8" margin="0,10,0,0">
+                    <Button class="btn_global" name="btn_cascader_select" text_id="STRID_CASCADING_SELECT_BTN_DROPDOWN_SELECT" width="96" height="28" border_round="3,3"/>
+                    <Button class="btn_global" name="btn_cascader_clear" text_id="STRID_CASCADING_SELECT_BTN_DROPDOWN_CLEAR" width="80" height="28" border_round="3,3"/>
+                    <Button class="btn_global" name="btn_cascader_display" text_id="STRID_CASCADING_SELECT_BTN_DROPDOWN_DISPLAY" width="auto" min_width="110" height="28" border_round="3,3" padding="8,0,8,0"/>
+                </HBox>
+                <HBox height="30" margin="0,4,0,0">
+                    <Label name="cascader_event" text_id="STRID_CASCADING_SELECT_EVENT_DROPDOWN_NONE" text_color="text_default"
+                           valign="center" width="stretch" auto_tooltip="true"/>
+                </HBox>
+            </VBox>
+
+        </VScrollBox>
+    </VBox>
+</Window>

@@ -1,0 +1,52 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<Window text_id="STRID_MSGBOX_MAIN_TITLE" size="500,620" min_size="480,580"
+        caption="0,0,0,${SIZE_TITLEBAR_HEIGHT}" use_system_caption="false"
+        snap_layout_menu="true" sys_menu="true" sys_menu_rect="0,0,${SIZE_TITLEBAR_HEIGHT},${SIZE_TITLEBAR_HEIGHT}"
+        shadow_type="default"
+        size_box="4,4,4,4"
+        icon="public/caption/logo.ico">
+    <VBox bkcolor="bg_window_main">
+        <!-- 标题栏 -->
+        <HBox class="window_title_bar">
+            <Control class="title_bar_logo"/>
+            <Label class="title_bar_title" text_id="STRID_MSGBOX_MAIN_TITLE"/>
+            <Control/>
+            <Button class="btn_switch_theme" margin="0,2,0,2"/>
+            <Button class="btn_switch_language" margin="0,2,0,2"/>
+            <Button class="btn_window_min" margin="0,2,0,2"/>
+            <Box height="${SIZE_WND_BTN_HEIGHT}" width="${SIZE_WND_BTN_WIDTH}" margin="0,2,0,2">
+                <Button class="btn_window_max" margin="0"/>
+                <Button class="btn_window_restore" visible="false" margin="0"/>
+            </Box>
+            <Button class="btn_window_close" margin="0"/>
+        </HBox>
+
+        <!-- 内容区 -->
+        <VBox width="stretch" height="stretch" padding="20,20,20,20" halign="center">
+            <Label name="label_hint" text_id="STRID_MSGBOX_MAIN_HINT" font="system_bold_14" margin="0,0,0,12"/>
+
+            <Button class="btn_global" name="btn_demo_ok" text_id="STRID_MSGBOX_BTN_OK"
+                    width="320" height="34" halign="center" margin="0,0,0,10"/>
+            <Button class="btn_global" name="btn_demo_ok_cancel" text_id="STRID_MSGBOX_BTN_OK_CANCEL"
+                    width="320" height="34" halign="center" margin="0,0,0,10"/>
+            <Button class="btn_global" name="btn_demo_yes_no" text_id="STRID_MSGBOX_BTN_YES_NO"
+                    width="320" height="34" halign="center" margin="0,0,0,10"/>
+            <Button class="btn_global" name="btn_demo_yes_no_cancel" text_id="STRID_MSGBOX_BTN_YES_NO_CANCEL"
+                    width="320" height="34" halign="center" margin="0,0,0,10"/>
+            <Button class="btn_global" name="btn_demo_retry_cancel" text_id="STRID_MSGBOX_BTN_RETRY_CANCEL"
+                    width="320" height="34" halign="center" margin="0,0,0,10"/>
+            <Button class="btn_global" name="btn_demo_icons" text_id="STRID_MSGBOX_BTN_ICONS"
+                    width="320" height="34" halign="center" margin="0,0,0,10"/>
+            <Button class="btn_global" name="btn_demo_long_text" text_id="STRID_MSGBOX_BTN_LONG_TEXT"
+                    width="320" height="34" halign="center" margin="0,0,0,10"/>
+            <Button class="btn_global" name="btn_demo_custom_text" text_id="STRID_MSGBOX_BTN_CUSTOM_TEXT"
+                    width="320" height="34" halign="center" margin="0,0,0,10"/>
+            <Button class="btn_global" name="btn_demo_dialog" text_id="STRID_MSGBOX_BTN_DIALOG"
+                    width="320" height="34" halign="center" margin="0,0,0,10"/>
+
+            <Label name="label_result" text_id="STRID_MSGBOX_MAIN_RESULT_NONE"
+                   normal_text_color="text_muted" font="system_regular_14"
+                   width="stretch" height="auto" margin="0,12,0,0"/>
+        </VBox>
+    </VBox>
+</Window>

@@ -1,5 +1,6 @@
 #include "LogUtil.h"
 #include "duilib/Utils/StringUtil.h"
+#include "duilib/Utils/StringConvert.h"
 #include <chrono>
 
 #ifdef DUILIB_BUILD_FOR_SDL
@@ -19,8 +20,9 @@ DString LogUtil::GetTimeStamp()
     auto thisTime = std::chrono::duration_cast<std::chrono::milliseconds>(nowTime - s_startTime);
     uint64_t nTimeMs = (uint64_t)thisTime.count();
     uint32_t nHH = (uint32_t)((nTimeMs / 1000) / 60 / 60);
-    uint32_t nMM = (uint32_t)((nTimeMs / 1000) / 60);
-    uint32_t nSS = (uint32_t)(nTimeMs / 1000);
+    //分钟、秒需要按60取模，原实现直接输出总分钟数和总秒数，会导致时间显示错误
+    uint32_t nMM = (uint32_t)(((nTimeMs / 1000) / 60) % 60);
+    uint32_t nSS = (uint32_t)((nTimeMs / 1000) % 60);
     uint32_t nMS = (uint32_t)(nTimeMs % 1000);
     return StringUtil::Printf(_T("%02u:%02u:%02u.%03u "), nHH, nMM, nSS, nMS);
 }
@@ -35,7 +37,9 @@ void LogUtil::Output(const DString& log, bool bPrintTime)
         logMsg = log;
     }
 #ifdef DUILIB_BUILD_FOR_WIN
-    ::OutputDebugString(logMsg.c_str());
+    //注意：使用宽字符接口输出，logMsg是DString（非Unicode编译时为UTF-8编码），
+    //直接使用OutputDebugString（Ansi版本）会导致非ASCII字符显示为乱码
+    ::OutputDebugStringW(StringConvert::TToWString(logMsg).c_str());
 #elif defined (DUILIB_BUILD_FOR_SDL)
     SDL_Log("%s", logMsg.c_str());
 #endif

@@ -160,7 +160,7 @@ public:
                     if (!rcPos.IsEmpty()) {
                         UiRectF rcRoot((float)rcPos.left, (float)rcPos.top, (float)rcPos.right, (float)rcPos.bottom);
 
-                        if ((borderRound.cy > 0) && (borderRound.cy > 0)) {
+                        if ((borderRound.cx > 0) && (borderRound.cy > 0)) {
                             pRender->DrawRoundRect(rcRoot, rx, ry, dwBorderColor, fBorderSize);
                         }
                         else {
@@ -224,7 +224,8 @@ Shadow::Shadow(Window* pWindow, bool bShadowAttached):
     m_bRightSnap(false),
     m_bBottomSnap(false),
     m_nShadowBorderSize(2),
-    m_shadowBorderColor(_T(""))
+    m_shadowBorderColor(_T("")),
+    m_bShadowInited(false)
 {
     //默认阴影边框的颜色
     ASSERT(m_pWindow != nullptr);
@@ -257,6 +258,10 @@ void Shadow::SetShadowAttached(bool bShadowAttached)
     if (m_nShadowType == ShadowType::kShadowDefault) {
         m_nShadowType = GetDefaultShadowType(m_pWindow);
     }
+    if (m_bShadowInited && (m_bShadowAttached == bShadowAttached)) {
+        //阴影状态未变化：直接返回，避免重复执行阴影初始化（减少开销）
+        return;
+    }
     m_bShadowAttached = bShadowAttached;
     OnShadowAttached(GetShadowType());
 }
@@ -266,18 +271,38 @@ bool Shadow::IsShadowAttached() const
     return m_bShadowAttached;
 }
 
+bool Shadow::InitializeShadow()
+{
+    if (m_bShadowInited) {
+        //已经初始化过，无需重复执行
+        return false;
+    }
+    if (m_nShadowType == ShadowType::kShadowDefault) {
+        m_nShadowType = GetDefaultShadowType(m_pWindow);
+    }
+    OnShadowAttached(GetShadowType());
+    return true;
+}
+
 void Shadow::SetShadowType(ShadowType nShadowType)
 {
     ASSERT(m_pWindow->GetFullscreenControl() == nullptr);
     if (m_pWindow->GetFullscreenControl() != nullptr) {
         return;
     }
-    m_nShadowType = GetSupportedShadowType(m_pWindow, nShadowType);
+    nShadowType = GetSupportedShadowType(m_pWindow, nShadowType);
 
+    bool bShadowAttached = m_bShadowAttached;
     if (!m_pWindow->IsUseSystemCaption()) {
         //如果未启用系统标题栏，则自动开启阴影
-        m_bShadowAttached = true;
-    }    
+        bShadowAttached = true;
+    }
+    if (m_bShadowInited && (m_nShadowType == nShadowType) && (m_bShadowAttached == bShadowAttached)) {
+        //阴影类型和阴影状态均未变化：直接返回，避免重复执行阴影初始化（减少开销）
+        return;
+    }
+    m_nShadowType = nShadowType;
+    m_bShadowAttached = bShadowAttached;
     OnShadowAttached(GetShadowType());
 }
 
@@ -314,43 +339,45 @@ void Shadow::OnShadowAttached(ShadowType nShadowType)
     }
     UpdateShadow();
 
-    if (m_pWindow->NativeWnd()->IsSystemShadowSupported()) {
-        if (IsShadowAttached() && IsSystemShadowEnabled(nShadowType)) {
-            //使用系统阴影
-            NativeWindowShadowType nativeShadowType = NativeWindowShadowType::kShadowSystemDefault;
-            if (nShadowType == ShadowType::kShadowSystemDefault) {
-                nativeShadowType = NativeWindowShadowType::kShadowSystemDefault;
-            }
-            else if (nShadowType == ShadowType::kShadowSystemDoNotRound) {
-                nativeShadowType = NativeWindowShadowType::kShadowSystemDoNotRound;
-            }
-            else if (nShadowType == ShadowType::kShadowSystemRound) {
-                nativeShadowType = NativeWindowShadowType::kShadowSystemRound;
-            }
-            else if (nShadowType == ShadowType::kShadowSystemSmallRound) {
-                nativeShadowType = NativeWindowShadowType::kShadowSystemSmallRound;
-            }
-            if (m_pWindow->NativeWnd()->SetSystemShadowType(nativeShadowType)) {
-                //启用系统阴影时，必须清除RGN，否则显示不正确(由调用方负责处理)
-                m_pWindow->NativeWnd()->ClearWindowRgn(true);
-            }
+    if (m_pWindow->NativeWnd()->IsSystemShadowSupported() &&
+        IsShadowAttached() && IsSystemShadowEnabled(nShadowType)) {
+        //使用系统阴影
+        NativeWindowShadowType nativeShadowType = NativeWindowShadowType::kShadowSystemDefault;
+        if (nShadowType == ShadowType::kShadowSystemDefault) {
+            nativeShadowType = NativeWindowShadowType::kShadowSystemDefault;
         }
-        else {
-#ifdef DUILIB_BUILD_FOR_MACOS
-            //MacOS系统中，如果使用系统标题栏，需要开启系统阴影(必须使用直角阴影，否则客户区周围都是圆角)，否则也不显示阴影
-            if (m_pWindow->IsUseSystemCaption()) {
-                m_pWindow->NativeWnd()->SetSystemShadowType(NativeWindowShadowType::kShadowSystemDoNotRound);
-                //启用系统阴影时，必须清除RGN，否则显示不正确(由调用方负责处理)
-                m_pWindow->NativeWnd()->ClearWindowRgn(true);
-            }
-            else {
-                m_pWindow->NativeWnd()->SetSystemShadowType(NativeWindowShadowType::kShadowSystemDisabled);
-            }
-#else
-            m_pWindow->NativeWnd()->SetSystemShadowType(NativeWindowShadowType::kShadowSystemDisabled);
-#endif
+        else if (nShadowType == ShadowType::kShadowSystemDoNotRound) {
+            nativeShadowType = NativeWindowShadowType::kShadowSystemDoNotRound;
+        }
+        else if (nShadowType == ShadowType::kShadowSystemRound) {
+            nativeShadowType = NativeWindowShadowType::kShadowSystemRound;
+        }
+        else if (nShadowType == ShadowType::kShadowSystemSmallRound) {
+            nativeShadowType = NativeWindowShadowType::kShadowSystemSmallRound;
+        }
+        if (m_pWindow->NativeWnd()->SetSystemShadowType(nativeShadowType)) {
+            //启用系统阴影时，必须清除RGN，否则显示不正确(由调用方负责处理)
+            m_pWindow->NativeWnd()->ClearWindowRgn(true);
         }
     }
+    else {
+#ifdef DUILIB_BUILD_FOR_MACOS
+        //MacOS系统中，如果使用系统标题栏，需要开启系统阴影(必须使用直角阴影，否则客户区周围都是圆角)，否则也不显示阴影
+        if (m_pWindow->IsUseSystemCaption()) {
+            m_pWindow->NativeWnd()->SetSystemShadowType(NativeWindowShadowType::kShadowSystemDoNotRound);
+            //启用系统阴影时，必须清除RGN，否则显示不正确(由调用方负责处理)
+            m_pWindow->NativeWnd()->ClearWindowRgn(true);
+        }
+        else {
+            m_pWindow->NativeWnd()->SetSystemShadowType(NativeWindowShadowType::kShadowSystemDisabled);
+        }
+#else
+        //不使用系统阴影时，必须清除系统阴影的设置（窗口样式变化后，可能残留之前的设置）
+        m_pWindow->NativeWnd()->SetSystemShadowType(NativeWindowShadowType::kShadowSystemDisabled);
+#endif
+    }
+    //标记阴影状态已经初始化（后续重复设置相同状态时，不再执行本函数）
+    m_bShadowInited = true;
 }
 
 void Shadow::UpdateShadow()
@@ -371,6 +398,7 @@ void Shadow::UpdateShadow()
         m_pShadowBox->ArrangeAncestor();
         m_pWindow->InvalidateAll();
     }
+    UpdateShadowInputRegion();
 }
 
 void Shadow::DoAttachShadow(Box* pShadowBox, Box* pXmlRoot, bool bShadowAttached, bool bWindowMaximized) const
@@ -487,6 +515,28 @@ bool Shadow::HasShadowBox() const
     return m_pShadowBox != nullptr;
 }
 
+DString Shadow::GetShadowTypeName(ShadowType nShadowType)
+{
+    switch (nShadowType) {
+    case ui::ShadowType::kShadowDefault:            return _T("default");
+    case ui::ShadowType::kShadowBig:                return _T("big");
+    case ui::ShadowType::kShadowBigRound:           return _T("big_round");
+    case ui::ShadowType::kShadowSmall:              return _T("small");
+    case ui::ShadowType::kShadowSmallRound:         return _T("small_round");
+    case ui::ShadowType::kShadowMenu:               return _T("menu");
+    case ui::ShadowType::kShadowMenuRound:          return _T("menu_round");
+    case ui::ShadowType::kShadowNone:               return _T("none");
+    case ui::ShadowType::kShadowNoneRound:          return _T("none_round");
+    case ui::ShadowType::kShadowSystemDefault:      return _T("system_default");
+    case ui::ShadowType::kShadowSystemDoNotRound:   return _T("system_not_round");
+    case ui::ShadowType::kShadowSystemRound:        return _T("system_round");
+    case ui::ShadowType::kShadowSystemSmallRound:   return _T("system_small_round");
+    default:
+        break;
+    }
+    return DString();
+}
+
 bool Shadow::GetShadowType(const DString& typeString, ShadowType& nShadowType)
 {
     if (typeString == _T("big")) {
@@ -538,29 +588,31 @@ bool Shadow::GetShadowType(const DString& typeString, ShadowType& nShadowType)
     return true;
 }
 
+ShadowType Shadow::GetDefaultShadowType(bool bSystemShadowSupported)
+{
+    if (bSystemShadowSupported) {
+        //该窗口支持系统阴影
+        return ShadowType::kShadowSystemDefault;
+    }
+    //系统不支持系统阴影：使用自绘默认阴影（圆角）
+    return ShadowType::kShadowBigRound;
+}
+
 ShadowType Shadow::GetDefaultShadowType(const Window* pWindow)
 {
     if (pWindow != nullptr) {
-        if (pWindow->IsLayeredWindow()) {
-            //分层窗口，默认为自绘阴影，圆角
-            return ShadowType::kShadowBigRound;
-        }
-        else if (pWindow->NativeWnd()->IsSystemShadowSupported()) {
-            //该窗口支持系统阴影
-            return ShadowType::kShadowSystemDefault;
-        }        
+        //窗口相关的默认阴影类型，统一由不依赖窗口对象的实现推导
+        return GetDefaultShadowType(pWindow->NativeWnd()->IsSystemShadowSupported());
     }
     //未关联窗口的情况
 #if defined (DUILIB_BUILD_FOR_WIN)
-    //Windows系统
-    if (::IsWindows10OrGreater()) {
-        //Windows 10 或者更新的系统，默认使用系统阴影，体验较好
-        return ShadowType::kShadowSystemDefault;
-    }
-    else {
-        //低于Windows 10的系统，默认使用自绘阴影，因为系统阴影的体验不好
-        return ShadowType::kShadowBigRound;
-    }
+    //Windows系统：DWM合成已开启时默认使用系统阴影
+#if defined (DUILIB_BUILD_FOR_SDL)
+    const bool bSystemShadowSupported = NativeWindow_SDL::IsSystemShadowSupportedBySystem();
+#else
+    const bool bSystemShadowSupported = NativeWindow_Windows::IsSystemShadowSupportedBySystem();
+#endif
+    return bSystemShadowSupported ? ShadowType::kShadowSystemDefault : ShadowType::kShadowBigRound;
 #elif defined (DUILIB_BUILD_FOR_MACOS)
     //macOS：支持系统阴影
     return ShadowType::kShadowSystemDefault;
@@ -575,11 +627,16 @@ ShadowType Shadow::GetSupportedShadowType(const Window* pWindow, ShadowType nSha
     if (nShadowType == ShadowType::kShadowDefault) {
         nShadowType = GetDefaultShadowType(pWindow);
     }
-    ASSERT(pWindow != nullptr);
     if (pWindow == nullptr) {
+        //未关联窗口时，无法判断系统阴影的支持情况，直接返回推导的阴影类型
         return nShadowType;
     }
-    if (!pWindow->NativeWnd()->IsSystemShadowSupported()) {
+    return GetSupportedShadowType(nShadowType, pWindow->NativeWnd()->IsSystemShadowSupported());
+}
+
+ShadowType Shadow::GetSupportedShadowType(ShadowType nShadowType, bool bSystemShadowSupported)
+{
+    if (!bSystemShadowSupported) {
         //当不支持系统阴影时，自动选择自绘阴影
 #ifdef DUILIB_BUILD_FOR_WIN
         //只有Win7系统会到这个流程，Win8开始，DWM默认都是开启的，且无法关闭
@@ -887,6 +944,7 @@ void Shadow::MaximizedOrRestored(bool bWindowMaximized)
         UiPadding rcShadowCorner = GetCurrentShadowCorner();
         m_pShadowBox->SetPadding(rcShadowCorner, false);
     }
+    UpdateShadowInputRegion();
 }
 
 void Shadow::ClearImageCache()
@@ -907,6 +965,7 @@ void Shadow::ChangeDpiScale(const DpiManager& dpi, uint32_t /*nOldDpiScale*/, ui
         SetShadowImage(_T(""));
         SetShadowImage(shadowImage);
     }
+    UpdateShadowInputRegion();
 }
 
 void Shadow::SetWindowPosSnap(bool bLeftSnap, bool bRightSnap, bool bTopSnap, bool bBottomSnap)
@@ -995,12 +1054,13 @@ void Shadow::CheckMouseClickOnShadow(EventType eventType, const UiPoint& pt)
         return;
     }
 
-    UiPadding rcShadowCorner = GetShadowCorner();
+    //使用当前阴影边距(已包含DPI缩放和贴边状态)，与窗口实际布局保持一致：
+    //否则窗口贴边后布局已经变化，但判定仍使用原始边距，会把窗口内容误判为阴影区域
+    UiPadding rcShadowCorner = GetCurrentShadowCorner();
     if ((rcShadowCorner.left <= 1) && (rcShadowCorner.top <= 1) && (rcShadowCorner.right <= 1) && (rcShadowCorner.bottom <= 1)) {
         //当前无阴影
         return;
     }
-    pShadowBox->Dpi().ScalePadding(rcShadowCorner);
     rcShadowBox.Deflate(rcShadowCorner);
     if (rcShadowBox.ContainsPt(pt)) {
         //鼠标不在阴影范围内
@@ -1013,12 +1073,30 @@ void Shadow::CheckMouseClickOnShadow(EventType eventType, const UiPoint& pt)
 
 void Shadow::SetEnableClickThroughWindow(bool bEnable)
 {
+    if (m_bEnableClickThroughWindow == bEnable) {
+        return;
+    }
     m_bEnableClickThroughWindow = bEnable;
+    UpdateShadowInputRegion();
 }
 
 bool Shadow::IsEnableClickThroughWindow() const
 {
     return m_bEnableClickThroughWindow;
+}
+
+void Shadow::UpdateShadowInputRegion()
+{
+    if (m_pWindow == nullptr) {
+        return;
+    }
+    //仅在"已附加自绘阴影"且"启用点击穿透"时，才把阴影区域从输入区域中排除
+    INativeWindow* pNativeWindow = m_pWindow;
+    pNativeWindow->OnNativeUpdateShadowInputRegion(m_bShadowAttached && m_bEnableClickThroughWindow);
+
+    //输入区域的修改在surface下一次提交时生效(由SDL在显示一帧时提交)，
+    //这里主动触发重绘，使输入区域的修改及时生效
+    m_pWindow->InvalidateAll();
 }
 
 } //namespace ui

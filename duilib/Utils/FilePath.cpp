@@ -132,28 +132,6 @@ DString FilePath::GetPathSeparatorStr()
 #endif
 }
 
-#ifdef DUILIB_UNICODE
-    //Unicode版本
-    const DStringW& FilePath::NativePath() const
-    {
-        return m_filePath.native();
-    }
-#else
-    //非Unicode版本
-    DStringA FilePath::NativePath() const
-    {
-        if (m_filePath.empty()) {
-            return DStringA();
-        }
-        #ifdef DUILIB_BUILD_FOR_WIN
-            //转换为本机编码类型的字符串
-            return StringConvert::UnicodeToMBCS(m_filePath.native());
-        #else
-            return m_filePath.native();
-        #endif
-    }
-#endif
-
 DStringA FilePath::NativePathA() const
 {
     if (m_filePath.empty()) {
@@ -279,8 +257,12 @@ void FilePath::TrimRightPathSeparator()
         return;
     }
     if (!str.empty() && str[str.size() - 1] == FilePath::GetPathSeparator()) {
-        std::filesystem::path::string_type filePath = m_filePath.native();
-        m_filePath = filePath.substr(0, str.size() - 1);
+        std::filesystem::path::string_type filePath = str.substr(0, str.size() - 1);
+        //避免把根目录(如"C:\\"、UNC共享根目录)裁剪成盘符相对路径("C:")，否则会改变路径语义
+        if (filePath == m_filePath.root_name().native()) {
+            return;
+        }
+        m_filePath = filePath;
     }
 }
 
@@ -341,7 +323,7 @@ bool FilePath::IsSubDirectory(const FilePath& parentPath) const
     if (childStr.size() <= parentStr.size()) {
         return false;
     }
-#if !defined (DUILIB_BUILD_FOR_LINUX) && !defined (DUILIB_BUILD_FOR_FREEBSD)
+#if !defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //Windows/MacOS文件名不区分大小写，Linux/FreeBSD区分大小写
     parentStr = StringUtil::MakeLowerString(parentStr);
     childStr = StringUtil::MakeLowerString(childStr);
@@ -415,7 +397,14 @@ FilePath& FilePath::operator /= (const FilePath& rightPath)
 
 FilePath& FilePath::operator += (const FilePath& rightPath)
 {
-    m_filePath += rightPath.m_filePath;
+    if (&rightPath == this) {
+        //自拼接时右侧路径与自身是同一个对象，先拷贝一份再拼接，避免修改过程中读取同一对象
+        const std::filesystem::path rightPathCopy(rightPath.m_filePath);
+        m_filePath += rightPathCopy;
+    }
+    else {
+        m_filePath += rightPath.m_filePath;
+    }
     m_bLexicallyNormal = false;
     return *this;
 }

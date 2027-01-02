@@ -126,12 +126,20 @@ public:
     HDC GetPaintDC() const;
 #endif
 
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    /** 更新自绘阴影区域的鼠标输入区域（仅Wayland平台实现，其它平台为空实现）
+    *  Wayland下无法查询其它窗口并激活，因此把自绘阴影区域从窗口的输入区域中排除，
+    *  由窗口管理器把点击直接投递给下层的窗口。
+    * @param [in] bEnableClickThrough true表示阴影区域不接收鼠标事件（点击穿透到下层窗口）；
+    *                                 false表示整个窗口都接收鼠标事件
+    */
+    void UpdateShadowInputRegion(bool bEnableClickThrough);
+
     /** 当前窗口后端引擎是否为X11
     */
     bool IsVideoDriverX11() const;
 
-    /** 当前窗口后端引擎是否为X11
+    /** 当前窗口后端引擎是否为Wayland
     */
     bool IsVideoDriverWayland() const;
 
@@ -150,6 +158,10 @@ public:
     /** 获取Wayland的窗口所在Display指针（对应于Wayland的wl_display*类型）
     */
     size_t GetWaylandDisplayPointer() const;
+
+    /** 获取Wayland的窗口Surface指针（对应于Wayland的wl_surface*类型）
+    */
+    size_t GetWaylandSurfacePointer() const;
 
 #endif
 
@@ -183,13 +195,19 @@ public:
     int32_t GetCloseParam() const;
 
 public:
-    /** 设置是否为层窗口
-    * @param [in] bIsLayeredWindow true表示设置为层窗口，否则设置为非层窗口
+    /** 设置是否启用SDL透明窗口
+    *   说明：SDL构建下不使用Windows的 WS_EX_LAYERED 分层窗口属性，
+    *         该接口实际控制 SDL_WINDOW_TRANSPARENT（窗口透明），与"分层窗口"不是同一个概念。
+    *         SDL_WINDOW_TRANSPARENT 只能在创建窗口时指定：
+    *         （1）创建窗口前调用：记录请求值，创建窗口时优先于XML配置；
+    *         （2）创建窗口后调用：仅校验请求值与窗口实际状态是否一致，不支持修改。
+    * @param [in] bIsLayeredWindow true表示启用SDL透明窗口，false表示使用非透明窗口
     * @param [in] bRedraw 是否重绘窗口（属性更改后，如果不重绘，则界面可能显示异常）
     */
     bool SetLayeredWindow(bool bIsLayeredWindow, bool bRedraw);
 
-    /** 是否为层窗口
+    /** 是否启用了SDL透明窗口（对应SDL_WINDOW_TRANSPARENT）
+    * @note 该值不代表Windows的 WS_EX_LAYERED 分层窗口属性
     */
     bool IsLayeredWindow() const;
 
@@ -204,7 +222,7 @@ public:
     */
     uint8_t GetLayeredWindowAlpha() const;
 
-    /** 设置窗口不透明度(仅当IsLayeredWindow()为true的时候有效，所以如果当前不是分层窗口，内部会自动设置为分层窗口)
+    /** 设置窗口不透明度(仅当IsLayeredWindow()为true的时候有效；该函数不会自动设置分层窗口属性，设置分层窗口的工作由调用方负责)
     * @param [in] nAlpha 透明度数值[0, 255]，当 nAlpha 为 0 时，窗口是完全透明的。 当 nAlpha 为 255 时，窗口是不透明的。
     *             该参数在SetLayeredWindowAttributes函数中作为参数使用(bAlpha)。
     */
@@ -215,9 +233,11 @@ public:
     */
     uint8_t GetLayeredWindowOpacity() const;
 
-    /** 设置是否使用系统标题栏
+    /** 设置是否使用系统标题栏（设置结果是否成功，需要通过IsUseSystemCaption查询，某些情况下不支持系统标题栏，会设置不成功）
+    * @param [in] bUseSystemCaption true表示使用系统标题栏，false表示不使用系统标题栏
+    * @param [in] bTrigerChangedCallback true表示触发回调函数，false表示不触发回调函数
     */
-    void SetUseSystemCaption(bool bUseSystemCaption);
+    void SetUseSystemCaption(bool bUseSystemCaption, bool bTrigerChangedCallback);
 
     /** 获取是否使用系统标题栏
     */
@@ -244,6 +264,11 @@ public:
     /** 是否是模态对话框模式（通过DoModal函数显示的对话框窗口）
     */
     bool IsDoModal() const;
+
+    /** 获取可见的模态子窗口（其父窗口为当前窗口）
+    * @return 返回可见的模态子窗口，没有时返回nullptr
+    */
+    NativeWindow_SDL* GetVisibleModalChildWindow() const;
 
     /** 居中窗口，支持扩展屏幕
     */
@@ -279,9 +304,18 @@ public:
     */
     bool IsWindowFocused() const;
 
+    /** 当前窗口是否为激活状态（前台活动窗口）
+    * @note SDL没有独立的"窗口激活"事件，使用键盘焦点事件作为等效信号
+    */
+    bool IsWindowActive() const;
+
     /** 检查并确保当前窗口为焦点窗口
     */
     void CheckSetWindowFocus();
+
+    /** 窗口是否为"不抢焦点"窗口（创建时带 kWS_EX_NOACTIVATE 属性）
+    */
+    bool IsWindowNoActivate() const;
 
     /** 投递一个消息到消息队列
     * @param [in] uMsg 消息类型
@@ -308,6 +342,33 @@ public:
     /** 窗口是否为最大化状态
     */
     bool IsWindowMaximized() const;
+
+    /** 窗口是否支持最大化
+    *  SDL 没有提供“能否最大化”的查询接口，此处按窗口的静态属性(窗口类型、尺寸约束)判定：
+    *  1) 弹出窗口(菜单/下拉框/Tooltip)：X11 下为 override-redirect 窗口，Wayland 下为 xdg_popup，不受窗口管理器管理；
+    *  2) 不支持调整大小的窗口(固定尺寸)：X11 的 WM_NORMAL_HINTS 中 PMinSize == PMaxSize，
+    *     Wayland 的 xdg_toplevel 尺寸约束为 min == max，macOS 无 NSWindowStyleMaskResizable，窗口管理器都会拒绝最大化；
+    *  3) X11 下的工具窗口(WS_EX_TOOLWINDOW)：窗口类型为 _NET_WM_WINDOW_TYPE_UTILITY 且带 WM_TRANSIENT_FOR，
+    *     Mutter/KWin 等窗口管理器认为此类窗口不可最大化；
+    *  4) SDL 的子窗口(嵌入到父窗口中的窗口)。
+    *  说明：该判定是静态的(无副作用)，WM 的最终行为仍可能受具体窗口管理器配置影响；
+    *        进入全屏时 SDL 会临时去掉 SDL_WINDOW_RESIZABLE 属性，因此全屏期间本函数返回 false
+    *        (全屏时标题栏是隐藏的，不影响界面；退出全屏会先恢复该属性，再回调上层刷新按钮状态)；
+    *        注意：macOS/Wayland 下全屏比最大化的要求宽松(不要求窗口可调整大小)，
+    *              X11 下两者一致(窗口管理器对不可调整大小的窗口同时关闭最大化和全屏)。
+    */
+    bool IsWindowMaximizable() const;
+
+    /** 窗口是否支持全屏
+    *  与 IsWindowMaximizable() 的判据不完全相同(全屏不要求窗口可最大化/可调整大小)：
+    *  1) 不受窗口管理器管理的窗口(弹出窗口、X11 工具窗口、嵌入的子窗口)不能全屏；
+    *  2) X11 下窗口管理器会关闭“不可调整大小”窗口的全屏能力
+    *     (Mutter 的 recalc_window_features: !has_resize_func 时 has_fullscreen_func = FALSE，
+    *      仅当 size hints 恰好等于整屏时才保留)，因此 X11 下仍要求窗口可调整大小；
+    *  3) Wayland 与 macOS 无上述限制，固定尺寸的窗口可以正常全屏。
+    *  说明：该判定是静态的(无副作用)；已处于全屏状态的窗口直接返回true。
+    */
+    bool IsWindowFullscreenSupported() const;
 
     /** 窗口是否为最小化状态
     */
@@ -405,7 +466,7 @@ public:
     */
     bool IsCaptured() const;
 
-    /** 设置窗口的形状为圆角矩形
+    /** 设置窗口的形状为圆角矩形（仅Windows平台支持）
     * @param [in] rcWnd 需要设置RGN的区域，坐标为屏幕坐标
     * @param [in] rx 圆角的宽度，其值不能为0
     * @param [in] ry 圆角的高度，其值不能为0
@@ -413,13 +474,13 @@ public:
     */
     bool SetWindowRoundRectRgn(const UiRect& rcWnd, float rx, float ry, bool bRedraw);
 
-    /** 设置窗口的形状为直角矩形
+    /** 设置窗口的形状为直角矩形（仅Windows平台支持）
     * @param [in] rcWnd 需要设置RGN的区域，坐标为屏幕坐标
     * @param [in] bRedraw 是否重绘
     */
     bool SetWindowRectRgn(const UiRect& rcWnd, bool bRedraw);
 
-    /** 清除窗口的形状设置, 恢复为系统默认形状
+    /** 清除窗口的形状设置, 恢复为系统默认形状（仅Windows平台支持）
     * @param [in] bRedraw 是否重绘
     */
     void ClearWindowRgn(bool bRedraw);
@@ -567,6 +628,42 @@ public:
     /** SDL的Hit Test回调函数
     */
     int32_t SDL_HitTest(SDL_Window* win, const SDL_Point* area, void* data);
+    /** 判断客户区坐标是否位于标题栏(可拖动区域)
+    * @param [in] pt 客户区坐标
+    * @return true 表示位于标题栏且不在标题栏上的控件内
+    */
+    bool IsPtInCaptionBar(const UiPoint& pt);
+
+    /** 记录最近一次鼠标命中测试的结果
+    * @param [in] nHitTestResult SDL_HITTEST_* 的值
+    */
+    void SetLastHitTestResult(int32_t nHitTestResult) { m_nLastHitTestResult = nHitTestResult; }
+
+    /** 处理标题栏区域的双击操作（最大化/还原窗口）
+    * Windows平台的双击标题栏由系统默认处理；SDL构建下，命中测试会吞掉标题栏区域的
+    * 鼠标按下事件，SDL无法统计双击次数，这里根据连续两次点击的位置和时间间隔自行判断
+    * 注意：双击识别后不会立即执行，而是等到按键释放时再执行（避免与窗口拖动冲突）
+    * @param [in] pt 客户区坐标
+    */
+    void ProcessCaptionDoubleClick(const UiPoint& pt);
+
+    /** 执行标题栏双击的动作（最大化或还原窗口）
+    */
+    void DoCaptionMaximizeRestore();
+
+    /** 启动标题栏双击检测的定时器
+    *   SDL的命中测试会吞掉标题栏的按下事件，只能通过轮询鼠标按键状态、
+    *   以及按下导致鼠标焦点丢失的特征来识别点击
+    */
+    void StartCaptionPoll();
+
+    /** 停止标题栏双击检测的定时器
+    */
+    void StopCaptionPoll();
+
+    /** 标题栏双击检测的定时器回调（在UI线程执行）
+    */
+    void OnCaptionPollTimer();
 
     /** 绘制窗口
     * @param [in] bPaintAll true表示消息由系统触发，需要全部绘制； false表示程序自己通过Invalidate函数触发，可支持局部绘制
@@ -574,8 +671,13 @@ public:
     void PaintWindow(bool bPaintAll);
 
     /** 窗口更新的区域（需要绘制）
+    *   返回值为所有更新区域的并集边界，用于兼容单矩形绘制的场景
     */
     const UiRect& GetUpdateRect() const;
+
+    /** 窗口更新的区域列表（需要绘制，多个不连续的矩形）
+    */
+    const std::vector<UiRect>& GetUpdateRects() const;
 
     /** 设置输入法的开关状态（关闭再打开以后，能够保持原输入法状态）
     * @param [in] bOpen true标识打开输入法，false标识关闭输入法
@@ -607,7 +709,16 @@ public:
     bool NeedCenterWindowAfterCreated() const;
 
 public:
-    /** 是否支持系统级别的窗口阴影
+    /** 系统是否支持系统级别的窗口阴影（仅判断系统能力：DWM合成是否已开启）
+    * @note 该函数不判断具体窗口是否能够显示系统阴影，窗口级判断请使用 IsSystemShadowSupported()
+    */
+    static bool IsSystemShadowSupportedBySystem();
+
+    /** 当前窗口是否支持系统级别的窗口阴影
+    *   Windows平台：系统支持（DWM合成已开启）、不是子窗口，
+    *                且窗口样式包含 WS_THICKFRAME 或完整的 WS_CAPTION（DWM 只为含有非客户区边框的窗口绘制阴影）；
+    *   macOS平台：系统支持系统阴影，与窗口边框无关。
+    *   窗口尚未创建时，按系统能力判断（创建后由窗口属性应用流程按实际样式重新推导）。
     */
     bool IsSystemShadowSupported() const;
 
@@ -644,6 +755,14 @@ private:
     */
     void InitNativeWindow();
 
+    /** 是否需要设置自定义的Hit Test函数(无边框窗口，且不是Wayland的弹出窗口时需要)
+    */
+    bool IsEnableWindowHitTest() const;
+
+    /** 按当前窗口状态更新Hit Test函数(使用系统标题栏或Wayland弹出窗口时，使用系统默认的Hit Test)
+    */
+    void UpdateWindowHitTest();
+
     /** 在窗口销毁时会被调用，这是该窗口的最后一个消息（该类默认实现是清理资源，并调用OnDeleteSelf函数销毁该窗口对象）
     */
     void OnFinalMessage();
@@ -666,6 +785,7 @@ private:
 
     /** 根据创建窗口的输入参数，设置创建窗口的属性
     * @param [in] bUseOpenGL 是否使用OpenGL的渲染接口，仅非Windows系统有效
+    *       （这里的OpenGL指SDL窗口的创建标志/透明窗口支持，与渲染后端RenderBackendType::kNativeGL_BackendType无关）
     */
     void SetCreateWindowProperties(SDL_PropertiesID props,
                                    NativeWindow_SDL* pParentWindow,
@@ -704,7 +824,44 @@ private:
     */
     void CheckWindowSnap(SDL_Window* window);
 
+    /** 显示SDL窗口
+    *  macOS平台：在显示窗口的前后修正弹出式窗口的位置，
+    *  避免窗口先出现在父窗口左上角，然后再跳转到目标位置
+    */
+    bool ShowSdlWindow();
+
+    /** 修正弹出式窗口的位置（仅macOS平台有效，其它平台为空实现）
+    *  macOS平台：Cocoa在显示、激活带父窗口的弹出式窗口时，会重新排列该窗口，
+    *  导致窗口先出现在父窗口左上角，然后再跳转到目标位置，并留下绘制残留；
+    *  因此在显示、激活、调整Z-Order之后，按最近一次请求的位置再修正一次窗口位置。
+    *  注意：此处只修正窗口位置，不设置窗口大小（SDL设置窗口大小时，
+    *  会使用创建窗口时的初始坐标重新定位窗口）
+    */
+    void AdjustPopupWindowPosition();
+
+    /** 通知父窗口整窗重绘（仅macOS平台有效，其它平台为空实现）
+    *  macOS平台：弹出式窗口关闭/隐藏后，系统不会通知父窗口重绘被遮挡的区域，
+    *  而父窗口可能只做过局部绘制，会在父窗口上留下残影，因此需要通知父窗口重绘一次
+    */
+    void RepaintParentWindow();
+
+    /** 通知指定窗口整窗重绘（仅macOS平台有效，其它平台为空实现）
+    * @param [in] pWindow 需要重绘的窗口，可以为空
+    */
+    static void RepaintWindow(NativeWindow_SDL* pWindow);
+
 private:
+    /** 判断窗口是否受窗口管理器管理（可用于判定最大化和全屏能力）
+    *  以下窗口不受窗口管理器管理，既不能最大化，也不能全屏：
+    *  1) SDL 的子窗口(嵌入到父窗口中的窗口)；
+    *  2) 弹出窗口(菜单/下拉框/Tooltip)：X11 下为 override-redirect 窗口，Wayland 下为 xdg_popup，
+    *     不参与窗口管理器的最小化/最大化/全屏管理；
+    *  3) X11 下的工具窗口(WS_EX_TOOLWINDOW)：窗口类型为 _NET_WM_WINDOW_TYPE_UTILITY 且带 WM_TRANSIENT_FOR，
+    *     Mutter 等窗口管理器会把它的最小化/最大化/全屏能力全部关闭。
+    * @return true表示窗口受窗口管理器管理，可以最大化或全屏
+    */
+    bool IsWMManagedWindow() const;
+
     /** 设置窗口ID与窗口指针的关系
     */
     static void SetWindowFromID(SDL_WindowID id, NativeWindow_SDL* pNativeWindow);
@@ -716,6 +873,22 @@ private:
     /** 将SDL的Key 转换成内部的 ModifierKey
     */
     static uint32_t GetModifiers(SDL_Keymod keymod);
+
+    /** 判断指定窗口是否为本窗口所拥有的窗口（沿SDL窗口的Parent链向上查找）
+    *   菜单、下拉框、浮层、Toast等弹出窗口以父窗口为Parent，
+    *   它们获得焦点时，父窗口只是把焦点让给了自己的子窗口，不属于真正的失活
+    * @param [in] pWindow 待判断的SDL窗口
+    * @return true表示pWindow的Parent链中包含本窗口
+    */
+    bool IsOwnedWindow(SDL_Window* pWindow) const;
+
+    /** 窗口真正失活时，把失活状态同步给Parent链上的duilib窗口
+    *   弹出窗口(菜单、下拉框、浮层、Toast等)可能是当前持有焦点的窗口，
+    *   主窗口此前因"把焦点让给子窗口"而保持激活；若此时不传播，
+    *   切换到其它应用后主窗口会残留激活外观
+    * @param [in] pNewFocusWindow 新的焦点窗口（可以为nullptr）
+    */
+    void NotifyParentChainDeactivated(SDL_Window* pNewFocusWindow);
 
 private:
     /** @name 拖拽相关的接口
@@ -822,6 +995,53 @@ private:
     */
     bool m_bMouseCapture;
 
+    /** 忽略"失去焦点"通知的截止时间（SDL_GetTicks 计时，0 表示不忽略）
+    *   不抢焦点的子窗口（浮层）获得焦点后，本窗口会把焦点重新收回；
+    *   此过程中系统可能额外产生一次瞬时的失焦通知（kb=nullptr），需要忽略
+    */
+    uint64_t m_nIgnoreFocusLostUntil;
+
+    /** 最近一次鼠标命中测试的结果（SDL_HITTEST_* 的值）
+    *   用于识别Wayland下"按住标题栏/边框开始交互式移动或缩放"造成的瞬时失焦
+    */
+    int32_t m_nLastHitTestResult;
+
+    /** 最近一次鼠标离开窗口的时间（SDL_GetTicks 计时，0 表示尚未离开过）
+    */
+    uint64_t m_nLastMouseLeaveTick;
+
+    /** 最近一次标题栏区域点击的时间（SDL_GetTicks 计时，0 表示无记录）
+    */
+    uint64_t m_nLastCaptionClickTick;
+
+    /** 最近一次标题栏区域点击的位置（客户区坐标）
+    */
+    UiPoint m_ptLastCaptionClick;
+
+    /** 标题栏双击检测的定时器ID（0表示未启动，仅Wayland平台使用）
+    */
+    size_t m_nCaptionPollTimerId;
+
+    /** 标题栏双击检测的定时器取消标志（仅Wayland平台使用）
+    */
+    std::shared_ptr<WeakFlag> m_captionPollFlag;
+
+    /** 上一次轮询时，鼠标左键是否处于按下状态（仅Wayland平台使用）
+    */
+    bool m_bCaptionPollButtonDown;
+
+    /** 是否已识别出标题栏双击，等待按键释放后执行最大化/还原
+    */
+    bool m_bCaptionPendingMaximize;
+
+    /** 轮询期间连续丢失鼠标焦点的次数（用于避免长时间空转）
+    */
+    uint32_t m_nCaptionFocusLostCount;
+
+    /** 上一次轮询时，鼠标焦点是否在本窗口
+    */
+    bool m_bCaptionLastFocusOk;
+
     /** 窗口透明度，该值在Windows平台是UpdateLayeredWindow函数中作为参数使用(BLENDFUNCTION.SourceConstantAlpha)，其他平台功能类似
     */
     uint8_t m_nLayeredWindowAlpha;
@@ -846,13 +1066,43 @@ private:
     */
     WindowCreateParam m_createParam;
 
-    /** 是否为层窗口
+    /** 是否启用了SDL透明窗口（SDL_WINDOW_TRANSPARENT）
+    *   说明：SDL构建下不使用Windows的 WS_EX_LAYERED 分层窗口属性，
+    *         该值仅表示SDL透明窗口的状态，不代表操作系统分层窗口。
     */
     bool m_bIsLayeredWindow;
 
-    /** 窗口更新的区域（需要绘制）
+    /** 创建窗口前，用户是否显式调用过SetLayeredWindow
+    *   用于决定创建窗口时 SDL_WINDOW_TRANSPARENT 的优先级：
+    *   创建前API设置 > 窗口XML配置 > 默认值（true）
+    */
+    bool m_bLayeredWindowSetBeforeCreate;
+
+    /** 是否正处于输入法组合输入过程中
+    *   SDL 只有一个 SDL_EVENT_TEXT_EDITING 事件，需要靠这个标志区分
+    *   「开始组合 / 组合内容更新 / 组合结束」三种状态。
+    *   在失去焦点时复位，避免焦点切换后仍停留在组合态。
+    */
+    bool m_bImeComposing;
+
+    /** 窗口更新的区域（需要绘制，所有更新区域的并集边界）
     */
     UiRect m_rcUpdateRect;
+
+    /** 窗口更新的区域列表（需要绘制，多个不连续的矩形，避免单矩形合并导致重绘面积被放大）
+    */
+    std::vector<UiRect> m_updateRects;
+
+    /** 更新区域的变更序号：每次新增更新区域时递增
+    *   绘制结束后，如果序号发生变化，说明绘制过程中产生了新的更新区域，
+    *   此时不能清空更新区域，否则新产生的界面变化会被丢弃
+    */
+    uint32_t m_nUpdateSeq;
+
+    /** 是否已经向事件队列投递了本窗口的绘制消息
+    *   用于避免每次记录更新区域时都遍历事件队列判断（O(1) 代替 O(队列长度)）
+    */
+    bool m_bPaintMsgQueued;
 
     /** 拖放的支持
     */
@@ -861,6 +1111,22 @@ private:
     /** 操作系统级别的窗口阴影
     */
     NativeWindowShadowType m_systemShadowType;
+
+    /** 是否启用Wayland下阴影区域的点击穿透
+    */
+    bool m_bWaylandClickThrough;
+
+    /** 是否有待应用的Wayland输入区域更新（合成器对象尚未就绪时需要重试）
+    */
+    bool m_bWaylandInputRegionPending;
+
+    /** 上次计算的Wayland输入区域是否为无效状态（用于避免重复输出日志）
+    */
+    bool m_bWaylandInvalidRegion;
+
+    /** 更新Wayland下阴影区域的输入区域（内部函数，合成器对象尚未就绪时延迟到后续事件中重试）
+    */
+    void UpdateWaylandInputRegion();
 };
 
 /** 定义别名

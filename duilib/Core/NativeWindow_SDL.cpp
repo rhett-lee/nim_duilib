@@ -1,11 +1,14 @@
 #include "NativeWindow_SDL.h"
 #include "MessageLoop_SDL.h"
+#include "VideoDriverUtil_SDL.h"
+#include "WaylandWindowHelper_SDL.h"
 #include "WindowDropTarget_SDL.h"
 #include "duilib/Core/GlobalManager.h"
 #include "duilib/Utils/StringUtil.h"
 #include "duilib/Utils/StringConvert.h"
 #include "duilib/Utils/FileUtil.h"
 #include "duilib/Utils/PerformanceUtil.h"
+#include "duilib/Utils/LogUtil.h"
 
 #ifdef DUILIB_BUILD_FOR_SDL
 
@@ -13,7 +16,7 @@
 
 #if defined DUILIB_BUILD_FOR_MACOS
     #include "SDL_MacOS.h"
-#elif defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#elif defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     #include "SDL_Linux.h"
 #elif defined (DUILIB_BUILD_FOR_WIN)
     #include "duilib/Utils/ApiWrapper_Windows.h"
@@ -27,7 +30,33 @@
 */
 #define WM_USER_HOVER_MSG (SDL_EVENT_USER + 4)
 
+/** 收回父窗口的键盘焦点（用于"不抢焦点"的子窗口意外获得焦点后恢复）
+*/
+#define WM_USER_RESTORE_FOCUS_MSG (SDL_EVENT_USER + 5)
+
 namespace ui {
+
+namespace {
+    /** WS_EX_LAYERED 的原始值：SDL构建下不使用该样式，仅用于从窗口创建参数中清除，避免误用
+    */
+    constexpr uint32_t kExStyleLayered = 0x00080000L;
+}
+
+/** 获取窗口在屏幕坐标系中的位置
+*   Wayland下SDL弹出窗口(xdg_popup)需要沿父窗口链累加偏移量，
+*   由WaylandWindowHelper实现；其它平台直接使用SDL接口获取
+*   @return 返回false表示无法获取窗口位置
+*/
+static bool GetWindowPositionInScreen(SDL_Window* pWindow, int32_t& nXPos, int32_t& nYPos)
+{
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    return WaylandWindowHelper::GetWindowPositionInScreen(pWindow, nXPos, nYPos);
+#else
+    nXPos = 0;
+    nYPos = 0;
+    return SDL_GetWindowPosition(pWindow, &nXPos, &nYPos);
+#endif
+}
 
 //窗口指针与SDL窗口ID的映射关系，用于转接消息
 std::unordered_map<SDL_WindowID, NativeWindow_SDL*> NativeWindow_SDL::s_windowIDMap;
@@ -170,6 +199,7 @@ public:
     INativeWindow* m_pOwner = nullptr;
     NativeMsg m_nativeMsg;
     bool m_bHandled = false;
+    bool m_bPresentOnly = false;
 
 public:
     /** 通过回调接口，完成绘制
@@ -182,6 +212,13 @@ public:
             return true;
         }
         return false;
+    }
+
+    /** 是否只需要重新提交后备缓冲内容（不重新绘制界面）
+    */
+    virtual bool IsPresentOnly() const override
+    {
+        return m_bPresentOnly;
     }
 
     /** 回调接口，获取当前窗口的透明度值
@@ -200,6 +237,16 @@ public:
         rcUpdate = m_pNativeWindow->GetUpdateRect();
         return !rcUpdate.IsEmpty();
     }
+
+    /** 获取界面需要绘制的区域列表（多个不连续的脏矩形），以实现更精细的局部绘制
+    * @param [out] rcUpdateList 返回需要绘制的矩形列表
+    * @return 返回true表示支持局部绘制，返回false表示不支持局部绘制
+    */
+    virtual bool GetUpdateRects(std::vector<UiRect>& rcUpdateList) const override
+    {
+        rcUpdateList = m_pNativeWindow->GetUpdateRects();
+        return !rcUpdateList.empty();
+    }
 };
 
 void NativeWindow_SDL::CheckWindowSnap(SDL_Window* window)
@@ -216,6 +263,16 @@ void NativeWindow_SDL::CheckWindowSnap(SDL_Window* window)
     if ((flags & SDL_WINDOW_MAXIMIZED) || (flags & SDL_WINDOW_MINIMIZED) || (flags & SDL_WINDOW_FULLSCREEN) ) {
         return;
     }
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    if (IsVideoDriverWayland()) {
+        //Wayland协议不允许客户端获取窗口的真实位置(SDL_GetWindowPosition返回的是无效值，
+        //通常是0,0)，无法进行贴边检测：否则窗口会被误判为贴边，导致贴边那一侧的阴影不显示
+        if (m_pOwner != nullptr) {
+            m_pOwner->OnNativeWindowPosSnapped(false, false, false, false);
+        }
+        return;
+    }
+#endif
 
     // 获取窗口所在显示器信息
     SDL_DisplayID displayID = SDL_GetDisplayForWindow(window);
@@ -253,6 +310,59 @@ void NativeWindow_SDL::CheckWindowSnap(SDL_Window* window)
     }
 }
 
+namespace {
+    /** 判断SDL事件是否为鼠标输入事件
+    */
+    bool IsSDLMouseInputEvent(uint32_t eventType)
+    {
+        return (eventType == SDL_EVENT_MOUSE_MOTION) ||
+               (eventType == SDL_EVENT_MOUSE_BUTTON_DOWN) ||
+               (eventType == SDL_EVENT_MOUSE_BUTTON_UP) ||
+               (eventType == SDL_EVENT_MOUSE_WHEEL);
+    }
+
+    /** 获取鼠标事件在窗口内的坐标（窗口坐标系）
+    */
+    UiPoint GetSDLMouseEventPoint(const SDL_Event& sdlEvent)
+    {
+        UiPoint pt;
+        if (sdlEvent.type == SDL_EVENT_MOUSE_MOTION) {
+            pt.x = (int32_t)sdlEvent.motion.x;
+            pt.y = (int32_t)sdlEvent.motion.y;
+        }
+        else if ((sdlEvent.type == SDL_EVENT_MOUSE_BUTTON_DOWN) || (sdlEvent.type == SDL_EVENT_MOUSE_BUTTON_UP)) {
+            pt.x = (int32_t)sdlEvent.button.x;
+            pt.y = (int32_t)sdlEvent.button.y;
+        }
+        else {
+            pt.x = (int32_t)sdlEvent.wheel.mouse_x;
+            pt.y = (int32_t)sdlEvent.wheel.mouse_y;
+        }
+        return pt;
+    }
+
+    /** 将鼠标事件的坐标平移到目标窗口，并更新其窗口ID
+    */
+    void OffsetSDLMouseEvent(SDL_Event& sdlEvent, SDL_WindowID targetWindowID, int nOffsetX, int nOffsetY)
+    {
+        if (sdlEvent.type == SDL_EVENT_MOUSE_MOTION) {
+            sdlEvent.motion.windowID = targetWindowID;
+            sdlEvent.motion.x += (float)nOffsetX;
+            sdlEvent.motion.y += (float)nOffsetY;
+        }
+        else if ((sdlEvent.type == SDL_EVENT_MOUSE_BUTTON_DOWN) || (sdlEvent.type == SDL_EVENT_MOUSE_BUTTON_UP)) {
+            sdlEvent.button.windowID = targetWindowID;
+            sdlEvent.button.x += (float)nOffsetX;
+            sdlEvent.button.y += (float)nOffsetY;
+        }
+        else if (sdlEvent.type == SDL_EVENT_MOUSE_WHEEL) {
+            sdlEvent.wheel.windowID = targetWindowID;
+            sdlEvent.wheel.mouse_x += (float)nOffsetX;
+            sdlEvent.wheel.mouse_y += (float)nOffsetY;
+        }
+    }
+}
+
 bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
 {
     INativeWindow* pOwner = m_pOwner;
@@ -262,6 +372,42 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
     }
     //接口的生命周期标志
     std::weak_ptr<WeakFlag> ownerFlag = pOwner->GetWeakFlag();
+
+    //Wayland下：如果有待应用的阴影输入区域更新，先尝试应用(等待wl_compositor对象就绪)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE) && defined (DUILIB_HAS_WAYLAND_CLIENT)
+    if (m_bWaylandInputRegionPending) {
+        UpdateWaylandInputRegion();
+    }
+#endif
+
+    //窗口的某些区域（例如浮层窗口的阴影区域）不接收鼠标消息：
+    //将这些区域上的鼠标消息转发给父窗口处理，与Windows平台命中测试的"穿透"效果一致
+    if (IsSDLMouseInputEvent(sdlEvent.type) && (m_sdlWindow != nullptr)) {
+        UiPoint pt = GetSDLMouseEventPoint(sdlEvent);
+        pOwner->OnNativeGetDpi().WindowSizeToClientSize(pt);
+        if (pOwner->OnNativeIsHitTestTransparent(pt)) {
+            SDL_Window* pParentWindow = SDL_GetWindowParent(m_sdlWindow);
+            if (pParentWindow != nullptr) {
+                NativeWindow_SDL* pParentNative = GetWindowFromID(SDL_GetWindowID(pParentWindow));
+                if (pParentNative != nullptr) {
+                    int nThisX = 0;
+                    int nThisY = 0;
+                    int nParentX = 0;
+                    int nParentY = 0;
+                    //父窗口可能是多级弹出窗口，需要与本窗口使用相同的屏幕坐标语义，
+                    //这样两者的差值才是本窗口相对父窗口的偏移量
+                    GetWindowPositionInScreen(m_sdlWindow, nThisX, nThisY);
+                    GetWindowPositionInScreen(pParentWindow, nParentX, nParentY);
+                    SDL_Event newEvent = sdlEvent;
+                    OffsetSDLMouseEvent(newEvent, SDL_GetWindowID(pParentWindow),
+                                        nThisX - nParentX, nThisY - nParentY);
+                    return pParentNative->OnSDLWindowEvent(newEvent);
+                }
+            }
+            //无法转发时，不处理该消息
+            return true;
+        }
+    }
 
     //消息首先转给过滤器(全部消息)
     bool bHandled = false;
@@ -280,11 +426,30 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
     switch (sdlEvent.type) {
     case SDL_EVENT_WINDOW_SHOWN:
         {
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+            if (IsChildWindow() && WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
+                //Wayland下子窗口的xdg_popup会因合成器的dismiss/重建产生隐藏/显示事件，
+                //这不是逻辑上的可见性变化(子窗口的可见性由父窗口的布局决定)，忽略该事件，
+                //避免duilib把子窗口标记为不可见后，布局不再更新其位置和尺寸
+                bHandled = true;
+                lResult = 0;
+                break;
+            }
+#endif
             lResult = pOwner->OnNativeShowWindowMsg(true, NativeMsg(SDL_EVENT_WINDOW_SHOWN, 0, 0), bHandled);
         }
         break;
     case SDL_EVENT_WINDOW_HIDDEN:
         {
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+            if (IsChildWindow() && WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
+                //Wayland下子窗口的xdg_popup会因合成器的dismiss/重建产生隐藏/显示事件，
+                //这不是逻辑上的可见性变化，忽略该事件(原因同上)
+                bHandled = true;
+                lResult = 0;
+                break;
+            }
+#endif
             lResult = pOwner->OnNativeShowWindowMsg(false, NativeMsg(SDL_EVENT_WINDOW_HIDDEN, 0, 0), bHandled);
         }
         break;
@@ -406,7 +571,7 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
         break;
     case SDL_EVENT_WINDOW_EXPOSED:
         //异步窗口绘制消息: 系统发生的消息已经进行了同步绘制，此处不重新绘制
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
         if (!m_bInitWindowPosFlag) {
             m_bInitWindowPosFlag = true;
             if (IsVideoDriverWayland()) {
@@ -424,6 +589,9 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
         break;
     case WM_USER_PAINT_MSG:
         //主动发起的窗口绘制消息
+        //先清除"绘制消息已投递"的标记：绘制过程中若产生新的更新区域，会重新投递绘制消息，
+        //否则这些新的更新区域要等到下一个事件才会被绘制
+        m_bPaintMsgQueued = false;
         PaintWindow(false);
         break;
     case WM_USER_HOVER_MSG:
@@ -435,12 +603,34 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
             lResult = pOwner->OnNativeMouseHoverMsg(pt, 0, NativeMsg(WM_USER_HOVER_MSG, 0, 0), bHandled);
         }
         break;
+    case WM_USER_RESTORE_FOCUS_MSG:
+        //收回键盘焦点（用于"不抢焦点"的子窗口意外获得焦点后恢复父窗口的焦点）
+        {
+#if defined (DUILIB_BUILD_FOR_WIN)
+            HWND hWnd = GetHWND();
+            if (hWnd != nullptr) {
+                //父窗口可能被"不抢焦点"的子窗口抢走了前台状态，需要一并恢复
+                if (::GetForegroundWindow() != hWnd) {
+                    ::SetForegroundWindow(hWnd);
+                }
+                ::SetFocus(hWnd);
+            }
+#else
+            SDL_RaiseWindow(m_sdlWindow);
+#endif
+        }
+        break;
     case SDL_EVENT_WINDOW_MOUSE_ENTER:
         //不需要处理，Windows没有这个消息
         break;
     case SDL_EVENT_WINDOW_MOUSE_LEAVE:
         {
             //鼠标离开窗口
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+            //记录离开时间：Wayland下按住标题栏/边框开始交互式移动或缩放时，
+            //合成器会让鼠标离开窗口并清空键盘焦点，需要据此识别并忽略该次失焦
+            m_nLastMouseLeaveTick = SDL_GetTicks();
+#endif
             lResult = pOwner->OnNativeMouseLeaveMsg(NativeMsg(SDL_EVENT_WINDOW_MOUSE_LEAVE, 0, 0), bHandled);
         }
         break;
@@ -458,6 +648,18 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
                 bool bNativeHandled = false;
                 pOwner->OnNativeSetCursorMsg(NativeMsg(SDL_EVENT_MOUSE_MOTION, 0, 0), bNativeHandled);
             }
+#if !defined (DUILIB_BUILD_FOR_WIN)
+            //SDL的命中测试会吞掉标题栏的按下与抬起事件（Windows由系统处理双击）：
+            //鼠标悬停在标题栏时启动定时器轮询鼠标按键状态，用于识别标题栏双击
+            if (!ownerFlag.expired()) {
+                if (IsPtInCaptionBar(pt)) {
+                    StartCaptionPoll();
+                }
+                else if (!m_bCaptionPollButtonDown) {
+                    StopCaptionPoll();
+                }
+            }
+#endif
         }
         break;
     case SDL_EVENT_MOUSE_WHEEL:
@@ -549,13 +751,123 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
         break;
     case SDL_EVENT_WINDOW_FOCUS_GAINED:
         {
+            if (!IsWindowNoActivate()) {
+                //上报窗口激活状态（与键盘焦点逻辑并行，互不替代）
+                bool bActivateHandled = false;
+                pOwner->OnNativeActivateMsg(true, NativeMsg(SDL_EVENT_WINDOW_FOCUS_GAINED, 0, 0), bActivateHandled);
+                if (ownerFlag.expired()) {
+                    return true;
+                }
+            }
+            if (!IsWindowNoActivate()) {
+                //应用从其它程序切回时，系统可能把键盘焦点给到父窗口；
+                //若本窗口有可见的模态子窗口（显示模态子窗口时，父窗口会被系统禁用），
+                //把焦点转给模态子窗口，否则禁用的父窗口成为前台窗口，整个界面无法操作
+                NativeWindow_SDL* pModalChild = GetVisibleModalChildWindow();
+                if ((pModalChild != nullptr) && pModalChild->SetWindowForeground()) {
+                    break;
+                }
+                if (ownerFlag.expired()) {
+                    //窗口在激活回调中被销毁，不能再访问成员
+                    return true;
+                }
+            }
             //获取键盘输入焦点
             INativeWindow* pLostFocusWindow = nullptr;//此参数得不到（目前无影响，代码中目前没有使用这个参数的）
+            if (IsWindowNoActivate()) {
+                //"不抢焦点"的窗口（浮层、弹出层等）不持有键盘焦点：
+                //SDL 在鼠标点击此类窗口时仍会把键盘焦点移到这个窗口，这里把焦点还给父窗口，
+                //避免父窗口（例如地址栏所在的窗口）误判为失去焦点而提前关闭浮层、中断编辑框输入
+                SDL_Window* pParentWindow = SDL_GetWindowParent(m_sdlWindow);
+                if (pParentWindow != nullptr) {
+                    NativeWindow_SDL* pParentNative = GetWindowFromID(SDL_GetWindowID(pParentWindow));
+                    if (pParentNative != nullptr) {
+                        //焦点收回过程中系统可能额外产生一次瞬时的失焦通知，通知父窗口忽略
+                        pParentNative->m_nIgnoreFocusLostUntil = SDL_GetTicks() + 300;
+                        //延后到当前事件批次处理完再收回焦点：SDL 在本次鼠标点击过程中还可能
+                        //再次把键盘焦点设置到本窗口，同步收回会被覆盖而失效
+                        pParentNative->PostMsg(WM_USER_RESTORE_FOCUS_MSG, 0, 0);
+                    }
+                }
+                break;
+            }
+            if (ownerFlag.expired()) {
+                //窗口在激活回调中被销毁，不能再访问成员
+                return true;
+            }
+            //正常获得焦点：清除"忽略失焦通知"的标记
+            m_nIgnoreFocusLostUntil = 0;
+            //注意：不能在这里清除缓存的命中测试结果：
+            //点击未激活窗口的标题栏时，顺序是"获得焦点 -> 鼠标离开 -> 失焦"，
+            //若此时清除了命中测试结果，后面的失焦就无法识别为"交互式移动"而被误判
+            m_nLastMouseLeaveTick = 0;
             lResult = pOwner->OnNativeSetFocusMsg(pLostFocusWindow, NativeMsg(SDL_EVENT_WINDOW_FOCUS_GAINED, 0, 0), bHandled);
         }
         break;
     case SDL_EVENT_WINDOW_FOCUS_LOST:
         {
+            if (!IsWindowNoActivate() && (m_nIgnoreFocusLostUntil != 0) &&
+                (SDL_GetTicks() < m_nIgnoreFocusLostUntil) && (SDL_GetKeyboardFocus() == nullptr)) {
+                //不抢焦点的子窗口（浮层）获得焦点后，本窗口会把焦点重新收回：
+                //该过程中系统可能额外产生瞬时的"失焦且无新焦点窗口"的通知，
+                //此时窗口仍处于前台，不属于真正的焦点转移，忽略该通知（否则输入框会失焦、
+                //浮层被提前关闭）。该标记在窗口重新获得焦点时清除，或者超时后自动失效
+                break;
+            }
+            m_nIgnoreFocusLostUntil = 0;
+            //新的焦点窗口：用于判断本次焦点转移是否属于"失去激活"
+            SDL_Window* pNewFocusWindow = SDL_GetKeyboardFocus();
+            //焦点转移给自己所拥有的弹出窗口(菜单、下拉框、浮层、Toast等)时，
+            //本窗口只是把焦点让给了自己的子窗口，不属于真正的"失去激活"
+            //Wayland下，按住标题栏或窗口边框时，合成器会开始交互式移动/缩放：
+            //此过程中合成器会让鼠标离开窗口并清空键盘焦点(产生一次"鼠标离开 + 失焦"的通知)，
+            //但窗口并未真正失去激活(松开鼠标后会立即恢复)。
+            //依据"失焦时鼠标刚离开窗口"且"鼠标最后位于标题栏/边框"来识别这种情况，忽略此次失活通知
+            bool bIgnoreDeactivate = false;
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+            if (IsVideoDriverWayland() && (pNewFocusWindow == nullptr) &&
+                (m_nLastMouseLeaveTick != 0) && ((SDL_GetTicks() - m_nLastMouseLeaveTick) <= 100) &&
+                ((m_nLastHitTestResult == SDL_HITTEST_DRAGGABLE) ||
+                 ((m_nLastHitTestResult >= SDL_HITTEST_RESIZE_TOPLEFT) && (m_nLastHitTestResult <= SDL_HITTEST_RESIZE_LEFT)))) {
+                bIgnoreDeactivate = true;
+                //只忽略一次，避免后续真正的失活被误判
+                m_nLastHitTestResult = SDL_HITTEST_NORMAL;
+                m_nLastMouseLeaveTick = 0;
+            }
+#endif
+            const bool bRealDeactivate = !IsOwnedWindow(pNewFocusWindow) && !bIgnoreDeactivate;
+            if (bRealDeactivate) {
+                //真正失活：通知Parent链上的窗口同步更新激活状态
+                NotifyParentChainDeactivated(pNewFocusWindow);
+                if (ownerFlag.expired()) {
+                    //窗口在失活回调中被销毁，不能再访问成员
+                    return true;
+                }
+            }
+            if (!IsWindowNoActivate()) {
+                //真正的失活才上报；否则避免主窗口标题栏、边框等错误地切换为非激活外观
+                if (bRealDeactivate) {
+                    //上报窗口失去激活（与键盘焦点逻辑并行，互不替代）
+                    bool bActivateHandled = false;
+                    pOwner->OnNativeActivateMsg(false, NativeMsg(SDL_EVENT_WINDOW_FOCUS_LOST, 0, 0), bActivateHandled);
+                    if (ownerFlag.expired()) {
+                        return true;
+                    }
+                }
+            }
+            //失去焦点时结束输入法组合态，否则焦点切换后会一直停留在「组合中」，
+            //导致下次输入时不再触发 kEventImeStartComposition。
+            //注意必须派发 EndComposition 通知焦点控件：否则控件侧的组合态标志
+            //（如 RichEdit2::m_bIsComposition）会停留在 true，重新获得焦点后文本光标不再显示。
+            if (m_bImeComposing) {
+                m_bImeComposing = false;
+                pOwner->OnNativeImeEndCompositionMsg(
+                    NativeMsg(SDL_EVENT_WINDOW_FOCUS_LOST, 0, 0), bHandled);
+                //派发给用户回调后，窗口可能已被销毁，需要检查接口生命周期标志
+                if (ownerFlag.expired()) {
+                    return true;
+                }
+            }
             INativeWindow* pSetFocusWindow = nullptr;//此参数得不到，只能间接获取（这个参数代码中使用的较多，需要获取到）
             SDL_Window* pKeyboardFocus = SDL_GetKeyboardFocus();
             if (pKeyboardFocus != nullptr) {
@@ -600,8 +912,62 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
             }
         }
         break;
+    case SDL_EVENT_TEXT_EDITING:
+        {
+            //输入法组合输入（拼音/假名等）的中间态。
+            //相当于Windows下的WM_IME_STARTCOMPOSITION / WM_IME_COMPOSITION / WM_IME_ENDCOMPOSITION，
+            //但SDL只有一个事件，所以需要自行维护组合态的进入与退出：
+            //  - text 非空且之前不在组合中 -> 开始组合
+            //  - text 非空且已在组合中   -> 组合内容更新（相当于WM_IME_COMPOSITION）
+            //  - text 为nullptr或空字符串 -> 组合结束（组合被提交或被取消）
+            //注意：本事件只传递组合过程中的中间文本，不修改控件的文本内容，
+            //      组合完成后SDL会另外发出SDL_EVENT_TEXT_INPUT，那时才真正插入字符。
+            if (m_pOwner != nullptr) {
+                const char* pEditingText = sdlEvent.edit.text;
+                bool bComposing = (pEditingText != nullptr) && (pEditingText[0] != '\0');
+                if (!bComposing) {
+                    //组合结束；仅在确实处于组合态时才派发，避免重复触发
+                    if (m_bImeComposing) {
+                        m_bImeComposing = false;
+                        lResult = m_pOwner->OnNativeImeEndCompositionMsg(
+                            NativeMsg(SDL_EVENT_TEXT_EDITING, 0, 0), bHandled);
+                    }
+                }
+                else if (!m_bImeComposing) {
+                    //开始组合：同时传递组合文本（首个组合字符也需要内联显示）
+                    m_bImeComposing = true;
+                    DStringW textW = StringConvert::UTF8ToWString(pEditingText);
+                    lResult = m_pOwner->OnNativeImeStartCompositionMsg(
+                        NativeMsg(SDL_EVENT_TEXT_EDITING, (WPARAM)textW.c_str(), (LPARAM)textW.size()), bHandled);
+                }
+                else {
+                    //组合内容更新：wParam传组合文本的地址，lParam传字符数量
+                    DStringW textW = StringConvert::UTF8ToWString(pEditingText);
+                    lResult = m_pOwner->OnNativeImeCompositionMsg(
+                        NativeMsg(SDL_EVENT_TEXT_EDITING, (WPARAM)textW.c_str(), (LPARAM)textW.size()), bHandled);
+                }
+            }
+        }
+        break;
     case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
         {
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+            if (IsChildWindow() && WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
+                //Wayland下，子窗口的xdg_popup被合成器关闭(dismiss)时，SDL会发送
+                //WINDOW_CLOSE_REQUESTED事件；这是弹出窗口的正常行为(如点击了窗口外部，
+                //或者同一父窗口下显示了其他弹出窗口)，不是真正的关闭请求。
+                //因此不关闭子窗口，而是重建该弹出窗口，恢复显示
+                //隐藏时SDL会销毁xdg_popup，重新显示时按当前窗口尺寸重建。
+                //注意：此处不能修改窗口尺寸：布局设置的尺寸已经保存在SDL窗口中，
+                //而GetClientRect返回的是SDL/合成器当前尺寸(像素单位)，并非布局期望的尺寸，
+                //用它重设尺寸会导致子窗口尺寸被固定为错误的值。
+                SDL_HideWindow(m_sdlWindow);
+                SDL_ShowWindow(m_sdlWindow);
+                bHandled = true;
+                lResult = 0;
+                break;
+            }
+#endif
             //回调关闭事件
             bHandled = false;
             pOwner->OnNativeWindowCloseMsg((uint32_t)m_closeParam, NativeMsg(SDL_EVENT_WINDOW_CLOSE_REQUESTED, 0, 0), bHandled);
@@ -645,7 +1011,7 @@ bool NativeWindow_SDL::OnSDLWindowEvent(const SDL_Event& sdlEvent)
         {
             bHandled = true;
             if (m_pWindowDropTarget != nullptr) {
-                UiPoint pt((uint32_t)sdlEvent.drop.x, (uint32_t)sdlEvent.drop.y);
+                UiPoint pt((int32_t)sdlEvent.drop.x, (int32_t)sdlEvent.drop.y);
                 pOwner->OnNativeGetDpi().WindowSizeToClientSize(pt);
                 m_pWindowDropTarget->OnDropPosition(pt);
             }
@@ -713,11 +1079,22 @@ NativeWindow_SDL::NativeWindow_SDL(INativeWindow* pOwner):
     m_pOwner(pOwner),
     m_sdlWindow(nullptr),
     m_sdlRenderer(nullptr),
-    m_bIsLayeredWindow(false),
+    m_bIsLayeredWindow(true),
+    m_bLayeredWindowSetBeforeCreate(false),
     m_nLayeredWindowAlpha(255),
     m_nLayeredWindowOpacity(255),
     m_bUseSystemCaption(false),
     m_bMouseCapture(false),
+    m_nIgnoreFocusLostUntil(0),
+    m_nLastHitTestResult(SDL_HITTEST_NORMAL),
+    m_nLastMouseLeaveTick(0),
+    m_nLastCaptionClickTick(0),
+    m_ptLastCaptionClick(-1, -1),
+    m_nCaptionPollTimerId(0),
+    m_bCaptionPollButtonDown(false),
+    m_bCaptionPendingMaximize(false),
+    m_nCaptionFocusLostCount(0),
+    m_bCaptionLastFocusOk(true),
     m_bCloseing(false),
     m_bChildWindow(false),
     m_closeParam(kWindowCloseNormal),
@@ -729,13 +1106,26 @@ NativeWindow_SDL::NativeWindow_SDL(INativeWindow* pOwner):
     m_bFullscreenMaximized(false),
     m_ptLastMousePos(-1, -1),
     m_bInitWindowPosFlag(false),
-    m_systemShadowType(NativeWindowShadowType::kShadowSystemDisabled)
+    m_bImeComposing(false),
+    m_nUpdateSeq(0),
+    m_bPaintMsgQueued(false),
+    m_systemShadowType(NativeWindowShadowType::kShadowSystemDisabled),
+    m_bWaylandClickThrough(false),
+    m_bWaylandInputRegionPending(false),
+    m_bWaylandInvalidRegion(false)
 {
     ASSERT(m_pOwner != nullptr);    
 }
 
 NativeWindow_SDL::~NativeWindow_SDL()
 {
+    //取消标题栏双击检测的定时器（通过取消标志让定时器回调失效，避免窗口销毁后回调访问无效对象）
+    m_captionPollFlag.reset();
+    m_nCaptionPollTimerId = 0;
+    m_bCaptionPollButtonDown = false;
+    m_bCaptionPendingMaximize = false;
+    m_nCaptionFocusLostCount = 0;
+
     //取消同步绘制窗口的watchers(确保取消，避免出现异常)
     SDL_RemoveEventWatch(OnNativeWindowExposedEvent, this);
 
@@ -801,12 +1191,34 @@ bool NativeWindow_SDL::CreateWnd(NativeWindow_SDL* pParentWindow,
 
 bool NativeWindow_SDL::CreateWindowAndRender(NativeWindow_SDL* pParentWindow, const WindowCreateAttributes& createAttributes)
 {
+#if defined (DUILIB_BUILD_FOR_WIN)
+    //创建新窗口前，记录当前拥有键盘焦点的窗口：
+    //SDL的Windows后端在创建任意新窗口时会调用 WIN_StopTextInput(新窗口)，而其内部的 IME_Init
+    //在已初始化时直接返回，不会把 ime_hwnd_current 切换到新窗口，于是 IME_Disable 执行的是
+    //ImmAssociateContext(当前主窗口, NULL)，即解除了【主窗口】的输入法上下文关联；
+    //但主窗口的 text_input_active 标志仍为 true，所以现象是"英文/ASCII可输入、中文不可输入"，
+    //并且 duilib 侧的 SetImeOpenStatus(true) 会因 SDL_TextInputActive() 为 true 而直接返回，
+    //无法自行恢复（SDL_StartTextInput 在已激活时也不会调用后端的 StartTextInput）。
+    SDL_Window* pPrevFocusWnd = SDL_GetKeyboardFocus();
+#endif
+
     //创建SDL窗口
     m_sdlWindow = CreateSdlWindow(pParentWindow, createAttributes);
     ASSERT(m_sdlWindow != nullptr);
     if (m_sdlWindow == nullptr) {
         return false;
     }
+
+#if defined (DUILIB_BUILD_FOR_WIN)
+    //创建新窗口后，对创建前的键盘焦点窗口做一次 Stop/Start 往返：
+    //Stop 使 text_input_active 变为 false，随后的 Start 才能真正执行后端的
+    //WIN_StartTextInput -> IME_Enable -> ImmAssociateContext(hwnd, ime_himc)，
+    //从而把输入法上下文重新关联回主窗口（该问题仅Windows平台的IMM32实现存在）。
+    if ((pPrevFocusWnd != nullptr) && (pPrevFocusWnd != m_sdlWindow) && SDL_TextInputActive(pPrevFocusWnd)) {
+        SDL_StopTextInput(pPrevFocusWnd);
+        SDL_StartTextInput(pPrevFocusWnd);
+    }
+#endif
 
     //创建SDL渲染接口
     m_sdlRenderer = CreateSdlRenderer(createAttributes.m_sdlRenderName);
@@ -825,7 +1237,7 @@ bool NativeWindow_SDL::CreateWindowAndRender(NativeWindow_SDL* pParentWindow, co
 SDL_Window* NativeWindow_SDL::CreateSdlWindow(NativeWindow_SDL* pParentWindow, const WindowCreateAttributes& createAttributes)
 {
     bool bOpenGL = false;
-    bool bSupportTransparent = false;
+    bool bSupportTransparent = true;
 #ifndef DUILIB_BUILD_FOR_WIN
     //macOS/Linux/FreeBSD平台
     bool bOpenGLES2 = false;    
@@ -834,6 +1246,16 @@ SDL_Window* NativeWindow_SDL::CreateSdlWindow(NativeWindow_SDL* pParentWindow, c
 
     //同步XML文件中Window的属性，在创建窗口的时候带着这些属性
     SyncCreateWindowAttributes(createAttributes, bSupportTransparent);
+
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //X11下，透明窗口必须由窗口管理器合成后才能保留逐像素Alpha：
+    //SDL默认给窗口设置_NET_WM_BYPASS_COMPOSITOR=1(允许合成器跳过该窗口)，
+    //UKUI等窗口管理器会因此跳过合成，导致窗口阴影等透明区域显示为不透明黑色。
+    //这里显式禁止绕过合成器(该属性在创建窗口时写入)
+    if (IsLayeredWindow() && !VideoDriverUtil::IsWayland()) {
+        SDL_SetHint(SDL_HINT_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR, "false");
+    }
+#endif
 
     if (m_createParam.m_bCenterWindow) {
         //窗口居中时，计算窗口的起始位置，避免窗口弹出时出现窗口位置变动的现象
@@ -922,7 +1344,7 @@ int32_t NativeWindow_SDL::DoModal(NativeWindow_SDL* pParentWindow,
 
     //创建SDL窗口和Render
     if (!CreateWindowAndRender(pParentWindow, createAttributes)) {
-        return false;
+        return -1;
     }
     
     //标记为模式对话框状态
@@ -945,7 +1367,7 @@ int32_t NativeWindow_SDL::DoModal(NativeWindow_SDL* pParentWindow,
     SDL_WindowID currentWindowId = SDL_GetWindowID(m_sdlWindow);
     if (currentWindowId == 0) {
         m_bDoModal = false;
-        return 0;
+        return -1;
     }
 
     //设置未模态对话框
@@ -957,7 +1379,7 @@ int32_t NativeWindow_SDL::DoModal(NativeWindow_SDL* pParentWindow,
     //显示窗口
     m_bCloseing = false;
     m_closeParam = kWindowCloseNormal;
-    SDL_ShowWindow(m_sdlWindow);
+    ShowSdlWindow();
 
     //进入内部消息循环
     MessageLoop_SDL messageLoop;
@@ -1012,16 +1434,31 @@ bool NativeWindow_SDL::CreateChildWnd(NativeWindow_SDL* pParentWindow, int32_t n
     if (sdlParentFlag & SDL_WINDOW_TRANSPARENT) {
         //设置透明属性（跟随父窗口），这个属性必须在创建窗口时传入，窗口创建完成后，不支持修改
         windowFlags |= SDL_WINDOW_TRANSPARENT;
+#ifdef DUILIB_BUILD_FOR_WIN
+        //Windows下，透明窗口（分层窗口）会遮盖原生子窗口：子窗口的绘制虽然成功，
+        //但屏幕上看不到内容（空白）。此时应让父窗口使用非透明窗口创建（layered_window="false"）
+        LogUtil::OutputLine(_T("NativeWindow_SDL: the parent window is transparent, "
+                               "native child windows may not be visible on Windows"));
+#endif
     }
 
     //该窗口不需要焦点
     windowFlags |= SDL_WINDOW_NOT_FOCUSABLE; //SDL_WINDOW_INPUT_FOCUS
 
-    //添加OpenGL标志
+    //添加OpenGL标志（SDL窗口的创建标志，与渲染后端RenderBackendType::kNativeGL_BackendType无关）
     windowFlags |= SDL_WINDOW_OPENGL;
 
     //不能包含此标志，否则子窗口会跑到主窗口后面去（SDL内部实现时，未真正使用父子窗口关系）
     windowFlags &= ~SDL_WINDOW_UTILITY;
+
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //Wayland下，只有带SDL_WINDOW_POPUP_MENU或SDL_WINDOW_TOOLTIP标志的窗口才会被创建为
+    //xdg_popup(相对父窗口的弹出窗口，位置可设置)；否则会创建为普通顶层窗口(xdg_toplevel)，
+    //而Wayland不允许客户端设置顶层窗口的位置，窗口会被合成器放到屏幕中间
+    if (VideoDriverUtil::IsWayland()) {
+        windowFlags |= SDL_WINDOW_POPUP_MENU;
+    }
+#endif
 
 #ifdef DUILIB_BUILD_FOR_WIN
     //Windows平台，使用外部创建的子窗口句柄关联SDL窗口
@@ -1190,7 +1627,7 @@ void NativeWindow_SDL::GetRenderNameList(const DString& externalRenderName, std:
 
     //外部设置的Render名称优先
     if (!externalRenderName.empty()) {
-        std::list<DString> renderNameList = StringUtil::Split(externalRenderName, _T(","));
+        std::vector<DString> renderNameList = StringUtil::Split(externalRenderName, _T(","));
         for (auto iter = renderNameList.begin(); iter != renderNameList.end(); ++iter) {
             DString name = *iter;
             StringUtil::Trim(name);
@@ -1337,18 +1774,31 @@ void NativeWindow_SDL::SyncCreateWindowAttributes(const WindowCreateAttributes& 
     if (createAttributes.m_bUseSystemCaptionDefined && createAttributes.m_bUseSystemCaption) {
         //使用系统标题栏
         m_bUseSystemCaption = true;
-    }
-    //由于目前Linux系统尚不支持透明，所以强制使用系统标题栏
+    }    
 #ifndef DUILIB_BUILD_FOR_WIN
-    if (!bSupportTransparent && createAttributes.m_bUseSystemCaptionDefined) {
+    if (!bSupportTransparent) {
+        //由于有些系统尚不支持透明，所以强制使用系统标题栏，避免自绘阴影出现黑边
         m_bUseSystemCaption = true;
     }
 #else
     bSupportTransparent = true;
 #endif
 
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    if (IsVideoDriverWayland()) {
+        //Wayland协议没有统一的系统标题栏：
+        //  1. GNOME等合成器不支持服务端装饰(xdg-decoration)，不会绘制标题栏；
+        //  2. SDL只在加载到libdecor(含装饰插件)时才绘制客户端装饰，而它是可选依赖，无法保证存在。
+        //系统标题栏不可用时窗口会完全没有标题栏(仅显示空白区域)，且无法拖动/调整大小，
+        //因此Wayland下统一使用duilib自绘标题栏(拖动/缩放由SDL HitTest转成xdg_toplevel的移动/缩放请求)。
+        m_bUseSystemCaption = false;
+    }
+#endif
+
     if (IsUseSystemCaption()) {
         //使用系统标题栏
+        //注意：SDL后端不使用这些窗口style位（窗口边框/标题栏由IsUseSystemCaption()与SDL flags决定），
+        //这里保留写入是为了与Windows后端语义一致，并供GetWindowStyle()查询。
         if (m_createParam.m_dwStyle & kWS_POPUP) {
             //弹出式窗口
             m_createParam.m_dwStyle |= (kWS_CAPTION | kWS_SYSMENU);
@@ -1358,23 +1808,28 @@ void NativeWindow_SDL::SyncCreateWindowAttributes(const WindowCreateAttributes& 
         }
     }
 
-    //初始化层窗口属性
+    //初始化SDL透明窗口状态：
+    //SDL构建下，m_bIsLayeredWindow 表示是否启用SDL透明窗口（SDL_WINDOW_TRANSPARENT），
+    //与Windows的WS_EX_LAYERED分层窗口属性无关。
+    //优先级从高到低：创建前用户显式设置 > 窗口XML显式配置 > 默认值（true）
+    bool bRequestLayeredWindow = true;
     if (createAttributes.m_bIsLayeredWindowDefined) {
-        if (createAttributes.m_bIsLayeredWindow) {
-            m_bIsLayeredWindow = true;
-        }
+        bRequestLayeredWindow = createAttributes.m_bIsLayeredWindow;
     }
-    else if (m_createParam.m_dwExStyle & kWS_EX_LAYERED) {
-        m_bIsLayeredWindow = true;
+    if (m_bLayeredWindowSetBeforeCreate) {
+        //创建窗口前，用户显式调用过SetLayeredWindow，以其值为准
+        bRequestLayeredWindow = m_bIsLayeredWindow;
+    }
+    m_bIsLayeredWindow = bRequestLayeredWindow && bSupportTransparent;
+    //本次创建已消费"创建前设置"的请求值，后续创建窗口时重新按XML/API设置决定
+    m_bLayeredWindowSetBeforeCreate = false;
+    if (bRequestLayeredWindow && !bSupportTransparent) {
+        LogUtil::OutputLine(_T("NativeWindow_SDL: the current platform or renderer does not support transparent windows, use a non-transparent window"));
     }
 
-    //如果设置了不透明度，则设置为层窗口
-    if (createAttributes.m_bLayeredWindowOpacityDefined && (createAttributes.m_nLayeredWindowOpacity != 255)) {
-        m_bIsLayeredWindow = true;
-    }
-    if (createAttributes.m_bLayeredWindowAlphaDefined && (createAttributes.m_nLayeredWindowAlpha != 255)) {
-        m_bIsLayeredWindow = true;
-    }
+    //SDL构建不使用Windows的分层窗口属性(WS_EX_LAYERED)：
+    //窗口透明由SDL_WINDOW_TRANSPARENT实现，这里清除外部传入的分层窗口标记，避免两种机制混用
+    m_createParam.m_dwExStyle &= ~kExStyleLayered;
 
     if (createAttributes.m_bInitSizeDefined) {
         if (createAttributes.m_szInitSize.cx > 0) {
@@ -1383,17 +1838,6 @@ void NativeWindow_SDL::SyncCreateWindowAttributes(const WindowCreateAttributes& 
         if (createAttributes.m_szInitSize.cy > 0) {
             m_createParam.m_nHeight = createAttributes.m_szInitSize.cy;
         }
-    }
-
-    //Linux平台，仅部分Render支持透明窗口; Windows平台支持透明窗口
-    if (!bSupportTransparent) {
-        m_bIsLayeredWindow = false;
-    }
-    if (m_bIsLayeredWindow) {
-        m_createParam.m_dwExStyle |= kWS_EX_LAYERED;
-    }
-    else {
-        m_createParam.m_dwExStyle &= ~kWS_EX_LAYERED;
     }
 }
 
@@ -1421,6 +1865,36 @@ void NativeWindow_SDL::SetCreateWindowProperties(SDL_PropertiesID props, NativeW
         x = m_createParam.m_nX;
         y = m_createParam.m_nY;
     }
+    //窗口的初始位置(窗口坐标)：Wayland的SDL弹出窗口需要使用相对父窗口的偏移量，
+    //此处先保存原始的窗口坐标，供后续窗口位置计算使用(保持与其他平台一致的语义)
+    const int32_t xInit = x;
+    const int32_t yInit = y;
+
+    //是否为弹出式窗口(菜单、下拉框、浮层等)
+    const bool bPopupWindow = (m_createParam.m_dwStyle & kWS_POPUP) != 0;
+
+    //Wayland下，弹出式窗口必须创建为SDL的弹出窗口(xdg_popup)才能设置窗口位置，
+    //否则窗口位置会被窗口管理器忽略(显示在父窗口中心)
+    bool bWaylandPopupWindow = false;
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //带标题栏的弹出式窗口(对话框类的窗口，例如controls示例中的子窗口)创建为顶层窗口：
+    //Wayland的弹出窗口(xdg_popup)不支持交互式移动、会被钳位在父窗口范围内，
+    //创建为顶层窗口后，标题栏拖动由窗口管理器处理，可以自由移动
+    const bool bCaptionWindow = (m_createParam.m_dwStyle & (kWS_CAPTION | kWS_SYSMENU | kWS_THICKFRAME)) != 0;
+    if (bPopupWindow && !bCaptionWindow && (pParentWindow != nullptr) && (pParentWindow->m_sdlWindow != nullptr) &&
+        VideoDriverUtil::IsWayland()) {
+        bWaylandPopupWindow = true;
+        if ((x != kCW_USEDEFAULT) && (y != kCW_USEDEFAULT)) {
+            //SDL弹出窗口的位置是相对父窗口的偏移量，需要减去父窗口的位置
+            int32_t nParentX = 0;
+            int32_t nParentY = 0;
+            GetWindowPositionInScreen(pParentWindow->m_sdlWindow, nParentX, nParentY);
+            x -= nParentX;
+            y -= nParentY;
+        }
+    }
+#endif
+
     if ((m_createParam.m_nWidth != kCW_USEDEFAULT) && (m_createParam.m_nHeight != kCW_USEDEFAULT)) {
         cx = m_createParam.m_nWidth;
         cy = m_createParam.m_nHeight;
@@ -1439,8 +1913,8 @@ void NativeWindow_SDL::SetCreateWindowProperties(SDL_PropertiesID props, NativeW
     }
 
     m_bInitWindowPosFlag = false;
-    m_ptInitWindow.x = x;
-    m_ptInitWindow.y = y;
+    m_ptInitWindow.x = xInit;
+    m_ptInitWindow.y = yInit;
     m_szInitWindow.cx = cx;
     m_szInitWindow.cy = cy;
 
@@ -1467,7 +1941,6 @@ void NativeWindow_SDL::SetCreateWindowProperties(SDL_PropertiesID props, NativeW
     }
 
     //如果是弹出窗口，并且无阴影和标题栏，则默认为无边框
-    const bool bPopupWindow = m_createParam.m_dwStyle & kWS_POPUP;
     if (!IsUseSystemCaption()) {
         //只要没有使用系统标题栏，就需要设置此属性，否则窗口就会带系统标题栏
         windowFlags |= SDL_WINDOW_BORDERLESS;
@@ -1492,12 +1965,22 @@ void NativeWindow_SDL::SetCreateWindowProperties(SDL_PropertiesID props, NativeW
     if (m_createParam.m_dwExStyle & kWS_EX_TOPMOST) {
         windowFlags |= SDL_WINDOW_ALWAYS_ON_TOP;
     }
+    if (bWaylandPopupWindow) {
+        //Wayland下使用SDL的弹出窗口(xdg_popup)：不能同时使用UTILITY类型；
+        //弹出窗口天然位于父窗口之上，且不支持置顶属性
+        windowFlags &= ~SDL_WINDOW_UTILITY;
+        windowFlags &= ~SDL_WINDOW_ALWAYS_ON_TOP;
+        if ((m_createParam.m_dwExStyle & kWS_EX_TOOLTIP_WINDOW) == 0) {
+            //需要接收输入的弹出窗口(菜单、下拉框、浮层等)
+            windowFlags |= SDL_WINDOW_POPUP_MENU;
+        }
+    }
 
 #ifdef DUILIB_BUILD_FOR_WIN
     bUseOpenGL = false;
 #endif
     if (bUseOpenGL) {
-        //添加OpenGL标志
+        //添加OpenGL标志（SDL窗口的创建标志，与渲染后端RenderBackendType::kNativeGL_BackendType无关）
         windowFlags |= SDL_WINDOW_OPENGL;
     }
 
@@ -1512,27 +1995,148 @@ static SDL_HitTestResult SDLCALL NativeWindow_SDL_HitTest(SDL_Window* win,
     if (pWindow == nullptr) {
         return SDL_HITTEST_NORMAL;
     }
-    return (SDL_HitTestResult)pWindow->SDL_HitTest(win, area, data);
+    const int32_t nHitTestResult = pWindow->SDL_HitTest(win, area, data);
+    pWindow->SetLastHitTestResult(nHitTestResult);
+    return (SDL_HitTestResult)nHitTestResult;
+}
+
+/** 计算调整窗口大小的命中结果
+* @param [in] pt 鼠标位置(客户区坐标)
+* @param [in] rcClient 客户区矩形(已排除阴影区域)
+* @param [in] rcSizeBox 调整大小的边框范围
+* @param [in] bIncludeShadow 是否允许阴影区域参与调整大小(仅Wayland平台需要)
+* @param [out] nHitTest 命中结果
+* @return true 表示命中调整大小的边框，false 表示未命中
+*/
+static bool GetResizeHitTestResult(const UiPoint& pt, const UiRect& rcClient, const UiRect& rcSizeBox,
+                                   bool bIncludeShadow, int32_t& nHitTest)
+{
+    //阴影区域不属于客户区，只有Wayland平台允许在阴影区域调整窗口大小
+    if (!bIncludeShadow && !rcClient.ContainsPt(pt)) {
+        return false;
+    }
+    //边框命中区域：客户区边界向内rcSizeBox的范围，水平/垂直方向可两两组合成四个角
+    const bool bTop = pt.y < (rcClient.top + rcSizeBox.top);
+    const bool bBottom = pt.y > (rcClient.bottom - rcSizeBox.bottom);
+    const bool bLeft = pt.x < (rcClient.left + rcSizeBox.left);
+    const bool bRight = pt.x > (rcClient.right - rcSizeBox.right);
+    if (bTop && bLeft) {
+        nHitTest = SDL_HITTEST_RESIZE_TOPLEFT;//在窗口边框的左上角
+    }
+    else if (bTop && bRight) {
+        nHitTest = SDL_HITTEST_RESIZE_TOPRIGHT;//在窗口边框的右上角
+    }
+    else if (bBottom && bLeft) {
+        nHitTest = SDL_HITTEST_RESIZE_BOTTOMLEFT;//在窗口边框的左下角
+    }
+    else if (bBottom && bRight) {
+        nHitTest = SDL_HITTEST_RESIZE_BOTTOMRIGHT;//在窗口边框的右下角
+    }
+    else if (bTop) {
+        nHitTest = SDL_HITTEST_RESIZE_TOP;//在窗口的上水平边框中
+    }
+    else if (bBottom) {
+        nHitTest = SDL_HITTEST_RESIZE_BOTTOM;//在窗口的下水平边框中
+    }
+    else if (bLeft) {
+        nHitTest = SDL_HITTEST_RESIZE_LEFT;//在窗口的左边框中
+    }
+    else if (bRight) {
+        nHitTest = SDL_HITTEST_RESIZE_RIGHT;//在窗口的右边框中
+    }
+    else {
+        return false;
+    }
+    return true;
 }
 
 int32_t NativeWindow_SDL::SDL_HitTest(SDL_Window* win, const SDL_Point* area, void* data)
 {
+    //基本校验：只处理本窗口；使用系统标题栏时由系统处理，不使用自定义命中测试
     if (((NativeWindow_SDL*)data != this) ||
         (area == nullptr) || (win != GetWindowHandle()) ||
         IsUseSystemCaption() || (m_pOwner == nullptr)) {
         return SDL_HITTEST_NORMAL;
     }
 
-    //全屏模式, 只返回客户区域属性
+    //全屏状态下，整个窗口都在工作区中
     if (IsWindowFullscreen()) {
         return SDL_HITTEST_NORMAL;
     }
 
+    //把鼠标位置转换为客户区坐标
     UiPoint pt;
     pt.x = area->x;
     pt.y = area->y;
     m_pOwner->OnNativeGetDpi().WindowSizeToClientSize(pt);
 
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //Wayland下的SDL弹出窗口(xdg_popup)不支持交互式移动和缩放：
+    //此处返回NORMAL，使鼠标消息能够派发给duilib，由duilib自己实现标题栏拖动
+    if (WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
+        return SDL_HITTEST_NORMAL;
+    }
+#endif
+
+    //客户区域：排除阴影部分区域
+    UiRect rcClient;
+    GetClientRect(rcClient);
+    UiPadding rcCorner;
+    m_pOwner->OnNativeGetShadowCorner(rcCorner);
+    rcClient.Deflate(rcCorner);
+
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //Wayland平台：窗口阴影是绘制在窗口表面内部(不是系统的边框)，而且右侧/下方的
+    //阴影边距比左侧/上方更大，用户会在窗口可见边缘附近(包含阴影区域)调整窗口大小；
+    //如果只允许客户区内部参与，右侧/下方几乎无法命中调整大小的边框。
+    //其他平台(Windows/X11/macOS)保持原有行为：只有客户区内部的边框可调整大小
+    const bool bIncludeShadow = VideoDriverUtil::IsWayland();
+#else
+    const bool bIncludeShadow = false;
+#endif
+
+    //1. 调整窗口大小的边框(最大化状态不可调整)
+    int32_t nHitTest = SDL_HITTEST_NORMAL;
+    if (!IsWindowMaximized() &&
+        GetResizeHitTestResult(pt, rcClient, m_pOwner->OnNativeGetSizeBox(), bIncludeShadow, nHitTest)) {
+        return nHitTest;
+    }
+
+    //2. 阴影区域不属于窗口的可交互区域(不能拖动、不能双击)，统一返回NORMAL
+    if (!rcClient.ContainsPt(pt)) {
+        return SDL_HITTEST_NORMAL;
+    }
+
+    //3. 标题栏区域：返回DRAGGABLE，拖动由SDL实现
+    if (!IsPtInCaptionBar(pt)) {
+        //其他，在工作区中
+        return SDL_HITTEST_NORMAL;
+    }
+#if !defined (DUILIB_BUILD_FOR_WIN)
+    //X11/macOS平台：SDL在鼠标按下时会调用命中测试函数(此时左键状态为按下)，
+    //但按下事件被命中测试吞掉、不会派发给应用，因此在这里识别点击。
+    //(Windows平台由系统默认处理双击标题栏；Wayland平台不会在按下时调用命中测试，
+    // 由NativeWindow_SDL::OnCaptionPollTimer识别)
+    //注意：命中测试在鼠标移动时也会被调用，用m_bCaptionPollButtonDown避免同一次按下被重复记录
+    if ((m_nCaptionPollTimerId != 0) && !m_bCaptionPollButtonDown) {
+        float fGlobalX = 0.0f;
+        float fGlobalY = 0.0f;
+        const SDL_MouseButtonFlags nButtons = SDL_GetGlobalMouseState(&fGlobalX, &fGlobalY);
+        if ((nButtons & SDL_BUTTON_LMASK) != 0) {
+            m_bCaptionPollButtonDown = true;
+            ProcessCaptionDoubleClick(pt);
+        }
+    }
+#endif
+    //在标题栏范围内（SDL不支持HTSYSMENU和HTMAXBUTTON，此处实现与Windows默认的不同）
+    return SDL_HITTEST_DRAGGABLE;
+}
+
+bool NativeWindow_SDL::IsPtInCaptionBar(const UiPoint& pt)
+{
+    if (IsUseSystemCaption() || IsWindowFullscreen() || (m_pOwner == nullptr)) {
+        return false;
+    }
     UiRect rcClient;
     GetClientRect(rcClient);
 
@@ -1540,60 +2144,6 @@ int32_t NativeWindow_SDL::SDL_HitTest(SDL_Window* win, const SDL_Point* area, vo
     UiPadding rcCorner;
     m_pOwner->OnNativeGetShadowCorner(rcCorner);
     rcClient.Deflate(rcCorner);
-
-    if (!IsWindowMaximized()) {
-        //非最大化状态
-        UiRect rcSizeBox = m_pOwner->OnNativeGetSizeBox();
-        if (pt.y < rcClient.top + rcSizeBox.top) {
-            if (pt.y >= rcClient.top) {
-                if (pt.x < (rcClient.left + rcSizeBox.left) && pt.x >= rcClient.left) {
-                    return SDL_HITTEST_RESIZE_TOPLEFT;//在窗口边框的左上角。
-                }
-                else if (pt.x > (rcClient.right - rcSizeBox.right) && pt.x <= rcClient.right) {
-                    return SDL_HITTEST_RESIZE_TOPRIGHT;//在窗口边框的右上角
-                }
-                else {
-                    return SDL_HITTEST_RESIZE_TOP;//在窗口的上水平边框中
-                }
-            }
-            else {
-                return SDL_HITTEST_NORMAL;//在工作区中
-            }
-        }
-        else if (pt.y > rcClient.bottom - rcSizeBox.bottom) {
-            if (pt.y <= rcClient.bottom) {
-                if (pt.x < (rcClient.left + rcSizeBox.left) && pt.x >= rcClient.left) {
-                    return SDL_HITTEST_RESIZE_BOTTOMLEFT;//在窗口边框的左下角
-                }
-                else if (pt.x > (rcClient.right - rcSizeBox.right) && pt.x <= rcClient.right) {
-                    return SDL_HITTEST_RESIZE_BOTTOMRIGHT;//在窗口边框的右下角
-                }
-                else {
-                    return SDL_HITTEST_RESIZE_BOTTOM;//在窗口的下水平边框中
-                }
-            }
-            else {
-                return SDL_HITTEST_NORMAL;//在工作区中
-            }
-        }
-
-        if (pt.x < rcClient.left + rcSizeBox.left) {
-            if (pt.x >= rcClient.left) {
-                return SDL_HITTEST_RESIZE_LEFT;//在窗口的左边框
-            }
-            else {
-                return SDL_HITTEST_NORMAL;//在工作区中
-            }
-        }
-        if (pt.x > rcClient.right - rcSizeBox.right) {
-            if (pt.x <= rcClient.right) {
-                return SDL_HITTEST_RESIZE_RIGHT;//在窗口的右边框中
-            }
-            else {
-                return SDL_HITTEST_NORMAL;//在工作区中
-            }
-        }
-    }
 
     UiRect rcCaption;
     m_pOwner->OnNativeGetCaptionRect(rcCaption);
@@ -1603,17 +2153,234 @@ int32_t NativeWindow_SDL::SDL_HitTest(SDL_Window* win, const SDL_Point* area, vo
     rcCaptionRect.right = rcClient.right - rcCaption.right;
     rcCaptionRect.top = rcClient.top + rcCaption.top;
     rcCaptionRect.bottom = rcClient.top + rcCaption.bottom;
-    if (rcCaptionRect.ContainsPt(pt)) {
-        //在标题栏范围内（SDL不支持HTSYSMENU和HTMAXBUTTON，此处实现与Windows默认的不同）
-        if (m_pOwner->OnNativeIsPtInCaptionBarControl(pt)) {
-            return SDL_HITTEST_NORMAL;//在工作区中（放在标题栏上的控件，视为工作区）
+    if (!rcCaptionRect.ContainsPt(pt)) {
+        return false;
+    }
+    //放在标题栏上的控件，视为工作区
+    return !m_pOwner->OnNativeIsPtInCaptionBarControl(pt);
+}
+
+void NativeWindow_SDL::ProcessCaptionDoubleClick(const UiPoint& pt)
+{
+    if (m_pOwner == nullptr) {
+        return;
+    }
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //Wayland弹出窗口(xdg_popup)不支持交互式移动，未设置命中测试：
+    //鼠标按下事件会正常派发给应用，双击由SDL自己识别，此处不再处理
+    if (WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
+        return;
+    }
+#endif
+    if (!IsPtInCaptionBar(pt)) {
+        //点击位置不在标题栏：清除记录，避免与后续点击组成误判的双击
+        m_nLastCaptionClickTick = 0;
+        return;
+    }
+
+    //SDL的命中测试会吞掉标题栏区域的鼠标按下事件，SDL无法统计双击次数，
+    //这里根据连续两次点击的时间间隔和位置偏移自行判断双击
+    const uint64_t nNow = SDL_GetTicks();
+    const uint64_t nDoubleClickTime = 500;   //双击的时间间隔(毫秒)
+    const int32_t nDoubleClickDistance = 4;  //双击时允许的位置偏移(像素)
+    const int32_t nDx = pt.x - m_ptLastCaptionClick.x;
+    const int32_t nDy = pt.y - m_ptLastCaptionClick.y;
+    //去重：同一次按下可能被"按键状态"和"焦点丢失"两种方式各检测到一次，只按一次点击处理
+    const bool bSameClick = (m_nLastCaptionClickTick != 0) &&
+                            (nNow >= m_nLastCaptionClickTick) &&
+                            ((nNow - m_nLastCaptionClickTick) <= 80) &&
+                            (nDx >= -10) && (nDx <= 10) &&
+                            (nDy >= -10) && (nDy <= 10);
+    if (bSameClick) {
+        return;
+    }
+    const bool bDoubleClick = (m_nLastCaptionClickTick != 0) &&
+                              (nNow >= m_nLastCaptionClickTick) &&
+                              ((nNow - m_nLastCaptionClickTick) <= nDoubleClickTime) &&
+                              (nDx >= -nDoubleClickDistance) && (nDx <= nDoubleClickDistance) &&
+                              (nDy >= -nDoubleClickDistance) && (nDy <= nDoubleClickDistance);
+    if (!bDoubleClick) {
+        m_nLastCaptionClickTick = (nNow != 0) ? nNow : 1;
+        m_ptLastCaptionClick = pt;
+        return;
+    }
+
+    //双击标题栏：由于此时窗口正处于交互式移动状态(xdg_toplevel_move/_NET_WM_MOVERESIZE)，
+    //立即请求最大化会被窗口管理器忽略，需要等按键释放、移动结束后再执行
+    m_nLastCaptionClickTick = 0;
+    m_bCaptionPendingMaximize = true;
+}
+
+void NativeWindow_SDL::DoCaptionMaximizeRestore()
+{
+    if ((m_pOwner == nullptr) || !IsWindow()) {
+        return;
+    }
+    //与Windows平台双击标题栏的默认行为一致：已最大化则还原，否则最大化
+    const bool bRestore = IsWindowMaximized();
+    if (bRestore) {
+        ShowWindow(kSW_RESTORE);
+    }
+    else {
+        ShowWindow(kSW_SHOW_MAXIMIZED);
+    }
+}
+
+void NativeWindow_SDL::StartCaptionPoll()
+{
+#if !defined (DUILIB_BUILD_FOR_WIN)
+    if ((m_sdlWindow == nullptr) || (m_pOwner == nullptr) || !IsWindow()) {
+        return;
+    }
+    if (IsUseSystemCaption()) {
+        return;
+    }
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //Wayland弹出窗口未设置命中测试，鼠标事件正常派发，无需轮询
+    if (WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
+        return;
+    }
+#endif
+    if (m_nCaptionPollTimerId != 0) {
+        return;
+    }
+    if (!m_captionPollFlag) {
+        m_captionPollFlag = std::make_shared<WeakFlag>();
+    }
+    //注意：不要清空上次点击的记录(m_nLastCaptionClickTick)，因为窗口交互移动会导致
+    //轮询被反复停止/启动，清空后双击的第一次点击会被丢弃，导致双击无法识别
+    m_bCaptionPollButtonDown = false;
+    m_bCaptionPendingMaximize = false;
+    m_nCaptionFocusLostCount = 0;
+    m_bCaptionLastFocusOk = (SDL_GetMouseFocus() == m_sdlWindow);
+    //4毫秒轮询一次：Wayland下鼠标按下的瞬间会启动交互式移动，合成器随后发送leave事件
+    //(鼠标焦点变为空,且SDL会清空按键状态)，按下事件只在leave到达前的这一小段时间内可被采样到，
+    //因此采样间隔必须远小于一帧(约16毫秒)，否则大部分按下会被漏掉
+    m_nCaptionPollTimerId = GlobalManager::Instance().Timer().AddTimer(m_captionPollFlag,
+        [this]() { OnCaptionPollTimer(); }, 4);
+#endif
+}
+
+void NativeWindow_SDL::StopCaptionPoll()
+{
+    if (m_nCaptionPollTimerId != 0) {
+        GlobalManager::Instance().Timer().RemoveTimer(m_nCaptionPollTimerId);
+        m_nCaptionPollTimerId = 0;
+    }
+    m_captionPollFlag.reset();
+    //保留上次点击的记录：双击判定依赖时间间隔(500毫秒内)，旧记录不会造成误判
+    m_bCaptionPollButtonDown = false;
+    m_bCaptionPendingMaximize = false;
+    m_nCaptionFocusLostCount = 0;
+    m_bCaptionLastFocusOk = true;
+}
+
+void NativeWindow_SDL::OnCaptionPollTimer()
+{
+    if ((m_sdlWindow == nullptr) || (m_pOwner == nullptr) || !IsWindow()) {
+        StopCaptionPoll();
+        return;
+    }
+    const bool bFocusOk = (SDL_GetMouseFocus() == m_sdlWindow);
+
+    //获取鼠标位置：即使鼠标焦点丢失，SDL_GetMouseState仍返回最后一次的位置
+    float fX = 0.0f;
+    float fY = 0.0f;
+    SDL_GetMouseState(&fX, &fY);
+    UiPoint pt((int32_t)fX, (int32_t)fY);
+    m_pOwner->OnNativeGetDpi().WindowSizeToClientSize(pt);
+    const bool bInCaption = IsPtInCaptionBar(pt);
+
+    //焦点从本窗口变为空：在Wayland下，按下标题栏会启动交互式移动并立即丢失鼠标焦点，
+    //而按下事件被SDL的命中测试吞掉（连按键状态也会被SDLK清空），
+    //因此"焦点丢失"是按下事件唯一可靠的痕迹。正常把鼠标移出窗口也会失焦，
+    //但此时最后位置不在标题栏区域，可据此区分。
+    if (!bFocusOk && m_bCaptionLastFocusOk && !m_bCaptionPollButtonDown && bInCaption) {
+        ProcessCaptionDoubleClick(pt);
+    }
+    m_bCaptionLastFocusOk = bFocusOk;
+
+    if (!bFocusOk) {
+        //鼠标焦点不在本窗口(Wayland窗口交互移动期间会短暂失焦)：
+        //不能立即停止轮询，否则停止期间发生的下一次按下会被漏掉(导致双击识别失败)；
+        //只有长时间失焦(约2秒，按4毫秒轮询间隔计算)才停止，避免定时器一直空转
+        if (++m_nCaptionFocusLostCount > 500) {
+            StopCaptionPoll();
         }
-        else {
-            return SDL_HITTEST_DRAGGABLE;//在标题栏中
+        return;
+    }
+    m_nCaptionFocusLostCount = 0;
+
+    float fGlobalX = 0.0f;
+    float fGlobalY = 0.0f;
+    SDL_MouseButtonFlags nButtons = SDL_GetGlobalMouseState(&fGlobalX, &fGlobalY);
+    const bool bLeftDown = (nButtons & SDL_BUTTON_LMASK) != 0;
+
+    const bool bWasDown = m_bCaptionPollButtonDown;
+    if (bLeftDown && !bWasDown) {
+        //检测到左键按下：记录为一次标题栏点击（连续两次触发时进入待执行状态）
+        ProcessCaptionDoubleClick(pt);
+    }
+    m_bCaptionPollButtonDown = bLeftDown;
+    if (!bLeftDown && bWasDown) {
+        //按键状态由按下变为松开：执行待执行的最大化/还原
+        if (m_bCaptionPendingMaximize) {
+            m_bCaptionPendingMaximize = false;
+            DoCaptionMaximizeRestore();
         }
     }
-    //其他，在工作区中
-    return SDL_HITTEST_NORMAL;
+    if (m_bCaptionPendingMaximize && !bLeftDown) {
+        //双击由"焦点丢失"识别时，按键状态可能始终为0(已被SDL清空)，
+        //此时焦点已恢复，说明交互式移动已结束，可以执行最大化/还原
+        m_bCaptionPendingMaximize = false;
+        DoCaptionMaximizeRestore();
+    }
+    if (!bLeftDown && !bInCaption) {
+        //按键已释放且鼠标不在标题栏区域：停止轮询
+        StopCaptionPoll();
+    }
+}
+
+/** 设置窗口的Hit Test函数
+* @param [in] pWindow 窗口
+* @param [in] pOwner 自定义Hit Test的回调上下文(为nullptr时，使用系统默认的Hit Test)
+*/
+static void SetWindowHitTest(SDL_Window* pWindow, NativeWindow_SDL* pOwner)
+{
+    if (pWindow == nullptr) {
+        return;
+    }
+    bool bRet = false;
+    if (pOwner != nullptr) {
+        bRet = SDL_SetWindowHitTest(pWindow, NativeWindow_SDL_HitTest, pOwner);
+    }
+    else {
+        bRet = SDL_SetWindowHitTest(pWindow, nullptr, nullptr);
+    }
+    ASSERT_UNUSED_VARIABLE(bRet);
+}
+
+bool NativeWindow_SDL::IsEnableWindowHitTest() const
+{
+    if ((m_sdlWindow == nullptr) || IsUseSystemCaption()) {
+        //使用系统标题栏时，使用系统默认的Hit Test
+        return false;
+    }
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //Wayland下SDL弹出窗口(xdg_popup)不支持拖动/调整大小，无需设置Hit Test
+    if (WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
+        return false;
+    }
+#endif
+    return true;
+}
+
+void NativeWindow_SDL::UpdateWindowHitTest()
+{
+    if (m_sdlWindow == nullptr) {
+        return;
+    }
+    SetWindowHitTest(m_sdlWindow, IsEnableWindowHitTest() ? this : nullptr);
 }
 
 void NativeWindow_SDL::InitNativeWindow()
@@ -1627,14 +2394,7 @@ void NativeWindow_SDL::InitNativeWindow()
     SetWindowFromID(id, this);
 
     //设置Hit Test函数
-    if (!IsUseSystemCaption()) {
-        bool nRet = SDL_SetWindowHitTest(m_sdlWindow, NativeWindow_SDL_HitTest, this);
-        ASSERT_UNUSED_VARIABLE(nRet);
-    }
-    else {
-        bool nRet = SDL_SetWindowHitTest(m_sdlWindow, nullptr, nullptr);
-        ASSERT_UNUSED_VARIABLE(nRet);
-    }
+    UpdateWindowHitTest();
 
     if (!m_createParam.m_windowTitle.empty()) {
         std::string windowTitle = StringConvert::TToUTF8(m_createParam.m_windowTitle);
@@ -1660,8 +2420,22 @@ void NativeWindow_SDL::ClearNativeWindow()
     m_sdlRenderer = nullptr;
     m_sdlWindow = nullptr;
 
+    //窗口已销毁：重置透明窗口状态，避免后续查询到过期的状态
+    m_bIsLayeredWindow = true;
+    m_bLayeredWindowSetBeforeCreate = false;
+
+    //在销毁窗口之前，先记录父窗口：窗口销毁后，父窗口被遮挡的区域需要整窗重绘
+    NativeWindow_SDL* pParentWindow = nullptr;
     if (sdlWindow != nullptr) {
-        SDL_SetWindowHitTest(sdlWindow, nullptr, nullptr);
+        SDL_Window* sdlParentWindow = SDL_GetWindowParent(sdlWindow);
+        if (sdlParentWindow != nullptr) {
+            pParentWindow = NativeWindow_SDL::GetWindowFromID(SDL_GetWindowID(sdlParentWindow));
+        }
+    }
+
+    if (sdlWindow != nullptr) {
+        //销毁窗口前，先清除Hit Test函数，避免回调访问已释放的对象
+        SetWindowHitTest(sdlWindow, nullptr);
         SDL_DestroyWindow(sdlWindow);
         sdlWindow = nullptr;
     }
@@ -1669,6 +2443,11 @@ void NativeWindow_SDL::ClearNativeWindow()
         SDL_DestroyRenderer(sdlRenderer);
         sdlRenderer = nullptr;
     }
+
+    //窗口销毁后，通知父窗口整窗重绘（仅macOS平台有效）：
+    //弹出式窗口(例如DoModal对话框)销毁时，系统不会通知父窗口重绘被遮挡的区域，
+    //父窗口会残留弹出式窗口的旧内容，因此需要通知父窗口重绘一次
+    RepaintWindow(pParentWindow);
 
     m_pWindowDropTarget.reset();
 }
@@ -1680,12 +2459,7 @@ void* NativeWindow_SDL::GetWindowHandle() const
 
 DString NativeWindow_SDL::GetVideoDriverName() const
 {
-    DString driverName;
-    const char* name = SDL_GetCurrentVideoDriver();
-    if (name != nullptr) {
-        driverName = StringConvert::UTF8ToT(std::string(name));
-    }
-    return driverName;
+    return VideoDriverUtil::GetName();
 }
 
 DString NativeWindow_SDL::GetWindowRenderName() const
@@ -1705,7 +2479,7 @@ DString NativeWindow_SDL::GetWindowRenderName() const
 
 bool NativeWindow_SDL::IsWindow() const
 {
-    return (m_sdlWindow != nullptr);
+    return (m_sdlWindow != nullptr) && (SDL_GetWindowID(m_sdlWindow) != 0);
 }
 
 bool NativeWindow_SDL::IsChildWindow() const
@@ -1774,17 +2548,15 @@ HDC NativeWindow_SDL::GetPaintDC() const
 
 #endif //DUILIB_BUILD_FOR_WIN
 
-#if defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
 bool NativeWindow_SDL::IsVideoDriverX11() const
 {
-    DString videoDriverName = StringUtil::MakeLowerString(GetVideoDriverName());
-    return videoDriverName == _T("x11");
+    return VideoDriverUtil::IsX11();
 }
 
 bool NativeWindow_SDL::IsVideoDriverWayland() const
 {
-    DString videoDriverName = StringUtil::MakeLowerString(GetVideoDriverName());
-    return videoDriverName == _T("wayland");
+    return VideoDriverUtil::IsWayland();
 }
 
 size_t NativeWindow_SDL::GetX11DisplayPointer() const
@@ -1825,6 +2597,115 @@ size_t NativeWindow_SDL::GetWaylandDisplayPointer() const
     SDL_PropertiesID propID = SDL_GetWindowProperties(m_sdlWindow);
     size_t nWaylandDisplay = (size_t)SDL_GetPointerProperty(propID, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, nullptr);
     return nWaylandDisplay;
+}
+
+size_t NativeWindow_SDL::GetWaylandSurfacePointer() const
+{
+    if (!IsWindow()) {
+        return 0;
+    }
+    SDL_PropertiesID propID = SDL_GetWindowProperties(m_sdlWindow);
+    size_t nWaylandSurface = (size_t)SDL_GetPointerProperty(propID, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr);
+    return nWaylandSurface;
+}
+
+void NativeWindow_SDL::UpdateShadowInputRegion(bool bEnableClickThrough)
+{
+#if defined (DUILIB_HAS_WAYLAND_CLIENT)
+    if (!IsWindow() || !IsVideoDriverWayland()) {
+        return;
+    }
+    m_bWaylandClickThrough = bEnableClickThrough;
+    m_bWaylandInputRegionPending = true;
+    UpdateWaylandInputRegion();
+#else
+    (void)bEnableClickThrough;
+#endif
+}
+
+void NativeWindow_SDL::UpdateWaylandInputRegion()
+{
+#if defined (DUILIB_HAS_WAYLAND_CLIENT)
+    if (!IsWindow() || !m_bWaylandInputRegionPending) {
+        return;
+    }
+    const bool bClickThrough = m_bWaylandClickThrough;
+
+    //获取阴影边距：阴影边距为空时(例如未启用阴影)，整个窗口都接收鼠标事件，不需要排除阴影区域
+    UiPadding rcShadowCorner;
+    if (m_pOwner != nullptr) {
+        m_pOwner->OnNativeGetShadowCorner(rcShadowCorner);
+    }
+    const bool bApplyClickThrough = bClickThrough && !rcShadowCorner.IsEmpty();
+
+    //计算应接收鼠标事件的区域：客户区去掉阴影部分，使用surface局部坐标
+    //说明：surface局部坐标等于SDL窗口的逻辑坐标，而duilib的窗口坐标在启用像素密度时为物理像素，需要按比例换算
+    UiRect rcInput;
+    if (bApplyClickThrough) {
+        int nWindowWidth = 0;
+        int nWindowHeight = 0;
+        if (!SDL_GetWindowSize(m_sdlWindow, &nWindowWidth, &nWindowHeight)) {
+            return;
+        }
+        UiRect rcClient;
+        GetClientRect(rcClient);
+        if ((rcClient.Width() <= 0) || (rcClient.Height() <= 0) || (nWindowWidth <= 0) || (nWindowHeight <= 0)) {
+            return;
+        }
+        //客户区大小，不含阴影大小，已经做过DPI缩放的值
+        UiRect rcClientSize = rcClient;
+        rcClientSize.Deflate(rcShadowCorner);
+
+        //wl_region的坐标是surface局部坐标，不包含DPI缩放：
+        //合成器内部会按DPI缩放比例把该区域换算为实际的像素区域，
+        //因此阴影边距(已按DPI缩放)需要还原为未缩放的原值后再传入，
+        //否则在非100%缩放下输入区域会偏离实际阴影区域，导致窗口边缘点击穿透
+        uint32_t nDpiScale = m_pOwner->OnNativeGetDpi().GetDisplayScaleFactor();
+        if (nDpiScale == 0) {
+            nDpiScale = 100;
+        }
+        const float fDpiScale = 100.0f / (float)nDpiScale;
+        const float fScaleX = (float)nWindowWidth / (float)rcClient.Width() * fDpiScale;
+        const float fScaleY = (float)nWindowHeight / (float)rcClient.Height() * fDpiScale;
+        rcInput.left = (int32_t)(rcShadowCorner.left * fScaleX);
+        rcInput.top = (int32_t)(rcShadowCorner.top * fScaleY);
+        rcInput.right = rcInput.left + (int32_t)(rcClientSize.Width() * fScaleX);
+        rcInput.bottom = rcInput.top + (int32_t)(rcClientSize.Height() * fScaleY);
+
+        //安全检查：输入区域必须有效，并且必须覆盖窗口的主要部分。
+        //避免窗口尺寸/阴影信息未同步时计算出异常区域，导致整个窗口都无法接收鼠标事件
+        //注意：输入区域使用未缩放的surface局部坐标，窗口尺寸需要换算到同一坐标系后再比较，
+        //否则在非100%缩放下会误判(例如200%缩放下，窗口尺寸是输入区域坐标系的2倍)
+        const int32_t nInputWindowWidth = (int32_t)((float)nWindowWidth * fDpiScale);
+        const int32_t nInputWindowHeight = (int32_t)((float)nWindowHeight * fDpiScale);
+        const bool bInvalidRegion = rcInput.IsEmpty() ||
+                                    (rcInput.Width() * 2 < nInputWindowWidth) ||
+                                    (rcInput.Height() * 2 < nInputWindowHeight);
+        if (bInvalidRegion) {
+            if (!m_bWaylandInvalidRegion) {
+                //仅在状态发生变化时输出一次日志，避免窗口反复刷新时日志刷屏
+                //(小窗口的阴影边距接近窗口尺寸时，会持续进入该分支，属于正常的兜底处理)
+                m_bWaylandInvalidRegion = true;
+                LogUtil::OutputLine(StringUtil::Printf(
+                    _T("UpdateShadowInputRegion: 计算的输入区域无效，保持整个窗口接收鼠标事件")
+                    _T(" (window=%dx%d, client=%dx%d, shadow=%d,%d,%d,%d, input=%d,%d,%d,%d)"),
+                    nWindowWidth, nWindowHeight,
+                    rcClient.Width(), rcClient.Height(),
+                    rcShadowCorner.left, rcShadowCorner.top, rcShadowCorner.right, rcShadowCorner.bottom,
+                    rcInput.left, rcInput.top, rcInput.right, rcInput.bottom));
+            }
+            rcInput.Clear();
+        }
+        else {
+            m_bWaylandInvalidRegion = false;
+        }
+    }
+
+    if (WaylandInputRegion::SetInputRegion(m_sdlWindow, bApplyClickThrough, rcInput)) {
+        //设置成功，清除待处理状态；否则等后续事件中重试(等待wl_compositor对象就绪)
+        m_bWaylandInputRegionPending = false;
+    }
+#endif
 }
 
 #endif
@@ -1892,6 +2773,9 @@ void NativeWindow_SDL::Close()
         m_pOwner->OnNativePreCloseWindow();
     }
 
+    //macOS平台：关闭窗口前，通知父窗口重绘被遮挡的区域，避免留下残影
+    RepaintParentWindow();
+
     //关闭窗口
     ClearNativeWindow();
 }
@@ -1952,13 +2836,15 @@ uint8_t NativeWindow_SDL::GetLayeredWindowOpacity() const
     return m_nLayeredWindowOpacity;
 }
 
-void NativeWindow_SDL::SetUseSystemCaption(bool bUseSystemCaption)
+void NativeWindow_SDL::SetUseSystemCaption(bool bUseSystemCaption, bool bTrigerChangedCallback)
 {
     ASSERT(!IsChildWindow());
     if (IsChildWindow()) {
         //子窗口模式下，不支持系统标题栏
         return;
     }
+    //记录设置前的状态：属性值未变化时，跳过对窗口的重复设置（回调仍需执行）
+    const bool bOldUseSystemCaption = IsUseSystemCaption();
     m_bUseSystemCaption = bUseSystemCaption;
     if (!IsWindow()) {
         return;
@@ -1968,37 +2854,163 @@ void NativeWindow_SDL::SetUseSystemCaption(bool bUseSystemCaption)
     //目前Linux系统只有OpenGLES2这个Render支持窗口半透明，所以如果不支持时，强制使用系统标题栏
     bool bHasOpenGL = false;
     bool bOpenGLES2 = false;
-    bool bSupportTransparent = false;
+    bool bSupportTransparent = true;
     QueryRenderProperties(_T(""), bHasOpenGL, bOpenGLES2, bSupportTransparent);
     if (!bSupportTransparent) {
         m_bUseSystemCaption = true;
     }
 #endif
 
-    if (IsUseSystemCaption()) {
-        //使用系统默认标题栏, 需要增加标题栏风格
-        bool nRet = SDL_SetWindowBordered(m_sdlWindow, true);
-        ASSERT_UNUSED_VARIABLE(nRet);
-
-        //设置Hit Test函数为默认
-        SDL_SetWindowHitTest(m_sdlWindow, nullptr, nullptr);
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    if (IsVideoDriverWayland()) {
+        //Wayland下无法保证系统标题栏可用(详见SyncCreateWindowAttributes中的说明)，
+        //统一使用duilib自绘标题栏，避免出现没有标题栏且无法拖动窗口的情况
+        m_bUseSystemCaption = false;
     }
-    else {
-        //需要提前设置这个属性，在无边框的情况下，可以保持调整窗口大小的功能
-        SDL_SetHint("SDL_BORDERLESS_RESIZABLE_STYLE", "true"); 
-        bool nRet = SDL_SetWindowBordered(m_sdlWindow, false);
-        ASSERT_UNUSED_VARIABLE(nRet);
+#endif
 
-        //设置HitTest函数
-        nRet = SDL_SetWindowHitTest(m_sdlWindow, NativeWindow_SDL_HitTest, this);
-        ASSERT_UNUSED_VARIABLE(nRet);
+    //窗口创建时已按该状态设置过标题栏与Hit Test，状态未变化时无需重复设置
+    bool bSkipWindowStyle = false;
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //Wayland下SDL弹出窗口(xdg_popup)不支持系统标题栏，也不支持设置Hit Test
+    bSkipWindowStyle = WaylandWindowHelper::IsPopupWindow(m_sdlWindow);
+#endif
+    if (!bSkipWindowStyle && (IsUseSystemCaption() != bOldUseSystemCaption)) {
+        if (IsUseSystemCaption()) {
+            //使用系统默认标题栏, 需要增加标题栏风格
+            bool nRet = SDL_SetWindowBordered(m_sdlWindow, true);
+            ASSERT_UNUSED_VARIABLE(nRet);
+
+            //设置Hit Test函数为默认
+            UpdateWindowHitTest();
+        }
+        else {
+            //需要提前设置这个属性，在无边框的情况下，可以保持调整窗口大小的功能
+            SDL_SetHint("SDL_BORDERLESS_RESIZABLE_STYLE", "true");
+            bool nRet = SDL_SetWindowBordered(m_sdlWindow, false);
+            ASSERT_UNUSED_VARIABLE(nRet);
+
+            //设置Hit Test函数
+            UpdateWindowHitTest();
+        }
     }
-    m_pOwner->OnNativeUseSystemCaptionBarChanged();
+    if (bTrigerChangedCallback) {
+        m_pOwner->OnNativeUseSystemCaptionBarChanged();
+    }
 }
 
 bool NativeWindow_SDL::IsUseSystemCaption() const
 {
     return m_bUseSystemCaption;
+}
+
+bool NativeWindow_SDL::ShowSdlWindow()
+{
+    ASSERT(m_sdlWindow != nullptr);
+    if (m_sdlWindow == nullptr) {
+        return false;
+    }
+#if defined (DUILIB_BUILD_FOR_MACOS)
+    //macOS平台：SDL(Cocoa)在窗口显示时，会把带父窗口的窗口重新排列，
+    //导致窗口先出现在初始位置(父窗口左上角/创建时的位置)，然后再跳转到目标位置，并留下绘制残留；
+    //另外SDL(Cocoa)在设置窗口大小时，会使用创建窗口时的初始坐标重新定位窗口。
+    //因此在显示窗口的前后，各设置一次窗口位置（显示前同时设置窗口大小），确保窗口首次可见时就在目标位置。
+    SDL_Window* sdlParentWindow = SDL_GetWindowParent(m_sdlWindow);
+    const bool bAdjustPos = !IsChildWindow() &&
+                            ((sdlParentWindow != nullptr) || ((m_createParam.m_dwStyle & kWS_POPUP) != 0)) &&
+                            (m_ptInitWindow.x != kCW_USEDEFAULT) && (m_ptInitWindow.y != kCW_USEDEFAULT);
+    if (!bAdjustPos) {
+        return SDL_ShowWindow(m_sdlWindow);
+    }
+    const bool bAdjustSize = (m_szInitWindow.cx > 0) && (m_szInitWindow.cy > 0);
+    //先设置窗口大小，再设置窗口位置：SDL(Cocoa)设置窗口大小时，会使用创建时的初始坐标重新定位窗口
+    if (bAdjustSize) {
+        SDL_SetWindowSize(m_sdlWindow, m_szInitWindow.cx, m_szInitWindow.cy);
+    }
+    SDL_SetWindowPosition(m_sdlWindow, m_ptInitWindow.x, m_ptInitWindow.y);
+    SDL_SyncWindow(m_sdlWindow);
+    bool bRet = SDL_ShowWindow(m_sdlWindow);
+    //窗口显示后，再修正一次窗口位置(此时窗口内容尚未绘制，用户看不到窗口的位置变化)
+    //注意：此处不能设置窗口大小，否则SDL(Cocoa)会使用创建窗口时的初始坐标重新定位已经显示的窗口，
+    //导致窗口闪跳，并在原地留下绘制残留
+    SDL_SetWindowPosition(m_sdlWindow, m_ptInitWindow.x, m_ptInitWindow.y);
+    SDL_SyncWindow(m_sdlWindow);
+    //窗口显示并定位完成后，异步通知父窗口整窗重绘：
+    //macOS(Cocoa)显示带父窗口的窗口时，会先按创建位置合成一帧，然后再移动到目标位置；
+    //窗口移走后，父窗口在该区域留下的旧像素不会被系统可靠修复，
+    //用户移动鼠标触发父窗口局部绘制时，就会看到弹出式窗口的残影。
+    //此处必须使用异步重绘(Invalidate)，不能在AppKit的绘制周期内同步提交绘制结果
+    RepaintParentWindow();
+    return bRet;
+#else
+    bool bRet = SDL_ShowWindow(m_sdlWindow);
+    //X11/Wayland平台的窗口映射由窗口管理器异步完成，而 SDL_ShowWindow 内部会同步派发一个
+    //EXPOSED 事件（此时窗口尚未真正映射），在该事件的回调中绘制的首帧会被X服务器丢弃；
+    //窗口真正映射后，系统通常不会再补发暴露事件，导致界面一直空白，直到最小化还原等
+    //操作再次触发 EXPOSED 才显示（部分界面带定时器/动画时，靠后续局部绘制掩盖了这个问题）。
+    //这里先等待窗口状态（映射）生效，再请求一次完整绘制，确保首帧在窗口可显示之后提交。
+    SDL_SyncWindow(m_sdlWindow);
+    UiRect rcClient;
+    GetClientRect(rcClient);
+    if (!rcClient.IsEmpty()) {
+        Invalidate(rcClient);
+    }
+    return bRet;
+#endif
+}
+
+void NativeWindow_SDL::AdjustPopupWindowPosition()
+{
+#if defined (DUILIB_BUILD_FOR_MACOS)
+    if ((m_sdlWindow == nullptr) || IsChildWindow() || !IsWindowVisible()) {
+        return;
+    }
+    SDL_Window* sdlParentWindow = SDL_GetWindowParent(m_sdlWindow);
+    if ((sdlParentWindow == nullptr) && ((m_createParam.m_dwStyle & kWS_POPUP) == 0)) {
+        return;
+    }
+    if ((m_ptInitWindow.x == kCW_USEDEFAULT) || (m_ptInitWindow.y == kCW_USEDEFAULT)) {
+        return;
+    }
+    //只修正窗口的位置：窗口大小已经在显示前设置，此处设置窗口大小会导致窗口位置被重置
+    SDL_SetWindowPosition(m_sdlWindow, m_ptInitWindow.x, m_ptInitWindow.y);
+    //窗口位置被修正后，父窗口被让出的区域也需要重绘（原因同ShowSdlWindow中的说明）
+    RepaintParentWindow();
+#endif
+}
+
+void NativeWindow_SDL::RepaintParentWindow()
+{
+#if defined (DUILIB_BUILD_FOR_MACOS)
+    if (m_sdlWindow == nullptr) {
+        return;
+    }
+    SDL_Window* sdlParentWindow = SDL_GetWindowParent(m_sdlWindow);
+    if (sdlParentWindow == nullptr) {
+        return;
+    }
+    RepaintWindow(NativeWindow_SDL::GetWindowFromID(SDL_GetWindowID(sdlParentWindow)));
+#endif
+}
+
+void NativeWindow_SDL::RepaintWindow(NativeWindow_SDL* pWindow)
+{
+#if defined (DUILIB_BUILD_FOR_MACOS)
+    if (pWindow == nullptr) {
+        return;
+    }
+    //使用窗口自己的客户区坐标（开启像素密度时是像素坐标，与绘制时使用的坐标一致），
+    //不能直接使用SDL_GetWindowSize返回的逻辑尺寸，否则高DPI下只会重绘左上角的一部分区域
+    UiRect rcClient;
+    pWindow->GetClientRect(rcClient);
+    if (rcClient.IsEmpty()) {
+        return;
+    }
+    //通知窗口整窗重绘：窗口可能只做过局部绘制，被弹出式窗口遮挡的区域会残留旧内容
+    pWindow->Invalidate(rcClient);
+#else
+    UNUSED_VARIABLE(pWindow);
+#endif
 }
 
 bool NativeWindow_SDL::ShowWindow(ShowWindowCommands nCmdShow)
@@ -2022,22 +3034,34 @@ bool NativeWindow_SDL::ShowWindow(ShowWindowCommands nCmdShow)
     {
     case kSW_HIDE:
         nRet = SDL_HideWindow(m_sdlWindow);
+        //macOS平台：窗口隐藏后，通知父窗口重绘被遮挡的区域，避免留下残影
+        RepaintParentWindow();
         break;
     case kSW_SHOW:
     case kSW_SHOW_NORMAL:
         {
             const bool bActivate = SDL_GetHintBoolean(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, true);
-            if (!bActivate) {
-                SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, "true");
-                ASSERT(SDL_GetHintBoolean(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, true) == true);
+            //"不抢焦点"的窗口（浮层、弹出层等）不能激活：否则会抢走宿主窗口的键盘焦点，
+            //导致宿主窗口先失焦、随后又收回焦点，浮层因此被遮挡或被提前关闭
+            const bool bKeepActivate = !IsWindowNoActivate();
+            if (bActivate != bKeepActivate) {
+                SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, bKeepActivate ? "true" : "false");
             }
-            nRet = SDL_ShowWindow(m_sdlWindow);
-            if (!bActivate) {
-                SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, "false");
-                ASSERT(SDL_GetHintBoolean(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, true) == false);
+            nRet = ShowSdlWindow();
+            if (bActivate != bKeepActivate) {
+                SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, bActivate ? "true" : "false");
             }
-            //调整窗口的Z-Order，避免有时候窗口不显示的问题
-            SDL_RaiseWindow(m_sdlWindow);
+            if (bKeepActivate) {
+                //调整窗口的Z-Order，避免有时候窗口不显示的问题
+                SDL_RaiseWindow(m_sdlWindow);
+            }
+            else {
+                //不激活的前提下把窗口置顶（SDL_RaiseWindow 会激活窗口，此处不能使用）
+                SetWindowPos(nullptr, InsertAfterFlag::kHWND_TOP, 0, 0, 0, 0,
+                             kSWP_NOMOVE | kSWP_NOSIZE | kSWP_NOACTIVATE);
+            }
+            //macOS平台：窗口激活后，再修正一次弹出式窗口的位置
+            AdjustPopupWindowPosition();
         }        
         break;
     case kSW_SHOW_NA:
@@ -2048,7 +3072,7 @@ bool NativeWindow_SDL::ShowWindow(ShowWindowCommands nCmdShow)
                 SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, "false");
                 ASSERT(SDL_GetHintBoolean(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, true) == false);
             }
-            nRet = SDL_ShowWindow(m_sdlWindow);
+            nRet = ShowSdlWindow();
             if (bActivate) {
                 SDL_SetHint(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, "true");
                 ASSERT(SDL_GetHintBoolean(SDL_HINT_WINDOW_ACTIVATE_WHEN_SHOWN, true) == true);
@@ -2060,6 +3084,10 @@ bool NativeWindow_SDL::ShowWindow(ShowWindowCommands nCmdShow)
         nRet = SDL_MinimizeWindow(m_sdlWindow);
         break;
     case kSW_SHOW_MAXIMIZED:
+        if (!IsWindowMaximizable()) {
+            //不支持最大化的窗口(弹出窗口、固定尺寸窗口、工具窗口等)：不执行最大化操作
+            return false;
+        }
         nRet = SDL_MaximizeWindow(m_sdlWindow);
         break;
     case kSW_SHOW_MIN_NOACTIVE:
@@ -2067,6 +3095,9 @@ bool NativeWindow_SDL::ShowWindow(ShowWindowCommands nCmdShow)
         nRet = SDL_MinimizeWindow(m_sdlWindow);
         break;
     case kSW_RESTORE:
+        //不按“是否支持最大化”拦截：窗口可能被窗口管理器外部最大化(如平铺式窗口管理器)，
+        //此时必须允许还原；SDL_RestoreWindow 同时承担“还原最大化窗口”、“还原最小化窗口”
+        //和“重新显示窗口”的职责
         nRet = SDL_RestoreWindow(m_sdlWindow);
         break;
     default:
@@ -2090,19 +3121,16 @@ void NativeWindow_SDL::ShowModalFake(NativeWindow_SDL* pParentWindow)
         pParentWindow = nullptr;
     }
     if (pParentWindow != nullptr) {
-        if (pParentWindow != nullptr) {
-            pParentWindow->EnableWindow(false);
-        }
-    }
-    ShowWindow(kSW_SHOW_NORMAL);
-    if (pParentWindow != nullptr) {
+        pParentWindow->EnableWindow(false);
+        //设置父窗口和模态属性(必须在显示窗口之前设置：窗口显示后修改父子关系，
+        //macOS(Cocoa)会重新排列窗口，导致窗口出现位置异常)
         bool nRet = SDL_SetWindowParent(m_sdlWindow, pParentWindow->m_sdlWindow);
         ASSERT_UNUSED_VARIABLE(nRet);
-
         nRet = SDL_SetWindowModal(m_sdlWindow, true);
         ASSERT_UNUSED_VARIABLE(nRet);
         m_bFakeModal = true;
-    }    
+    }
+    ShowWindow(kSW_SHOW_NORMAL);
 }
 
 void NativeWindow_SDL::OnCloseModalFake(NativeWindow_SDL* pParentWindow)
@@ -2124,6 +3152,29 @@ bool NativeWindow_SDL::IsFakeModal() const
 bool NativeWindow_SDL::IsDoModal() const
 {
     return m_bDoModal;
+}
+
+NativeWindow_SDL* NativeWindow_SDL::GetVisibleModalChildWindow() const
+{
+    if (m_sdlWindow == nullptr) {
+        return nullptr;
+    }
+    for (const auto& iter : s_windowIDMap) {
+        NativeWindow_SDL* pNativeWindow = iter.second;
+        if ((pNativeWindow == nullptr) || (pNativeWindow == this) || (pNativeWindow->m_sdlWindow == nullptr)) {
+            continue;
+        }
+        //只处理直接子窗口
+        if (SDL_GetWindowParent(pNativeWindow->m_sdlWindow) != m_sdlWindow) {
+            continue;
+        }
+        //只处理可见的模态子窗口
+        SDL_WindowFlags nFlags = SDL_GetWindowFlags(pNativeWindow->m_sdlWindow);
+        if ((nFlags & SDL_WINDOW_MODAL) && ((nFlags & SDL_WINDOW_HIDDEN) == 0)) {
+            return pNativeWindow;
+        }
+    }
+    return nullptr;
 }
 
 void NativeWindow_SDL::CenterWindow()
@@ -2199,6 +3250,12 @@ void NativeWindow_SDL::SetWindowAlwaysOnTop(bool bOnTop)
     if (!IsWindow() || IsChildWindow()) {
         return;
     }
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    if (WaylandWindowHelper::IsPopupWindow(m_sdlWindow)) {
+        //Wayland下SDL弹出窗口(xdg_popup)天然位于父窗口之上，且不支持置顶属性
+        return;
+    }
+#endif
     bool nRet = SDL_SetWindowAlwaysOnTop(m_sdlWindow, bOnTop ? true : false);
     ASSERT_UNUSED_VARIABLE(nRet);
 }
@@ -2219,14 +3276,33 @@ bool NativeWindow_SDL::SetWindowForeground()
     if (!IsWindow()) {
         return false;
     }
-    bool nRet = SDL_RaiseWindow(m_sdlWindow);
-    ASSERT(nRet);
+    //窗口对象的生命周期标志：激活过程可能触发回调并销毁窗口
+    const bool bHasOwner = (m_pOwner != nullptr);
+    const std::weak_ptr<WeakFlag> ownerFlag = bHasOwner ? m_pOwner->GetWeakFlag() : std::weak_ptr<WeakFlag>();
+    //使用局部窗口指针：回调中窗口可能被销毁，之后不能再访问成员变量m_sdlWindow
+    SDL_Window* pWindow = m_sdlWindow;
+    if (IsWindowNoActivate()) {
+        //"不抢焦点"的窗口不能激活：只做不激活的置顶。
+        //SDL_RaiseWindow 内部会调用 SetForegroundWindow 激活窗口，抢走宿主窗口的键盘焦点，
+        //使宿主窗口先失焦、随后又收回焦点，导致弹层被遮挡或被提前关闭
+        bool bRet = SetWindowPos(nullptr, InsertAfterFlag::kHWND_TOP, 0, 0, 0, 0,
+                                 kSWP_NOMOVE | kSWP_NOSIZE | kSWP_NOACTIVATE);
+        return bRet;
+    }
+    bool bRet = SDL_RaiseWindow(pWindow);
+    ASSERT(bRet);
+    if (bHasOwner && ownerFlag.expired()) {
+        //窗口在激活回调中被销毁，不再访问成员
+        return bRet;
+    }
+    //macOS平台：窗口激活后，再修正一次弹出式窗口的位置
+    AdjustPopupWindowPosition();
 //#ifdef _DEBUG
 //    备注：这里有时候会出现条件不成立的情况，暂时未发现影响功能
 //    auto pKeyboardFocus = SDL_GetKeyboardFocus();
 //    ASSERT(pKeyboardFocus == m_sdlWindow);
 //#endif
-    return nRet;
+    return bRet;
 }
 
 bool NativeWindow_SDL::IsWindowForeground() const
@@ -2243,12 +3319,21 @@ bool NativeWindow_SDL::SetWindowFocus()
     if (!IsWindow()) {
         return false;
     }
+    //窗口对象的生命周期标志：激活过程可能触发回调并销毁窗口
+    const bool bHasOwner = (m_pOwner != nullptr);
+    const std::weak_ptr<WeakFlag> ownerFlag = bHasOwner ? m_pOwner->GetWeakFlag() : std::weak_ptr<WeakFlag>();
+    //使用局部窗口指针：回调中窗口可能被销毁，之后不能再访问成员变量m_sdlWindow
+    SDL_Window* pWindow = m_sdlWindow;
     SDL_Window* pKeyboardFocus = SDL_GetKeyboardFocus();
-    if (pKeyboardFocus != m_sdlWindow) {
+    if (pKeyboardFocus != pWindow) {
         SetWindowForeground();
+        if (bHasOwner && ownerFlag.expired()) {
+            //窗口在激活回调中被销毁
+            return false;
+        }
         pKeyboardFocus = SDL_GetKeyboardFocus();
     }
-    return (pKeyboardFocus == m_sdlWindow) ? true : false;
+    return (pKeyboardFocus == pWindow) ? true : false;
 }
 
 bool NativeWindow_SDL::IsWindowFocused() const
@@ -2259,22 +3344,99 @@ bool NativeWindow_SDL::IsWindowFocused() const
     return (SDL_GetKeyboardFocus() == m_sdlWindow) ? true : false;
 }
 
+bool NativeWindow_SDL::IsWindowActive() const
+{
+    if (!IsWindow()) {
+        return false;
+    }
+    //SDL没有独立的"窗口激活"查询接口，使用键盘输入焦点作为等效信号
+    return (SDL_GetWindowFlags(m_sdlWindow) & SDL_WINDOW_INPUT_FOCUS) != 0;
+}
+
 void NativeWindow_SDL::CheckSetWindowFocus()
 {
+    //先保存平台窗口句柄：SetWindowFocus会派发焦点事件，回调中窗口可能被销毁
+#if defined (DUILIB_BUILD_FOR_WIN)
+    HWND hWnd = GetHWND();
+#elif defined (DUILIB_BUILD_FOR_MACOS)
+    void* pNSWindow = GetNSWindow();
+#elif defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    uint64_t nX11Window = GetX11WindowNumber();
+#endif
     if (!IsWindowFocused()) {
+        const bool bHasOwner = (m_pOwner != nullptr);
+        const std::weak_ptr<WeakFlag> ownerFlag = bHasOwner ? m_pOwner->GetWeakFlag() : std::weak_ptr<WeakFlag>();
         SetWindowFocus();
+        if (bHasOwner && ownerFlag.expired()) {
+            //窗口在激活回调中被销毁
+            return;
+        }
     }
 #if defined (DUILIB_BUILD_FOR_WIN)
     //当存在子窗口时，SDL获取的焦点窗口存在问题，不正确，需要补充检查（影响RichEdit输入）
-    HWND hWnd = GetHWND();
     if (::GetFocus() != hWnd) {
         ::SetFocus(hWnd);
     }
 #elif defined (DUILIB_BUILD_FOR_MACOS)
-    SetFocus_MacOS(GetNSWindow());
-#elif defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
-    SetFocus_Linux(GetX11WindowNumber());
+    SetFocus_MacOS(pNSWindow);
+#elif defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    SetFocus_Linux(nX11Window);
 #endif
+}
+
+bool NativeWindow_SDL::IsWindowNoActivate() const
+{
+    return (m_createParam.m_dwExStyle & kWS_EX_NOACTIVATE) != 0;
+}
+
+bool NativeWindow_SDL::IsOwnedWindow(SDL_Window* pWindow) const
+{
+    if ((pWindow == nullptr) || (m_sdlWindow == nullptr)) {
+        return false;
+    }
+    //沿SDL窗口的Parent链向上查找，最大深度作为保护，避免异常数据导致死循环
+    const int32_t kMaxParentDepth = 64;
+    SDL_Window* pParent = pWindow;
+    for (int32_t nDepth = 0; (nDepth < kMaxParentDepth) && (pParent != nullptr); ++nDepth) {
+        pParent = SDL_GetWindowParent(pParent);
+        if (pParent == nullptr) {
+            return false;
+        }
+        if (pParent == m_sdlWindow) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void NativeWindow_SDL::NotifyParentChainDeactivated(SDL_Window* pNewFocusWindow)
+{
+    if (m_pOwner == nullptr) {
+        return;
+    }
+    //当前窗口的生命周期标志：通知回调中可能把当前窗口一并销毁
+    const std::weak_ptr<WeakFlag> selfFlag = m_pOwner->GetWeakFlag();
+    //沿SDL窗口的Parent链向上查找，最大深度作为保护，避免异常数据导致死循环
+    const int32_t kMaxParentDepth = 64;
+    SDL_Window* pParent = SDL_GetWindowParent(m_sdlWindow);
+    for (int32_t nDepth = 0; (nDepth < kMaxParentDepth) && (pParent != nullptr); ++nDepth) {
+        NativeWindow_SDL* pParentNative = GetWindowFromID(SDL_GetWindowID(pParent));
+        if ((pParentNative != nullptr) && (pParentNative->m_pOwner != nullptr)) {
+            //新焦点窗口属于该Parent(是其自身或被其拥有的窗口)时，该Parent保持激活；
+            //否则该Parent确实已不在前台，需要同步切换为非激活状态
+            if ((pNewFocusWindow != pParent) && !pParentNative->IsOwnedWindow(pNewFocusWindow)) {
+                //祖先窗口的生命周期标志：回调中可能销毁该祖先窗口
+                const std::weak_ptr<WeakFlag> parentFlag = pParentNative->m_pOwner->GetWeakFlag();
+                bool bHandled = false;
+                pParentNative->m_pOwner->OnNativeActivateMsg(false, NativeMsg(SDL_EVENT_WINDOW_FOCUS_LOST, 0, 0), bHandled);
+                if (selfFlag.expired() || parentFlag.expired()) {
+                    //回调中窗口被销毁，Parent链已不可靠，停止继续访问
+                    return;
+                }
+            }
+        }
+        pParent = SDL_GetWindowParent(pParent);
+    }
 }
 
 LRESULT NativeWindow_SDL::PostMsg(UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -2325,6 +3487,11 @@ bool NativeWindow_SDL::EnterFullscreen()
     }
     if (m_bFullscreen) {
         return true;
+    }
+    if (!IsWindowFullscreenSupported()) {
+        //不受窗口管理器管理的窗口(弹出窗口、X11 工具窗口等)、嵌入的子窗口，
+        //以及 X11 下不可调整大小的窗口，不允许进入全屏
+        return false;
     }
     m_bFullscreen = true;
     m_bFullscreenExiting = false;
@@ -2386,9 +3553,9 @@ bool NativeWindow_SDL::ExitFullscreen()
     //清除独占全屏模式，恢复默认的桌面全屏行为（Spaces）
     SDL_SetWindowFullscreenMode(m_sdlWindow, nullptr);
     //退出全屏后需要恢复窗口阴影（SDL 在独占全屏退出时可能未正确恢复）
-    ModifyNsWindowShadowType(GetNSWindow(), m_systemShadowType);
+    ModifyNsWindowShadowType(GetNSWindow(), m_systemShadowType, IsUseSystemCaption());
     //延迟再设置一次，确保 SDL 异步重置 style mask 后依然能恢复系统圆角
-    RestoreWindowShadowAfterFullscreen(GetNSWindow(), m_systemShadowType);
+    RestoreWindowShadowAfterFullscreen(GetNSWindow(), m_systemShadowType, IsUseSystemCaption());
 #endif
 
     if (m_lastWindowFlags & SDL_WINDOW_RESIZABLE) {
@@ -2423,6 +3590,79 @@ bool NativeWindow_SDL::IsWindowMaximized() const
         bWindowMaximized = nFlags & SDL_WINDOW_MAXIMIZED;
     }
     return bWindowMaximized;
+}
+
+bool NativeWindow_SDL::IsWMManagedWindow() const
+{
+    if (!IsWindow() || (m_sdlWindow == nullptr)) {
+        return false;
+    }
+    //子窗口(嵌入到父窗口中的窗口)：不具备最大化和全屏的能力
+    if (IsChildWindow()) {
+        return false;
+    }
+
+    const SDL_WindowFlags windowFlags = SDL_GetWindowFlags(m_sdlWindow);
+
+    //弹出窗口(菜单/下拉框/Tooltip)：X11 下为 override-redirect 窗口，Wayland 下为 xdg_popup，
+    //不受窗口管理器管理，不存在最大化和全屏的概念
+    if ((windowFlags & (SDL_WINDOW_POPUP_MENU | SDL_WINDOW_TOOLTIP)) != 0) {
+        return false;
+    }
+
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //X11 下的工具窗口(WS_EX_TOOLWINDOW)：窗口类型为 _NET_WM_WINDOW_TYPE_UTILITY，且设置了 WM_TRANSIENT_FOR，
+    //Mutter/KWin 等窗口管理器认为此类窗口不可最大化、不可全屏，收到请求后会直接忽略
+    //(Wayland 下没有窗口类型的概念，SDL 的 UTILITY 窗口仍是 xdg_toplevel，可以最大化，因此不做限制)
+    if (!VideoDriverUtil::IsWayland() && ((windowFlags & SDL_WINDOW_UTILITY) != 0)) {
+        return false;
+    }
+#endif
+    return true;
+}
+
+bool NativeWindow_SDL::IsWindowMaximizable() const
+{
+    if (!IsWMManagedWindow()) {
+        return false;
+    }
+
+    //不支持调整窗口大小的窗口(固定尺寸)：
+    //  X11：SDL 把 WM_NORMAL_HINTS 中的 PMinSize 和 PMaxSize 设置为相同值，窗口管理器按 fixed-size 处理；
+    //  Wayland：xdg_toplevel 的尺寸约束为 min == max，最大化请求不会改变窗口尺寸；
+    //  macOS：NSWindow 没有 NSWindowStyleMaskResizable，zoom 按钮不可用
+    if ((SDL_GetWindowFlags(m_sdlWindow) & SDL_WINDOW_RESIZABLE) == 0) {
+        return false;
+    }
+    return true;
+}
+
+bool NativeWindow_SDL::IsWindowFullscreenSupported() const
+{
+    if (!IsWindow() || (m_sdlWindow == nullptr)) {
+        //窗口尚未创建或已经销毁
+        return false;
+    }
+    if (IsWindowFullscreen()) {
+        //已处于全屏状态：全屏能力已被实际验证
+        //(X11 下进入全屏时 SDL 会临时去掉 RESIZABLE 属性，不能再用该属性判定)
+        return true;
+    }
+    if (!IsWMManagedWindow()) {
+        return false;
+    }
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //X11(非 Wayland)下，窗口管理器会对“不可调整大小”的窗口关闭全屏能力：
+    //  Mutter(recalc_window_features): !has_resize_func 时 has_fullscreen_func = FALSE，
+    //  仅当窗口的 size hints 恰好等于整个屏幕尺寸时才保留全屏能力；
+    //  而 SDL 在窗口不可调整大小时会把 WM_NORMAL_HINTS 的 PMinSize 和 PMaxSize 设为相同值，
+    //  因此这类窗口在 X11 下无法全屏。
+    //Wayland 与 macOS 没有该限制，固定尺寸的窗口依然可以正常全屏。
+    if (!VideoDriverUtil::IsWayland() && ((SDL_GetWindowFlags(m_sdlWindow) & SDL_WINDOW_RESIZABLE) == 0)) {
+        return false;
+    }
+#endif
+    return true;
 }
 
 bool NativeWindow_SDL::IsWindowMinimized() const
@@ -2473,22 +3713,33 @@ bool NativeWindow_SDL::SetWindowPos(const NativeWindow_SDL* pInsertAfterWindow,
             m_ptInitWindow.x = X;
             m_ptInitWindow.y = Y;
         }
-        //Wayland:该函数无法修改窗口位置，内部不支持
-        //Wayland:不支持设置窗口的初始坐标值
-        bool nRet = SDL_SetWindowPosition(m_sdlWindow, X, Y);
-        ASSERT_UNUSED_VARIABLE(nRet);
-        if (!nRet) {
-            bRet = false;
-        }
-        else {
-            bModified = true;
-        }
     }
     if (!(uFlags & kSWP_NOSIZE)) {
         if (!m_bInitWindowPosFlag) {
             m_szInitWindow.cx = cx;
             m_szInitWindow.cy = cy;
         }
+    }
+
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //Wayland下弹出窗口(xdg_popup)在显示后无法可靠调整尺寸：
+    //尺寸变化时，先隐藏窗口(隐藏时SDL会销毁xdg_popup)，更新尺寸和位置后再重新显示，
+    //使合成器按新的尺寸重新创建弹出窗口
+    bool bRecreateWaylandPopup = false;
+    if (WaylandWindowHelper::IsPopupWindow(m_sdlWindow) && IsWindowVisible() &&
+        ((uFlags & (kSWP_NOSIZE | kSWP_NOMOVE)) == 0)) {
+        int32_t nOldWidth = 0;
+        int32_t nOldHeight = 0;
+        if (SDL_GetWindowSize(m_sdlWindow, &nOldWidth, &nOldHeight) &&
+            ((nOldWidth != cx) || (nOldHeight != cy))) {
+            bRecreateWaylandPopup = true;
+            SDL_HideWindow(m_sdlWindow);
+        }
+    }
+#endif
+
+    //先设置窗口大小，再设置窗口位置：SDL(Cocoa)设置窗口大小时，会使用创建时的初始坐标重新定位窗口
+    if (!(uFlags & kSWP_NOSIZE)) {
         bool nRet = SDL_SetWindowSize(m_sdlWindow, cx, cy);
         ASSERT_UNUSED_VARIABLE(nRet);
         if (!nRet) {
@@ -2498,6 +3749,38 @@ bool NativeWindow_SDL::SetWindowPos(const NativeWindow_SDL* pInsertAfterWindow,
             bModified = true;
         }
     }
+    if (!(uFlags & kSWP_NOMOVE)) {
+        int32_t nPosX = X;
+        int32_t nPosY = Y;
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+        //Wayland下SDL弹出窗口(xdg_popup)的位置是相对父窗口的偏移量；普通窗口无法设置位置。
+        //菜单、下拉框等弹出窗口的位置是屏幕坐标，需要减去父窗口的位置进行转换；
+        //子窗口(ChildWindow)传入的已经是相对父窗口客户区的坐标，无需转换
+        bool bWaylandPopupWindow = WaylandWindowHelper::IsPopupWindow(m_sdlWindow);
+        if (bWaylandPopupWindow && !IsChildWindow()) {
+            int32_t nParentX = 0;
+            int32_t nParentY = 0;
+            WaylandWindowHelper::GetPopupParentPosition(m_sdlWindow, nParentX, nParentY);
+            nPosX -= nParentX;
+            nPosY -= nParentY;
+        }
+#endif
+        bool nRet = SDL_SetWindowPosition(m_sdlWindow, nPosX, nPosY);
+        ASSERT_UNUSED_VARIABLE(nRet);
+        if (!nRet) {
+            bRet = false;
+        }
+        else {
+            bModified = true;
+        }
+    }
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    if (bRecreateWaylandPopup) {
+        //重新显示窗口，使合成器按新的尺寸创建弹出窗口(xdg_popup)
+        SDL_ShowWindow(m_sdlWindow);
+        bModified = true;
+    }
+#endif
     //同步窗口
     if (bModified) {
         SDL_SyncWindow(m_sdlWindow);
@@ -2523,7 +3806,13 @@ bool NativeWindow_SDL::SetWindowPos(const NativeWindow_SDL* pInsertAfterWindow,
             bModified = true;
         }
     }
-    if (!(uFlags & kSWP_NOZORDER) && (pInsertAfterWindow == nullptr)) {
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //Wayland下SDL弹出窗口(xdg_popup)始终位于父窗口之上，不支持置顶/提升操作
+    const bool bWaylandPopupWindow = WaylandWindowHelper::IsPopupWindow(m_sdlWindow);
+#else
+    const bool bWaylandPopupWindow = false;
+#endif
+    if (!(uFlags & kSWP_NOZORDER) && (pInsertAfterWindow == nullptr) && !bWaylandPopupWindow) {
         //仅支持pInsertAfterWindow为nullptr的情况
         if (insertAfterFlag == InsertAfterFlag::kHWND_TOPMOST) {
             SDL_SetWindowAlwaysOnTop(m_sdlWindow, true);
@@ -2544,19 +3833,62 @@ bool NativeWindow_SDL::SetWindowPos(const NativeWindow_SDL* pInsertAfterWindow,
     if (bRet) {
         SDL_SyncWindow(m_sdlWindow);
     }    
+    if (uFlags & kSWP_SHOWWINDOW) {
+        //macOS平台：窗口显示后，再修正一次弹出式窗口的位置
+        AdjustPopupWindowPosition();
+    }
     return bRet;
 }
 
 bool NativeWindow_SDL::MoveWindow(int32_t X, int32_t Y, int32_t nWidth, int32_t nHeight, bool bRepaint)
 {
     ASSERT(IsWindow());
-    bool bRet = SDL_SetWindowPosition(m_sdlWindow, X, Y);
-    ASSERT_UNUSED_VARIABLE(bRet);
+    if (!m_bInitWindowPosFlag) {
+        m_ptInitWindow.x = X;
+        m_ptInitWindow.y = Y;
+        m_szInitWindow.cx = nWidth;
+        m_szInitWindow.cy = nHeight;
+    }
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //Wayland下弹出窗口(xdg_popup)的尺寸在创建时固定，显示后修改尺寸不会生效：
+    //尺寸变化时，先隐藏窗口(隐藏时SDL会销毁xdg_popup)，更新尺寸和位置后再重新显示，
+    //使合成器按新的尺寸重新创建弹出窗口
+    bool bRecreateWaylandPopup = false;
+    if (WaylandWindowHelper::IsPopupWindow(m_sdlWindow) && IsWindowVisible()) {
+        int32_t nOldWidth = 0;
+        int32_t nOldHeight = 0;
+        if (SDL_GetWindowSize(m_sdlWindow, &nOldWidth, &nOldHeight) &&
+            ((nOldWidth != nWidth) || (nOldHeight != nHeight))) {
+            bRecreateWaylandPopup = true;
+            SDL_HideWindow(m_sdlWindow);
+        }
+    }
+#endif
+    //先设置窗口大小，再设置窗口位置：SDL(Cocoa)设置窗口大小时，会使用创建时的初始坐标重新定位窗口
     bool nRet = SDL_SetWindowSize(m_sdlWindow, nWidth, nHeight);
     ASSERT_UNUSED_VARIABLE(nRet);
-    if (!nRet) {
-        bRet = false;
+    int32_t nPosX = X;
+    int32_t nPosY = Y;
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    //Wayland下SDL弹出窗口(xdg_popup)的位置是相对父窗口的偏移量。
+    //菜单、下拉框等弹出窗口的位置是屏幕坐标，需要减去父窗口的位置进行转换；
+    //子窗口(ChildWindow)传入的已经是相对父窗口客户区的坐标，无需转换
+    if (WaylandWindowHelper::IsPopupWindow(m_sdlWindow) && !IsChildWindow()) {
+        int32_t nParentX = 0;
+        int32_t nParentY = 0;
+        WaylandWindowHelper::GetPopupParentPosition(m_sdlWindow, nParentX, nParentY);
+        nPosX -= nParentX;
+        nPosY -= nParentY;
     }
+#endif
+    bool bRet = SDL_SetWindowPosition(m_sdlWindow, nPosX, nPosY);
+    ASSERT_UNUSED_VARIABLE(bRet);
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    if (bRecreateWaylandPopup) {
+        //重新显示窗口，使合成器按新的尺寸创建弹出窗口(xdg_popup)
+        SDL_ShowWindow(m_sdlWindow);
+    }
+#endif
     SDL_SyncWindow(m_sdlWindow);
     if (bRepaint) {
         UiRect rect;
@@ -2631,12 +3963,9 @@ void NativeWindow_SDL::SetCapture()
 {
     //ASSERT(SDL_GetMouseFocus() == m_sdlWindow);
     if (SDL_GetMouseFocus() == m_sdlWindow) {
+        //SDL_CaptureMouse 在部分场景下会返回失败（例如鼠标未按下、窗口未获得鼠标焦点等），
+        //这属于可以预期的运行时状态，此处不做断言，只记录捕获状态
         bool nRet = SDL_CaptureMouse(true);
-        if (!nRet) {
-            const char* szErrorMsg = SDL_GetError();
-            ASSERT_UNUSED_VARIABLE(nRet);
-            UNUSED_VARIABLE(szErrorMsg);
-        }        
         if (nRet) {
             m_bMouseCapture = true;
         }
@@ -2646,10 +3975,9 @@ void NativeWindow_SDL::SetCapture()
 void NativeWindow_SDL::ReleaseCapture()
 {
     if (m_bMouseCapture) {
-        ASSERT(SDL_GetMouseFocus() == m_sdlWindow);
         if (SDL_GetMouseFocus() == m_sdlWindow) {
-            bool nRet = SDL_CaptureMouse(false);
-            ASSERT_UNUSED_VARIABLE(nRet);
+            //与 SetCapture 一致：SDL_CaptureMouse 失败属于可预期的运行时状态，不做断言
+            SDL_CaptureMouse(false);
         }
         m_bMouseCapture = false;
     }
@@ -2660,50 +3988,98 @@ bool NativeWindow_SDL::IsCaptured() const
     return m_bMouseCapture;
 }
 
-struct NativeWindowExposedEvent
+void NativeWindow_SDL::Invalidate(const UiRect& rcItem)
 {
-    SDL_Window* m_sdlWindow = nullptr;
-    bool m_bFoundExposedEvent = false;
-};
+    if (m_sdlWindow == nullptr) {
+        return;
+    }
 
-static bool SDLCALL FilterNativeWindowExposedEvent(void* userdata, SDL_Event* event)
-{
-    if ((userdata != nullptr) && (event != nullptr)) {
-        NativeWindowExposedEvent* data = (NativeWindowExposedEvent*)userdata;
-        if (!data->m_bFoundExposedEvent && (event->type == WM_USER_PAINT_MSG)) {
-            if (data->m_sdlWindow == SDL_GetWindowFromEvent(event)) {
-                data->m_bFoundExposedEvent = true;
+    UiRect rcClient;
+    GetClientRect(rcClient);
+
+    //判断是否需要完整绘制：
+    //1. 空矩形：与Win32的InvalidateRect(hwnd, NULL)语义一致，表示整个客户区无效；
+    //2. 矩形与客户区大小相同：同样按完整绘制处理；
+    //完整绘制会覆盖整个客户区，此时再叠加增量绘制的脏区没有意义，因此只保留一个整窗脏区，
+    //避免"完整绘制 + 增量绘制"同时进行。
+    const bool bFullPaint = rcItem.IsEmpty() ||
+        ((rcItem.left == rcClient.left) && (rcItem.top == rcClient.top) &&
+         (rcItem.right == rcClient.right) && (rcItem.bottom == rcClient.bottom));
+
+    //记录更新的区域列表（多个不连续的矩形，避免合并为单矩形后导致重绘面积被放大）
+    UiRect rcUpdate = bFullPaint ? rcClient : rcItem;
+    if (!rcUpdate.IsEmpty()) {
+        if (!bFullPaint && !rcClient.ContainsRect(rcUpdate)) {
+            //与客户区求交：客户区之外的脏区不会被执行绘制，但会把脏区并集撑大，
+            //导致局部刷新被放大成全窗绘制
+            rcUpdate.Intersect(rcClient);
+        }
+        if (bFullPaint) {
+            //完整绘制：脏区列表只保留一个整窗矩形
+            const bool bSameRect = (m_updateRects.size() == 1) &&
+                (m_updateRects[0].left == rcUpdate.left) && (m_updateRects[0].top == rcUpdate.top) &&
+                (m_updateRects[0].right == rcUpdate.right) && (m_updateRects[0].bottom == rcUpdate.bottom) &&
+                (m_rcUpdateRect.left == rcUpdate.left) && (m_rcUpdateRect.top == rcUpdate.top) &&
+                (m_rcUpdateRect.right == rcUpdate.right) && (m_rcUpdateRect.bottom == rcUpdate.bottom);
+            if (!bSameRect) {
+                m_updateRects.clear();
+                m_updateRects.push_back(rcUpdate);
+                m_rcUpdateRect = rcUpdate;
+                ++m_nUpdateSeq;
+            }
+        }
+        else {
+            bool bContained = false;
+            for (const UiRect& rcOld : m_updateRects) {
+                if (rcOld.ContainsRect(rcUpdate)) {
+                    //已经包含在已有的更新区域中，无需重复记录
+                    bContained = true;
+                    break;
+                }
+            }
+            if (!bContained) {
+                m_updateRects.push_back(rcUpdate);
+                ++m_nUpdateSeq;
+                if (m_rcUpdateRect.IsZero()) {
+                    m_rcUpdateRect = rcUpdate;
+                }
+                else {
+                    m_rcUpdateRect.Union(rcUpdate);
+                }
+                /** 更新区域的数量上限：超过上限时合并为一个矩形，
+                *   避免控件绘制时需要判断的脏矩形数量过多，反而降低性能
+                */
+                constexpr size_t kMaxUpdateRects = 12;
+                if (m_updateRects.size() > kMaxUpdateRects) {
+                    m_updateRects.clear();
+                    m_updateRects.push_back(m_rcUpdateRect);
+                }
             }
         }
     }
-    return true;
-}
-
-void NativeWindow_SDL::Invalidate(const UiRect& rcItem)
-{
-    if (m_rcUpdateRect.IsZero()) {
-        m_rcUpdateRect = rcItem;
-    }
-    else {
-        m_rcUpdateRect.Union(rcItem);
+    if (m_updateRects.empty() && m_rcUpdateRect.IsZero()) {
+        //没有需要绘制的区域
+        return;
     }
 
-    //暂时没有此功能, 只能发送一个绘制消息，触发界面绘制
-    if (m_sdlWindow != nullptr) {
-        NativeWindowExposedEvent data;
-        data.m_bFoundExposedEvent = false;
-        data.m_sdlWindow = m_sdlWindow;
-        SDL_FilterEvents(FilterNativeWindowExposedEvent, &data);
-        if (!data.m_bFoundExposedEvent) {
-            //如果队列中没有该窗口的绘制消息，则添加一个；但如果有的话，就不重复添加，避免重复绘制而影响性能
-            SDL_Event sdlEvent;
-            sdlEvent.type = WM_USER_PAINT_MSG;
-            sdlEvent.common.timestamp = 0;
-            sdlEvent.user.data1 = 0;
-            sdlEvent.user.data2 = 0;
-            sdlEvent.user.windowID = SDL_GetWindowID(m_sdlWindow);
-            bool nRet = SDL_PushEvent(&sdlEvent);
-            ASSERT_UNUSED_VARIABLE(nRet);
+    //窗口不可见（隐藏或最小化）时不需要绘制：此时投递的绘制消息会被跳过，
+    //更新区域已经记录，窗口恢复显示时（EXPOSED/SHOWN）会触发完整绘制
+    if (!IsWindowVisible() || IsWindowMinimized()) {
+        return;
+    }
+
+    //投递绘制消息：使用成员变量记录队列中是否已有本窗口的绘制消息，避免每次遍历事件队列
+    if (!m_bPaintMsgQueued) {
+        SDL_Event sdlEvent;
+        sdlEvent.type = WM_USER_PAINT_MSG;
+        sdlEvent.common.timestamp = 0;
+        sdlEvent.user.data1 = 0;
+        sdlEvent.user.data2 = 0;
+        sdlEvent.user.windowID = SDL_GetWindowID(m_sdlWindow);
+        m_bPaintMsgQueued = SDL_PushEvent(&sdlEvent);
+        if (!m_bPaintMsgQueued) {
+            //投递失败：保持更新区域不清空，后续的界面更新会重新尝试投递绘制消息
+            ASSERT(0);
         }
     }
 }
@@ -2711,10 +4087,22 @@ void NativeWindow_SDL::Invalidate(const UiRect& rcItem)
 void NativeWindow_SDL::PaintWindow(bool bPaintAll)
 {
     PerformanceUtil statPerformance(_T("PaintWindow 0, NativeWindow_SDL::PaintWindow(Total)"));
-    if (bPaintAll) {
+
+    //是否可能"只重新提交后备缓冲，不重新绘制界面"：
+    //仅当没有待绘制的脏区时才成立（窗口暴露、遮挡恢复、最小化还原等场景）
+    bool bHasUpdateRect = !m_updateRects.empty() || !m_rcUpdateRect.IsZero();
+    //是否存在内容变化：即使接下来按"绘制全部"处理，只要存在待绘制的脏区，内容就是变化的，
+    //不能降级为"只提交后备缓冲"，否则本次界面变化会被丢弃
+    bool bContentDirty = bHasUpdateRect;
+    if (bPaintAll && bHasUpdateRect) {
         //绘制全部
         m_rcUpdateRect.Clear();
+        m_updateRects.clear();
+        bHasUpdateRect = false;
     }
+    //记录绘制前更新区域的变更序号：绘制过程中若又产生新的更新区域，结束时不能清空
+    const uint32_t nUpdateSeqBeforePaint = m_nUpdateSeq;
+    bool bPaintDone = false;
     INativeWindow* pOwner = m_pOwner;
     ASSERT(pOwner != nullptr);
     if (pOwner == nullptr) {
@@ -2731,11 +4119,12 @@ void NativeWindow_SDL::PaintWindow(bool bPaintAll)
                 bool bHandled = false;
                 NativeMsg nativeMsg = NativeMsg(SDL_EVENT_WINDOW_EXPOSED, (WPARAM)m_sdlWindow, 0);
                 pOwner->OnNativePaintMsg(rcPaint, nativeMsg, bHandled);
+                bPaintDone = true;
             }
         }
         else {
             //正常模式，由内部负责绘制流程管理
-            IRender* pRender = pOwner->OnNativeGetRender();
+            IRenderWindow* pRender = pOwner->OnNativeGetRender();
             ASSERT(pRender != nullptr);
             if ((pRender != nullptr) && !ownerFlag.expired()) {
                 NativeWindowRenderPaint renderPaint;
@@ -2743,11 +4132,24 @@ void NativeWindow_SDL::PaintWindow(bool bPaintAll)
                 renderPaint.m_pOwner = pOwner;
                 renderPaint.m_nativeMsg = NativeMsg(SDL_EVENT_WINDOW_EXPOSED, 0, 0);
                 renderPaint.m_bHandled = false;
+
+                //准备绘制阶段可能产生新的脏区（如布局调整），需要重新检查
+                bHasUpdateRect = bHasUpdateRect || !m_updateRects.empty() || !m_rcUpdateRect.IsZero();
+                bContentDirty = bContentDirty || bHasUpdateRect;
+                //只有后备缓冲内容完整有效、且没有待绘制的脏区时，才可以跳过界面重绘
+                renderPaint.m_bPresentOnly = CanPresentBackBufferOnly(pRender->IsBackBufferValid(), bContentDirty, bHasUpdateRect);
+
                 bPaint = pRender->PaintAndSwapBuffers(&renderPaint);
+                bPaintDone = bPaint;
             }
         }
     }
-    m_rcUpdateRect.Clear();
+    if (bPaintDone && (m_nUpdateSeq == nUpdateSeqBeforePaint)) {
+        //绘制已完成，且绘制过程中没有产生新的更新区域：清空已处理的更新区域
+        m_rcUpdateRect.Clear();
+        m_updateRects.clear();
+    }
+    //绘制失败，或绘制过程中产生了新的更新区域：保留更新区域，下次绘制时继续处理
 }
 
 const UiRect& NativeWindow_SDL::GetUpdateRect() const
@@ -2755,20 +4157,41 @@ const UiRect& NativeWindow_SDL::GetUpdateRect() const
     return m_rcUpdateRect;
 }
 
+const std::vector<UiRect>& NativeWindow_SDL::GetUpdateRects() const
+{
+    return m_updateRects;
+}
+
 void NativeWindow_SDL::SetImeOpenStatus(bool bOpen)
 {
     if (m_sdlWindow == nullptr) {
         return;
-    }    
+    }
     if (bOpen) {
         if (!SDL_TextInputActive(m_sdlWindow)) {
             SDL_StartTextInput(m_sdlWindow);
             SDL_SetTextInputArea(m_sdlWindow, nullptr, 0);
-        }        
+        }
     }
     else {
+        //关闭输入法时结束组合态，与失焦保持一致。
+        //同样需要派发 EndComposition 通知焦点控件，否则控件侧的组合态标志会残留，
+        //重新获得焦点后该控件的文本光标将不再显示。
+        if (m_bImeComposing) {
+            m_bImeComposing = false;
+            if (m_pOwner != nullptr) {
+                //派发给用户回调后，窗口可能已被销毁，需要检查接口生命周期标志
+                std::weak_ptr<WeakFlag> ownerFlag = m_pOwner->GetWeakFlag();
+                bool bHandled = false;
+                m_pOwner->OnNativeImeEndCompositionMsg(
+                    NativeMsg(SDL_EVENT_TEXT_EDITING, 0, 0), bHandled);
+                if (ownerFlag.expired()) {
+                    return;
+                }
+            }
+        }
         SDL_SetTextInputArea(m_sdlWindow, nullptr, 0);
-        SDL_StopTextInput(m_sdlWindow);        
+        SDL_StopTextInput(m_sdlWindow);
     }
 }
 
@@ -2835,7 +4258,7 @@ void NativeWindow_SDL::GetWindowRect(SDL_Window* sdlWindow, UiRect& rcWindow) co
     //窗口的左上角坐标值（屏幕坐标）
     int nXPos = 0;
     int nYPos = 0;
-    bool bRet = SDL_GetWindowPosition(sdlWindow, &nXPos, &nYPos);
+    bool bRet = GetWindowPositionInScreen(sdlWindow, nXPos, nYPos);
     if (!bRet) {
         //纯Wayland环境，该函数获取不到窗口的位置
         nXPos = 0;
@@ -2883,7 +4306,7 @@ void NativeWindow_SDL::ScreenToClient(UiPoint& pt) const
 {
     int nXPos = 0;
     int nYPos = 0;
-    bool nRet = SDL_GetWindowPosition(m_sdlWindow, &nXPos, &nYPos);
+    bool nRet = GetWindowPositionInScreen(m_sdlWindow, nXPos, nYPos);
     ASSERT(nRet);
     if (nRet) {
         pt.x -= nXPos;
@@ -2907,7 +4330,7 @@ void NativeWindow_SDL::ClientToScreen(UiPoint& pt) const
 
     int nXPos = 0;
     int nYPos = 0;
-    bool nRet = SDL_GetWindowPosition(m_sdlWindow, &nXPos, &nYPos);
+    bool nRet = GetWindowPositionInScreen(m_sdlWindow, nXPos, nYPos);
     ASSERT(nRet);
     if (nRet) {
         pt.x += nXPos;
@@ -3131,6 +4554,7 @@ bool NativeWindow_SDL::SetWindowIcon(const std::vector<uint8_t>& iconFileData, c
     decodeParam.m_imageFilePath = iconFileName;
     decodeParam.m_fImageSizeScale = fImageSizeScale;
     decodeParam.m_pFileData = std::make_shared<std::vector<uint8_t>>(iconFileData);
+    decodeParam.m_loadLimits = GlobalManager::Instance().GetImageLoadLimits(); //图片加载限制（防止图片解压炸弹）
     std::shared_ptr<IBitmap> pBitmap = imageDecoders.DecodeImageData(decodeParam);
     if (pBitmap == nullptr) {
         return false;
@@ -3141,7 +4565,7 @@ bool NativeWindow_SDL::SetWindowIcon(const std::vector<uint8_t>& iconFileData, c
         return false;
     }
 
-    void* pPixelBits = pBitmap->LockPixelBits();
+    const void* pPixelBits = pBitmap->GetPixelBits();
     ASSERT(pPixelBits != nullptr);
     if (pPixelBits == nullptr) {
         return false;
@@ -3152,7 +4576,7 @@ bool NativeWindow_SDL::SetWindowIcon(const std::vector<uint8_t>& iconFileData, c
 #else
     SDL_PixelFormat format = SDL_PIXELFORMAT_RGBA32;
 #endif
-    SDL_Surface* cursorSurface = SDL_CreateSurfaceFrom(pBitmap->GetWidth(), pBitmap->GetHeight(), format, pPixelBits, pBitmap->GetWidth() * sizeof(uint32_t));
+    SDL_Surface* cursorSurface = SDL_CreateSurfaceFrom(pBitmap->GetWidth(), pBitmap->GetHeight(), format, (void*)pPixelBits, pBitmap->GetWidth() * sizeof(uint32_t));
     ASSERT(cursorSurface != nullptr);
     if (cursorSurface == nullptr) {
         return false;
@@ -3232,45 +4656,77 @@ float NativeWindow_SDL::GetWindowPixelDensity() const
 
 bool NativeWindow_SDL::SetLayeredWindow(bool bIsLayeredWindow, bool /*bRedraw*/)
 {
-    //不支持该功能
+    if (m_sdlWindow == nullptr) {
+        //窗口创建前：记录用户显式设置的请求值，创建窗口时优先于XML配置
+        m_bLayeredWindowSetBeforeCreate = true;
+        m_bIsLayeredWindow = bIsLayeredWindow;
+        return true;
+    }
+
+    //SDL_WINDOW_TRANSPARENT 只能在创建窗口时指定，创建后不支持修改：
+    //这里只校验请求是否与窗口的实际属性一致，避免内部状态与窗口属性不一致
+    const bool bTransparent = (SDL_GetWindowFlags(m_sdlWindow) & SDL_WINDOW_TRANSPARENT) != 0;
+    if (bIsLayeredWindow != bTransparent) {
+        //当前平台或者Render不支持透明窗口，无法修改透明窗口属性
+        LogUtil::OutputLine(_T("NativeWindow_SDL: the transparent window flag can only be set when the window is created, ignored"));
+        return false;
+    }
     m_bIsLayeredWindow = bIsLayeredWindow;
-    //SDL_WINDOW_TRANSPARENT 这个属性，不支持修改，所以此属性不支持修改，在创建窗口的时候已经设置正确的属性
     return true;
 }
 
 bool NativeWindow_SDL::SetWindowRoundRectRgn(const UiRect& rcWnd, float rx, float ry, bool bRedraw)
 {
-    IRender* pRender = m_pOwner->OnNativeGetRender();
+#ifdef DUILIB_BUILD_FOR_WIN
+    IRenderWindow* pRender = m_pOwner->OnNativeGetRender();
     if (!IsChildWindow()) {
         ASSERT(pRender != nullptr);
     }
     if (pRender != nullptr) {
         return pRender->SetWindowRoundRectRgn(rcWnd, rx, ry, bRedraw);
     }
+#else
+    //非Windows平台：使用SDL时可以设置窗口为支持透明，无需设置RGN
+    (void)rcWnd;
+    (void)rx;
+    (void)ry;
+    (void)bRedraw;
+#endif
     return false;
 }
 
 bool NativeWindow_SDL::SetWindowRectRgn(const UiRect& rcWnd, bool bRedraw)
 {
-    IRender* pRender = m_pOwner->OnNativeGetRender();
+#ifdef DUILIB_BUILD_FOR_WIN
+    IRenderWindow* pRender = m_pOwner->OnNativeGetRender();
     if (!IsChildWindow()) {
         ASSERT(pRender != nullptr);
     }
     if (pRender != nullptr) {
         return pRender->SetWindowRectRgn(rcWnd, bRedraw);
     }
+#else
+    //非Windows平台：使用SDL时可以设置窗口为支持透明，无需设置RGN
+    (void)rcWnd;
+    (void)bRedraw;
+#endif
     return false;
 }
 
 void NativeWindow_SDL::ClearWindowRgn(bool bRedraw)
 {
-    IRender* pRender = m_pOwner->OnNativeGetRender();
+#ifdef DUILIB_BUILD_FOR_WIN
+    IRenderWindow* pRender = m_pOwner->OnNativeGetRender();
     if (!IsChildWindow()) {
         ASSERT(pRender != nullptr);
     }
     if (pRender != nullptr) {
         pRender->ClearWindowRgn(bRedraw);
     }
+#else
+    //非Windows平台：使用SDL时可以设置窗口为支持透明，无需设置RGN
+    (void)bRedraw;
+#endif
 }
 
 void NativeWindow_SDL::OnDropBegin()
@@ -3324,7 +4780,7 @@ void NativeWindow_SDL::OnDropLeave()
     m_pOwner->OnNativeDropLeaveMsg();
 }
 
-bool NativeWindow_SDL::IsSystemShadowSupported() const
+bool NativeWindow_SDL::IsSystemShadowSupportedBySystem()
 {
 #if defined DUILIB_BUILD_FOR_WIN
     return IsDwmCompositionEnabled();
@@ -3332,6 +4788,31 @@ bool NativeWindow_SDL::IsSystemShadowSupported() const
     return true;
 #else
     return false;
+#endif
+}
+
+bool NativeWindow_SDL::IsSystemShadowSupported() const
+{
+    if (!IsSystemShadowSupportedBySystem()) {
+        return false;
+    }
+#if defined DUILIB_BUILD_FOR_WIN
+    //Windows平台：DWM 只为含有非客户区边框的窗口绘制阴影
+    const HWND hWnd = GetHWND();
+    if (hWnd == nullptr) {
+        //窗口尚未创建：无法判断窗口样式，按系统能力判断，创建后由窗口属性应用流程按实际样式重新推导
+        return true;
+    }
+    if (IsChildWindow()) {
+        //子窗口无法使用系统阴影
+        return false;
+    }
+    //包含 WS_THICKFRAME（可调整边框），或者同时包含 WS_BORDER 和 WS_DLGFRAME（即完整的 WS_CAPTION）时才有阴影
+    const LONG_PTR nStyle = ::GetWindowLongPtr(hWnd, GWL_STYLE);
+    return (((nStyle & WS_THICKFRAME) != 0) || ((nStyle & WS_CAPTION) == WS_CAPTION));
+#else
+    //macOS系统阴影与窗口边框无关
+    return true;
 #endif
 }
 
@@ -3349,7 +4830,7 @@ bool NativeWindow_SDL::SetSystemShadowType(NativeWindowShadowType nativeShadowTy
         return true;
     }
 #elif defined DUILIB_BUILD_FOR_MACOS
-    if (ModifyNsWindowShadowType(GetNSWindow(), nativeShadowType)) {
+    if (ModifyNsWindowShadowType(GetNSWindow(), nativeShadowType, IsUseSystemCaption())) {
         m_systemShadowType = nativeShadowType;
         //启用系统阴影成功
         return true;

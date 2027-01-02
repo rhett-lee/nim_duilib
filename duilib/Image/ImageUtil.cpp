@@ -1,8 +1,10 @@
 #include "ImageUtil.h"
 #include "duilib/Render/IRender.h"
 #include "duilib/Core/GlobalManager.h"
+#include "duilib/Utils/FileUtil.h"
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 
 #pragma warning (push)
 #pragma warning (disable: 4505)
@@ -43,8 +45,8 @@ uint32_t ImageUtil::GetScaledImageSize(uint32_t nImageSize, float fImageSizeScal
 int32_t ImageUtil::GetScaledImageOffset(int32_t nImageOffset, float fImageSizeScale)
 {
     if (NeedResizeImage(fImageSizeScale)) {
-        //计算后，进行四舍五入
-        nImageOffset = static_cast<int32_t>(std::ceil(nImageOffset * fImageSizeScale));
+        //计算后，进行四舍五入(使用lround，负数时也能对称取整)
+        nImageOffset = static_cast<int32_t>(std::lround(nImageOffset * fImageSizeScale));
     }
     return nImageOffset;
 }
@@ -99,7 +101,8 @@ bool ImageUtil::FlipPixelBits(uint8_t* pPixelBits, size_t nPixelBitsLen, uint32_
 
 bool ImageUtil::ResizeImageData(const uint8_t* pPixelBits, size_t nPixelBitsLen, uint32_t nWidth, uint32_t nHeight,
                                 float fImageSizeScale,
-                                std::vector<uint8_t>& outPixelBits, uint32_t& nNewWidth, uint32_t& nNewHeight)
+                                std::vector<uint8_t>& outPixelBits, uint32_t& nNewWidth, uint32_t& nNewHeight,
+                                AlphaType alphaType)
 {
     ASSERT((pPixelBits != nullptr) && (nPixelBitsLen > 0));
     if ((pPixelBits == nullptr) || (nPixelBitsLen == 0)) {
@@ -121,11 +124,12 @@ bool ImageUtil::ResizeImageData(const uint8_t* pPixelBits, size_t nPixelBitsLen,
     outPixelBits.resize(nOutPixelBitsLen);
     uint8_t* pOutPixelBits = outPixelBits.data();
     return ResizeImageData(pPixelBits, nPixelBitsLen, nWidth, nHeight,
-                           pOutPixelBits, nOutPixelBitsLen, nNewWidth, nNewHeight);
+                           pOutPixelBits, nOutPixelBitsLen, nNewWidth, nNewHeight, alphaType);
 }
 
 bool ImageUtil::ResizeImageData(const uint8_t* pPixelBits, size_t nPixelBitsLen, uint32_t nWidth, uint32_t nHeight,
-                                uint8_t* pOutPixelBits, size_t nOutPixelBitsLen, uint32_t nNewWidth, uint32_t nNewHeight)
+                                uint8_t* pOutPixelBits, size_t nOutPixelBitsLen, uint32_t nNewWidth, uint32_t nNewHeight,
+                                AlphaType alphaType)
 {
     ASSERT((pPixelBits != nullptr) && (nPixelBitsLen > 0));
     if ((pPixelBits == nullptr) || (nPixelBitsLen == 0)) {
@@ -160,23 +164,22 @@ bool ImageUtil::ResizeImageData(const uint8_t* pPixelBits, size_t nPixelBitsLen,
         return true;
     }
     //对图像数据执行resize操作
-    if (1) {
-        //使用stb_image实现
-        const unsigned char* input_pixels = (const unsigned char*)pPixelBits;
-        int input_w = (int)nWidth;
-        int input_h = (int)nHeight;
-        int input_stride_in_bytes = 0;
-        unsigned char* output_pixels = (unsigned char*)pOutPixelBits;
-        int output_w = (int)nNewWidth;
-        int output_h = (int)nNewHeight;
-        int output_stride_in_bytes = 0;
-        stbir_pixel_layout num_channels = STBIR_RGBA_PM;
-        unsigned char* result = stbir_resize_uint8_linear(input_pixels, input_w, input_h, input_stride_in_bytes,
-                                                          output_pixels, output_w, output_h, output_stride_in_bytes,
-                                                          num_channels);
-        return result != nullptr;
+    //使用stb_image实现：根据Alpha类型选择预乘/非预乘的像素布局，
+    //避免非预乘的像素数据被当作预乘数据重采样，导致半透明区域的颜色出现偏差
+    const stbir_pixel_layout pixelLayout = (alphaType == AlphaType::kUnpremul) ? STBIR_RGBA : STBIR_RGBA_PM;
+    STBIR_RESIZE resizeInfo;
+    stbir_resize_init(&resizeInfo,
+                      pPixelBits, (int)nWidth, (int)nHeight, 0,
+                      pOutPixelBits, (int)nNewWidth, (int)nNewHeight, 0,
+                      pixelLayout, STBIR_TYPE_UINT8);
+    //放大时使用Catmull-Rom滤波(让小图标放大后更锐利)，缩小时使用Mitchell滤波(减少摩尔纹)
+    if (((int)nNewWidth > (int)nWidth) || ((int)nNewHeight > (int)nHeight)) {
+        stbir_set_filters(&resizeInfo, STBIR_FILTER_CATMULLROM, STBIR_FILTER_CATMULLROM);
     }
-    return false;
+    else {
+        stbir_set_filters(&resizeInfo, STBIR_FILTER_MITCHELL, STBIR_FILTER_MITCHELL);
+    }
+    return stbir_resize_extended(&resizeInfo) != 0;
 }
 
 std::unique_ptr<IBitmap> ImageUtil::ResizeImageBitmap(IBitmap* pBitmap, int32_t nNewWidth, int32_t nNewHeight)
@@ -188,6 +191,9 @@ std::unique_ptr<IBitmap> ImageUtil::ResizeImageBitmap(IBitmap* pBitmap, int32_t 
         return nullptr;
     }
 
+    //源位图的Alpha类型：新位图需保持一致，重采样时也要按此类型处理
+    const AlphaType alphaType = pBitmap->GetAlphaType();
+
     std::unique_ptr<IBitmap> pNewBitmap;
     IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
     ASSERT(pRenderFactory != nullptr);
@@ -198,7 +204,7 @@ std::unique_ptr<IBitmap> ImageUtil::ResizeImageBitmap(IBitmap* pBitmap, int32_t 
     if (pNewBitmap == nullptr) {
         return nullptr;
     }
-    if (!pNewBitmap->Init((uint32_t)nNewWidth, (uint32_t)nNewHeight, nullptr)) {
+    if (!pNewBitmap->Init((uint32_t)nNewWidth, (uint32_t)nNewHeight, nullptr, 1.0f, alphaType)) {
         ASSERT(0);
         return nullptr;
     }
@@ -220,7 +226,7 @@ std::unique_ptr<IBitmap> ImageUtil::ResizeImageBitmap(IBitmap* pBitmap, int32_t 
         return nullptr;
     }
 
-    void* pPixelBits = pBitmap->LockPixelBits();
+    const void* pPixelBits = pBitmap->GetPixelBits();
     if (pPixelBits == nullptr) {
         pNewBitmap->UnLockPixelBits();
         return nullptr;
@@ -230,19 +236,19 @@ std::unique_ptr<IBitmap> ImageUtil::ResizeImageBitmap(IBitmap* pBitmap, int32_t 
     // 同样的溢出保护
     if (nHeight > 0 && nWidth > (SIZE_MAX / 4 / (size_t)nHeight)) {
         ASSERT(!"ResizeImageBitmap: source image too large");
-        pBitmap->UnLockPixelBits();
         pNewBitmap->UnLockPixelBits();
         return nullptr;
     }
     size_t nPixelBitsLen = (size_t)nWidth * (size_t)nHeight * 4;
     if (nPixelBitsLen == 0) {
-        pBitmap->UnLockPixelBits();
         pNewBitmap->UnLockPixelBits();
         return nullptr;
     }
 
-    if (ResizeImageData((const uint8_t*)pPixelBits, nPixelBitsLen, nWidth, nHeight,
-                        (uint8_t*)pOutPixelBits, nOutPixelBitsLen, (uint32_t)nNewWidth, (uint32_t)nNewHeight)) {
+    const bool bResized = ResizeImageData((const uint8_t*)pPixelBits, nPixelBitsLen, nWidth, nHeight,
+                                          (uint8_t*)pOutPixelBits, nOutPixelBitsLen, (uint32_t)nNewWidth, (uint32_t)nNewHeight,
+                                          alphaType);
+    if (bResized) {
         pNewBitmap->UnLockPixelBits();
     }
     else {
@@ -263,7 +269,7 @@ bool ImageUtil::GetBestImageScale(const UiSize& rcMaxDestRectSize,
     }
     if ((rcMaxDestRectSize.cx > 0) && (rcMaxDestRectSize.cy > 0)) {
         //同时设置的宽度和高度
-        if ((nImageWidth <= rcMaxDestRectSize.cx) || (nImageHeight <= rcMaxDestRectSize.cy)) {
+        if ((nImageWidth <= rcMaxDestRectSize.cx) && (nImageHeight <= rcMaxDestRectSize.cy)) {
             //图片小于目标区域时，计算合适的缩放比（适当放大）
             float fScaleX = static_cast<float>(rcMaxDestRectSize.cx) / nImageWidth;
             float fScaleY = static_cast<float>(rcMaxDestRectSize.cy) / nImageHeight;
@@ -308,6 +314,102 @@ bool ImageUtil::GetBestImageScale(const UiSize& rcMaxDestRectSize,
         fScale = static_cast<float>(minImageSize) / nImageHeight;
     }
     return true;
+}
+
+namespace
+{
+/** 向缓冲区写入16位小端整数
+*/
+void WriteUint16LE(std::vector<uint8_t>& data, size_t offset, uint16_t value)
+{
+    data[offset] = (uint8_t)(value & 0xFF);
+    data[offset + 1] = (uint8_t)((value >> 8) & 0xFF);
+}
+
+/** 向缓冲区写入32位小端整数
+*/
+void WriteUint32LE(std::vector<uint8_t>& data, size_t offset, uint32_t value)
+{
+    data[offset] = (uint8_t)(value & 0xFF);
+    data[offset + 1] = (uint8_t)((value >> 8) & 0xFF);
+    data[offset + 2] = (uint8_t)((value >> 16) & 0xFF);
+    data[offset + 3] = (uint8_t)((value >> 24) & 0xFF);
+}
+} //namespace
+
+bool ImageUtil::SaveBitmapToBmpFile(IBitmap* pBitmap, const FilePath& filePath)
+{
+    if ((pBitmap == nullptr) || !pBitmap->IsValid()) {
+        return false;
+    }
+    const uint32_t nWidth = pBitmap->GetWidth();
+    const uint32_t nHeight = pBitmap->GetHeight();
+    const uint32_t nRowBytes = pBitmap->GetRowBytes();
+    if ((nWidth == 0) || (nHeight == 0)) {
+        return false;
+    }
+    //每行像素至少需要 nWidth * 4 个字节
+    if ((uint64_t)nRowBytes < ((uint64_t)nWidth * 4)) {
+        return false;
+    }
+    //计算像素数据长度与文件长度，避免整数溢出
+    const uint64_t nImageSize64 = (uint64_t)nWidth * (uint64_t)nHeight * 4;
+    const uint64_t nFileSize64 = 54 + nImageSize64;
+    if (nFileSize64 > (uint64_t)0xFFFFFFFF) {
+        return false;
+    }
+    const uint32_t nImageSize = (uint32_t)nImageSize64;
+    const uint32_t nFileSize = (uint32_t)nFileSize64;
+
+    const void* pPixelBits = pBitmap->GetPixelBits();
+    if (pPixelBits == nullptr) {
+        return false;
+    }
+
+    std::vector<uint8_t> fileData((size_t)nFileSize, 0);
+    //BITMAPFILEHEADER（14字节）
+    fileData[0] = 'B';
+    fileData[1] = 'M';
+    WriteUint32LE(fileData, 2, nFileSize);      //文件总长度
+    WriteUint32LE(fileData, 6, 0);              //保留字段
+    WriteUint32LE(fileData, 10, 54);            //像素数据偏移
+    //BITMAPINFOHEADER（40字节）
+    WriteUint32LE(fileData, 14, 40);            //头长度
+    WriteUint32LE(fileData, 18, nWidth);        //宽度
+    WriteUint32LE(fileData, 22, nHeight);       //高度（正数表示自下而上存储）
+    WriteUint16LE(fileData, 26, 1);             //颜色平面数
+    WriteUint16LE(fileData, 28, 32);            //每像素位数
+    WriteUint32LE(fileData, 30, 0);             //压缩方式：BI_RGB
+    WriteUint32LE(fileData, 34, nImageSize);    //像素数据长度
+    WriteUint32LE(fileData, 38, 0);             //水平分辨率
+    WriteUint32LE(fileData, 42, 0);             //垂直分辨率
+    WriteUint32LE(fileData, 46, 0);             //调色板颜色数
+    WriteUint32LE(fileData, 50, 0);             //重要颜色数
+
+    //像素数据：BMP为自下而上存储，内存中的字节序为BGRA，与位图（ARGB）在小端平台上一致
+    const bool bPremul = (pBitmap->GetAlphaType() == AlphaType::kPremul);
+    const size_t nDestRowBytes = (size_t)nWidth * 4;
+    for (uint32_t y = 0; y < nHeight; ++y) {
+        const uint8_t* pSrcRow = (const uint8_t*)pPixelBits + (size_t)(nHeight - 1 - y) * nRowBytes;
+        uint8_t* pDstRow = fileData.data() + 54 + (size_t)y * nDestRowBytes;
+        for (uint32_t x = 0; x < nWidth; ++x) {
+            uint32_t nColor = 0;
+            ::memcpy(&nColor, pSrcRow + (size_t)x * 4, sizeof(nColor));
+            const uint8_t nAlpha = (uint8_t)((nColor >> 24) & 0xFF);
+            if (bPremul && (nAlpha > 0) && (nAlpha < 255)) {
+                //还原为非预乘的RGB值，保证忽略Alpha通道的查看器中颜色正确
+                uint8_t nBlue  = (uint8_t)((nColor >> 0) & 0xFF);
+                uint8_t nGreen = (uint8_t)((nColor >> 8) & 0xFF);
+                uint8_t nRed   = (uint8_t)((nColor >> 16) & 0xFF);
+                nBlue  = (uint8_t)(((uint32_t)nBlue * 255 + nAlpha / 2) / nAlpha);
+                nGreen = (uint8_t)(((uint32_t)nGreen * 255 + nAlpha / 2) / nAlpha);
+                nRed   = (uint8_t)(((uint32_t)nRed * 255 + nAlpha / 2) / nAlpha);
+                nColor = ((uint32_t)nAlpha << 24) | ((uint32_t)nRed << 16) | ((uint32_t)nGreen << 8) | nBlue;
+            }
+            ::memcpy(pDstRow + (size_t)x * 4, &nColor, sizeof(nColor));
+        }
+    }
+    return FileUtil::WriteFileData(filePath, fileData);
 }
 
 } //namespace ui

@@ -35,7 +35,7 @@ int TestApplication::Run(int argc, char** argv)
     if (processType != ui::CefManager::BrowserProcess) {
         //非Browser进程：不应带入Browser进程的代码
         int32_t nExitCode = 1;
-        if (!ui::CefManager::GetInstance()->Initialize(kEnableOffScreenRendering, _T("cef"), argc, argv, nullptr, nExitCode)) {
+        if (!ui::CefManager::GetInstance()->Initialize(IsEnableOffScreenRendering(), _T("cef"), argc, argv, nullptr, nExitCode)) {
             return nExitCode;
         }
         return 0;
@@ -54,7 +54,7 @@ int TestApplication::Run(int argc, char** argv)
 
     //初始化CEF: 必须在GlobalManager初始化完成之后，因为初始化CEF过程中，会用到GlobalManager
     int32_t nExitCode = 1;
-    if (!ui::CefManager::GetInstance()->Initialize(kEnableOffScreenRendering, _T("cef"), argc, argv, nullptr, nExitCode)) {
+    if (!ui::CefManager::GetInstance()->Initialize(IsEnableOffScreenRendering(), _T("cef"), argc, argv, nullptr, nExitCode)) {
         return nExitCode;
     }
 

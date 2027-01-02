@@ -88,6 +88,10 @@ public:
     */
     bool IsUseSystemCaption() const;
 
+    /** 是否支持系统级别的窗口阴影
+    */
+    bool IsSystemShadowSupported() const;
+
     /** 获取是否使用系统的窗口阴影
     */
     bool IsUseSystemShadow() const;
@@ -98,9 +102,28 @@ public:
     */
     bool SetLayeredWindow(bool bIsLayeredWindow, bool bRedraw);
 
+    /** 设置是否为层窗口（应用窗口配置时使用）
+    *   与SetLayeredWindow的区别：不将该属性标记为"应用层的外部设置"，
+    *   窗口配置应用完成后，内部仍可根据阴影、系统标题栏等需求自动调整层窗口属性
+    * @param [in] bIsLayeredWindow true表示设置为层窗口，否则设置为非层窗口
+    * @param [in] bRedraw 是否重绘窗口（属性更改后，如果不重绘，则界面可能显示异常）
+    */
+    bool SetLayeredWindowForConfig(bool bIsLayeredWindow, bool bRedraw);
+
     /** 是否为层窗口
     */
     bool IsLayeredWindow() const;
+
+    /** 是否由外部显式设置过分层窗口属性
+    * @return 外部调用SetLayeredWindow成功后返回true；界面库内部自动设置不会改变该值
+    */
+    bool IsLayeredWindowSetByUser() const;
+
+    /** 清除“外部显式设置分层窗口属性”的标记
+    *   应用层显式切换阴影开关/阴影类型时，阴影对分层窗口的依赖优先于之前设置的分层窗口属性，
+    *   此时调用本函数清除标记，界面库内部即可按新的阴影需求自动调整分层窗口属性
+    */
+    void ResetLayeredWindowSetByUser();
 
     /** 设置窗口透明度(仅当IsLayeredWindow()为true的时候有效)
     * @param [in] nAlpha 透明度数值[0, 255]，当 nAlpha 为 0 时，窗口是完全透明的。 当 nAlpha 为 255 时，窗口是不透明的。
@@ -109,18 +132,18 @@ public:
     bool SetLayeredWindowAlpha(int32_t nAlpha);
 
     /** 获取窗口透明度(仅当IsLayeredWindow()为true的时候有效)
-    * @param [in] nAlpha 透明度数值[0, 255]，当 nAlpha 为 0 时，窗口是完全透明的。 当 nAlpha 为 255 时，窗口是不透明的。
+    * @return 返回透明度数值[0, 255]，0表示完全透明，255表示不透明
     */
     uint8_t GetLayeredWindowAlpha() const;
 
-    /** 设置窗口不透明度(仅当IsLayeredWindow()为true的时候有效，所以如果当前不是分层窗口，内部会自动设置为分层窗口)
+    /** 设置窗口不透明度(仅当IsLayeredWindow()为true的时候有效；该函数不会自动设置分层窗口属性，设置分层窗口的工作由调用方负责)
     * @param [in] nAlpha 透明度数值[0, 255]，当 nAlpha 为 0 时，窗口是完全透明的。 当 nAlpha 为 255 时，窗口是不透明的。
     *             该参数在SetLayeredWindowAttributes函数中作为参数使用(bAlpha)。
     */
     bool SetLayeredWindowOpacity(int32_t nAlpha);
 
     /** 获取窗口不透明度(仅当IsLayeredWindow()为true的时候有效)
-    * @param [in] nAlpha 透明度数值[0, 255]，当 nAlpha 为 0 时，窗口是完全透明的。 当 nAlpha 为 255 时，窗口是不透明的。
+    * @return 返回不透明度数值[0, 255]，0表示完全透明，255表示不透明
     */
     uint8_t GetLayeredWindowOpacity() const;
 
@@ -197,6 +220,11 @@ public:
     */
     bool IsWindowFocused() const;
 
+    /** 窗口是否处于激活状态（前台活动窗口）
+    * @note 窗口尚未创建或尚未收到激活消息时返回true，避免创建/显示瞬间外观跳变
+    */
+    virtual bool IsWindowActive() const override { return m_bWindowActive; }
+
     /** 检查并确保当前窗口为焦点窗口
     */
     void CheckSetWindowFocus();
@@ -212,6 +240,20 @@ public:
     /** 窗口是否为最大化状态
     */
     bool IsWindowMaximized() const;
+
+    /** 窗口是否支持最大化
+    *  静态判定窗口的属性和类型，不产生任何窗口状态变化；
+    *  具体判定规则参见 NativeWindow_SDL::IsWindowMaximizable / NativeWindow_Windows::IsWindowMaximizable
+    *  注意：全屏与最大化不共用该判定——macOS/Wayland 下固定尺寸的窗口仍可全屏，X11 下两者一致
+    */
+    bool IsWindowMaximizable() const;
+
+    /** 窗口是否支持全屏
+    *  静态判定窗口的属性和类型，不产生任何窗口状态变化；
+    *  具体判定规则参见 NativeWindow_SDL::IsWindowFullscreenSupported / NativeWindow_Windows::IsWindowFullscreenSupported
+    *  注意：全屏与最大化不共用该判定——固定尺寸的窗口在 macOS/Wayland/Windows 下仍可全屏，X11 下不可
+    */
+    bool IsWindowFullscreenSupported() const;
 
     /** 窗口是否为最小化状态
     */
@@ -252,6 +294,18 @@ public:
     * @param [in] bRepaint 是否重绘窗口
     */
     bool MoveWindow(int32_t X, int32_t Y, int32_t nWidth, int32_t nHeight, bool bRepaint);
+
+    /** 设置弹出窗口(Popup窗口)的位置和大小
+    *   非Wayland平台：等价于调用SetWindowPos调整位置和大小；
+    *   Wayland平台：弹出窗口(xdg_popup)在显示时会固定窗口尺寸，显示后再调整尺寸不会生效
+    *   （参见 ToolTip_SDL.cpp 中的说明）。因此当窗口已显示且目标尺寸与当前客户区尺寸不一致时，
+    *   先隐藏窗口（隐藏时SDL会销毁xdg_popup），更新位置和尺寸后再重新显示，
+    *   使合成器按新的尺寸重新创建弹出窗口。
+    * @param [in] rcWindow 目标位置与大小（窗口坐标，包含阴影区域）
+    * @param [in] nShowCmd 重新显示窗口时使用的命令（与首次显示该窗口时的命令保持一致）
+    * @return 返回 true 表示调整成功；返回 false 表示窗口未创建或目标位置与大小无效
+    */
+    bool SetPopupWindowPos(const UiRect& rcWindow, ShowWindowCommands nShowCmd);
 
     /** 获取窗口位置信息
      * @param [in] bContainShadow 是否包含阴影，true 为包含，默认为 false 不包含
@@ -392,34 +446,33 @@ public:
     */
     bool IsEnableSysMenu() const;
 
-    /** 获取窗口圆角大小，对应 XML 中 roundcorner 属性
+    /** 获取窗口圆角大小，对应 XML 中 round_corner 属性, 未经DPI缩放
     */
     const UiSize& GetRoundCorner() const;
 
-    /** 设置窗口圆角大小
+    /** 设置窗口圆角大小（未经DPI缩放的值）
     * @param [in] cx 圆角宽
     * @param [in] cy 圆角高
-    * @param [in] bNeedDpiScale 为 false 表示不根据 DPI 调整
     */
-    void SetRoundCorner(int cx, int cy, bool bNeedDpiScale);
+    void SetRoundCorner(int32_t cx, int32_t cy);
 
-    /** 设置窗口大小的最小值（宽度和高度）
-    * @param [in] szMinWindow 窗口的最小宽度和最小高度，如果值为0，表示不做限制
+    /** 设置窗口大小的最大值（宽度和高度）
+    * @param [in] szMinWindow 窗口的最大宽度和最大高度，如果值为0，表示不做限制
     * @param [in] bNeedDpiScale 为 false 表示不需要根据 DPI 自动调整
     */
     void SetWindowMaximumSize(const UiSize& szMinWindow, bool bNeedDpiScale);
 
-    /** 获取窗口大小的最小值（宽度和高度）
+    /** 获取窗口大小的最大值（宽度和高度）
     */
     const UiSize& GetWindowMaximumSize() const;
 
-    /** 设置窗口大小的最大值（宽度和高度）
-    * @param [in] szMaxWindow 窗口的最大宽度和最小高度，如果值为0，表示不做限制
+    /** 设置窗口大小的最小值（宽度和高度）
+    * @param [in] szMaxWindow 窗口的最小宽度和最小高度，如果值为0，表示不做限制
     * @param [in] bNeedDpiScale 为 false 表示不需要根据 DPI 自动调整
     */
     void SetWindowMinimumSize(const UiSize& szMaxWindow, bool bNeedDpiScale);
 
-    /** 获取窗口大小的最大值（宽度和高度）
+    /** 获取窗口大小的最小值（宽度和高度）
     */
     const UiSize& GetWindowMinimumSize() const;
 
@@ -475,12 +528,12 @@ public:
     */
     void ClientToScreen(UiPoint& pt) const;
 
-    /* 将rc坐标从客户区坐标转换为屏幕坐标
+    /** 将rc坐标从客户区坐标转换为屏幕坐标
     * @param [out] rc 返回屏幕坐标
     */
     void ClientToScreen(UiRect& rc) const;
 
-    /* 将rc坐标从屏幕坐标转换为客户区坐标
+    /** 将rc坐标从屏幕坐标转换为客户区坐标
     * @param [out] rc 返回客户区坐标
     */
     void ScreenToClient(UiRect& rc) const;
@@ -514,7 +567,6 @@ public:
     bool GetMonitorWorkRect(const UiPoint& pt, UiRect& rcWork) const;
 
     /** 设置当要捕获的鼠标窗口句柄为当前绘制窗口
-    * @param [in]
     */
     void SetCapture();
 
@@ -586,6 +638,12 @@ public:
     bool IsWindowFirstShown() const;
 
 public:
+    /** 监听窗口初始化事件（对应OnInitWindow，在窗口显示前触发）
+    * @param [in] callback 指定的回调函数，无参数
+    * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+    */
+    void AttachWindowOnInitMsg(const EventCallback& callback, EventCallbackID callbackID = 0);
+
     /** 监听窗口创建事件
     * @param [in] callback 指定的回调函数，wParam是1表示为通过DoModal函数显示的模态对话框，wParam为0表示为普通窗口
     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
@@ -896,6 +954,11 @@ protected:
     */
     virtual void OnWindowAlphaChanged() = 0;
 
+    /** 窗口激活状态发生变化（仅当状态真正变化时调用，供子类重写）
+    * @param [in] bActive true表示窗口被激活，false表示窗口失去激活
+    */
+    virtual void OnWindowActiveChanged(bool /*bActive*/) {}
+
     /** 进入全屏状态
     */
     virtual void OnWindowEnterFullscreen() = 0;
@@ -924,6 +987,35 @@ protected:
     */
     virtual bool IsPtInCaptionBarControl(const UiPoint& pt) const = 0;
 
+    /** 判断鼠标命中测试：指定客户区坐标点的鼠标消息是否穿透到下层窗口
+    *   默认返回false（正常接收鼠标消息）；浮层窗口可重写本函数，使其阴影区域不接收鼠标消息
+    * @param [in] pt 客户区坐标点
+    * @return 返回true表示该点不接收鼠标消息（穿透到下层窗口），返回false表示正常接收
+    */
+    virtual bool IsHitTestTransparent(const UiPoint& /*pt*/) const { return false; }
+
+    /** 判断客户区坐标是否位于窗口的自绘阴影区域（可视内容与窗口边缘之间的部分）
+    * @param [in] pt 客户区坐标点
+    * @return 返回true表示该点位于自绘阴影区域
+    */
+    bool IsPtInShadowArea(const UiPoint& pt) const;
+
+    /** 鼠标在窗口的自绘阴影区域按下时调用
+    *   弹层窗口可以重写本函数，将阴影区域的点击视为"点击内容之外"（例如关闭弹层），
+    *   并消费该鼠标消息，避免点击传递到后面的窗口，导致前台窗口被切换。
+    * @param [in] pt 客户区坐标点
+    * @return 返回true表示已经处理，该鼠标消息不再按窗口内的普通点击处理
+    */
+    virtual bool OnShadowAreaMouseDown(const UiPoint& /*pt*/) { return false; }
+
+    /** 判断客户区坐标是否属于窗口的“空白区域”（未命中任何控件，也不属于窗口的可视内容）
+    *   默认实现与 IsPtInShadowArea 一致（只按自绘阴影边距判断）；
+    *   弹层窗口可以重写本函数，把其他空白区域也视为“点击内容之外”（例如菜单的空白处）。
+    * @param [in] pt 客户区坐标点
+    * @return 返回true表示该点属于空白区域
+    */
+    virtual bool IsPtInBlankArea(const UiPoint& pt) const;
+
     /** 判断是否含有最大化和最小化按钮
     * @param [out] bMinimizeBox 返回true表示含有最小化按钮
     * @param [out] bMaximizeBox 返回true表示含有最大化按钮
@@ -945,6 +1037,10 @@ protected:
     */
     virtual void OnDisplayScaleChanged(uint32_t nOldScaleFactor, uint32_t nNewScaleFactor);
 
+    /** 判断绘制引擎对象是否已经创建
+    */
+    virtual bool IsRenderCreated() const = 0;
+
     /** 获取绘制引擎对象
     */
     virtual IRender* GetRender() const = 0;
@@ -960,6 +1056,22 @@ protected:
     * @return 设置成功返回true，否则返回false
     */
     virtual bool OnRequestSetLayeredWindow(bool bIsLayeredWindow, bool bRedraw);
+
+    /** 运行时显式设置系统标题栏后的通知（供子类保存请求值，默认不做处理）
+    */
+    virtual void OnRequestedUseSystemCaptionChanged(bool /*bUseSystemCaption*/) {}
+
+    /** 运行时显式设置分层窗口后的通知（供子类保存请求值，默认不做处理）
+    */
+    virtual void OnRequestedLayeredWindowChanged(bool /*bIsLayeredWindow*/) {}
+
+    /** 运行时显式设置窗口透明度后的通知（供子类保存请求值，默认不做处理）
+    */
+    virtual void OnRequestedLayeredWindowAlphaChanged(int32_t /*nAlpha*/) {}
+
+    /** 运行时显式设置窗口不透明度后的通知（供子类保存请求值，默认不做处理）
+    */
+    virtual void OnRequestedLayeredWindowOpacityChanged(int32_t /*nOpacity*/) {}
 
 protected:
     /** 是否自动设置窗口形状（Windows平台是指设置窗口的RGN）
@@ -992,6 +1104,7 @@ protected:
     virtual void ClearWindowRgn(bool bRedraw);
 
     /** 获取设置窗口RGN的圆角值, 默认为窗口的圆角值，如果窗口未设置圆角值，则获取阴影的圆角值
+    * @return 返回圆角值（未经DPI缩放）
     */
     virtual UiSize GetWindowRgnRoundCorner() const;
 
@@ -1354,20 +1467,26 @@ protected:
     bool SendWindowMouseEvent(EventType eventType, const UiPoint& pt, uint32_t modifierKey);
     bool SendWindowEvent(const EventArgs& msg);
 
+    /** 获取窗口初始化时的阴影状态（来自窗口配置XML中解析后的shadow_attached）
+    */
+    bool IsInitShadowAttached() const { return m_bInitShadowAttached; }
+
 private:
     /** 初始化窗口数据（内部函数，子类重写后，必须调用基类函数，否则影响功能）
     */
     void InitWindowBase();
 
 private:
-    //来自实现窗口的事件
+    /// 重写父类方法，请参考父类声明（DPI、阴影、尺寸、标题栏、全屏、绘制等窗口状态查询与请求）
     virtual const DpiManager& OnNativeGetDpi() const override final;
     virtual void OnNativeGetShadowCorner(UiPadding& rcShadow) const override final;
+    virtual void OnNativeUpdateShadowInputRegion(bool bEnableClickThrough) override final;
     virtual UiRect OnNativeGetSizeBox() const override final;
     virtual void OnNativeUseSystemCaptionBarChanged() override final;
     virtual void OnNativeGetCaptionRect(UiRect& captionRect) const override final;
     virtual void OnNativeGetSysMenuRect(UiRect& sysMenuRect) const override final;
     virtual bool OnNativeIsPtInCaptionBarControl(const UiPoint& pt) const override final;
+    virtual bool OnNativeIsHitTestTransparent(const UiPoint& pt) const override final;
     virtual bool OnNativeHasMinMaxBox(bool& bMinimizeBox, bool& bMaximizeBox) const override final;
     virtual bool OnNativeIsPtInMaximizeRestoreButton(const UiPoint& pt) const override final;
     virtual void OnNativeWindowEnterFullscreen() override final;
@@ -1375,34 +1494,52 @@ private:
     virtual void OnNativePreCloseWindow() override final;
     virtual void OnNativePostCloseWindow() override final;
     virtual bool OnNativePreparePaint() override final;
-    virtual IRender* OnNativeGetRender() const override final;
+    virtual IRenderWindow* OnNativeGetRender() const override final;
     virtual Control* OnNativeFindControl(const UiPoint& pt) const override final;
     virtual bool OnNativeRequestSetLayeredWindow(bool bIsLayeredWindow, bool bRedraw) override final;
 
+    /// 重写父类方法，请参考父类声明（窗口消息）
     virtual void    OnNativeFinalMessage() override final;
     virtual LRESULT OnNativeWindowMessage(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled) override final;
+
+    /// 重写父类方法，请参考父类声明（显示与DPI变化消息）
     virtual void    OnNativeDisplayResolutionChangedMsg(int32_t nColorDepth, int32_t nScreenWidth, int32_t nScreenHeight) override final;
     virtual void    OnNativeProcessDisplayScaleChangedMsg(float fNewDisplayScale, float fNewPixelDensity) override final;
     virtual void    OnNativeDisplayScaleChangedMsg(float fNewDisplayScale, float fNewPixelDensity) override final;
     virtual void    OnNativeDwmCompositionChangedMsg(bool bDwmCompositionEnabled) override final;
+
+    /// 重写父类方法，请参考父类声明（窗口创建、位置/大小、显示与绘制消息）
     virtual void    OnNativeCreateWndMsg(bool bDoModal, const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual LRESULT OnNativeWindowPosChangedMsg(const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual LRESULT OnNativeSizeMsg(WindowSizeType sizeType, const UiSize& newWindowSize, const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual LRESULT OnNativeMoveMsg(const UiPoint& ptTopLeft, const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual LRESULT OnNativeShowWindowMsg(bool bShow, const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual LRESULT OnNativePaintMsg(const UiRect& rcPaint, const NativeMsg& nativeMsg, bool& bHandled) override;
+
+    /// 重写父类方法，请参考父类声明（焦点消息）
     virtual LRESULT OnNativeSetFocusMsg(INativeWindow* pLostFocusWindow, const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual LRESULT OnNativeKillFocusMsg(INativeWindow* pSetFocusWindow, const NativeMsg& nativeMsg, bool& bHandled) override final;
+
+    /// 重写父类方法，请参考父类声明（窗口激活消息）
+    virtual LRESULT OnNativeActivateMsg(bool bActive, const NativeMsg& nativeMsg, bool& bHandled) override final;
+
+    /// 重写父类方法，请参考父类声明（输入法消息）
     virtual LRESULT OnNativeImeStartCompositionMsg(const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual LRESULT OnNativeImeSetContextMsg(const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual LRESULT OnNativeImeCompositionMsg(const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual LRESULT OnNativeImeEndCompositionMsg(const NativeMsg& nativeMsg, bool& bHandled) override final;
+
+    /// 重写父类方法，请参考父类声明（鼠标消息：设置光标与上下文菜单）
     virtual LRESULT OnNativeSetCursorMsg(const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual LRESULT OnNativeContextMenuMsg(const UiPoint& pt, const NativeMsg& nativeMsg, bool& bHandled) override final;
+
+    /// 重写父类方法，请参考父类声明（键盘消息）
     virtual LRESULT OnNativeKeyDownMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual LRESULT OnNativeKeyUpMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual LRESULT OnNativeCharMsg(VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual LRESULT OnNativeHotKeyMsg(int32_t hotkeyId, VirtualKeyCode vkCode, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override final;
+
+    /// 重写父类方法，请参考父类声明（鼠标消息）
     virtual LRESULT OnNativeMouseWheelMsg(int32_t wheelDelta, const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual LRESULT OnNativeMouseMoveMsg(const UiPoint& pt, uint32_t modifierKey, bool bFromNC, const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual LRESULT OnNativeMouseHoverMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override final;
@@ -1417,8 +1554,12 @@ private:
     virtual LRESULT OnNativeMouseMButtonUpMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual LRESULT OnNativeMouseMButtonDbClickMsg(const UiPoint& pt, uint32_t modifierKey, const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual LRESULT OnNativeCaptureChangedMsg(const NativeMsg& nativeMsg, bool& bHandled) override final;
+
+    /// 重写父类方法，请参考父类声明（窗口关闭与贴边消息）
     virtual LRESULT OnNativeWindowCloseMsg(uint32_t wParam, const NativeMsg& nativeMsg, bool& bHandled) override final;
     virtual void OnNativeWindowPosSnapped(bool bLeftSnap, bool bRightSnap, bool bTopSnap, bool bBottomSnap) override final;
+
+    /// 重写父类方法，请参考父类声明（拖放消息）
     virtual void OnNativeDropEnterMsg(ControlDropType dropType, void* pDropData) override final;
     virtual void OnNativeDropOverMsg(ControlDropType dropType, void* pDropData) override final;
     virtual void OnNativeDropMsg(ControlDropType dropType, void* pDropData) override final;
@@ -1459,7 +1600,7 @@ private:
     //窗口四边可拉伸范围信息
     UiRect m_rcSizeBox;
 
-    //窗口圆角信息
+    //窗口圆角信息(未经DPI缩放)
     UiSize m_szRoundCorner;
 
     //标题栏区域信息
@@ -1480,6 +1621,9 @@ private:
     //界面是否完成首次显示
     bool m_bWindowFirstShown;
 
+    //窗口是否处于激活状态（前台活动窗口），默认true
+    bool m_bWindowActive;
+
     //窗口RGN是否已经更新(窗口第一次创建后，必须有一次设置，否则可能显示异常)
     bool m_bWindowRgnUpdated;
 
@@ -1492,8 +1636,11 @@ private:
     //是否发送了DragEnter消息，确保DragLeave消息匹配
     bool m_bSendDragEnterMsg;
 
-    //是否设置了分层窗口属性
+    //应用层是否显式设置了分层窗口属性（窗口配置XML不算；系统标题栏互斥时不受该标志限制）
     bool m_bLayeredWindowSetFlag;
+
+    //窗口初始化时的阴影状态（来自窗口配置XML中解析后的shadow_attached）
+    bool m_bInitShadowAttached;
 };
 
 } // namespace ui

@@ -113,6 +113,11 @@ public:
     */
     std::string ReadXmlFileData(const FilePath& xmlFilePath, const FilePath& windowResPath = FilePath()) const;
 
+    /** 获取最近一次解析失败的错误信息（包含文件路径、行号、列号和失败原因）
+    *  解析成功时，该信息为空字符串
+    */
+    const DString& GetLastError() const;
+
 public:
     /** 解析出窗口的属性(属性名称保存在Map的Key中，属性的值保存在属性的Value中)
     */
@@ -201,6 +206,11 @@ private:
     */
     void ParseGlobalAttributes(const pugi::xml_node& root);
 
+    /** 解析全局资源中的Include节点：引用同目录的XML文件，注册其中的全局资源（Var/Font/Class/ThemeColor等）
+    * @param [in] node 全局资源中的Include节点
+    */
+    void ParseGlobalIncludeXmlNode(const pugi::xml_node& node);
+
     /** 解析XML节点的子节点
     * @param [in] xmlNode xml节点
     * @param [in] pParent 父控件，可能是普通控件（参数只传入，未用到），也可能是容器（用时转换为容器）
@@ -242,6 +252,10 @@ private:
     /** 当前解析的XML文件路径
     */
     FilePath m_xmlFilePath;
+
+    /** 最近一次解析失败的错误信息（为空字符串表示解析成功）
+    */
+    DString m_lastError;
 
 private:
     /** 本次解析在窗口下添加的Class属性列表

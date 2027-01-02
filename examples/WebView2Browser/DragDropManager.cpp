@@ -57,7 +57,7 @@ bool DragDropManager::StartDragBorwserBox(BrowserBox* browserBox, std::shared_pt
 
         ui::WindowCreateParam createWndParam;
         createWndParam.m_dwStyle = ui::kWS_POPUP;
-        createWndParam.m_dwExStyle = ui::kWS_EX_LAYERED | ui::kWS_EX_NOACTIVATE | ui::kWS_EX_TRANSPARENT;
+        createWndParam.m_dwExStyle = ui::kWS_EX_NOACTIVATE | ui::kWS_EX_TRANSPARENT;
         m_pDragForm->CreateWnd(nullptr, createWndParam);
         ASSERT(m_pDragForm->IsWindow());
         if (m_pDragForm->IsWindow()) {
@@ -145,7 +145,7 @@ void DragDropManager::EndDragBorwserBox(bool bSuccess)
             dragBrowserForm->OnAfterDragBoxCallback(true);
             if (dragBrowserForm->DetachBox(m_pDragingBox)) {
                 BrowserForm* newBrowserForm = BrowserManager::GetInstance()->CreateBrowserForm();
-                if (newBrowserForm->CreateWnd(nullptr, ui::WindowCreateParam(_T("CefBrowser")))) {
+                if (newBrowserForm->CreateWnd(nullptr, ui::WindowCreateParam(_T("WebView2Browser")))) {
                     if (newBrowserForm->AttachBox(m_pDragingBox)) {
                         // 这里设置新浏览器窗口的位置，设置到偏移鼠标坐标100,20的位置
                         ui::UiPoint pt_mouse;

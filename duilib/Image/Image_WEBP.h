@@ -6,6 +6,8 @@
 namespace ui
 {
 /** WEBP格式的图片数据
+*   大文件在加载阶段只解析文件头，完整文件数据在解码线程中读取；
+*   静态图片支持解码阶段直接降采样，动画图片按帧异步解码
 */
 class Image_WEBP: public IAnimationImage
 {
@@ -21,6 +23,9 @@ public:
     * @param [in] bAsyncDecode 是否支持异步线程解码图片数据
     * @param [in] fImageSizeScale 图片缩放百分比
     * @param [in] rcMaxDestRectSize 目标区域大小，用于优化加载性能
+    * @param [in] bAssertEnabled 当遇到图片数据错误时，是否允许断言
+    * @param [in] loadLimits 图片加载限制（防止图片解压炸弹）
+    * @param [out] bLimitExceeded 返回true表示因为超过加载限制而拒绝
     */
     bool LoadImageFile(std::vector<uint8_t>& fileData,
                        const FilePath& imageFilePath,
@@ -28,7 +33,9 @@ public:
                        bool bAsyncDecode,
                        float fImageSizeScale,
                        const UiSize& rcMaxDestRectSize,
-                       bool bAssertEnabled);
+                       bool bAssertEnabled,
+                       const ImageLoadLimits& loadLimits,
+                       bool* bLimitExceeded = nullptr);
 
 public:
     /** 获取图片宽度
@@ -85,6 +92,10 @@ public:
     */
     virtual uint32_t GetDecodedFrameIndex() const override;
 
+    /** 设置异步解码的状态（UI线程提交解码任务前置位，解码任务结束时清除）
+    */
+    virtual void SetAsyncDecoding(bool bDecoding) override;
+
     /** 延迟解码图片数据（可以在多线程中调用）
     * @param [in] nMinFrameIndex 至少需要解码到哪一帧（帧索引号，从0开始编号）
     * @param [in] IsAborted 解码终止终止测试函数，返回true表示终止，否则表示正常操作
@@ -98,6 +109,35 @@ public:
     /** 合并延迟解码图片数据的结果
     */
     virtual bool MergeDelayDecodeData() override;
+
+private:
+    /** 异步解码：加载阶段只读取文件头部的数据，解析静态图片的基本信息
+    *   该方法只支持静态图片（非动画），动画图片仍需要读取完整的文件数据
+    * @param [in] imageFilePath 图片文件路径
+    * @param [in] fImageSizeScale 图片缩放百分比
+    * @param [in] rcMaxDestRectSize 目标区域大小，用于优化加载性能
+    * @param [in] bAssertEnabled 当遇到图片数据错误时，是否允许断言
+    * @param [in] loadLimits 图片加载限制（防止图片解压炸弹）
+    * @param [out] bLimitExceeded 返回true表示图片超过加载限制（需要直接拒绝，不再回退读取完整文件）
+    * @return 返回true表示解析成功（完整的文件数据延迟到解码线程读取），返回false表示需要回退到读取完整文件
+    */
+    bool LoadImageInfoFromFileHeader(const FilePath& imageFilePath,
+                                     float fImageSizeScale,
+                                     const UiSize& rcMaxDestRectSize,
+                                     bool bAssertEnabled,
+                                     const ImageLoadLimits& loadLimits,
+                                     bool& bLimitExceeded);
+
+    /** 准备解码所需的数据：完整的文件数据与解码句柄（可以在多线程中调用）
+    *   加载阶段对于大文件只记录了文件路径，文件数据与解码句柄在此处补齐
+    * @return 返回true表示数据准备成功
+    */
+    bool PrepareDecodeData();
+
+    /** 静态图片的解码（支持解码阶段直接降采样，可以在多线程中调用）
+    * @return 返回解码后的图片帧数据，失败时返回nullptr
+    */
+    AnimationFramePtr DecodeStaticImage();
 
 private:
     /** 私有实现数据

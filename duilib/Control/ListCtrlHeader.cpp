@@ -94,9 +94,9 @@ ListCtrlHeaderItem* ListCtrlHeader::InsertColumn(int32_t columnIndex, const List
         AddItem(pHeaderSplit);
     }
     else {
-        //插入在中间位置        
-        AddItemAt(pHeaderSplit, columnIndex);
-        AddItemAt(pHeaderItem, columnIndex);
+        //插入在中间位置（表头项与分隔控件交错排列，索引需乘以2）
+        AddItemAt(pHeaderSplit, static_cast<size_t>(columnIndex) * 2);
+        AddItemAt(pHeaderItem, static_cast<size_t>(columnIndex) * 2);
     }
 
     //设置属性
@@ -444,10 +444,10 @@ void ListCtrlHeader::OnHeaderColumnCheckStateChanged(ListCtrlHeaderItem* pHeader
     }
 }
 
-void ListCtrlHeader::OnHeaderColumnVisibleChanged()
+void ListCtrlHeader::OnHeaderColumnVisibleChanged(size_t nColumnId)
 {
     if (m_pListCtrl != nullptr) {
-        m_pListCtrl->OnHeaderColumnVisibleChanged();
+        m_pListCtrl->OnHeaderColumnVisibleChanged(nColumnId);
     }
 }
 
@@ -461,6 +461,18 @@ void ListCtrlHeader::OnHeaderColumnSplitDoubleClick(ListCtrlHeaderItem* pHeaderI
 bool ListCtrlHeader::SupportCheckMode() const
 {
     return true;
+}
+
+UiPoint ListCtrlHeader::GetCheckBoxMousePos(const UiPoint& ptMouse) const
+{
+    UiPoint pt(ptMouse);
+    pt.Offset(GetScrollOffsetInScrollBox());
+    //表头左侧的CheckBox固定显示在最左侧，位于冻结列区域内（不随横向滚动移动）：
+    //存在冻结列时，横向的滚动量按0计，使点击判定与冻结列的显示位置保持一致
+    if ((m_pListCtrl != nullptr) && (m_pListCtrl->GetFrozenColumnCount() > 0) && IsShowCheckBox()) {
+        pt.x = ptMouse.x;
+    }
+    return pt;
 }
 
 void ListCtrlHeader::OnPrivateSetChecked()

@@ -45,9 +45,44 @@ private:
     bool OnClicked(const ui::EventArgs& msg);
     bool OnNavigate(const ui::EventArgs& msg);
 
+    /** 更新前进、后退按钮的可用状态
+    */
+    void UpdateNavigationButtonState();
+
+    /** 处理浏览器的快捷键
+    * @param[in] vkCode 虚拟键盘代码
+    * @return bool true 表示已处理，false 表示未处理
+    */
+    bool HandleShortcutKey(ui::VirtualKeyCode vkCode);
+
 private:
+    /** 网页控件
+    */
     ui::WebView2Control* m_pWebView2Control;
-    ui::RichEdit* m_pEditUrl;
+
+    /** 地址栏
+    */
+    ui::UrlBar* m_pUrlBar;
+
+    /** 网页标题
+    */
+    ui::Label* m_pTitleLabel;
+
+    /** 后退按钮
+    */
+    ui::Button* m_pBtnBack;
+
+    /** 前进按钮
+    */
+    ui::Button* m_pBtnForward;
+
+    /** 刷新按钮
+    */
+    ui::Button* m_pBtnRefresh;
+
+    /** 停止按钮
+    */
+    ui::Button* m_pBtnStop;
 };
 
 #endif //EXAMPLES_MAIN_FORM_H_

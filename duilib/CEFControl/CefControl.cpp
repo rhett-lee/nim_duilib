@@ -179,16 +179,22 @@ CefString CefControl::GetURL()
 std::string CefControl::GetUTF8URL()
 {
     if (m_pBrowserHandler.get() && m_pBrowserHandler->GetBrowser().get()) {
-        return ui::StringConvert::WStringToUTF8((const wchar_t*)GetURL().c_str());
+        //CefString::ToString() 在所有平台均返回 UTF-8 字符串：
+        //Windows 上 CefString 底层为宽字符，Linux/macOS 上底层为 UTF-8，
+        //因此不能统一按 wchar_t* 转换（否则非 Windows 平台会得到乱码）
+        return GetURL().ToString();
     }
-    return CefString();
+    return std::string();
 }
 
 CefString CefControl::GetMainURL(const CefString& url)
 {
     std::string temp = url.ToString();
-    size_t end_pos = temp.find("#") == std::string::npos ? temp.length() : temp.find("#");
-    temp = temp.substr(0, end_pos);
+    size_t end_pos = temp.find('#');
+    if (end_pos != std::string::npos) {
+        //只保留"#"号前面的地址
+        temp.resize(end_pos);
+    }
     return CefString(temp.c_str());
 }
 
@@ -272,10 +278,11 @@ bool CefControl::OnExecuteCppCallbackFunc(int cpp_callback_id, const CefString& 
 {
     if (m_jsBridge.get()) {
         if (m_jsCallbackThreadId != -1) {
-            ui::GlobalManager::Instance().Thread().PostTask(m_jsCallbackThreadId, [this, cpp_callback_id, json_string]
+            //当前不在回调线程，转接到回调线程执行（使用弱回调，避免控件销毁后再执行）
+            GlobalManager::Instance().Thread().PostTask(m_jsCallbackThreadId, ToWeakCallback([this, cpp_callback_id, json_string]()
                 {
                     m_jsBridge->ExecuteCppCallbackFunc(cpp_callback_id, json_string);
-                });
+                }));
         }
         else {
             return m_jsBridge->ExecuteCppCallbackFunc(cpp_callback_id, json_string);
@@ -537,7 +544,10 @@ void CefControl::DettachDevTools()
     bool bAttachedDevTools = m_bAttachedDevTools;
     m_bAttachedDevTools = false;
 
-    auto browser = m_pBrowserHandler->GetBrowser();
+    CefRefPtr<CefBrowser> browser;
+    if (m_pBrowserHandler != nullptr) {
+        browser = m_pBrowserHandler->GetBrowser();
+    }
     if ((browser != nullptr) && (browser->GetHost() != nullptr)) {
         browser->GetHost()->CloseDevTools();
     }
@@ -715,19 +725,24 @@ void CefControl::OnDownloadImageFinished(const CefString& image_url,
                                          CefRefPtr<CefImage> image)
 {
     ASSERT(CefCurrentlyOn(TID_UI));
+    auto doCallback = [this, image_url, http_status_code, image]() {
+        m_favIconUrl = image_url;
+        CefRefPtr<CefBrowser> browser = GetCefBrowser();
+        if (m_pfnDownloadFavIconFinished) {
+            m_pfnDownloadFavIconFinished(browser, image_url, http_status_code, image);
+        }
+        else if (m_pCefControlEventHandler) {
+            m_pCefControlEventHandler->OnDownloadFavIconFinished(browser, image_url, http_status_code, image);
+        }
+    };
     if (!GlobalManager::Instance().IsInUIThread()) {
-        GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, ToWeakCallback([this, image_url, http_status_code, image]() {
-            m_favIconUrl = image_url;
-            CefRefPtr<CefBrowser> browser = GetCefBrowser();
-            if (m_pfnDownloadFavIconFinished) {
-                m_pfnDownloadFavIconFinished(browser, image_url, http_status_code, image);
-            }
-            else if (m_pCefControlEventHandler) {
-                m_pCefControlEventHandler->OnDownloadFavIconFinished(browser, image_url, http_status_code, image);
-            }
-            }));
+        //当前在CEF的UI线程，需要转接到主进程的UI线程
+        GlobalManager::Instance().Thread().PostTask(ui::kThreadUI, ToWeakCallback(doCallback));
     }
-    
+    else {
+        //已经在主进程的UI线程，直接处理（否则回调不会被执行）
+        doCallback();
+    }
 }
 
 bool CefControl::ReDownloadFavIcon()
@@ -1203,7 +1218,8 @@ bool CefControl::IsCallbackExists(CefCallbackID nCallbackID)
     case CefCallbackID::OnResourceResponse:         return m_pfnResourceResponse != nullptr;
     case CefCallbackID::OnResourceLoadComplete:     return m_pfnResourceLoadComplete != nullptr;
     case CefCallbackID::OnProtocolExecution:        return m_pfnProtocolExecution != nullptr;
-    case CefCallbackID::OnAddressChange:            return m_pfnUrlChange != nullptr;
+    //只关联了主页面 URL 变化回调时，也需要接收 OnAddressChange 事件
+    case CefCallbackID::OnAddressChange:            return (m_pfnUrlChange != nullptr) || (m_pfnMainUrlChange != nullptr);
     case CefCallbackID::OnFaviconURLChange:         return m_pfnFaviconURLChange != nullptr;
     case CefCallbackID::OnFullscreenModeChange:     return m_pfnFullscreenModeChange != nullptr;
     case CefCallbackID::OnStatusMessage:            return m_pfnStatusMessage != nullptr;

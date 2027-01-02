@@ -14,6 +14,7 @@ enum class SkTextEncoding;
 namespace ui 
 {
 class IRender;
+class TextGlyphRunList;
 
 /** RichText格式文本的绘制实现
 */
@@ -28,25 +29,45 @@ public:
 public:
 
     /** 绘制格式文本
+    * @return 返回文字内容的宽度和高度（宽度为内容的最大行宽，高度为内容总高度）；返回值与入参坐标系无关，始终以(0,0)为起点
     */
-    void InternalDrawRichText(const UiRect& rcTextRect,
-                              const UiSize& szScrollOffset,
-                              IRenderFactory* pRenderFactory, 
-                              const std::vector<RichTextData>& richTextData,                   
-                              uint8_t uFade,
-                              bool bMeasureOnly,
-                              RichTextLineInfoParam* pLineInfoParam,
-                              std::shared_ptr<DrawRichTextCache>* pDrawRichTextCache,
-                              std::vector<std::vector<UiRect>>* pRichTextRects);
+    UiRect InternalDrawRichText(const UiRect& rcTextRect,
+                                const UiSize& szScrollOffset,
+                                IRenderFactory* pRenderFactory,
+                                const RichTextDataList& richTextData,
+                                uint8_t uFade,
+                                bool bMeasureOnly,
+                                RichTextLineInfoParam* pLineInfoParam,
+                                std::shared_ptr<DrawRichTextCache>* pDrawRichTextCache,
+                                std::vector<std::vector<UiRect>>* pRichTextRects,
+                                const RichTextDrawWindow* pDrawWindow = nullptr);
+
+    /** 创建格式文本的绘制缓存（只构建指定物理行窗口内的行，用于按可视区域懒构建缓存）
+    * @param [in] rcTextRect 绘制文本的矩形区域
+    * @param [in] szScrollOffset 滚动条位置
+    * @param [in] pRenderFactory 渲染接口工厂
+    * @param [in] richTextData 窗口内的格式化文字内容（与 drawWindow 指定的物理行范围对应）
+    * @param [in] drawWindow 构建窗口的参数
+    * @param [out] pDrawRichTextCache 返回绘制缓存
+    * @return 返回true表示创建成功
+    */
+    bool CreateDrawRichTextCacheInRange(const UiRect& rcTextRect,
+                                        const UiSize& szScrollOffset,
+                                        IRenderFactory* pRenderFactory,
+                                        const RichTextDataList& richTextData,
+                                        const RichTextDrawWindow& drawWindow,
+                                        std::shared_ptr<DrawRichTextCache>& pDrawRichTextCache);
 
     /** 判断RichText的绘制缓存是否有效
     * @param [in] textRect 绘制文本的矩形区域
     * @param [in] richTextData 格式化文字内容，返回文字绘制的区域
     * @param [out] spDrawRichTextCache 返回绘制缓存
+    * @param [in] bCompareTextColor 是否比较文字颜色；为false时忽略颜色差异（颜色在绘制时覆盖）
     */
     bool IsValidDrawRichTextCache(const UiRect& textRect,
-                                  const std::vector<RichTextData>& richTextData,
-                                  const std::shared_ptr<DrawRichTextCache>& spDrawRichTextCache);
+                                  const RichTextDataList& richTextData,
+                                  const std::shared_ptr<DrawRichTextCache>& spDrawRichTextCache,
+                                  bool bCompareTextColor = true);
 
     /** 更新RichText的绘制缓存(增量计算)
     * @param [in] spOldDrawRichTextCache 需要更新的缓存
@@ -61,7 +82,7 @@ public:
     */
     bool UpdateDrawRichTextCache(std::shared_ptr<DrawRichTextCache>& spOldDrawRichTextCache,
                                  const std::shared_ptr<DrawRichTextCache>& spUpdateDrawRichTextCache,
-                                 std::vector<RichTextData>& richTextDataNew,
+                                 RichTextDataList& richTextDataNew,
                                  size_t nStartLine,
                                  const std::vector<size_t>& modifiedLines,
                                  size_t nModifiedRows,
@@ -80,13 +101,15 @@ public:
     * @param [in] rowXOffset 每行的横向偏移列表（逻辑行）
     * @param [in] uFade 透明度（0 - 255）
     * @param [out] pRichTextRects 如果不为nullptr，则返回richTextData中每个数据绘制的矩形范围列表
+    * @param [in] pTextColors 每个数据绘制时使用的文字颜色（下标与richTextData对应）；不为nullptr时覆盖缓存中的颜色
     */
     void DrawRichTextCacheData(const std::shared_ptr<DrawRichTextCache>& spDrawRichTextCache,
                                const UiRect& textRect,
                                const UiSize& szNewScrollOffset,
                                const std::vector<int32_t>& rowXOffset,
                                uint8_t uFade,
-                               std::vector<std::vector<UiRect>>* pRichTextRects = nullptr);
+                               std::vector<std::vector<UiRect>>* pRichTextRects = nullptr,
+                               const std::vector<UiColor>* pTextColors = nullptr);
 
 private:
     /** 将文本按照换行符（'\r'或者'\n'）切分为多行
@@ -101,12 +124,12 @@ private:
     * @param [in] nLineTextIndex 文本物理行号（即换行符'\n'切分的行）
     * @param [in] nLineTextRowIndex 物理行内的逻辑行号(每个物理行中，从0开始编号)
     * @param [in] xPos 字符绘制的X坐标
-    * @param [in] yPos 字符绘制的Y坐标
+    * @param [in] nRowTop 当前行的顶部Y坐标（行内文字因内联图片等原因下移时，行的顶部不变）
     * @param [in] glyphWidth 当前字符的绘制宽度
-    * @param [in] nRowHeight 当前行高
+    * @param [in] nRowHeight 当前行高（行内出现更高的内容时会增大）
     */
     void OnDrawUnicodeChar(RichTextLineInfoParam* pLineInfoParam, DStringW::value_type ch, uint8_t glyphChars, size_t glyphCount,
-                           size_t nLineTextIndex, uint32_t nLineTextRowIndex, float xPos, int32_t yPos, float glyphWidth, int32_t nRowHeight);
+                           size_t nLineTextIndex, uint32_t nLineTextRowIndex, float xPos, int32_t nRowTop, float glyphWidth, int32_t nRowHeight);
 
     /** 按设置的属性，绘制文字，由外部指定字符编码
     */
@@ -118,6 +141,24 @@ private:
     */
     void DrawTextString(const UiRect& textRect, const DString& strText, uint32_t uFormat,
                         const SkPaint& skPaint, IFont* pFont) const;
+
+    /** 绘制一段文本，支持字间距与两端对齐的额外间距
+    * @param [in] textRect 绘制区域
+    * @param [in] textView 文本内容
+    * @param [in] textCharSize 单个字符的字节数
+    * @param [in] textEncoding 文本编码
+    * @param [in] uFormat 绘制格式（参见 enum DrawStringFormat）
+    * @param [in] skPaint 绘制属性
+    * @param [in] pFont 字体
+    * @param [in] fSpacing 额外的字间距（像素），为0时按默认间距绘制
+    * @param [in] pGlyphRuns 布局阶段产出的字形运行结果，不为nullptr时直接批量提交（不再重新断行/解析字形）
+    * @param [in] fGlyphRunsWidth pGlyphRuns 中所有字形的宽度之和（用于水平对齐）
+    */
+    void DrawTextRun(const UiRect& textRect, const std::wstring_view& textView, size_t textCharSize,
+                     SkTextEncoding textEncoding, uint32_t uFormat,
+                     const SkPaint& skPaint, IFont* pFont, float fSpacing,
+                     const TextGlyphRunList* pGlyphRuns = nullptr,
+                     float fGlyphRunsWidth = 0) const;
 
     /** 获取文本编码
     */

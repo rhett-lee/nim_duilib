@@ -7,6 +7,11 @@
 
 #include "duilib/Core/Box.h"
 #include "duilib/Core/GlobalManager.h"
+#include "duilib/Utils/LogUtil.h"
+
+#if defined (DUILIB_BUILD_FOR_SDL)
+    #include "duilib/Core/VideoDriverUtil_SDL.h"
+#endif
 
 namespace ui {
 
@@ -38,6 +43,23 @@ void CefControlNative::Init()
         ::SetWindowLong(hWnd, GWL_STYLE, style | WS_CLIPSIBLINGS | WS_CLIPCHILDREN);
         //无法在分层窗口内使用本控件, Native模式不支持分层窗口
         ASSERT((::GetWindowLong(hWnd, GWL_EXSTYLE) & WS_EX_LAYERED) == 0 && _T("CefControlNative::Init WS_EX_LAYERED error!"));
+
+        //CEF控件是原生子窗口模式：CEF页面(子窗口)获得键盘焦点后，SDL平台会误认为窗口仍有焦点，
+        //导致点击地址栏等普通控件时，键盘焦点无法从页面切换回该控件(现象是页面与控件双焦点、
+        //地址栏无法输入中文)；开启该开关后，设置普通控件焦点时会把窗口焦点一并设置回来
+        //(设置CEF控件自身的焦点时，不会与原生子窗口争抢输入焦点)
+        GetWindow()->SetCheckSetWindowFocus(true);
+#elif defined (DUILIB_BUILD_FOR_LINUX_LIKE) && defined (DUILIB_BUILD_FOR_SDL)
+        //CEF的真窗口(子窗口)模式不支持分层窗口：
+        //Linux(X11)下分层窗口是32位ARGB窗口(depth=32)，CEF创建的子窗口(depth=24)会失败，导致网页无法显示。
+        //此类窗口需要关闭自绘阴影(layered_window="false"、shadow_attached="false")
+        const bool bIsLayeredWindow = GetWindow()->NativeWnd()->IsLayeredWindow();
+        if (bIsLayeredWindow) {
+            LogUtil::OutputLine(_T("CefControlNative::Init: CEF真窗口模式不支持分层窗口(Linux/X11)，")
+                                _T("请为该窗口设置 shadow_attached=\"false\"、layered_window=\"false\"，")
+                                _T("或改用离屏渲染模式(bEnableOffScreenRendering = true)"));
+        }
+        ASSERT(!bIsLayeredWindow && _T("CefControlNative::Init layered window error!"));
 #endif
         m_pBrowserHandler = new CefBrowserHandler;
         m_pBrowserHandler->SetHostWindow(GetWindow());
@@ -94,14 +116,15 @@ void CefControlNative::ReCreateBrowser()
 #endif
     UiRect rc = GetRect();
     Dpi().ClientSizeToWindowSize(rc);
-    CefRect rect = { rc.left, rc.top, rc.right, rc.bottom};
+    //注意：CefRect 的第三个/第四个参数是宽和高，不能传入 UiRect 的 right/bottom
+    CefRect rect = { rc.left, rc.top, rc.Width(), rc.Height() };
 #ifdef DUILIB_BUILD_FOR_WIN
     //Windows
     window_info.SetAsChild(pWindow->NativeWnd()->GetHWND(), rect);
-#elif defined (DUILIB_BUILD_FOR_LINUX) || defined (DUILIB_BUILD_FOR_FREEBSD)
+#elif defined (DUILIB_BUILD_FOR_LINUX_LIKE)
     //Linux
     CefWindowHandle hParenWindow = (CefWindowHandle)pWindow->NativeWnd()->GetX11WindowNumber();
-    if (pWindow->NativeWnd()->IsVideoDriverWayland()) {
+    if (VideoDriverUtil::IsWayland()) {
         hParenWindow = (CefWindowHandle)pWindow->NativeWnd()->GetWaylandDisplayPointer();
     }
     window_info.SetAsChild(hParenWindow, rect);
@@ -226,7 +249,7 @@ std::shared_ptr<IBitmap> CefControlNative::MakeImageSnapshot()
     int32_t width = 0;
     int32_t height = 0;
     bool bRet = CaptureCefWindowBitmap(GetCefWindowHandle(), bitmap, width, height);
-    if (bRet && (width > 0) && (height > 0) && ((int32_t)bitmap.size() == (width * height * 4))) {
+    if (bRet && (width > 0) && (height > 0) && (bitmap.size() == (size_t)width * height * 4)) {
         std::shared_ptr<IBitmap> spBitmap;
         IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
         ASSERT(pRenderFactory != nullptr);
@@ -241,11 +264,6 @@ std::shared_ptr<IBitmap> CefControlNative::MakeImageSnapshot()
         return spBitmap;
     }
     return nullptr;
-}
-
-bool CefControlNative::IsCefNative() const
-{
-    return true;
 }
 
 } //namespace ui

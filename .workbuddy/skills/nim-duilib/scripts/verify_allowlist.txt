@@ -1,0 +1,64 @@
+# nim_duilib 文档校验豁免名单
+#
+# 用途：verify_docs.py 会检查文档里引用的控件宏（DUI_CTR_*）、事件名（kEvent*）、
+#       类名（ui::Xxx）、字体 ID、语义色名是否真实存在于源码。下列名字属于
+#       **示例占位符 / 通配写法 / 尚未落地的规划项**，是文档有意引用的，不算漂移。
+#
+# 语法：
+#   <glob> :: <名字1> <名字2> ...
+#       glob 相对于仓库根（也可用文件名匹配），支持 * 通配；多个 glob 用空格分隔。
+#       glob 与名字列表之间用 "::" 分隔。
+#   :: <名字1> <名字2> ...
+#       不限定文件，对所有被扫描文档生效。
+#   # 开头为注释，空行忽略。
+#
+# 维护约定：优先写带 glob 的形式，避免豁免范围过大让检查失去敏感度。
+#         本文件只登记"故意引用"，不得用于掩盖真实漂移。
+
+# ---------------------------------------------------------------------------
+# 文档正文中的示例占位符
+# ---------------------------------------------------------------------------
+docs/Control.md docs/Control.en.md :: kEventReportViewSubItemFilled
+docs/ThemeColor.md docs/ThemeColor.en.md :: bg_selected_inactive bg_text_highlight
+docs/XmlEvents.md docs/XmlEvents.en.md :: kEventReportViewSubItemFilled
+
+# ---------------------------------------------------------------------------
+# 规划 / 设计文档中"已移除"或"尚未落地"的名字
+# ---------------------------------------------------------------------------
+docs/misc/ListCtrl-Roadmap.md docs/misc/ListCtrl-Roadmap.en.md :: kEventReportViewSubItemFilled ListCtrlSubItemSortFlag
+docs/misc/ListCtrl单元格交互与结构升级设计方案.md :: kEventCurrentCellChanged kEventCellSelectionChanged kEventCellsCopied kEventCellEditBegin kEventCellEditCommit kEventCellEditCancel kEventCellsMerged kEventCellsUnmerged kEventItemExpandedChanged kEventGroupCollapsedChanged kEventRowMoved kEventSubItemCustomPaint kEventReportViewSubItemFilled AttachReportViewSubItemFilled
+docs/misc/Development-Plan.md :: bg_selected_inactive bg_text_highlight color_picker_new_color_edit
+
+# ---------------------------------------------------------------------------
+# Skill 文档 / LLM 参考中的举例名
+# ---------------------------------------------------------------------------
+api-reference.md nim-duilib-llm-reference.md :: btn_default
+new-control.md :: DUI_CTR_XXX
+event-handler.md nim-duilib-event-handler.md :: kEventResize
+theme.md nim-duilib-theme.md :: my_card my_title_font my_font_16 bk_main_wnd_title
+pitfalls.md :: kEventResize kEventChecked kEventTextChange kEventSelChange kEventValueChange kEventVisibleChange kEventStateChange kEventXxx
+
+# ---------------------------------------------------------------------------
+# 示例代码中的局部辅助函数（带 ui:: 限定但非公开 API，仅示例内部使用）
+# ---------------------------------------------------------------------------
+examples/controls/TreeGridForm.cpp :: TreeGridLangText
+
+# ---------------------------------------------------------------------------
+# 示例主题 XML 的 tooltip 描述性文字（仅作提示标签，并非真实控件类引用）
+# ---------------------------------------------------------------------------
+bin/resources/themes/default/controls/controls.xml :: Buttons Checkbox
+bin/resources/themes/default/controls/menu/settings_menu.xml :: Checkbox
+
+# ---------------------------------------------------------------------------
+# ChatMessageList 控件的 XML 属性名（非语义色名，校验脚本按色名规则误判）
+# ---------------------------------------------------------------------------
+docs/Control.md docs/Control.en.md :: text_font text_color_self text_color_other
+
+# ---------------------------------------------------------------------------
+# ColorPicker 的 XML 属性名 / 控件 name / 皮肤目录名
+# （color_type 是属性名，color_picker_custom_* 与 color_picker_new_color_edit
+#   是 XML 控件 name，color_picker_demo 是皮肤目录名——均非语义色名）
+# ---------------------------------------------------------------------------
+# 拾色器控件/属性名（不是语义色名，被 color_* 正则误判）
+docs/Control.md docs/Control.en.md :: color_type color_picker_custom_spectrum color_picker_custom_regular color_picker_new_color_edit
+docs/Examples.md docs/Examples.en.md :: color_picker_demo

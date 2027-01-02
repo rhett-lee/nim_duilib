@@ -14,21 +14,25 @@ namespace ui
 {
 LabelImpl::LabelImpl(Control* pOwner):
     m_pOwner(pOwner),
+    m_pLabelOwner(dynamic_cast<LabelOwner*>(pOwner)),
     m_sFontId(),
+    m_sTextCache(),
+    m_pTextColorMap(),
+    m_pFont(nullptr),
+    m_pExtras(),
     m_uTextStyle(TEXT_LEFT | TEXT_VCENTER | TEXT_END_ELLIPSIS | TEXT_SINGLELINE),
-    m_bSingleLine(true),
-    m_bAutoShowToolTipEnabled(false),
-    m_bAutoShowTooltip(false),
-    m_bReplaceNewline(false),
+    m_nFontCacheVersion(0),
+    m_flags(),
     m_fSpacingMul(1.0f),
     m_fSpacingAdd(0),
     m_fWordSpacing(0),
-    m_bVerticalText(false),
-    m_bUseFontHeight(true),
-    m_bRotate90ForAscii(true),
-    m_rcTextPadding(),
-    m_bRichText(false)
+    m_rcTextPadding()
 {
+    //布尔标志的默认值（其余标志由m_flags()初始化为false）
+    m_flags.m_bSingleLine = true;
+    m_flags.m_bUseFontHeight = true;
+    m_flags.m_bRotate90ForAscii = true;
+
     Box* pBox = dynamic_cast<Box*>(pOwner);
     if (pBox != nullptr) {
         pOwner->SetFixedWidth(UiFixedInt::MakeStretch(), false, false);
@@ -38,12 +42,11 @@ LabelImpl::LabelImpl(Control* pOwner):
         pOwner->SetFixedWidth(UiFixedInt::MakeAuto(), false, false);
         pOwner->SetFixedHeight(UiFixedInt::MakeAuto(), false, false);
     }
-    m_pTextDrawer = std::make_unique<TextDrawer>();
 }
 
 LabelImpl::~LabelImpl()
 {
-    m_pTextDrawer.reset();
+    m_pExtras.reset();
 }
 
 bool LabelImpl::OnSetAttribute(const DString& strName, const DString& strValue)
@@ -104,7 +107,7 @@ bool LabelImpl::OnSetAttribute(const DString& strName, const DString& strValue)
             m_uTextStyle |= TEXT_BOTTOM;
         }
         else if (strValue.find(_T("vjustify")) != DString::npos) {
-            //垂直对齐：靠下
+            //垂直对齐：两端对齐
             m_uTextStyle &= ~TEXT_VALIGN_ALL;
             m_uTextStyle |= TEXT_VJUSTIFY;
         }
@@ -129,7 +132,8 @@ bool LabelImpl::OnSetAttribute(const DString& strName, const DString& strValue)
         SetSingleLine(StringUtil::IsValueTrue(strValue));
     }
     else if ((strName == _T("multi_line")) || (strName == _T("multiline"))) {
-        SetSingleLine(strValue != _T("true"));
+        //与其他布尔属性保持一致：支持 "true"/"1"
+        SetSingleLine(!StringUtil::IsValueTrue(strValue));
     }
     else if (strName == _T("text")) {
         SetText(strValue);
@@ -208,20 +212,34 @@ bool LabelImpl::OnSetAttribute(const DString& strName, const DString& strValue)
 
 void LabelImpl::OnWindowChanged()
 {
-    //RichText模式时，绘制缓存需要重新生成
-    m_pTextDrawer->SetTextChanged();
+    //RichText模式时，绘制缓存需要重新生成；同时同步RichText关联的窗口
+    if ((m_pExtras != nullptr) && (m_pExtras->m_pTextDrawer != nullptr)) {
+        m_pExtras->m_pTextDrawer->OnWindowChanged(m_pOwner);
+    }
+    InvalidateTextCache();
+    InvalidateMeasureCache();
 }
 
 void LabelImpl::OnLanguageChanged()
 {
+    //RichText模式时，绘制缓存需要重新生成；必须先失效缓存，再重新测量
+    InvalidateRichTextCache();
+    InvalidateTextCache();
+    InvalidateMeasureCache();
     CheckShowToolTip();
+}
 
-    //RichText模式时，绘制缓存需要重新生成
-    m_pTextDrawer->SetTextChanged();
+void LabelImpl::OnThemeChanged()
+{
+    //RichText模式时，文本颜色在解析时已按主题色解析为颜色值，需要使解析缓存失效
+    InvalidateRichTextCache();
 }
 
 void LabelImpl::OnDpiScaleChanged(uint32_t nOldDpiScale, uint32_t /*nNewDpiScale*/)
 {
+    //DPI变化后，字体缓存需要重新查询
+    m_pFont = nullptr;
+
     UiPadding rcTextPadding = GetTextPadding();
     rcTextPadding = m_pOwner->Dpi().GetScalePadding(rcTextPadding, nOldDpiScale);
     SetTextPadding(rcTextPadding, false);
@@ -237,7 +255,7 @@ void LabelImpl::OnDpiScaleChanged(uint32_t nOldDpiScale, uint32_t /*nNewDpiScale
     SetWordSpacing(fWordSpacing, false);
 
     //RichText模式时，绘制缓存需要重新生成
-    m_pTextDrawer->SetTextChanged();
+    InvalidateRichTextCache();
 }
 
 uint32_t LabelImpl::GetValidTextStyle(uint32_t nTextFormat)
@@ -295,16 +313,24 @@ uint32_t LabelImpl::GetValidTextStyle(uint32_t nTextFormat)
 
 DString LabelImpl::GetText() const
 {
-    DString strText = m_sText.c_str();
-    if (strText.empty() && !m_sTextId.empty()) {
-        strText = GlobalManager::Instance().Lang().GetStringByID(m_sTextId.c_str());
+    //快速路径：有字面文本且无需换行符替换时无需缓存，避免额外占用内存
+    if (!m_flags.m_bReplaceNewline && !m_sText.empty()) {
+        return m_sText.c_str();
     }
+    if (!m_flags.m_bTextCacheValid) {
+        DString strText = m_sText.c_str();
+        if (strText.empty() && !m_sTextId.empty()) {
+            strText = GlobalManager::Instance().Lang().GetStringByID(m_sTextId.c_str());
+        }
 
-    if (IsReplaceNewline()) {
-        //将反斜杠+n这两个字符替换成换行符
-        StringUtil::ReplaceAll(_T("\\n"), _T("\n"), strText);
+        if (m_flags.m_bReplaceNewline) {
+            //将反斜杠+n这两个字符替换成换行符
+            StringUtil::ReplaceAll(_T("\\n"), _T("\n"), strText);
+        }
+        m_sTextCache = strText.c_str();
+        m_flags.m_bTextCacheValid = true;
     }
-    return strText;
+    return m_sTextCache.c_str();
 }
 
 void LabelImpl::SetText(const DString& strText)
@@ -313,8 +339,12 @@ void LabelImpl::SetText(const DString& strText)
         return;
     }
     m_sText = strText;
+    InvalidateTextCache();
+    InvalidateMeasureCache();
+    //必须先使RichText的解析缓存失效，再重新布局：
+    //重新布局时会重新测量文本（OnEstimateText），若缓存未失效，自动宽高会按旧文本计算
+    InvalidateRichTextCache();
     m_pOwner->RelayoutOrRedraw();
-    m_pTextDrawer->SetTextChanged();
     CheckShowToolTip();
 }
 
@@ -329,8 +359,11 @@ void LabelImpl::SetTextId(const DString& strTextId)
         return;
     }
     m_sTextId = strTextId;
+    InvalidateTextCache();
+    InvalidateMeasureCache();
+    //先使RichText的解析缓存失效，再重新布局，避免自动宽高使用旧语言的文本计算
+    InvalidateRichTextCache();
     m_pOwner->RelayoutOrRedraw();
-    m_pTextDrawer->SetTextChanged();
     CheckShowToolTip();
 }
 
@@ -343,9 +376,8 @@ std::string LabelImpl::GetUTF8Text() const
 void LabelImpl::SetUTF8Text(const std::string& strText)
 {
     DString strOut = StringConvert::UTF8ToT(strText);
-    LabelOwner* pLabelOwner = dynamic_cast<LabelOwner*>(m_pOwner);
-    if (pLabelOwner != nullptr) {
-        pLabelOwner->SetText(strOut);
+    if (m_pLabelOwner != nullptr) {
+        m_pLabelOwner->SetText(strOut);
     }
     else {
         SetText(strOut);
@@ -355,9 +387,8 @@ void LabelImpl::SetUTF8Text(const std::string& strText)
 void LabelImpl::SetUTF8TextId(const std::string& strTextId)
 {
     DString strOut = StringConvert::UTF8ToT(strTextId);
-    LabelOwner* pLabelOwner = dynamic_cast<LabelOwner*>(m_pOwner);
-    if (pLabelOwner != nullptr) {
-        pLabelOwner->SetTextId(strOut);
+    if (m_pLabelOwner != nullptr) {
+        m_pLabelOwner->SetTextId(strOut);
     }
     else {
         SetTextId(strOut);
@@ -367,9 +398,8 @@ void LabelImpl::SetUTF8TextId(const std::string& strTextId)
 std::string LabelImpl::GetUTF8TextId() const
 {
     DString textId;
-    LabelOwner* pLabelOwner = dynamic_cast<LabelOwner*>(m_pOwner);
-    if (pLabelOwner != nullptr) {
-        textId = pLabelOwner->GetTextId();
+    if (m_pLabelOwner != nullptr) {
+        textId = m_pLabelOwner->GetTextId();
     }
     else {
         textId = GetTextId();
@@ -379,32 +409,31 @@ std::string LabelImpl::GetUTF8TextId() const
 
 void LabelImpl::SetRichText(bool bRichText)
 {
-    if (m_bRichText != bRichText) {
-        m_bRichText = bRichText;
-        m_pOwner->Invalidate();
+    if (m_flags.m_bRichText != bRichText) {
+        m_flags.m_bRichText = bRichText;
+        //普通文本与富文本的解析、测量结果不同，需要使绘制缓存失效并重新布局
+        InvalidateRichTextCache();
+        InvalidateMeasureCache();
+        m_pOwner->RelayoutOrRedraw();
+        CheckShowToolTip();
     }
 }
 
 bool LabelImpl::IsRichText() const
 {
-    return m_bRichText;
+    return m_flags.m_bRichText;
 }
 
 bool LabelImpl::IsTextEquals(const DString& text) const
 {
-    if (m_sText.empty() && !m_sTextId.empty()) {
-        return StringUtil::StringCompare(GetText().c_str(), text.c_str()) == 0;
-    }
-    else {
-        return StringUtil::StringCompare(m_sText.c_str(), text.c_str()) == 0;
-    }
+    //与GetText()保持一致：文本ID、换行符替换等处理结果参与比较
+    return StringUtil::StringCompare(GetText().c_str(), text.c_str()) == 0;
 }
 
 DString LabelImpl::GetOwnerText() const
 {
-    LabelOwner* pLabelOwner = dynamic_cast<LabelOwner*>(m_pOwner);
-    if (pLabelOwner != nullptr) {
-        return pLabelOwner->GetText();
+    if (m_pLabelOwner != nullptr) {
+        return m_pLabelOwner->GetText();
     }
     else {
         return GetText();
@@ -413,42 +442,53 @@ DString LabelImpl::GetOwnerText() const
 
 void LabelImpl::SetAutoShowToolTipEnabled(bool bAutoShow)
 {
-    m_bAutoShowToolTipEnabled = bAutoShow;
+    m_flags.m_bAutoShowToolTipEnabled = bAutoShow;
     CheckShowToolTip();
 }
 
 bool LabelImpl::IsAutoShowToolTipEnabled() const
 {
-    return m_bAutoShowToolTipEnabled;
+    return m_flags.m_bAutoShowToolTipEnabled;
 }
 
 void LabelImpl::SetReplaceNewline(bool bReplaceNewline)
 {
-    m_bReplaceNewline = bReplaceNewline;
+    if (m_flags.m_bReplaceNewline != bReplaceNewline) {
+        m_flags.m_bReplaceNewline = bReplaceNewline;
+        //换行符替换会改变实际显示的文本内容，需要使解析缓存失效并重新布局
+        InvalidateTextCache();
+        InvalidateMeasureCache();
+        InvalidateRichTextCache();
+        m_pOwner->RelayoutOrRedraw();
+        CheckShowToolTip();
+    }
 }
 
 bool LabelImpl::IsReplaceNewline() const
 {
-    return m_bReplaceNewline;
+    return m_flags.m_bReplaceNewline;
 }
 
 void LabelImpl::SetVerticalText(bool bVerticalText)
 {
-    if (m_bVerticalText != bVerticalText) {
-        m_bVerticalText = bVerticalText;
-        if (m_bVerticalText) {
+    if (m_flags.m_bVerticalText != bVerticalText) {
+        m_flags.m_bVerticalText = bVerticalText;
+        if (m_flags.m_bVerticalText) {
             m_uTextStyle |= TEXT_VERTICAL;
         }
         else {
             m_uTextStyle &= ~TEXT_VERTICAL;
         }
-        m_pOwner->Invalidate();
+        //文本方向变化会改变测量宽高，需要重新布局
+        InvalidateMeasureCache();
+        m_pOwner->RelayoutOrRedraw();
+        CheckShowToolTip();
     }
 }
 
 bool LabelImpl::IsVerticalText() const
 {
-    return m_bVerticalText;
+    return m_flags.m_bVerticalText;
 }
 
 void LabelImpl::SetLineSpacing(float mul, float add, bool bNeedDpiScale)
@@ -465,7 +505,10 @@ void LabelImpl::SetLineSpacing(float mul, float add, bool bNeedDpiScale)
     if ((mul != m_fSpacingMul) || (add != m_fSpacingAdd)) {
         m_fSpacingMul = mul;
         m_fSpacingAdd = add;
-        m_pOwner->Invalidate();
+        //行间距影响文本的测量高度，需要重新布局
+        InvalidateMeasureCache();
+        m_pOwner->RelayoutOrRedraw();
+        CheckShowToolTip();
     }
 }
 
@@ -489,9 +532,10 @@ void LabelImpl::SetWordSpacing(float fWordSpacing, bool bNeedDpiScale)
     }
     if (m_fWordSpacing != fWordSpacing) {
         m_fWordSpacing = fWordSpacing;
-        if (IsVerticalText()) {
-            m_pOwner->Invalidate();
-        }
+        //字间距对横向和纵向文本的测量宽度均有影响，需要重新布局
+        InvalidateMeasureCache();
+        m_pOwner->RelayoutOrRedraw();
+        CheckShowToolTip();
     }
 }
 
@@ -502,77 +546,83 @@ float LabelImpl::GetWordSpacing() const
 
 void LabelImpl::SetUseFontHeight(bool bUseFontHeight)
 {
-    if (m_bUseFontHeight != bUseFontHeight) {
-        m_bUseFontHeight = bUseFontHeight;
+    if (m_flags.m_bUseFontHeight != bUseFontHeight) {
+        m_flags.m_bUseFontHeight = bUseFontHeight;
+        InvalidateMeasureCache();
         if (IsVerticalText()) {
-            m_pOwner->Invalidate();
+            //纵向文本的测量结果会变化，需要重新布局
+            m_pOwner->RelayoutOrRedraw();
+            CheckShowToolTip();
         }
     }
 }
 
 bool LabelImpl::IsUseFontHeight() const
 {
-    return m_bUseFontHeight;
+    return m_flags.m_bUseFontHeight;
 }
 
 void LabelImpl::SetRotate90ForAscii(bool bRotate90ForAscii)
 {
-    if (m_bRotate90ForAscii != bRotate90ForAscii) {
-        m_bRotate90ForAscii = bRotate90ForAscii;
+    if (m_flags.m_bRotate90ForAscii != bRotate90ForAscii) {
+        m_flags.m_bRotate90ForAscii = bRotate90ForAscii;
+        InvalidateMeasureCache();
         if (IsVerticalText()) {
-            m_pOwner->Invalidate();
+            //纵向文本的测量结果会变化，需要重新布局
+            m_pOwner->RelayoutOrRedraw();
+            CheckShowToolTip();
         }
     }
 }
 
 bool LabelImpl::IsRotate90ForAscii() const
 {
-    return m_bRotate90ForAscii;
+    return m_flags.m_bRotate90ForAscii;
 }
 
 MeasureStringParam LabelImpl::GetMeasureParam() const
 {
     MeasureStringParam measureParam;
-    measureParam.pFont = m_pOwner->GetIFontById(this->GetFontId());
+    measureParam.pFont = GetFont();
     measureParam.uFormat = m_uTextStyle;
     measureParam.fSpacingMul = m_fSpacingMul;
     measureParam.fSpacingAdd = m_fSpacingAdd;
-    measureParam.fWordSpacing = m_fWordSpacing;
-    measureParam.bUseFontHeight = m_bUseFontHeight;
-    measureParam.bRotate90ForAscii = m_bRotate90ForAscii;
+    measureParam.fLetterSpacing = m_fWordSpacing;
+    measureParam.bUseFontHeight = m_flags.m_bUseFontHeight;
+    measureParam.bRotate90ForAscii = m_flags.m_bRotate90ForAscii;
     return measureParam;
 }
 
 DrawStringParam LabelImpl::GetDrawParam() const
 {
     DrawStringParam drawParam;
-    drawParam.pFont = m_pOwner->GetIFontById(this->GetFontId());
+    drawParam.pFont = GetFont();
     drawParam.uFormat = m_uTextStyle;
     drawParam.fSpacingMul = m_fSpacingMul;
     drawParam.fSpacingAdd = m_fSpacingAdd;
-    drawParam.fWordSpacing = m_fWordSpacing;
-    drawParam.bUseFontHeight = m_bUseFontHeight;
-    drawParam.bRotate90ForAscii = m_bRotate90ForAscii;
+    drawParam.fLetterSpacing = m_fWordSpacing;
+    drawParam.bUseFontHeight = m_flags.m_bUseFontHeight;
+    drawParam.bRotate90ForAscii = m_flags.m_bRotate90ForAscii;
     return drawParam;
 }
 
 DString LabelImpl::GetAutoToolTipText() const
 {
     DString toolTip;
-    if (m_bAutoShowToolTipEnabled && m_bAutoShowTooltip) {
+    if (m_flags.m_bAutoShowToolTipEnabled && m_flags.m_bAutoShowTooltip) {
         toolTip = GetOwnerText();
+        if (IsRichText()) {
+            //富文本模式下，提示内容需要去掉标记，避免把<b>、<font>等标记显示给用户
+            toolTip = TextDrawer::ToPlainText(toolTip);
+        }
     }
     return toolTip;
 }
 
 void LabelImpl::CheckShowToolTip()
 {
-    m_bAutoShowTooltip = false;
-    if (!m_bAutoShowToolTipEnabled || (m_pOwner->GetWindow() == nullptr)) {
-        return;
-    }
-    auto pRender = m_pOwner->GetWindow()->GetRender();
-    if (pRender == nullptr) {
+    m_flags.m_bAutoShowTooltip = false;
+    if (!m_flags.m_bAutoShowToolTipEnabled || (m_pOwner->GetWindow() == nullptr)) {
         return;
     }    
     const DString sText = GetOwnerText();
@@ -583,45 +633,134 @@ void LabelImpl::CheckShowToolTip()
     if (rc.IsEmpty()) {
         return;
     }
+    auto pRender = m_pOwner->GetWindow()->GetRender();
+    if (pRender == nullptr) {
+        return;
+    }
     UiPadding rcPadding = m_pOwner->GetControlPadding();
     rc.Deflate(rcPadding);
     rc.Deflate(this->GetTextPadding());
 
-    int32_t rectSize = 0;
-    if (!IsVerticalText()) {
-        int32_t width = m_pOwner->GetFixedWidth().GetInt32();
-        if (m_pOwner->GetFixedWidth().IsStretch()) {
-            width = 0;
-        }
-        if (width < 0) {
-            width = 0;
-        }
-        if (!m_bSingleLine && (width == 0)) {
-            //多行文本评估宽高的时候，必须指定宽度
-            width = rc.Width();
-        }
-        rectSize = width;
+    //单行文本不限制测量宽度（高度），这样可以得到完整的文本尺寸，用于判断是否需要显示提示；
+    //多行文本必须使用文本区域的宽（高）度，否则换行结果与实际绘制不一致
+    const bool bVerticalText = IsVerticalText();
+    int32_t nLimitSize = INT32_MAX;
+    if (!m_flags.m_bSingleLine) {
+        nLimitSize = bVerticalText ? rc.Height() : rc.Width();
     }
-    else {
-        int32_t height = m_pOwner->GetFixedHeight().GetInt32();
-        if (m_pOwner->GetFixedHeight().IsStretch()) {
-            height = 0;
-        }
-        if (height < 0) {
-            height = 0;
-        }
-        if (!m_bSingleLine && (height == 0)) {
-            //多行文本评估宽高的时候，必须指定高度
-            height = rc.Height();
-        }
-        rectSize = height;
+
+    //测量结果缓存：字体、测量限制尺寸、可用宽高和DPI均未变化时，直接复用上次结果
+    //（缓存对象仅在启用auto_tooltip时创建，未使用该功能的控件不占用这部分内存）
+    const uint32_t nDpiScale = m_pOwner->Dpi().GetDisplayScaleFactor();
+    const uint32_t nFontVersion = GlobalManager::Instance().Font().GetCacheVersion();
+    ToolTipCache& cache = EnsureToolTipCache();
+    if (cache.m_bValid &&
+        (cache.m_nFontVersion == nFontVersion) &&
+        (cache.m_nLimitSize == nLimitSize) &&
+        (cache.m_nWidth == rc.Width()) &&
+        (cache.m_nHeight == rc.Height()) &&
+        (cache.m_nDpiScale == nDpiScale)) {
+        m_flags.m_bAutoShowTooltip = cache.m_bOverflow;
+        return;
     }
 
     MeasureStringParam measureParam = GetMeasureParam();
-    measureParam.rectSize = rectSize;
-    UiRect rcMessure = m_pTextDrawer->MeasureString(pRender, sText, measureParam, GetFontId(), IsRichText(), m_pOwner);
-    if (rc.Width() < rcMessure.Width() || rc.Height() < rcMessure.Height()) {
-        m_bAutoShowTooltip = true;
+    if (bVerticalText) {
+        measureParam.limitHeight = nLimitSize;
+    }
+    else {
+        measureParam.limitWidth = nLimitSize;
+    }
+    UiRect rcMessure = MeasureText(pRender, sText, measureParam);
+    const bool bOverflow = (rc.Width() < rcMessure.Width()) || (rc.Height() < rcMessure.Height());
+
+    cache.m_bValid = true;
+    cache.m_nFontVersion = nFontVersion;
+    cache.m_nLimitSize = nLimitSize;
+    cache.m_nWidth = rc.Width();
+    cache.m_nHeight = rc.Height();
+    cache.m_nDpiScale = nDpiScale;
+    cache.m_bOverflow = bOverflow;
+    m_flags.m_bAutoShowTooltip = bOverflow;
+}
+
+void LabelImpl::InvalidateTextCache()
+{
+    m_flags.m_bTextCacheValid = false;
+    m_sTextCache.clear();
+}
+
+void LabelImpl::InvalidateMeasureCache()
+{
+    //ToolTip缓存对象未创建时无需处理
+    if (m_pExtras != nullptr) {
+        m_pExtras->m_toolTipCache.m_bValid = false;
+    }
+}
+
+IFont* LabelImpl::GetFont() const
+{
+    const uint32_t nFontCacheVersion = GlobalManager::Instance().Font().GetCacheVersion();
+    if ((m_pFont == nullptr) || (m_nFontCacheVersion != nFontCacheVersion)) {
+        m_nFontCacheVersion = nFontCacheVersion;
+        m_pFont = m_pOwner->GetIFontById(m_sFontId.c_str());
+    }
+    return m_pFont;
+}
+
+TextDrawer* LabelImpl::GetTextDrawer()
+{
+    if (!m_flags.m_bRichText) {
+        //普通文本不需要TextDrawer，直接调用渲染接口，避免每个控件都分配该对象
+        return nullptr;
+    }
+    if (m_pExtras == nullptr) {
+        m_pExtras = std::make_unique<Extras>();
+    }
+    if (m_pExtras->m_pTextDrawer == nullptr) {
+        m_pExtras->m_pTextDrawer = std::make_unique<TextDrawer>();
+    }
+    return m_pExtras->m_pTextDrawer.get();
+}
+
+void LabelImpl::InvalidateRichTextCache()
+{
+    if ((m_pExtras != nullptr) && (m_pExtras->m_pTextDrawer != nullptr)) {
+        m_pExtras->m_pTextDrawer->SetTextChanged();
+    }
+}
+
+LabelImpl::ToolTipCache& LabelImpl::EnsureToolTipCache()
+{
+    if (m_pExtras == nullptr) {
+        m_pExtras = std::make_unique<Extras>();
+    }
+    return m_pExtras->m_toolTipCache;
+}
+
+UiRect LabelImpl::MeasureText(IRender* pRender, const DString& strText, const MeasureStringParam& measureParam)
+{
+    if (strText.empty()) {
+        return UiRect();
+    }
+    TextDrawer* pTextDrawer = GetTextDrawer();
+    if (pTextDrawer != nullptr) {
+        return pTextDrawer->MeasureString(pRender, strText, measureParam, GetFontId(), IsRichText(), m_pOwner);
+    }
+    return pRender->MeasureString(strText, measureParam);
+}
+
+void LabelImpl::DrawLabelText(IRender* pRender, const DString& strText, const DrawStringParam& drawParam)
+{
+    if (strText.empty()) {
+        return;
+    }
+    TextDrawer* pTextDrawer = GetTextDrawer();
+    if (pTextDrawer != nullptr) {
+        pTextDrawer->DrawString(pRender, strText, drawParam, GetFontId(), IsRichText(), m_pOwner);
+    }
+    else {
+        pRender->DrawString(strText, drawParam);
     }
 }
 
@@ -635,8 +774,12 @@ bool LabelImpl::HasHoveredStateColor()
 
 UiSize LabelImpl::OnEstimateText(UiSize szAvailable)
 {
+    return OnEstimateTextWith(GetOwnerText(), szAvailable);
+}
+
+UiSize LabelImpl::OnEstimateTextWith(const DString& textValue, UiSize szAvailable)
+{
     UiSize fixedSize;
-    const DString textValue = GetOwnerText();
     if (textValue.empty()) {
         //文本为空时，宽度和高度估算结果均为0
         return fixedSize;
@@ -655,7 +798,7 @@ UiSize LabelImpl::OnEstimateText(UiSize szAvailable)
     int32_t nHeight = szAvailable.cy;   //最终计算结果为最大高度
     const UiPadding rcTextPadding = this->GetTextPadding();
     const UiPadding rcPadding = m_pOwner->GetControlPadding();
-    if (!m_bVerticalText) {
+    if (!m_flags.m_bVerticalText) {
         //文本方向：横向
         if (m_pOwner->GetFixedWidth().IsStretch()) {
             //如果是拉伸类型，使用外部宽度
@@ -743,8 +886,13 @@ UiSize LabelImpl::OnEstimateText(UiSize szAvailable)
     }
     
     MeasureStringParam measureParam = GetMeasureParam();
-    measureParam.rectSize = !m_bVerticalText ? nWidth : nHeight;
-    UiRect rect = m_pTextDrawer->MeasureString(pRender, textValue, measureParam, GetFontId(), IsRichText(), m_pOwner);
+    if (m_flags.m_bVerticalText) {
+        measureParam.limitHeight = nHeight;
+    }
+    else {
+        measureParam.limitWidth = nWidth;
+    }
+    UiRect rect = MeasureText(pRender, textValue, measureParam);
     fixedSize.cx = std::min(rect.Width(), nWidth);
     fixedSize.cx = std::max(fixedSize.cx, 0);
     if (fixedSize.cx > 0) {
@@ -782,7 +930,7 @@ void LabelImpl::DoPaintText(const UiRect& rc, IRender* pRender)
     DrawStringParam drawParam = GetDrawParam();//绘制参数
     drawParam.textRect = rc;
 
-    if (m_pOwner->IsAnimationPlayerPlaying(AnimationType::kAnimationHovered)) {
+    if (m_pOwner->IsWindowActive() && m_pOwner->IsAnimationPlayerPlaying(AnimationType::kAnimationHovered)) {
         if ((stateType == kControlStateNormal || stateType == kControlStateHovered) && 
             !GetStateTextColor(kControlStateHovered).empty()) {
             //先绘制默认的文本
@@ -792,7 +940,7 @@ void LabelImpl::DoPaintText(const UiRect& rc, IRender* pRender)
             if (!clrColor.empty()) {                
                 drawParam.dwTextColor = m_pOwner->GetUiColor(clrColor);
                 drawParam.uFade = 255 - nHoveredAlpha;
-                m_pTextDrawer->DrawString(pRender, textValue, drawParam, GetFontId(), IsRichText(), m_pOwner);
+                DrawLabelText(pRender, textValue, drawParam);
                 bPainted = true;
             }
             //绘制Hovered状态的文本（半透明）
@@ -800,7 +948,7 @@ void LabelImpl::DoPaintText(const UiRect& rc, IRender* pRender)
             if (!textColor.empty()) {
                 drawParam.dwTextColor = m_pOwner->GetUiColor(textColor);
                 drawParam.uFade = nHoveredAlpha;
-                m_pTextDrawer->DrawString(pRender, textValue, drawParam, GetFontId(), IsRichText(), m_pOwner);
+                DrawLabelText(pRender, textValue, drawParam);
                 bPainted = true;
             }
             if (bPainted) {
@@ -811,41 +959,45 @@ void LabelImpl::DoPaintText(const UiRect& rc, IRender* pRender)
 
     drawParam.dwTextColor = dwClrColor;
     drawParam.uFade = 255;
-    m_pTextDrawer->DrawString(pRender, textValue, drawParam, GetFontId(), IsRichText(), m_pOwner);
+    DrawLabelText(pRender, textValue, drawParam);
 }
 
 void LabelImpl::SetTextStyle(uint32_t uStyle, bool bRedraw)
 {
     //旧状态
     uint32_t uOldStyle = m_uTextStyle;
-    bool bOldSingleLine = m_bSingleLine;
-    bool bOldVerticalText = m_bVerticalText;
+    bool bOldSingleLine = m_flags.m_bSingleLine;
+    bool bOldVerticalText = m_flags.m_bVerticalText;
 
     m_uTextStyle = GetValidTextStyle(uStyle);
     if (m_uTextStyle & TEXT_SINGLELINE) {
-        m_bSingleLine = true;
+        m_flags.m_bSingleLine = true;
     }
     else {
-        m_bSingleLine = false;
+        m_flags.m_bSingleLine = false;
     }
     if (m_uTextStyle & TEXT_VERTICAL) {
-        m_bVerticalText = true;
+        m_flags.m_bVerticalText = true;
     }
     else {
-        m_bVerticalText = false;
+        m_flags.m_bVerticalText = false;
     }
-    if (bRedraw) {
-        bool bChanged = (uOldStyle != m_uTextStyle) || (bOldSingleLine != m_bSingleLine) || (bOldVerticalText != m_bVerticalText);
-        if (bChanged) {
-            //仅在状态变化时重绘
-            m_pOwner->Invalidate();
-        }        
+    //仅在状态变化时使测量缓存失效（对齐、单行、竖向等属性会改变测量结果）
+    const bool bChanged = (uOldStyle != m_uTextStyle) || (bOldSingleLine != m_flags.m_bSingleLine) || (bOldVerticalText != m_flags.m_bVerticalText);
+    if (bChanged) {
+        //即使不立即重绘，也必须使缓存失效，避免后续布局沿用旧的测量结果
+        InvalidateMeasureCache();
+        if (bRedraw) {
+            m_pOwner->RelayoutOrRedraw();
+            CheckShowToolTip();
+        }
     }
 }
 
 void LabelImpl::SetDefaultTextStyle(bool bRedraw)
 {
-    SetTextStyle(TEXT_LEFT | TEXT_VCENTER | TEXT_END_ELLIPSIS | TEXT_NOCLIP | TEXT_SINGLELINE, bRedraw);
+    //与构造函数中的默认文本风格保持一致（不含TEXT_NOCLIP，避免文本绘制到控件区域之外）
+    SetTextStyle(TEXT_LEFT | TEXT_VCENTER | TEXT_END_ELLIPSIS | TEXT_SINGLELINE, bRedraw);
 }
 
 uint32_t LabelImpl::GetTextStyle() const
@@ -880,7 +1032,14 @@ DString LabelImpl::GetStateTextColor(ControlStateType stateType) const
 
 void LabelImpl::SetStateTextColor(ControlStateType stateType, const DString& dwTextColor)
 {
-    if (stateType == kControlStateHovered) {
+    if (m_pTextColorMap != nullptr) {
+        if (m_pTextColorMap->EqualsStateColor(stateType, dwTextColor)) {
+            //颜色未变化：无需重复设置（避免列表/表格滚动重填时反复写入颜色并触发重绘）
+            return;
+        }
+    }
+    if ((stateType == kControlStateHovered) && !dwTextColor.empty()) {
+        //未设置悬停颜色时不启用淡入淡出，避免创建无用的动画播放器
         m_pOwner->SetFadeHovered(true);
     }
     if (m_pTextColorMap == nullptr) {
@@ -893,6 +1052,14 @@ void LabelImpl::SetStateTextColor(ControlStateType stateType, const DString& dwT
 DString LabelImpl::GetPaintStateTextColor(ControlStateType buttonStateType, ControlStateType& stateType)
 {
     stateType = buttonStateType;
+    //窗口非激活时：优先使用非激活状态的文字颜色（内部已包含回退到非激活normal状态）
+    if (!m_pOwner->IsWindowActive()) {
+        DString strInactiveColor = m_pOwner->GetInactiveTextColor(buttonStateType);
+        //颜色值无效时（例如切换后的颜色主题未定义该颜色），保持回退到激活状态的文字颜色
+        if (!strInactiveColor.empty() && !m_pOwner->GetUiColor(strInactiveColor).IsEmpty()) {
+            return strInactiveColor;
+        }
+    }
     if (stateType == kControlStatePressed && GetStateTextColor(kControlStatePressed).empty()) {
         stateType = kControlStateHovered;
     }
@@ -912,8 +1079,17 @@ DString LabelImpl::GetFontId() const
 
 void LabelImpl::SetFontId(const DString& strFontId)
 {
+    if (m_sFontId == strFontId) {
+        //字体未变化时不触发重绘（列表/表格滚动重填时会反复设置字体）
+        return;
+    }
     m_sFontId = strFontId;
-    m_pOwner->Invalidate();
+    //字体ID变化，字体缓存中的IFont*需要重新查询
+    m_pFont = nullptr;
+    //字体变化会影响文本的测量结果，需要重新布局
+    InvalidateMeasureCache();
+    m_pOwner->RelayoutOrRedraw();
+    CheckShowToolTip();
 }
 
 UiPadding LabelImpl::GetTextPadding() const
@@ -936,26 +1112,30 @@ void LabelImpl::SetTextPadding(UiPadding padding, bool bNeedDpiScale)
         m_rcTextPadding.top = TruncateToUInt16(padding.top);
         m_rcTextPadding.right = TruncateToUInt16(padding.right);
         m_rcTextPadding.bottom = TruncateToUInt16(padding.bottom);
+        InvalidateMeasureCache();
         m_pOwner->RelayoutOrRedraw();
     }    
 }
 
 bool LabelImpl::IsSingleLine() const
 {
-    return m_bSingleLine;
+    return m_flags.m_bSingleLine;
 }
 
 void LabelImpl::SetSingleLine(bool bSingleLine)
 {
-    if (m_bSingleLine != bSingleLine) {
-        m_bSingleLine = bSingleLine;
-        if (m_bSingleLine) {
+    if (m_flags.m_bSingleLine != bSingleLine) {
+        m_flags.m_bSingleLine = bSingleLine;
+        if (m_flags.m_bSingleLine) {
             m_uTextStyle |= TEXT_SINGLELINE;
         }
         else {
             m_uTextStyle &= ~TEXT_SINGLELINE;
         }
-        m_pOwner->Invalidate();
+        //单行/多行模式会影响文本的测量结果，需要重新布局
+        InvalidateMeasureCache();
+        m_pOwner->RelayoutOrRedraw();
+        CheckShowToolTip();
     }   
 }
 

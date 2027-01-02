@@ -224,6 +224,19 @@ public:
      */
     bool IsReadOnly() const;
 
+    /** 焦点是否由TAB键切换获得（仅此状态下绘制焦点框）
+    * @return 返回 true 表示当前焦点由TAB键切换获得；false 表示其他方式获得或已开始编辑文本
+    */
+    bool IsFocusFromTab() const { return m_bFocusFromTab; }
+
+    /** 设置是否启用清除按钮（默认启用；禁用后即使编辑框获得焦点也不显示清除按钮）
+    */
+    void SetClearButtonEnabled(bool bEnabled);
+
+    /** 是否启用清除按钮
+    */
+    bool IsClearButtonEnabled() const { return m_bClearButtonEnabled; }
+
     /** 设置控件为只读状态
      * @param[in] bReadOnly 设置 true 让控件变为只读状态，false 为可写入状态
      */
@@ -269,19 +282,19 @@ public:
 
     /** 设置允许的最大数字(仅当IsNumberOnly()为true的时候有效)
     */
-    void SetMaxNumber(int32_t maxNumber);
+    void SetMaxNumber(int64_t maxNumber);
 
     /** 获取允许的最大数字
     */
-    int32_t GetMaxNumber() const;
+    int64_t GetMaxNumber() const;
 
     /** 设置允许的最小数字(仅当IsNumberOnly()为true的时候有效)
     */
-    void SetMinNumber(int32_t minNumber);
+    void SetMinNumber(int64_t minNumber);
 
     /** 获取允许的最小数字
     */
-    int32_t GetMinNumber() const;
+    int64_t GetMinNumber() const;
 
     /** 获取数字的格式（64位有符号整型的格式, 比如"I64d"等）
     */
@@ -343,7 +356,16 @@ public:
     * @param [in] nMin 表示设置数字的最小值
     * @param [in] nMax 表示设置数字的最大值，如果 nMin和nMax同时为0, 表示不设置数字的最小值和最大值
     */
-    bool SetEnableSpin(bool bEnable, const DString& spinClass, int32_t nMin = 0, int32_t nMax = 0);
+    bool SetEnableSpin(bool bEnable, const DString& spinClass, int64_t nMin = 0, int64_t nMax = 0);
+
+    /** 设置Spin按钮（及数字模式下方向键）每次调整的步长
+    * @param [in] nStep 步长值，必须大于0，默认值为1
+    */
+    void SetSpinStep(int32_t nStep);
+
+    /** 获取Spin按钮每次调整的步长
+    */
+    int32_t GetSpinStep() const;
 
 public:
     /** 创建光标
@@ -605,7 +627,7 @@ public:
     void EmptyUndoBuffer();
 
     /** 设置撤销列表容纳的内容数量
-     * @param [in] nLimit
+     * @param [in] nLimit 撤销列表可容纳的最大内容数量
      * @return 返回设置后的撤销列表可容纳内容数量
      */
     uint32_t SetUndoLimit(uint32_t nLimit);
@@ -691,9 +713,9 @@ public:
     */
     void SetTextNumber(int64_t nValue);
 
-    /** 调整文本数字值
+    /** 调整文本数字值（虚函数：SpinBox 等子类可重写，以支持小数或自定义格式）
     */
-    void AdjustTextNumber(int32_t nDelta);
+    virtual void AdjustTextNumber(int32_t nDelta);
 
     /** 设置是否替换换行符(将字符串"\\n"替换为换行符"\n"，这样可以在XML中使用括号中这两个字符(\n)来当作换行符，从而支持多行文本)
     * @param [in] bReplaceNewline true表示替换，false表示不替换
@@ -950,6 +972,14 @@ protected:
     virtual bool OnSetFocus(const EventArgs& msg) override;
     virtual bool OnKillFocus(const EventArgs& msg) override;
 
+    /** 是否绘制焦点框：编辑框仅在通过TAB键获得焦点后、且尚未开始编辑文本时显示焦点框
+    */
+    virtual bool ShouldPaintFocusRect() const override;
+
+    /** 清除“通过TAB键获得焦点”的状态，开始编辑文本后不再显示焦点框
+    */
+    virtual void ClearFocusFromTab();
+
     /** 文本字符输入消息
     * @param msg 文本输入的具体参数信息，参数取值详细内容如下
     *            ASSERT(msg.eventType == ui::kEventChar)
@@ -982,9 +1012,11 @@ protected:
 
 private:
     /** 显示RichEdit上的菜单
-    * @param [in] point 客户区的坐标
+    * @param [in] point 客户区的坐标（菜单弹出位置）
+    * @param [in] bUpdateCaretPos 是否将光标移动到point所在位置（鼠标点击产生的菜单为true；
+    *                             键盘快捷键产生的菜单为false，此时保持光标位置不变）
     */
-    void ShowPopupMenu(const ui::UiPoint& point);
+    void ShowPopupMenu(const ui::UiPoint& point, bool bUpdateCaretPos);
 
     /** 判断一个字符，是否在限制字符列表中
     */
@@ -1148,6 +1180,8 @@ private:
 
     bool m_bIsComposition;      //输入法合成窗口是否可见
 
+    bool m_bFocusFromTab;       //焦点是否由TAB键切换获得（仅此状态下显示焦点框，开始编辑文本后清除）
+
 private:
     bool m_bNoCaretReadonly;    //只读模式下，不显示光标
     bool m_bIsCaretVisible;     //光标是否可见
@@ -1197,11 +1231,11 @@ private:
 
     /** 设置允许的最大数字(仅当IsNumberOnly()为true的时候有效)
     */
-    int32_t m_maxNumber;
+    int64_t m_maxNumber;
 
     /** 设置允许的最小数字(仅当IsNumberOnly()为true的时候有效)
     */
-    int32_t m_minNumber;
+    int64_t m_minNumber;
 
     /** 数字的格式
     */
@@ -1215,6 +1249,10 @@ private:
     */
     VBox* m_pSpinBox;
 
+    /** Spin按钮（及数字模式下方向键）每次调整的步长
+    */
+    int32_t m_nSpinStep;
+
     /** 自动调整文本数字值的定时器生命周期管理
     */
     WeakCallbackFlag m_flagAdjustTextNumber;
@@ -1226,6 +1264,10 @@ private:
     /** 清除功能的按钮(仅当非只读模式有效)
     */
     Control* m_pClearButton;
+
+    /** 是否启用清除按钮（默认启用）
+    */
+    bool m_bClearButtonEnabled;
 
     /** 显示/隐藏密码按钮(仅当密码模式有效)
     */
@@ -1278,6 +1320,10 @@ private:
     */
     class FastBytes;
     std::unique_ptr<FastBytes> m_pAlphaValues;
+
+    /** 局部回读位图时的临时缓冲区（仅回读脏区时使用）
+    */
+    std::unique_ptr<FastBytes> m_pReadBackPixels;
 
 private:
 #ifndef DUILIB_UNICODE

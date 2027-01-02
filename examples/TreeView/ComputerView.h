@@ -20,13 +20,44 @@ public:
 
     /** 析构函数
     */
-    virtual ~ComputerView() override;
+    virtual ~ComputerView();
 
 public:
     /** 显示"计算机"节点的内容
     * @param [in] diskInfoList 所有磁盘的信息列表
     */
     void ShowMyComputerContents(const std::vector<ui::DirectoryTree::DiskInfo>& diskInfoList);
+
+    /** 获取当前选择的磁盘路径（无选择时返回空）
+    */
+    ui::FilePath GetSelectedPath() const;
+
+    /** 获取当前选择的所有磁盘路径
+    */
+    void GetSelectedPaths(std::vector<ui::FilePath>& paths) const;
+
+    /** 获取当前选择的项目统计信息（磁盘没有文件大小的概念，nSelectedFileSize始终为0）
+    */
+    void GetSelectedItemInfo(int32_t& nSelectedCount, uint64_t& nSelectedFileSize) const;
+
+    /** 选择列表中的所有磁盘
+    */
+    void SelectAll();
+
+    /** 获取当前显示的磁盘的容量合计信息（受搜索过滤的影响，只统计当前显示的磁盘）
+    * @param [out] nTotalBytes 所有磁盘的总容量（字节）
+    * @param [out] nFreeBytes 所有磁盘的可用容量（字节）
+    * @return true表示有磁盘数据，false表示暂无磁盘数据
+    */
+    bool GetDiskSpaceInfo(uint64_t& nTotalBytes, uint64_t& nFreeBytes) const;
+
+    /** 磁盘空间大小转换为显示字符串
+    */
+    DString FormatDiskSpace(uint64_t nSpace) const;
+
+    /** 获取计算机视图的列表接口
+    */
+    ui::ListCtrl* GetListCtrl() const;
 
 private:
     /** 初始化
@@ -41,18 +72,31 @@ private:
     */
     bool OnComuterViewDoubleClick(const ui::EventArgs& msg);    
 
+    /** 计算机视图的右键菜单
+    */
+    bool OnComputerViewRClick(const ui::EventArgs& msg);
+
     /** 图标被移除时，同步Image List中也要移除（不移除的话，会存在加载不到图标的情况）
     * @param [in] nIconId 图标ID（在IconManager中）
     */
     void OnRemoveIcon(uint32_t nIconId);
 
-    /** 磁盘空间大小转换为显示字符串
+    /** 将图标添加到图片列表中（同一个IconID只添加一次）
+    * @param [in] pImageList 图片列表
+    * @param [in] nIconId 图标ID
+    * @param [in] bUseSize 是否按图片列表的尺寸进行缩放
+    * @return 返回图片ID，失败时返回-1
     */
-    DString FormatDiskSpace(uint64_t nSpace) const;
+    int32_t GetImageIdForIcon(ui::ImageListPtr pImageList, uint32_t nIconId, bool bUseSize);
 
     /** 获取已用百分比显示字符串
     */
     DString FormatUsedPercent(uint64_t nTotalSpace, uint64_t nFreeSpace) const;
+
+    /** 判断两个磁盘信息列表是否完全相同（用于避免内容没有变化时重建列表）
+    */
+    bool IsDiskInfoListEqual(const std::vector<ui::DirectoryTree::DiskInfo>& lhs,
+                             const std::vector<ui::DirectoryTree::DiskInfo>& rhs) const;
 
 #if defined (DUILIB_BUILD_FOR_WIN)
     /** 初始化表头
@@ -64,15 +108,15 @@ private:
     */
     void ShowMyComputerContents_Win(ui::ImageListPtr pImageList, const std::vector<ui::DirectoryTree::DiskInfo>& diskInfoList);
 
-#elif defined (DUILIB_BUILD_FOR_LINUX)
+#else
     /** 初始化表头
     */
-    void InitComputerViewHeader_Linux();
+    void InitComputerViewHeader_Unix();
 
     /** 显示"计算机"节点的内容
     * @param [in] diskInfoList 所有磁盘的信息列表
     */
-    void ShowMyComputerContents_Linux(ui::ImageListPtr pImageList, const std::vector<ui::DirectoryTree::DiskInfo>& diskInfoList);
+    void ShowMyComputerContents_Unix(ui::ImageListPtr pImageList, const std::vector<ui::DirectoryTree::DiskInfo>& diskInfoList);
 
     /** 设备类型转换为字符串（返回资源字符串Id，支持多国语言版）
     */

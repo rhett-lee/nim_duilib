@@ -4,10 +4,44 @@
 
 #include "SkiaHeaderBegin.h"
 #include "include/core/SkBitmap.h"
+#include "include/core/SkImage.h"
 #include "SkiaHeaderEnd.h"
 
 namespace ui
 {
+
+namespace
+{
+/** 将 AlphaType 转换为 Skia 的 Alpha 类型
+*/
+SkAlphaType ToSkAlphaType(AlphaType alphaType)
+{
+    switch (alphaType) {
+    case AlphaType::kUnknown:   return SkAlphaType::kUnknown_SkAlphaType;
+    case AlphaType::kOpaque:    return SkAlphaType::kOpaque_SkAlphaType;
+    case AlphaType::kPremul:    return SkAlphaType::kPremul_SkAlphaType;
+    case AlphaType::kUnpremul:  return SkAlphaType::kUnpremul_SkAlphaType;
+    default:
+        ASSERT(false);
+        return SkAlphaType::kPremul_SkAlphaType;
+    }
+}
+
+/** 将 Skia 的 Alpha 类型转换为 AlphaType
+*/
+AlphaType FromSkAlphaType(SkAlphaType alphaType)
+{
+    switch (alphaType) {
+    case SkAlphaType::kUnknown_SkAlphaType:     return AlphaType::kUnknown;
+    case SkAlphaType::kOpaque_SkAlphaType:      return AlphaType::kOpaque;
+    case SkAlphaType::kPremul_SkAlphaType:      return AlphaType::kPremul;
+    case SkAlphaType::kUnpremul_SkAlphaType:    return AlphaType::kUnpremul;
+    default:
+        ASSERT(false);
+        return AlphaType::kPremul;
+    }
+}
+} // namespace
 
 Bitmap_Skia::Bitmap_Skia()
 {
@@ -16,17 +50,44 @@ Bitmap_Skia::Bitmap_Skia()
 
 Bitmap_Skia::~Bitmap_Skia()
 {
+    //先释放 SkImage 缓存，再释放 SkBitmap（asImage 内部虽然 clone 了像素，
+    //但显式 reset 更清晰，避免析构顺序依赖）
+    m_pSkImageCache.reset();
     m_pSkBitmap.reset();
 }
 
+sk_sp<SkImage> Bitmap_Skia::GetSkImage() const
+{
+    //懒创建 + 跨帧复用：
+    //  Bitmap_Skia 持有 mutable m_pSkImageCache，内容稳定时后续调用直接返回同一个 SkImage 对象；
+    //  SkImage 的 uniqueID 每次 DrawImage 都相同 → Skia Ganesh 纹理缓存命中 → GPU 纹理只上传一次
+    if (m_pSkImageCache == nullptr) {
+        if (m_pSkBitmap == nullptr || !m_pSkBitmap->readyToDraw()) {
+            return nullptr;
+        }
+        //用 asImage() 从 SkBitmap 创建 SkImage——内部 clone 像素副本，
+        //保证 SkImage 不依赖 SkBitmap 后续的像素修改；SkBitmap 内容变更后我们会 reset 缓存
+        m_pSkImageCache = m_pSkBitmap->asImage();
+    }
+    return m_pSkImageCache;
+}
+
+void Bitmap_Skia::InvalidateSkImageCache()
+{
+    m_pSkImageCache.reset();
+}
+
 bool Bitmap_Skia::Init(uint32_t nWidth, uint32_t nHeight, const void* pPixelBits,
-                       float fImageSizeScale, BitmapAlphaType alphaType)
+                       float fImageSizeScale, AlphaType alphaType)
 {
     ASSERT((nWidth > 0) && (nHeight > 0));
     if ((nWidth == 0) || (nHeight == 0)) {
         return false;
     }
+    //位图内容即将完全替换，先失效 SkImage 缓存
+    InvalidateSkImageCache();
 
+    m_fImageSizeScale = fImageSizeScale;
     if (ImageUtil::NeedResizeImage(fImageSizeScale)) {
         //调整图像大小
         const uint32_t nNewWidth = ImageUtil::GetScaledImageSize(nWidth, fImageSizeScale);
@@ -50,7 +111,7 @@ bool Bitmap_Skia::Init(uint32_t nWidth, uint32_t nHeight, const void* pPixelBits
             size_t nOutPixelBitsLen = (size_t)nNewWidth * (size_t)nNewHeight * 4;
 
             m_pSkBitmap->reset();
-            m_pSkBitmap->setInfo(SkImageInfo::Make(nNewWidth, nNewHeight, kN32_SkColorType, static_cast<SkAlphaType>(alphaType)));
+            m_pSkBitmap->setInfo(SkImageInfo::Make(nNewWidth, nNewHeight, kN32_SkColorType, ToSkAlphaType(alphaType)));
             m_pSkBitmap->allocPixels();
 
             void* pOutPixelBits = nullptr;
@@ -64,7 +125,8 @@ bool Bitmap_Skia::Init(uint32_t nWidth, uint32_t nHeight, const void* pPixelBits
                 return false;
             }
             bool bRet = ImageUtil::ResizeImageData((const uint8_t*)pPixelBits, nPixelBitsLen, nWidth, nHeight,
-                                                   (uint8_t*)pOutPixelBits, nOutPixelBitsLen, nNewWidth, nNewHeight);
+                                                   (uint8_t*)pOutPixelBits, nOutPixelBitsLen, nNewWidth, nNewHeight,
+                                                   alphaType);
             if (!bRet) {
                 m_pSkBitmap->reset();
                 return false;
@@ -81,15 +143,18 @@ bool Bitmap_Skia::Init(uint32_t nWidth, uint32_t nHeight, const void* pPixelBits
     }
 }
 
-bool Bitmap_Skia::InitImage(uint32_t nWidth, uint32_t nHeight, const void* pPixelBits, BitmapAlphaType alphaType)
+bool Bitmap_Skia::InitImage(uint32_t nWidth, uint32_t nHeight, const void* pPixelBits, AlphaType alphaType)
 {
     ASSERT((nWidth > 0) && (nHeight > 0));
     if ((nWidth == 0) || (nHeight == 0)) {
         return false;
     }
 
+    //位图内容即将完全替换，先失效 SkImage 缓存
+    InvalidateSkImageCache();
+
     m_pSkBitmap->reset();
-    m_pSkBitmap->setInfo(SkImageInfo::Make(nWidth, nHeight, kN32_SkColorType, static_cast<SkAlphaType>(alphaType)));
+    m_pSkBitmap->setInfo(SkImageInfo::Make(nWidth, nHeight, kN32_SkColorType, ToSkAlphaType(alphaType)));
     m_pSkBitmap->allocPixels();
 
     void* pBits = nullptr;
@@ -134,6 +199,30 @@ UiSize Bitmap_Skia::GetSize() const
     return UiSize(m_pSkBitmap->width(), m_pSkBitmap->height());
 }
 
+bool Bitmap_Skia::IsValid() const
+{
+    return (m_pSkBitmap != nullptr) && (m_pSkBitmap->width() > 0) && (m_pSkBitmap->height() > 0) && m_pSkBitmap->readyToDraw();
+}
+
+uint32_t Bitmap_Skia::GetRowBytes() const
+{
+    SkPixmap pixmap;
+    if (m_pSkBitmap->peekPixels(&pixmap)) {
+        return (uint32_t)pixmap.rowBytes();
+    }
+    return 0;
+}
+
+AlphaType Bitmap_Skia::GetAlphaType() const
+{
+    return FromSkAlphaType(m_pSkBitmap->info().alphaType());
+}
+
+float Bitmap_Skia::GetImageSizeScale() const
+{
+    return m_fImageSizeScale;
+}
+
 void* Bitmap_Skia::LockPixelBits()
 {
     void* pPixelBits = nullptr;
@@ -142,6 +231,16 @@ void* Bitmap_Skia::LockPixelBits()
         pPixelBits = pixmap.writable_addr();
     }
     ASSERT(pPixelBits != nullptr);
+    return pPixelBits;
+}
+
+const void* Bitmap_Skia::GetPixelBits() const
+{
+    const void* pPixelBits = nullptr;
+    SkPixmap pixmap;
+    if (m_pSkBitmap->peekPixels(&pixmap)) {
+        pPixelBits = pixmap.addr();
+    }
     return pPixelBits;
 }
 
@@ -155,10 +254,12 @@ void Bitmap_Skia::UnLockPixelBits()
     ASSERT(pPixelBits != nullptr);
     if (pPixelBits != nullptr) {
         UpdateAlphaFlag((uint8_t*)pPixelBits);
-    }    
+    }
+    //用户写像素已完成，SkBitmap 内容可能已变，失效 SkImage 缓存
+    InvalidateSkImageCache();
 }
 
-IBitmap* Bitmap_Skia::Clone()
+std::unique_ptr<IBitmap> Bitmap_Skia::Clone() const
 {
     uint32_t nWidth = GetWidth();
     uint32_t nHeight = GetHeight();
@@ -166,17 +267,16 @@ IBitmap* Bitmap_Skia::Clone()
         return nullptr;
     }
 
-    void* pPixelBits = nullptr;
+    const void* pPixelBits = nullptr;
     SkPixmap pixmap;
     if (m_pSkBitmap->peekPixels(&pixmap)) {
-        pPixelBits = pixmap.writable_addr();
+        pPixelBits = pixmap.addr();
     }
     ASSERT(pPixelBits != nullptr);
        
-    IBitmap* pBitmap = new Bitmap_Skia();
-    if (!pBitmap->Init(nWidth, nHeight, pPixelBits, 1.0f, static_cast<BitmapAlphaType>(m_pSkBitmap->info().alphaType()))) {
-        delete pBitmap;
-        pBitmap = nullptr;
+    std::unique_ptr<IBitmap> pBitmap = std::make_unique<Bitmap_Skia>();
+    if (!pBitmap->Init(nWidth, nHeight, pPixelBits, 1.0f, FromSkAlphaType(m_pSkBitmap->info().alphaType()))) {
+        pBitmap.reset();
     }
     return pBitmap;
 }

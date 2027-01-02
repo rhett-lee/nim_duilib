@@ -2,6 +2,7 @@
 #define UI_UTILS_PROCESS_SINGLETON_WINDOWS_H_
 
 #include "ProcessSingletonData.h"
+#include "StringConvert.h"
 
 #ifdef DUILIB_BUILD_FOR_WIN
 
@@ -12,6 +13,8 @@
 namespace ui
 {
 /** 跨进程单例的实现（通信部分, Windows实现）
+*  1. 使用命名互斥体（名称包含当前用户SID）检测是否已有实例在运行；
+*  2. 使用命名管道（重叠I/O）把新进程的启动参数传递给已运行的实例。
 */
 class DUILIB_API ProcessSingletonImpl : public ProcessSingleton
 {
@@ -33,6 +36,9 @@ protected:
     ProcessSingletonImpl& operator=(const ProcessSingletonImpl&) = delete;
 
 public:
+    /** 初始化功能组件：创建命名互斥体和用于退出监听的取消事件
+    * @note 创建失败时抛出 std::system_error 等异常，并先清理已创建的资源
+    */
     virtual void InitializePlatformComponents() override final
     {
         try {
@@ -64,11 +70,18 @@ public:
         }
     }
 
+    /** 检查是否有其他进程正在运行
+    * @return 返回 true 表示互斥体已存在（已有实例在运行），否则返回 false
+    */
     virtual bool PlatformCheckInstance() override final
     {
         return m_dwLastError == ERROR_ALREADY_EXISTS;
     }
 
+    /** 向已经运行的进程发送数据（通过命名管道）
+    * @param [in] strData 已经序列化的协议数据
+    * @return 返回 true 表示数据全部写入成功，否则返回 false
+    */
     virtual bool PlatformSendData(const std::string& strData) override final
     {
         try {
@@ -86,22 +99,27 @@ public:
 
             OVERLAPPED overlapped = { 0 };
             overlapped.hEvent = ::CreateEvent(nullptr, TRUE, FALSE, nullptr);
+            if (overlapped.hEvent == nullptr) {
+                ::CloseHandle(hPipe);
+                return false;
+            }
 
             DWORD dwWritten = 0;
-            if (!::WriteFile(hPipe, strData.data(), static_cast<DWORD>(strData.size()), &dwWritten, &overlapped)) {
-                if (::GetLastError() == ERROR_IO_PENDING) {
-                    ::WaitForSingleObject(overlapped.hEvent, INFINITE);
-                }
-                else {
-                    ::CloseHandle(hPipe);
-                    ::CloseHandle(overlapped.hEvent);
-                    return false;
+            bool bSendOk = false;
+            if (::WriteFile(hPipe, strData.data(), static_cast<DWORD>(strData.size()), &dwWritten, &overlapped)) {
+                bSendOk = (dwWritten == static_cast<DWORD>(strData.size()));
+            }
+            else if (::GetLastError() == ERROR_IO_PENDING) {
+                //等待异步写完成后，需要通过GetOverlappedResult确认实际结果，避免写入失败也返回成功
+                ::WaitForSingleObject(overlapped.hEvent, INFINITE);
+                if (::GetOverlappedResult(hPipe, &overlapped, &dwWritten, FALSE)) {
+                    bSendOk = (dwWritten == static_cast<DWORD>(strData.size()));
                 }
             }
 
             ::CloseHandle(hPipe);
             ::CloseHandle(overlapped.hEvent);
-            return true;
+            return bSendOk;
         }
         catch (const std::exception& ex) {
             LogError("Windows send error: " + std::string(ex.what()));
@@ -109,6 +127,8 @@ public:
         }
     }
 
+    /** 监听其他进程启动的事件：在循环中创建命名管道，接收并解析数据后通过回调通知调用方
+    */
     virtual void PlatformListen() override final
     {
         while (m_bRunning) {
@@ -130,13 +150,24 @@ public:
 
                 OVERLAPPED overlapped = { 0 };
                 overlapped.hEvent = ::CreateEvent(nullptr, TRUE, FALSE, nullptr);
+                if (overlapped.hEvent == nullptr) {
+                    ::CloseHandle(m_hPipe);
+                    m_hPipe = INVALID_HANDLE_VALUE;
+                    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                    continue;
+                }
 
                 bool bConnected = true;
                 if (!::ConnectNamedPipe(m_hPipe, &overlapped)) {
-                    if (::GetLastError() == ERROR_IO_PENDING) {
+                    const DWORD dwConnectError = ::GetLastError();
+                    if (dwConnectError == ERROR_IO_PENDING) {
                         if (!WaitForPipe(m_hPipe, overlapped, m_hCancelEvent)) {
                             bConnected = false;
                         }
+                    }
+                    else if (dwConnectError == ERROR_PIPE_CONNECTED) {
+                        //客户端在ConnectNamedPipe调用之前已经连接上，属于正常情况，不能当作错误
+                        bConnected = true;
                     }
                     else {
                         ::CloseHandle(m_hPipe);
@@ -147,7 +178,18 @@ public:
 
                 char pBuffer[ProcessSingletonData::MAX_DATA_SIZE + sizeof(ProcessSingletonData::ProtocolHeader)] = { 0 };
                 DWORD dwRead = 0;
-                if (bConnected && m_bRunning && ::ReadFile(m_hPipe, pBuffer, sizeof(pBuffer), &dwRead, &overlapped)) {
+                bool bReadOk = false;
+                if (bConnected && m_bRunning) {
+                    if (::ReadFile(m_hPipe, pBuffer, sizeof(pBuffer), &dwRead, &overlapped)) {
+                        bReadOk = true;
+                    }
+                    else if (::GetLastError() == ERROR_IO_PENDING) {
+                        //重叠I/O下，ReadFile通常返回ERROR_IO_PENDING，需要等待完成并取回实际读取的字节数。
+                        //原实现把这种情况直接当作读取失败，导致新进程发送的参数被静默丢弃
+                        bReadOk = WaitForPipe(m_hPipe, overlapped, m_hCancelEvent, &dwRead);
+                    }
+                }
+                if (bReadOk && (dwRead > 0)) {
                     try {
                         auto vecArgs = ProcessSingletonData::DeserializeData(std::string(pBuffer, dwRead));
                         OnAlreadyRunningAppRelaunch(vecArgs);
@@ -168,6 +210,8 @@ public:
         }
     }
     
+    /** 清理功能组件：通知并等待监听线程退出，然后关闭取消事件和互斥体句柄
+    */
     virtual void CleanupPlatformComponents() override final
     {
         m_bRunning = false;
@@ -188,7 +232,14 @@ public:
     }
     
 private:
-    bool WaitForPipe(HANDLE hPipe, OVERLAPPED& overlapped, HANDLE hCancelEvent) const
+    /** 等待重叠I/O操作完成（同时监听取消事件）
+    * @param [in] hPipe 命名管道句柄
+    * @param [in,out] overlapped 重叠I/O结构体（其中 hEvent 为操作完成事件）
+    * @param [in] hCancelEvent 取消事件句柄，触发时取消当前I/O操作
+    * @param [out] pBytesTransferred 返回实际传输的字节数，可为 nullptr
+    * @return 返回 true 表示操作完成且成功，否则返回 false（被取消或出错）
+    */
+    bool WaitForPipe(HANDLE hPipe, OVERLAPPED& overlapped, HANDLE hCancelEvent, DWORD* pBytesTransferred = nullptr) const
     {
         HANDLE waitHandles[2] = {overlapped.hEvent, hCancelEvent};
         DWORD waitResult = ::WaitForMultipleObjects(2, waitHandles, FALSE, INFINITE);
@@ -200,19 +251,15 @@ private:
                     DWORD bytesTransferred = 0;
                     BOOL success = ::GetOverlappedResult(hPipe, &overlapped, &bytesTransferred, FALSE);
                     if (!success) {
-                        DWORD error = ::GetLastError();
-                        if (error == ERROR_OPERATION_ABORTED) {
-                            // 操作被取消
-                            bRet = false;
-                        }
-                        else {
-                            // 其他错误
-                            bRet = false;
-                        }
+                        // 操作被取消或其他错误
+                        bRet = false;
                     }
                     else {
-                        // 连接成功处理
+                        // 操作成功处理
                         bRet = true;
+                        if (pBytesTransferred != nullptr) {
+                            *pBytesTransferred = bytesTransferred;
+                        }
                     }
                     break;
                 }
@@ -236,6 +283,11 @@ private:
         }
         return bRet;
     }
+
+    /** 获取包含当前用户SID的唯一名称（用于互斥体和管道命名）
+    * @return 返回 "Local\\应用名_SID" 形式的名称（应用名从UTF-8转换为UTF-16）
+    * @throw std::system_error 或 std::runtime_error 获取用户SID失败时抛出
+    */
     std::wstring GetUserSpecificName() 
     {
         HANDLE hToken = nullptr;
@@ -276,7 +328,8 @@ private:
         ::LocalFree(pszSid);
         ::CloseHandle(hToken);
 
-        return L"Local\\" + std::wstring(m_strAppName.begin(), m_strAppName.end()) + L"_" + wstrSid;
+        //m_strAppName 是UTF-8编码的字符串，需要先转换为UTF-16再拼接，避免非ASCII应用名变成乱码
+        return L"Local\\" + StringConvert::UTF8ToWString(m_strAppName) + L"_" + wstrSid;
     }
 
 private:

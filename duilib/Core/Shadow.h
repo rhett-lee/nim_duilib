@@ -40,6 +40,10 @@ enum class ShadowType
 class DUILIB_API Shadow
 {
 public:
+    /** 获取阴影类型对应的标识字符串（与页面中选项名称的后缀一致）
+    */
+    static DString GetShadowTypeName(ShadowType nShadowType);
+
     /** 根据字符串获取对应的阴影类型
     */
     static bool GetShadowType(const DString& typeString, ShadowType& nShadowType);
@@ -50,9 +54,22 @@ public:
     */
     static ShadowType GetDefaultShadowType(const Window* pWindow);
 
+    /** 获取默认的阴影类型（不依赖窗口对象，可用于解析阶段的推导）
+    *   规则：系统支持系统阴影时使用系统阴影，否则使用自绘默认阴影（圆角）。
+    * @param [in] bSystemShadowSupported 窗口是否支持系统阴影
+    * @return 返回默认的阴影类型（返回除了ShadowType::kShadowDefault外的阴影类型）
+    */
+    static ShadowType GetDefaultShadowType(bool bSystemShadowSupported);
+
     /** 根据窗口属性获取支持的阴影类型
     */
     static ShadowType GetSupportedShadowType(const Window* pWindow, ShadowType nShadowType);
+
+    /** 根据"是否支持系统阴影"获取支持的阴影类型（不依赖窗口对象，可用于解析阶段的推导）
+    * @param [in] nShadowType 阴影类型（不能是ShadowType::kShadowDefault）
+    * @param [in] bSystemShadowSupported 窗口是否支持系统阴影
+    */
+    static ShadowType GetSupportedShadowType(ShadowType nShadowType, bool bSystemShadowSupported);
 
     /** 是否为系统阴影类型
     */
@@ -96,6 +113,12 @@ public:
     /** 判断是否已经支持阴影效果
      */
     bool IsShadowAttached() const;
+
+    /** 初始化阴影状态：保证 OnShadowAttached 至少执行一次
+     *  窗口初次显示前必须调用一次，否则阴影相关流程会出现异常
+     * @return 是否执行了阴影初始化（返回true时，调用方需要处理窗口RGN等属性）
+     */
+    bool InitializeShadow();
 
     /** 设置阴影类型
     */
@@ -223,6 +246,12 @@ public:
     */
     bool IsEnableClickThroughWindow() const;
 
+    /** 更新阴影区域的鼠标输入区域
+    *   仅Wayland平台生效：把阴影区域从窗口的输入区域中排除，由窗口管理器把点击投递给下层窗口；
+    *   其它平台为空实现
+    */
+    void UpdateShadowInputRegion();
+
 private:
     /** 将阴影附加到窗口
      * @param [in] pShadowBox 新的根容器接口，阴影容器
@@ -295,6 +324,9 @@ private:
 
     //阴影类型
     ShadowType m_nShadowType;
+
+    //阴影状态是否已经初始化（OnShadowAttached是否已经执行过）
+    bool m_bShadowInited;
 };
 
 }

@@ -84,6 +84,12 @@ public:
     //图片高度
     uint32_t m_nHeight = 0;
 
+    //原图宽度（解码前的宽度，用于解码阶段直接降采样）
+    uint32_t m_nSrcWidth = 0;
+
+    //原图高度（解码前的高度）
+    uint32_t m_nSrcHeight = 0;
+
     //图片总帧数
     int32_t m_nFrameCount = 0;
 
@@ -158,20 +164,95 @@ Image_WEBP::~Image_WEBP()
     m_impl->ClearImageData();
 }
 
+AnimationFramePtr Image_WEBP::DecodeStaticImage()
+{
+    ASSERT(m_impl->m_nFrameCount == 1);
+    if ((m_impl->m_nFrameCount != 1) || m_impl->m_fileData.empty()) {
+        return nullptr;
+    }
+    IRenderFactory* pRenderFactory = GlobalManager::Instance().GetRenderFactory();
+    ASSERT(pRenderFactory != nullptr);
+    if (pRenderFactory == nullptr) {
+        return nullptr;
+    }
+
+    WebPDecoderConfig config;
+    if (!WebPInitDecoderConfig(&config)) {
+        return nullptr;
+    }
+#ifdef DUILIB_BUILD_FOR_WIN
+    //数据格式：Window平台BGRA(预乘)，其他平台RGBA(预乘)
+    config.output.colorspace = MODE_bgrA;
+#else
+    config.output.colorspace = MODE_rgbA;
+#endif
+    //开启多线程解码
+    config.options.use_threads = 1;
+
+    //解码结果的目标尺寸缩放比例：解码阶段已经降采样时，此处不再缩放
+    float fBitmapSizeScale = m_impl->m_fImageSizeScale;
+    if ((fBitmapSizeScale > 0) && (fBitmapSizeScale < 1.0f) &&
+        ((m_impl->m_nWidth < m_impl->m_nSrcWidth) || (m_impl->m_nHeight < m_impl->m_nSrcHeight))) {
+        //静态图片：在解码阶段直接降采样，避免先解码出原始尺寸的完整数据后再缩放
+        config.options.use_scaling = 1;
+        config.options.scaled_width = static_cast<int>(m_impl->m_nWidth);
+        config.options.scaled_height = static_cast<int>(m_impl->m_nHeight);
+        fBitmapSizeScale = IMAGE_SIZE_SCALE_NONE;
+    }
+
+    AnimationFramePtr pFrameData;
+    if (WebPDecode(m_impl->m_fileData.data(), m_impl->m_fileData.size(), &config) == VP8_STATUS_OK) {
+        pFrameData = std::make_shared<IAnimationImage::AnimationFrame>();
+        pFrameData->m_nFrameIndex = 0;
+        pFrameData->SetDelayMs(0);
+        pFrameData->m_nOffsetX = 0;
+        pFrameData->m_nOffsetY = 0;
+        pFrameData->m_bDataPending = false;
+        pFrameData->m_pBitmap.reset(pRenderFactory->CreateBitmap());
+        ASSERT(pFrameData->m_pBitmap != nullptr);
+        if ((pFrameData->m_pBitmap == nullptr) ||
+            !pFrameData->m_pBitmap->Init(config.output.width, config.output.height,
+                                         config.output.u.RGBA.rgba, fBitmapSizeScale)) {
+            pFrameData.reset();
+        }
+    }
+    WebPFreeDecBuffer(&config.output);
+    return pFrameData;
+}
+
 bool Image_WEBP::LoadImageFile(std::vector<uint8_t>& fileData,
                                const FilePath& imageFilePath,
                                bool bLoadAllFrames,
                                bool bAsyncDecode,
                                float fImageSizeScale,
                                const UiSize& rcMaxDestRectSize,
-                               bool bAssertEnabled)
+                               bool bAssertEnabled,
+                               const ImageLoadLimits& loadLimits,
+                               bool* bLimitExceeded)
 {
+    if (bLimitExceeded != nullptr) {
+        *bLimitExceeded = false;
+    }
     ASSERT(!fileData.empty() || !imageFilePath.IsEmpty());
     if (fileData.empty() && imageFilePath.IsEmpty()) {
         return false;
     }
     const bool bNeedRestoreData = !fileData.empty();
     if (fileData.empty()) {
+        if (bAsyncDecode) {
+            //异步解码：加载阶段只读取文件头部的数据，完整的文件数据延迟到解码线程读取
+            bool bHeaderLimitExceeded = false;
+            if (LoadImageInfoFromFileHeader(imageFilePath, fImageSizeScale, rcMaxDestRectSize,
+                                            bAssertEnabled, loadLimits, bHeaderLimitExceeded)) {
+                return true;
+            }
+            if (bHeaderLimitExceeded) {
+                if (bLimitExceeded != nullptr) {
+                    *bLimitExceeded = true;
+                }
+                return false;
+            }
+        }
         //没有支持文件路径的接口, 需要读取到内存
         FileUtil::ReadFileData(imageFilePath, fileData);
         if (bAssertEnabled) {
@@ -194,6 +275,32 @@ bool Image_WEBP::LoadImageFile(std::vector<uint8_t>& fileData,
 
     m_impl->m_webpData.bytes = m_impl->m_fileData.data();
     m_impl->m_webpData.size = m_impl->m_fileData.size();
+
+    //检查画布尺寸和帧数是否超过限制（必须在WebPAnimDecoderNew分配画布内存之前）
+    {
+        WebPDemuxer* pDemux = WebPDemux(&m_impl->m_webpData);
+        if (pDemux != nullptr) {
+            const uint32_t nCanvasWidth = (uint32_t)WebPDemuxGetI(pDemux, WEBP_FF_CANVAS_WIDTH);
+            const uint32_t nCanvasHeight = (uint32_t)WebPDemuxGetI(pDemux, WEBP_FF_CANVAS_HEIGHT);
+            uint32_t nFrameCount = (uint32_t)WebPDemuxGetI(pDemux, WEBP_FF_FRAME_COUNT);
+            WebPDemuxDelete(pDemux);
+            if (nFrameCount == 0) {
+                nFrameCount = 1;
+            }
+            if (!CheckImageSizeLimit(loadLimits, nCanvasWidth, nCanvasHeight, nFrameCount,
+                                     imageFilePath, _T("WEBP"))) {
+                if (bNeedRestoreData) {
+                    m_impl->m_fileData.swap(fileData);
+                }
+                m_impl->m_webpData = { 0, 0 };
+                m_impl->m_bDecodeError = true;
+                if (bLimitExceeded != nullptr) {
+                    *bLimitExceeded = true;
+                }
+                return false;
+            }
+        }
+    }
 
     WebPAnimDecoderOptions dec_options;
     WebPAnimDecoderOptionsInit(&dec_options);
@@ -230,6 +337,8 @@ bool Image_WEBP::LoadImageFile(std::vector<uint8_t>& fileData,
 
     m_impl->m_nWidth = anim_info.canvas_width;
     m_impl->m_nHeight = anim_info.canvas_height;
+    m_impl->m_nSrcWidth = anim_info.canvas_width;
+    m_impl->m_nSrcHeight = anim_info.canvas_height;
     m_impl->m_nFrameCount = (int32_t)anim_info.frame_count;
 
     float fScale = fImageSizeScale;
@@ -267,11 +376,142 @@ bool Image_WEBP::LoadImageFile(std::vector<uint8_t>& fileData,
     return true;
 }
 
+bool Image_WEBP::LoadImageInfoFromFileHeader(const FilePath& imageFilePath,
+                                             float fImageSizeScale,
+                                             const UiSize& rcMaxDestRectSize,
+                                             bool bAssertEnabled,
+                                             const ImageLoadLimits& loadLimits,
+                                             bool& bLimitExceeded)
+{
+    bLimitExceeded = false;
+    //只读取文件头部的数据，用于解析图片的宽高
+    std::vector<uint8_t> headerData;
+    FileUtil::ReadFileHeaderData(imageFilePath, 4 * 1024, headerData);
+    if (headerData.empty()) {
+        return false;
+    }
+    WebPData webpData;
+    webpData.bytes = headerData.data();
+    webpData.size = headerData.size();
+    WebPDemuxState demuxState = WEBP_DEMUX_PARSING_HEADER;
+    WebPDemuxer* pDemux = WebPDemuxPartial(&webpData, &demuxState);
+    if (pDemux == nullptr) {
+        return false;
+    }
+    bool bRet = false;
+    if (demuxState > WEBP_DEMUX_PARSING_HEADER) {
+        const uint32_t nFormatFlags = (uint32_t)WebPDemuxGetI(pDemux, WEBP_FF_FORMAT_FLAGS);
+        const uint32_t nCanvasWidth = (uint32_t)WebPDemuxGetI(pDemux, WEBP_FF_CANVAS_WIDTH);
+        const uint32_t nCanvasHeight = (uint32_t)WebPDemuxGetI(pDemux, WEBP_FF_CANVAS_HEIGHT);
+        //动画图片的帧数需要解析完整的文件数据才能得到，因此只对静态图片做延迟加载
+        if (((nFormatFlags & ANIMATION_FLAG) == 0) && (nCanvasWidth > 0) && (nCanvasHeight > 0)) {
+            //检查画布尺寸是否超过限制（必须在分配像素内存之前）
+            if (!CheckImageSizeLimit(loadLimits, nCanvasWidth, nCanvasHeight, 1,
+                                     imageFilePath, _T("WEBP"))) {
+                bLimitExceeded = true;
+                WebPDemuxDelete(pDemux);
+                return false;
+            }
+            m_impl->ClearImageData();
+            m_impl->m_bDecodeError = false;
+            m_impl->m_bAssertEnabled = bAssertEnabled;
+            m_impl->m_imageFilePath = imageFilePath;
+            m_impl->m_fImageSizeScale = fImageSizeScale;
+            m_impl->m_bAsyncDecode = true;
+            m_impl->m_nFrameCount = 1;
+            m_impl->m_nLoops = -1;
+            m_impl->m_nWidth = nCanvasWidth;
+            m_impl->m_nHeight = nCanvasHeight;
+            m_impl->m_nSrcWidth = nCanvasWidth;
+            m_impl->m_nSrcHeight = nCanvasHeight;
+            float fScale = fImageSizeScale;
+            if (ImageUtil::GetBestImageScale(rcMaxDestRectSize, m_impl->m_nWidth, m_impl->m_nHeight, fImageSizeScale, fScale)) {
+                m_impl->m_nWidth = ImageUtil::GetScaledImageSize(m_impl->m_nWidth, fScale);
+                m_impl->m_nHeight = ImageUtil::GetScaledImageSize(m_impl->m_nHeight, fScale);
+                m_impl->m_fImageSizeScale = fScale;
+            }
+            else {
+                m_impl->m_nWidth = ImageUtil::GetScaledImageSize(m_impl->m_nWidth, fImageSizeScale);
+                m_impl->m_nHeight = ImageUtil::GetScaledImageSize(m_impl->m_nHeight, fImageSizeScale);
+            }
+            if (m_impl->m_bAssertEnabled) {
+                ASSERT(m_impl->m_nWidth > 0);
+                ASSERT(m_impl->m_nHeight > 0);
+            }
+            bRet = (m_impl->m_nWidth > 0) && (m_impl->m_nHeight > 0);
+        }
+    }
+    WebPDemuxDelete(pDemux);
+    return bRet;
+}
+
+bool Image_WEBP::PrepareDecodeData()
+{
+    if ((m_impl->m_pWebPAnimDecoder != nullptr) && !m_impl->m_fileData.empty()) {
+        return true;
+    }
+    if (m_impl->m_fileData.empty()) {
+        if (m_impl->m_imageFilePath.IsEmpty()) {
+            return false;
+        }
+        //加载阶段只记录了文件路径（大文件），此处读取完整的文件数据
+        std::vector<uint8_t> fileData;
+        FileUtil::ReadFileData(m_impl->m_imageFilePath, fileData);
+        if (m_impl->m_bAssertEnabled) {
+            ASSERT(!fileData.empty());
+        }
+        if (fileData.empty()) {
+            return false;
+        }
+        m_impl->m_fileData.swap(fileData);
+    }
+    if (m_impl->m_nFrameCount == 1) {
+        //静态图片：使用完整的文件数据直接解码（解码阶段可降采样），不需要创建动画解码器
+        return true;
+    }
+    if (m_impl->m_pWebPAnimDecoder == nullptr) {
+        m_impl->m_webpData.bytes = m_impl->m_fileData.data();
+        m_impl->m_webpData.size = m_impl->m_fileData.size();
+
+        WebPAnimDecoderOptions dec_options;
+        WebPAnimDecoderOptionsInit(&dec_options);
+#ifdef DUILIB_BUILD_FOR_WIN
+        //数据格式：Window平台BGRA(预乘)，其他平台RGBA(预乘)
+        dec_options.color_mode = MODE_bgrA;
+#else
+        dec_options.color_mode = MODE_rgbA;
+#endif
+        //开启多线程解码
+        dec_options.use_threads = 1;
+
+        WebPAnimDecoder* dec = WebPAnimDecoderNew(&m_impl->m_webpData, &dec_options);
+        if (dec == nullptr) {
+            m_impl->m_webpData = { 0, 0 };
+            return false;
+        }
+        WebPAnimInfo anim_info;
+        if (WebPAnimDecoderGetInfo(dec, &anim_info) == 0) {
+            WebPAnimDecoderDelete(dec);
+            m_impl->m_webpData = { 0, 0 };
+            return false;
+        }
+        m_impl->m_pWebPAnimDecoder = dec;
+        if (m_impl->m_nFrameCount <= 0) {
+            m_impl->m_nFrameCount = (int32_t)anim_info.frame_count;
+        }
+        m_impl->m_nLoops = (int32_t)anim_info.loop_count;
+        if (m_impl->m_nLoops <= 0) {
+            m_impl->m_nLoops = -1;
+        }
+    }
+    return true;
+}
+
 bool Image_WEBP::IsDelayDecodeEnabled() const
 {
     if (m_impl->m_bAsyncDecode &&
-        !m_impl->m_fileData.empty() &&
-        (m_impl->m_pWebPAnimDecoder != nullptr) &&
+        (!m_impl->m_fileData.empty() || !m_impl->m_imageFilePath.IsEmpty()) &&
+        (m_impl->m_nFrameCount > 0) &&
         !m_impl->m_bDecodeError) {
         return true;
     }
@@ -292,19 +532,22 @@ bool Image_WEBP::IsDelayDecodeFinished() const
 uint32_t Image_WEBP::GetDecodedFrameIndex() const
 {
     if (m_impl->m_frames.empty()) {
-        return 0;
+        //没有已解码的帧
+        return (uint32_t)-1;
     }
     else {
         return (uint32_t)m_impl->m_frames.size() - 1;
     }
 }
 
+void Image_WEBP::SetAsyncDecoding(bool bDecoding)
+{
+    m_impl->m_bAsyncDecoding = bDecoding;
+}
+
 bool Image_WEBP::DelayDecode(uint32_t nMinFrameIndex, std::function<bool(void)> IsAborted, bool* bDecodeError)
 {
     if (!IsDelayDecodeEnabled()) {
-        return false;
-    }
-    if (m_impl->m_bAsyncDecoding) {
         return false;
     }
     ASSERT(m_impl->m_nFrameCount > 0);
@@ -317,7 +560,16 @@ bool Image_WEBP::DelayDecode(uint32_t nMinFrameIndex, std::function<bool(void)> 
         }
         return false;
     }
+    //正常调度时，该状态已由UI线程在提交任务前置位；此处置位用于兼容直接调用DelayDecode的场景
     m_impl->m_bAsyncDecoding = true;
+    if (!PrepareDecodeData()) {
+        m_impl->m_bDecodeError = true;
+        if (bDecodeError != nullptr) {
+            *bDecodeError = true;
+        }
+        m_impl->m_bAsyncDecoding = false;
+        return false;
+    }
     const size_t nFrameCount = (size_t)m_impl->m_nFrameCount;
 
     bool bRet = true;
@@ -328,10 +580,16 @@ bool Image_WEBP::DelayDecode(uint32_t nMinFrameIndex, std::function<bool(void)> 
         //每次解码一帧图片
         const size_t nFrameIndex = m_impl->m_delayFrames.size() + m_impl->m_frames.size();
         AnimationFramePtr pNewAnimationFrame;
-        pNewAnimationFrame = DecodeImage_WEBP(m_impl->m_pWebPAnimDecoder,
-                                              fImageSizeScale,
-                                              nFrameIndex,
-                                              m_impl->m_nPrevTimestamp);
+        if (m_impl->m_nFrameCount == 1) {
+            //静态图片：解码阶段直接降采样
+            pNewAnimationFrame = DecodeStaticImage();
+        }
+        else {
+            pNewAnimationFrame = DecodeImage_WEBP(m_impl->m_pWebPAnimDecoder,
+                                                  fImageSizeScale,
+                                                  nFrameIndex,
+                                                  m_impl->m_nPrevTimestamp);
+        }
         if (pNewAnimationFrame != nullptr) {
             m_impl->m_delayFrames.push_back(pNewAnimationFrame);
         }
@@ -339,7 +597,7 @@ bool Image_WEBP::DelayDecode(uint32_t nMinFrameIndex, std::function<bool(void)> 
             bRet = false;
             m_impl->m_bDecodeError = true;
             if (bDecodeError != nullptr) {
-                *bDecodeError = false;
+                *bDecodeError = true;
             }
             break;
         }
@@ -461,10 +719,16 @@ bool Image_WEBP::ReadFrameData(int32_t nFrameIndex, const UiSize& /*szDestRectSi
             uint32_t nInitFrameIndex = (uint32_t)m_impl->m_frames.size();
             float fImageSizeScale = m_impl->m_fImageSizeScale;
             AnimationFramePtr pNewAnimationFrame;
-            pNewAnimationFrame = DecodeImage_WEBP(m_impl->m_pWebPAnimDecoder,
-                                                  fImageSizeScale,
-                                                  nInitFrameIndex,
-                                                  m_impl->m_nPrevTimestamp);
+            if (m_impl->m_nFrameCount == 1) {
+                //静态图片：解码阶段直接降采样
+                pNewAnimationFrame = DecodeStaticImage();
+            }
+            else {
+                pNewAnimationFrame = DecodeImage_WEBP(m_impl->m_pWebPAnimDecoder,
+                                                      fImageSizeScale,
+                                                      nInitFrameIndex,
+                                                      m_impl->m_nPrevTimestamp);
+            }
             if (pNewAnimationFrame != nullptr) {
                 m_impl->m_frames.push_back(pNewAnimationFrame);
             }

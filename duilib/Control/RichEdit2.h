@@ -10,7 +10,11 @@ namespace ui
 class VBox;
 class DrawRichTextCache;
 
-/** RichEdit2 跨平台，自己实现，支持所有平台
+/** 跨平台富文本编辑控件（RichEdit2），功能要点如下：
+*  1. 跨平台自绘实现，支持单行/多行文本、密码模式与只读模式
+*  2. 支持富文本格式、对齐方式、字体与颜色设置
+*  3. 支持文本选择、光标操作、滚动、缩放与输入法
+*  4. 支持拖放、复制粘贴与撤销重做等编辑操作
 */
 class DUILIB_API RichEdit2 : public ScrollBox, protected IRichTextData
 {
@@ -26,6 +30,7 @@ public:
     virtual void SetAttribute(const DString& pstrName, const DString& pstrValue) override;
     virtual void HandleEvent(const EventArgs& msg) override; 
     virtual void SetWindow(Window* pWindow) override;
+    virtual void SetPos(UiRect rc) override;
     virtual void ChangeDpiScale(uint32_t nOldDpiScale, uint32_t nNewDpiScale) override;
     virtual void PaintStateImages(IRender* pRender) override;
     virtual void ClearImageCache() override;
@@ -57,7 +62,7 @@ public:
     DStringA GetTextA() const;
     DStringW GetTextW() const;
 
-    /** 获取内容的长度(按UTF16编码的字符个数，TODO：有歧义)
+    /** 获取内容的长度（按 UTF-16 编码的码元个数，一个 emoji 等增补平面字符计为 2）
      * @return 返回内容长度
      */
     int32_t GetTextLength() const;
@@ -277,6 +282,19 @@ public:
      */
     bool IsReadOnly() const;
 
+    /** 焦点是否由TAB键切换获得（仅此状态下绘制焦点框）
+    * @return 返回 true 表示当前焦点由TAB键切换获得；false 表示其他方式获得或已开始编辑文本
+    */
+    bool IsFocusFromTab() const { return m_bFocusFromTab; }
+
+    /** 设置是否启用清除按钮（默认启用；禁用后即使编辑框获得焦点也不显示清除按钮）
+    */
+    void SetClearButtonEnabled(bool bEnabled);
+
+    /** 是否启用清除按钮
+    */
+    bool IsClearButtonEnabled() const { return m_bClearButtonEnabled; }
+
     /** 设置控件为只读状态
      * @param[in] bReadOnly 设置 true 让控件变为只读状态，false 为可写入状态
      */
@@ -326,19 +344,19 @@ public:
 
     /** 设置允许的最大数字(仅当IsNumberOnly()为true的时候有效)
     */
-    void SetMaxNumber(int32_t maxNumber);
+    void SetMaxNumber(int64_t maxNumber);
 
     /** 获取允许的最大数字
     */
-    int32_t GetMaxNumber() const;
+    int64_t GetMaxNumber() const;
 
     /** 设置允许的最小数字(仅当IsNumberOnly()为true的时候有效)
     */
-    void SetMinNumber(int32_t minNumber);
+    void SetMinNumber(int64_t minNumber);
 
     /** 获取允许的最小数字
     */
-    int32_t GetMinNumber() const;
+    int64_t GetMinNumber() const;
 
     /** 获取数字的格式（64位有符号整型的格式, 比如"%I64d"等）
     */
@@ -409,7 +427,7 @@ public:
     * @param [in] nMin 表示设置数字的最小值
     * @param [in] nMax 表示设置数字的最大值，如果 nMin和nMax同时为0, 表示不设置数字的最小值和最大值
     */
-    bool SetEnableSpin(bool bEnable, const DString& spinClass, int32_t nMin = 0, int32_t nMax = 0);
+    bool SetEnableSpin(bool bEnable, const DString& spinClass, int64_t nMin = 0, int64_t nMax = 0);
 
     /** 设置是否允许拖放功能
     */
@@ -497,6 +515,10 @@ public:
      */
     UiRect GetCaretRect() const;
 
+    /** 设置光标到可见位置
+     */
+    void ScrollCaret();
+
     /** 设置光标位置
      * @param [in] xPos X 轴坐标
      * @param [in] yPos Y 轴坐标
@@ -546,6 +568,12 @@ public:
      * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
      */
     void AttachTextChanged(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventTextChanged, callback, callbackID); }
+
+    /* 监听输入文本超过限制事件（超过limit_text限制时，本次修改被丢弃）
+     * @param [in] callback 文本超限后的自定义回调函数
+     * @param [in] callbackID 该回调函数对应的ID（用于删除回调函数）
+     */
+    void AttachTextLimit(const EventCallback& callback, EventCallbackID callbackID = 0) { AttachEvent(kEventTextLimit, callback, callbackID); }
 
     /* 监听文本选择变化事件
      * @param [in] callback 文本选择变化后的自定义回调函数
@@ -743,7 +771,7 @@ public:
     void EmptyUndoBuffer();
 
     /** 设置撤销列表容纳的内容数量
-     * @param [in] nLimit
+     * @param [in] nLimit 撤销列表可容纳的最大内容数量
      */
     void SetUndoLimit(uint32_t nLimit);
 
@@ -771,9 +799,9 @@ public:
     */
     void SetTextNumber(int64_t nValue);
 
-    /** 调整文本数字值
+    /** 调整文本数字值（虚函数：SpinBox 等子类可重写，以支持小数或自定义格式）
     */
-    void AdjustTextNumber(int32_t nDelta);
+    virtual void AdjustTextNumber(int32_t nDelta);
 
     /** 设置是否替换换行符(将字符串"\\n"替换为换行符"\n"，这样可以在XML中使用括号中这两个字符(\n)来当作换行符，从而支持多行文本)
     * @param [in] bReplaceNewline true表示替换，false表示不替换
@@ -845,12 +873,23 @@ protected:
     virtual bool CanPlaceCaptionBar() const override;
     virtual void OnInit() override;
     virtual uint32_t GetControlFlags() const override;
-
+    virtual void OnSetVisible(bool bChanged) override;
     //消息处理函数
     virtual bool OnSetCursor(const EventArgs& msg) override;
     virtual bool OnSetFocus(const EventArgs& msg) override;
     virtual bool OnKillFocus(const EventArgs& msg) override;
+
+    /** 是否绘制焦点框：编辑框仅在通过TAB键获得焦点后、且尚未开始编辑文本时显示焦点框
+    */
+    virtual bool ShouldPaintFocusRect() const override;
+
+    /** 清除“通过TAB键获得焦点”的状态，开始编辑文本后不再显示焦点框
+    */
+    virtual void ClearFocusFromTab();
+
+    /// 重写父类方法，提供个性化功能，请参考父类声明
     virtual bool OnImeStartComposition(const EventArgs& msg) override;
+    virtual bool OnImeComposition(const EventArgs& msg) override;
     virtual bool OnImeEndComposition(const EventArgs& msg) override;
 
     /** 文本字符输入消息
@@ -891,7 +930,7 @@ protected:
     * @param [in] modifiedLines 有修改的行号（增量计算时使用）
     */
     virtual bool GetRichTextForDraw(const std::vector<std::wstring_view>& textView,
-                                    std::vector<RichTextData>& richTextDataList,
+                                    RichTextDataList& richTextDataList,
                                     size_t nStartLine = (size_t)-1,
                                     const std::vector<size_t>& modifiedLines = std::vector<size_t>()) const override;
 
@@ -928,6 +967,10 @@ protected:
     */
     virtual int32_t GetTextLimitLength() const override;
 
+    /** 文本长度超过限制，本次修改被丢弃时调用
+    */
+    virtual void OnTextLimitExceeded() override;
+
     /** 文本是否为只读模式
     */
     virtual bool IsTextReadOnlyMode() const override;
@@ -949,29 +992,76 @@ protected:
     virtual bool IsScrollBoxLayoutByActualAreaSize() const override;
 
 private:
+    /** 鼠标左键按下事件处理
+    * @param [in] ptMouse 鼠标位置（窗口客户区坐标）
+    * @param [in] pSender 事件发送者控件
+    * @param [in] bShiftDown 是否按下了 Shift 键
+    */
     void OnLButtonDown(const UiPoint& ptMouse, Control* pSender, bool bShiftDown);
+
+    /** 鼠标左键弹起事件处理
+    * @param [in] ptMouse 鼠标位置（窗口客户区坐标）
+    * @param [in] pSender 事件发送者控件
+    */
     void OnLButtonUp(const UiPoint& ptMouse, Control* pSender);
+
+    /** 鼠标左键双击事件处理
+    * @param [in] ptMouse 鼠标位置（窗口客户区坐标）
+    * @param [in] pSender 事件发送者控件
+    */
     void OnLButtonDoubleClick(const UiPoint& ptMouse, Control* pSender);
+
+    /** 鼠标右键按下事件处理
+    * @param [in] ptMouse 鼠标位置（窗口客户区坐标）
+    * @param [in] pSender 事件发送者控件
+    */
     void OnRButtonDown(const UiPoint& ptMouse, Control* pSender);
+
+    /** 鼠标右键弹起事件处理
+    * @param [in] ptMouse 鼠标位置（窗口客户区坐标）
+    * @param [in] pSender 事件发送者控件
+    */
     void OnRButtonUp(const UiPoint& ptMouse, Control* pSender);
+
+    /** 鼠标移动事件处理
+    * @param [in] ptMouse 鼠标位置（窗口客户区坐标）
+    * @param [in] pSender 事件发送者控件
+    */
     void OnMouseMove(const UiPoint& ptMouse, Control* pSender);
+
+    /** 鼠标滚轮事件处理（Ctrl + 滚轮缩放文本）
+    * @param [in] wheelDelta 滚轮增量
+    * @param [in] bCtrlDown 是否按下了 Ctrl 键
+    */
     void OnMouseWheel(int32_t wheelDelta, bool bCtrlDown);
+
+    /** 控件所属窗口失去焦点时的处理，复位鼠标状态
+    */
     void OnWindowKillFocus();
+
+    /** 判断当前鼠标按下是否属于三击（与上次双击的时间间隔足够短，并且点击位置接近）
+    * @param [in] ptMouse 鼠标位置
+    * @param [in] bReset 匹配时是否复位双击状态（复位后不再识别三击）
+    */
+    bool IsTripleClick(const UiPoint& ptMouse, bool bReset);
 
 private:
     /** 显示RichEdit上的菜单
-    * @param [in] point 客户区的坐标
+    * @param [in] point 客户区的坐标（菜单弹出位置）
+    * @param [in] bUpdateCaretPos 是否将光标移动到point所在位置（鼠标点击产生的菜单为true；
+    *                             键盘快捷键产生的菜单为false，此时保持光标位置不变）
     */
-    void ShowPopupMenu(const ui::UiPoint& point);
+    void ShowPopupMenu(const ui::UiPoint& point, bool bUpdateCaretPos);
 
     /** 判断一个字符，是否在限制字符列表中
     */
     bool IsInLimitChars(DStringW::value_type charValue) const;
 
     /** 判断是否可以进行粘贴操作(判断是否有字符限制、数字限制)
+    * @param [in] strClipText 剪贴板中的文本内容
     * @return 如果返回true, 表示不可用进行粘贴操作
     */
-    bool IsPasteLimited() const;
+    bool IsPasteLimited(const DStringW& strClipText) const;
 
 private:
     /** 触发文本变化事件
@@ -993,6 +1083,16 @@ private:
     /** 结束自动调整文本数字值
     */
     void StopAutoAdjustTextNumber();
+
+public:
+    /** 设置Spin按钮（及数字模式下方向键）每次调整的步长
+    * @param [in] nStep 步长值，必须大于0，默认值为1
+    */
+    void SetSpinStep(int32_t nStep);
+
+    /** 获取Spin按钮每次调整的步长
+    */
+    int32_t GetSpinStep() const;
 
 private:
     /** 设置清除按钮功能的Class名称
@@ -1021,6 +1121,14 @@ private:
      */
     void PaintCaret(IRender* pRender, const UiRect& rcPaint);
 
+    /** 绘制输入法组合输入过程中的组合文本（带下划线）
+    */
+    void PaintCompositionText(IRender* pRender);
+
+    /** 更新输入法组合文本的内容（组合过程中内联显示）
+    */
+    void UpdateCompositionText(const EventArgs& msg);
+
     /** 绘制当前编辑行的背景色
     */
     void PaintCurrentRowBkColor(IRender* pRender, const UiRect& rcPaint);
@@ -1041,6 +1149,14 @@ private:
     /** 停止密码字符闪现
     */
     void StopFlashPasswordChar();
+
+    /** 获取密码模式下用于绘制的掩码文本（带缓存，仅在文本/密码属性变化时重建）
+    */
+    const DStringW& GetPasswordTextForDraw();
+
+    /** 标记密码掩码文本缓存失效
+    */
+    void InvalidatePasswordTextCache();
 
     /** 获取下一个缩放百分比值
     * @param [in] nOldZoomPercent 当前的缩放百分比
@@ -1074,6 +1190,24 @@ private:
     */
     void SetCaretPos(int32_t nCharPosIndex);
 
+    /** 根据字符索引更新光标的位置：如果该索引是软换行产生的续行行首，则光标显示在上一可视行的行尾
+    * @param [in] nCharIndex 光标所在的字符索引
+    * @param [in] bAtRowEnd 该光标位置是否位于可视行内容的右侧（软换行时需要显示在上一可视行的行尾）
+    */
+    void UpdateCaretRowEndAffinity(int32_t nCharIndex, bool bAtRowEnd);
+
+    /** 获取距离指定点最近的字符索引
+    * @param [in] pt 坐标信息（调用方负责处理滚动条的偏移）
+    * @param [out] bAtRowEnd 返回true表示该点位于所在可视行内容的右侧
+    */
+    int32_t CharFromPos(UiPoint pt, bool& bAtRowEnd);
+
+    /** 由布局坐标计算距离最近的字符索引
+    * @param [in] pt 布局坐标（与PosFromChar的返回值是同一个坐标系，已包含外层滚动容器的偏移）
+    * @param [out] bAtRowEnd 返回true表示该点位于所在可视行内容的右侧
+    */
+    int32_t CharFromLayoutPos(UiPoint pt, bool& bAtRowEnd);
+
     /** 设置光标位置
      * @param [in] xPos X 轴坐标
      * @param [in] yPos Y 轴坐标
@@ -1086,7 +1220,22 @@ private:
 
     /** 将文本生成可绘制的格式
     */
-    bool GetRichTextForDraw(std::vector<RichTextData>& richTextDataList) const;
+    bool GetRichTextForDraw(RichTextDataList& richTextDataList) const;
+
+    /** 释放绘制缓存与复用的绘制数据容器（文本清空、控件隐藏时调用，归还占用的内存）
+    */
+    void ReleaseDrawData();
+
+    /** 将指定行范围的文本生成可绘制的格式
+    * @param [out] richTextDataList 返回格式化的文本数据
+    * @param [in] nFirstLine 起始行号
+    * @param [in] nLineCount 行数
+    */
+    bool GetRichTextForDraw(RichTextDataList& richTextDataList, size_t nFirstLine, size_t nLineCount) const;
+
+    /** 单行模式下，把换行符规整为空格(与Windows原生单行编辑框的行为一致)
+    */
+    void NormalizeSingleLineText(DStringW& text) const;
 
     /** 获取文本绘制区域
     * @param [in] rc 当前控件的矩形区域
@@ -1115,6 +1264,10 @@ private:
     /** 在当前光标位置，插入一个字符（文本输入模式）
     */
     void OnInputChar(const EventArgs& msg);
+
+    /** 回车键是否会被当作文本输入（用于决定按键事件是否需要继续向上层传递）
+    */
+    bool CanInputReturn(const EventArgs& msg) const;
 
     /** 检查Shift和Ctrl按键的标志
     */
@@ -1179,10 +1332,11 @@ private:
 
     /** 执行拖放操作
     * @param [in] text 要拖放的文本内容
+    * @param [out] bCtrlPressedAtDrop 拖放结束（鼠标释放）时是否按下了Ctrl键
     * @return 返回拖放效果：DROPEFFECT_NONE表示取消，DROPEFFECT_COPY表示复制，DROPEFFECT_MOVE表示移动
     * @note 仅Windows平台支持
     */
-    uint32_t DoDragDrop(const DStringW& text);
+    uint32_t DoDragDrop(const DStringW& text, bool& bCtrlPressedAtDrop);
 
 private:
     bool m_bWantTab;            //是否接收TAB键，如果为true的时候，TAB键会当作文本输入，否则过滤掉TAB键
@@ -1193,9 +1347,10 @@ private:
 
     bool m_bNoSelOnKillFocus;   //失去焦点的时候，取消文本选择（针对 m_bEnabled && IsReadOnly()）
     bool m_bSelAllOnFocus;      //获取焦点的时候，全选文本（针对 m_bEnabled && !IsReadOnly()）
+    bool m_bIsComposition;      //输入法合成窗口是否可见
+    DStringW m_strCompositionText; //输入法组合输入过程中的组合文本（内联显示用）
 
-#if defined (DUILIB_BUILD_FOR_WIN) && !defined (DUILIB_BUILD_FOR_SDL)
-    bool m_bIsComposition;      //输入法合成窗口是否可见    
+#if defined (DUILIB_BUILD_FOR_WIN) && !defined (DUILIB_BUILD_FOR_SDL)    
     #ifdef DUILIB_UNICODE
         WCHAR m_chHighSurrogate;          //文字输入字符的第一部分
     #else
@@ -1210,6 +1365,8 @@ private:
     DStringW::value_type m_chPasswordChar;   //密码字符
     bool m_bFlashPasswordChar;  //是否短暂的显示密码字符，然后再隐藏
     bool m_bInputPasswordChar;  //当前是否存在输入密码
+    bool m_bPasswordTextCacheValid;  //密码掩码文本缓存是否有效
+    DStringW m_passwordTextCache;    //密码模式下用于绘制的掩码文本缓存
 
     bool m_bNumberOnly;         //是否只允许输入数字
     bool m_bWordWrap;           //当显示超出边界时，是否自动换行
@@ -1278,11 +1435,11 @@ private:
 
     /** 设置允许的最大数字(仅当IsNumberOnly()为true的时候有效)
     */
-    int32_t m_maxNumber;
+    int64_t m_maxNumber;
 
     /** 设置允许的最小数字(仅当IsNumberOnly()为true的时候有效)
     */
-    int32_t m_minNumber;
+    int64_t m_minNumber;
 
     /** 允许输入的字符列表
     */
@@ -1296,6 +1453,10 @@ private:
     */
     VBox* m_pSpinBox;
 
+    /** Spin按钮（及数字模式下方向键）每次调整的步长
+    */
+    int32_t m_nSpinStep;
+
     /** 自动调整文本数字值的定时器生命周期管理
     */
     WeakCallbackFlag m_flagAdjustTextNumber;
@@ -1307,6 +1468,10 @@ private:
     /** 清除功能的按钮(仅当非只读模式有效)
     */
     Control* m_pClearButton;
+
+    /** 是否启用清除按钮（默认启用）
+    */
+    bool m_bClearButtonEnabled;
 
     /** 显示/隐藏密码按钮(仅当密码模式有效)
     */
@@ -1320,6 +1485,10 @@ private:
     */
     bool m_bActive;
 
+    /** 焦点是否由TAB键切换获得（仅此状态下显示焦点框，开始编辑文本后清除）
+    */
+    bool m_bFocusFromTab;
+
     /** 是否正在处于文本输入状态
     */
     bool m_bTextInputMode;
@@ -1328,6 +1497,10 @@ private:
     /** 文本内容管理接口
     */
     RichEditData* m_pTextData;
+
+    /** 绘制数据的复用容器：避免每帧新建文本片段数组，文本清空/控件隐藏时释放容量
+    */
+    RichTextDataList m_richTextDrawData;
 
 private:
     /** 选择的起始字符
@@ -1353,6 +1526,18 @@ private:
     /** 方向键切换位置时的X坐标值
     */
     int32_t m_nSelXPos;
+
+    /** 光标显示在上一可视行行尾时对应的字符索引（软换行续行的行首），-1表示不适用
+    */
+    int32_t m_nCaretRowEndIndex;
+
+    /** 上次双击的时间(毫秒)，与双击位置一起用于识别鼠标三击
+    */
+    uint64_t m_nLastDoubleClickTime;
+
+    /** 上次双击的位置(客户区坐标)，用于识别鼠标三击
+    */
+    UiPoint m_ptLastDoubleClick;
 
 private:
     /** 是否鼠标在视图中按下左键或者右键
@@ -1431,10 +1616,17 @@ private:
 #endif
 
 #ifdef DUILIB_NO_RICHEDIT
+    /** RichEdit 控件（无原生富文本实现时的兼容类），功能要点如下：
+    *  1. 在不支持 RICHEDIT 的编译配置下，提供与 RichEdit2 一致的接口
+    */
     class DUILIB_API RichEdit : public RichEdit2
     {
     public:
-        explicit RichEdit(Window* pWindow) : RichEdit2(pWindow) {}
+        explicit RichEdit(Window* pWindow) : RichEdit2(pWindow)
+        {
+            //交互控件的键盘焦点反馈：默认显示焦点框（仅在键盘操作后绘制，鼠标操作时不显示）
+            SetShowFocusedRect(true);
+        }
         RichEdit(const RichEdit2& r) = delete;
         RichEdit& operator=(const RichEdit& r) = delete;
         virtual ~RichEdit() override {};

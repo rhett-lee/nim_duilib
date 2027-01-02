@@ -3,6 +3,7 @@
 #include "duilib/Core/WindowCreateAttributes.h"
 #include "duilib/Utils/StringConvert.h"
 #include "duilib/Utils/MonitorUtil.h"
+#include "duilib/Core/VideoDriverUtil_SDL.h"
 #include <random>
 
 namespace ui
@@ -11,11 +12,13 @@ WindowBase::WindowBase():
     m_pParentWindow(nullptr), 
     m_pNativeWindow(nullptr),
     m_bWindowFirstShown(false),
+    m_bWindowActive(true),
     m_bWindowRgnUpdated(false),
     m_bWindowRgnSetFlag(false),
     m_windowSizeState(WindowSizeState::kUnknown),
     m_bSendDragEnterMsg(false),
-    m_bLayeredWindowSetFlag(false)
+    m_bLayeredWindowSetFlag(false),
+    m_bInitShadowAttached(true)
 {
     m_pNativeWindow = new NativeWindow(this);
 }
@@ -34,6 +37,7 @@ bool WindowBase::CreateWnd(WindowBase* pParentWindow, const WindowCreateParam& c
     //解析XML，读取窗口的属性参数
     WindowCreateAttributes createAttributes;
     GetCreateWindowAttributes(createAttributes);
+    m_bInitShadowAttached = createAttributes.m_bShadowAttached;
     SetWindowId(createParam.m_windowId);
     m_windowClassName = createParam.m_className;
     m_pParentWindow = pParentWindow;
@@ -48,6 +52,7 @@ int32_t WindowBase::DoModal(WindowBase* pParentWindow, const WindowCreateParam& 
     //解析XML，读取窗口的属性参数
     WindowCreateAttributes createAttributes;
     GetCreateWindowAttributes(createAttributes);
+    m_bInitShadowAttached = createAttributes.m_bShadowAttached;
     SetWindowId(createParam.m_windowId);
     m_windowClassName = createParam.m_className;
     m_pParentWindow = pParentWindow;
@@ -75,15 +80,17 @@ void WindowBase::OnNativeCreateWndMsg(bool bDoModal, const NativeMsg& nativeMsg,
     if (!windowFlag.expired()) {
         PreInitWindow();
     }
-
-    //内部初始化（内部使用）
-    if (!windowFlag.expired()) {
-        PostInitWindow();
-    }
-
     //调用子类的初始化函数
     if (!windowFlag.expired()) {
         OnInitWindow();
+    }
+    if (!windowFlag.expired()) {
+        //给应用层回调：窗口初始化完成（在窗口显示前初始化窗口布局等）
+        SendWindowEvent(kWindowOnInitMsg);
+    }
+    //内部初始化（内部使用）
+    if (!windowFlag.expired()) {
+        PostInitWindow();
     }
     if (!windowFlag.expired()) {
         OnWindowCreateMsg(bDoModal, nativeMsg, bHandled);
@@ -105,12 +112,26 @@ void WindowBase::ClearWindowBase()
 
 void WindowBase::SetUseSystemCaption(bool bUseSystemCaption)
 {
-    m_pNativeWindow->SetUseSystemCaption(bUseSystemCaption);
+    //先更新请求值：Native窗口状态变化后会在回调中按请求值重新Resolve阴影、分层窗口等属性，
+    //如果后更新请求值，回调会使用旧值，导致动态切换标题栏时属性恢复错误
+    OnRequestedUseSystemCaptionChanged(bUseSystemCaption);
+    m_pNativeWindow->SetUseSystemCaption(bUseSystemCaption, true);
+    bool bRealUseSystemCaption = m_pNativeWindow->IsUseSystemCaption();
+    if (bUseSystemCaption != bRealUseSystemCaption) {
+        //没有请求成功，需要恢复
+        OnRequestedUseSystemCaptionChanged(bRealUseSystemCaption);
+        OnNativeUseSystemCaptionBarChanged();
+    }
 }
 
 bool WindowBase::IsUseSystemCaption() const
 {
     return m_pNativeWindow->IsUseSystemCaption();
+}
+
+bool WindowBase::IsSystemShadowSupported() const
+{
+    return m_pNativeWindow->IsSystemShadowSupported();
 }
 
 bool WindowBase::IsUseSystemShadow() const
@@ -121,6 +142,7 @@ bool WindowBase::IsUseSystemShadow() const
 bool WindowBase::SetLayeredWindowAlpha(int32_t nAlpha)
 {
     if (m_pNativeWindow->SetLayeredWindowAlpha(nAlpha)) {
+        OnRequestedLayeredWindowAlphaChanged(nAlpha);
         OnWindowAlphaChanged();
         return true;
     }
@@ -134,7 +156,15 @@ uint8_t WindowBase::GetLayeredWindowAlpha() const
 
 bool WindowBase::SetLayeredWindowOpacity(int32_t nAlpha)
 {
+    if ((nAlpha >= 0) && (nAlpha < 255)) {
+        //OpenGL渲染后端不支持层窗口：需要透明度的窗口无法使用GL绘制，直接忽略该设置
+        IRender* pRender = IsRenderCreated() ? GetRender() : nullptr;
+        if ((pRender != nullptr) && (pRender->GetRenderBackendType() == RenderBackendType::kNativeGL_BackendType)) {
+            return false;
+        }
+    }
     if (m_pNativeWindow->SetLayeredWindowOpacity(nAlpha)) {
+        OnRequestedLayeredWindowOpacityChanged(nAlpha);
         OnWindowAlphaChanged();
         return true;
     }
@@ -148,17 +178,54 @@ uint8_t WindowBase::GetLayeredWindowOpacity() const
 
 bool WindowBase::SetLayeredWindow(bool bIsLayeredWindow, bool bRedraw)
 {
-    m_bLayeredWindowSetFlag = true;
+    if (bIsLayeredWindow) {
+        //OpenGL渲染后端不支持层窗口：GL绘制的内容无法通过UpdateLayeredWindow提交
+        IRender* pRender = IsRenderCreated() ? GetRender() : nullptr;
+        if ((pRender != nullptr) && (pRender->GetRenderBackendType() == RenderBackendType::kNativeGL_BackendType)) {
+            return false;
+        }
+    }
     bool bRet = m_pNativeWindow->SetLayeredWindow(bIsLayeredWindow, bRedraw);
     if (bRet) {
+        //设置成功后才标记外部设置过该属性，避免设置失败（如Windows 7的子窗口不支持分层属性）后，
+        //界面库内部无法再根据阴影等需求自动设置该属性
+        m_bLayeredWindowSetFlag = true;
+        OnRequestedLayeredWindowChanged(bIsLayeredWindow);
         OnLayeredWindowChanged();
     }
     return bRet;
 }
 
+bool WindowBase::SetLayeredWindowForConfig(bool bIsLayeredWindow, bool bRedraw)
+{
+    if (bIsLayeredWindow) {
+        //OpenGL渲染后端不支持层窗口：与SetLayeredWindow的检查保持一致
+        IRender* pRender = IsRenderCreated() ? GetRender() : nullptr;
+        if ((pRender != nullptr) && (pRender->GetRenderBackendType() == RenderBackendType::kNativeGL_BackendType)) {
+            return false;
+        }
+    }
+    //窗口配置应用：不设置"外部设置"标志，后续内部仍可根据阴影、系统标题栏等需求自动调整
+    if (m_pNativeWindow->SetLayeredWindow(bIsLayeredWindow, bRedraw)) {
+        OnLayeredWindowChanged();
+        return true;
+    }
+    return false;
+}
+
 bool WindowBase::IsLayeredWindow() const
 {
     return m_pNativeWindow->IsLayeredWindow();
+}
+
+bool WindowBase::IsLayeredWindowSetByUser() const
+{
+    return m_bLayeredWindowSetFlag;
+}
+
+void WindowBase::ResetLayeredWindowSetByUser()
+{
+    m_bLayeredWindowSetFlag = false;
 }
 
 bool WindowBase::OnRequestSetLayeredWindow(bool bIsLayeredWindow, bool bRedraw)
@@ -459,6 +526,16 @@ bool WindowBase::IsWindowMaximized() const
     return m_pNativeWindow->IsWindowMaximized();
 }
 
+bool WindowBase::IsWindowMaximizable() const
+{
+    return m_pNativeWindow->IsWindowMaximizable();
+}
+
+bool WindowBase::IsWindowFullscreenSupported() const
+{
+    return m_pNativeWindow->IsWindowFullscreenSupported();
+}
+
 bool WindowBase::IsWindowMinimized() const
 {
     return m_pNativeWindow->IsWindowMinimized();
@@ -495,6 +572,37 @@ bool WindowBase::MoveWindow(int32_t X, int32_t Y, int32_t nWidth, int32_t nHeigh
     return m_pNativeWindow->MoveWindow(X, Y, nWidth, nHeight, bRepaint);
 }
 
+bool WindowBase::SetPopupWindowPos(const UiRect& rcWindow, ShowWindowCommands nShowCmd)
+{
+    if (!IsWindow() || rcWindow.IsEmpty()) {
+        return false;
+    }
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    if (IsWindowVisible() && (NativeWnd() != nullptr) && VideoDriverUtil::IsWayland()) {
+        //Wayland下，弹出窗口(xdg_popup)在显示时会固定窗口尺寸，显示后再调整窗口尺寸不会生效
+        //(参见 ToolTip_SDL.cpp 中的说明)。
+        //当窗口尺寸需要变化时（例如FilterCombo过滤列表后高度变化、AutoComplete候选项数量变化），
+        //先隐藏窗口（隐藏时SDL会销毁xdg_popup），更新位置和尺寸后再重新显示，
+        //使合成器按新的尺寸重新创建弹出窗口。
+        UiRect rcClient;
+        GetClientRect(rcClient);
+        int32_t nClientWidth = rcWindow.Width();
+        int32_t nClientHeight = rcWindow.Height();
+        Dpi().WindowSizeToClientSize(nClientWidth);
+        Dpi().WindowSizeToClientSize(nClientHeight);
+        if ((rcClient.Width() != nClientWidth) || (rcClient.Height() != nClientHeight)) {
+            ShowWindow(kSW_HIDE);
+            SetWindowPos(InsertAfterWnd(), rcWindow.left, rcWindow.top, rcWindow.Width(), rcWindow.Height(), kSWP_NOZORDER | kSWP_NOACTIVATE);
+            ShowWindow(nShowCmd);
+            return true;
+        }
+    }
+#else
+    (void)nShowCmd;
+#endif
+    return SetWindowPos(InsertAfterWnd(), rcWindow.left, rcWindow.top, rcWindow.Width(), rcWindow.Height(), kSWP_NOZORDER | kSWP_NOACTIVATE);
+}
+
 UiRect WindowBase::GetWindowPos(bool bContainShadow) const
 {
     ASSERT(IsWindow());
@@ -503,6 +611,9 @@ UiRect WindowBase::GetWindowPos(bool bContainShadow) const
     if (!bContainShadow) {
         UiPadding rcShadow;
         GetCurrentShadowCorner(rcShadow);
+        //GetWindowRect返回的是屏幕坐标(窗口坐标)，而阴影边距是布局坐标(物理像素)，
+        //两者之间存在像素密度差异，必须先换算到同一坐标系再扣除，否则像素密度>1时定位会偏移
+        Dpi().ClientSizeToWindowSize(rcShadow);
         rcPos.Deflate(rcShadow);
     }
     return rcPos;
@@ -710,7 +821,6 @@ void WindowBase::OnDisplayScaleChanged(uint32_t nOldScaleFactor, uint32_t nNewSc
     NativeWnd()->SetWindowMaximumSize(szMaxWindow);
 
     m_rcSizeBox = Dpi().GetScaleRect(m_rcSizeBox, nOldScaleFactor);
-    m_szRoundCorner = Dpi().GetScaleSize(m_szRoundCorner, nOldScaleFactor);
     m_rcCaption = Dpi().GetScaleRect(m_rcCaption, nOldScaleFactor);
 }
 
@@ -746,8 +856,10 @@ void WindowBase::UpdateWindowRGN(bool bRedraw)
             //该窗口的配置为圆角窗口
             UiRect rcWnd;
             GetWindowRect(rcWnd);
-            rcWnd.Offset(-rcWnd.left, -rcWnd.top);
-            SetWindowRoundRectRgn(rcWnd, (float)szRoundCorner.cx, (float)szRoundCorner.cy, bRedraw);
+            //进行DPI缩放
+            float rx = Dpi().GetScaleFloat((float)szRoundCorner.cx);
+            float ry = Dpi().GetScaleFloat((float)szRoundCorner.cy);
+            SetWindowRoundRectRgn(rcWnd, rx, ry, bRedraw);
         }
         else {
             //配置为直角窗口
@@ -877,7 +989,7 @@ const UiSize& WindowBase::GetRoundCorner() const
     return m_szRoundCorner;
 }
 
-void WindowBase::SetRoundCorner(int cx, int cy, bool bNeedDpiScale)
+void WindowBase::SetRoundCorner(int32_t cx, int32_t cy)
 {
     ASSERT(cx >= 0);
     ASSERT(cy >= 0);
@@ -895,10 +1007,6 @@ void WindowBase::SetRoundCorner(int cx, int cy, bool bNeedDpiScale)
         if (cy == 0) {
             return;
         }
-    }
-    if (bNeedDpiScale) {
-        Dpi().ScaleInt(cx);
-        Dpi().ScaleInt(cy);
     }
     m_szRoundCorner.cx = cx;
     m_szRoundCorner.cy = cy;
@@ -1007,6 +1115,18 @@ void WindowBase::OnNativeGetShadowCorner(UiPadding& rcShadow) const
     GetCurrentShadowCorner(rcShadow);
 }
 
+void WindowBase::OnNativeUpdateShadowInputRegion(bool bEnableClickThrough)
+{
+#if defined (DUILIB_BUILD_FOR_LINUX_LIKE)
+    NativeWindow* pNativeWnd = NativeWnd();
+    if (pNativeWnd != nullptr) {
+        pNativeWnd->UpdateShadowInputRegion(bEnableClickThrough);
+    }
+#else
+    (void)bEnableClickThrough;
+#endif
+}
+
 UiRect WindowBase::OnNativeGetSizeBox() const
 {
     return GetSizeBox();
@@ -1030,6 +1150,37 @@ void WindowBase::OnNativeGetSysMenuRect(UiRect& sysMenuRect) const
 bool WindowBase::OnNativeIsPtInCaptionBarControl(const UiPoint& pt) const
 {
     return IsPtInCaptionBarControl(pt);
+}
+
+bool WindowBase::OnNativeIsHitTestTransparent(const UiPoint& pt) const
+{
+    return IsHitTestTransparent(pt);
+}
+
+bool WindowBase::IsPtInShadowArea(const UiPoint& pt) const
+{
+    UiRect rcClient;
+    GetClientRect(rcClient);
+    if (rcClient.IsEmpty() || !rcClient.ContainsPt(pt)) {
+        return false;
+    }
+    UiPadding rcShadow;
+    GetCurrentShadowCorner(rcShadow);
+    if (rcShadow.IsEmpty()) {
+        return false;
+    }
+    UiRect rcVisual = rcClient;
+    rcVisual.Deflate(rcShadow.left, rcShadow.top, rcShadow.right, rcShadow.bottom);
+    if (rcVisual.IsEmpty()) {
+        return false;
+    }
+    return !rcVisual.ContainsPt(pt);
+}
+
+bool WindowBase::IsPtInBlankArea(const UiPoint& pt) const
+{
+    //默认只把自绘阴影边距视为空白区域，派生类可以扩展判断范围
+    return IsPtInShadowArea(pt);
 }
 
 bool WindowBase::OnNativeHasMinMaxBox(bool& bMinimizeBox, bool& bMaximizeBox) const
@@ -1059,9 +1210,10 @@ bool WindowBase::OnNativePreparePaint()
     return OnPreparePaint();
 }
 
-IRender* WindowBase::OnNativeGetRender() const
+IRenderWindow* WindowBase::OnNativeGetRender() const
 {
-    return GetRender();
+    //窗口的渲染对象实现IRenderWindow接口；若当前渲染对象不支持（如空实现），则返回nullptr
+    return dynamic_cast<IRenderWindow*>(GetRender());
 }
 
 Control* WindowBase::OnNativeFindControl(const UiPoint& pt) const
@@ -1130,21 +1282,30 @@ void WindowBase::OnNativeFinalMessage()
 LRESULT WindowBase::OnNativeWindowMessage(UINT uMsg, WPARAM wParam, LPARAM lParam, bool& bHandled)
 {
     LRESULT lResult = 0;
-    std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
-    //第一优先级：将消息发给过滤器进行过滤（可以通过设置bHandled为true来截获消息处理）
-    for (auto filter : m_aMessageFilters) {
-        if (filter == nullptr) {
-            continue;
+    if (!m_aMessageFilters.empty()) {
+        //有注册消息过滤器
+        std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
+        //第一优先级：将消息发给过滤器进行过滤（可以通过设置bHandled为true来截获消息处理）
+        //使用快照遍历：过滤器在回调中可能增加/删除其它过滤器，直接遍历成员容器会导致迭代器失效
+        const std::vector<IUIMessageFilter*> messageFilters = m_aMessageFilters;
+        for (IUIMessageFilter* filter : messageFilters) {
+            if (filter == nullptr) {
+                continue;
+            }
+            lResult = filter->FilterMessage(uMsg, wParam, lParam, bHandled);
+            if (bHandled || windowFlag.expired()) {
+                //过滤器处理后截获此消息，不再进行派发
+                return lResult;
+            }
         }
-        lResult = filter->FilterMessage(uMsg, wParam, lParam, bHandled);
-        if (bHandled || windowFlag.expired()) {
-            //过滤器处理后截获此消息，不再进行派发
-            return lResult;
+
+        //第二优先级：派发给子类回调函数（子类可以通过设置bHandled为true来截获消息处理）   
+        if (!bHandled && !windowFlag.expired()) {
+            lResult = OnWindowMessage(uMsg, wParam, lParam, bHandled);
         }
     }
-
-    //第二优先级：派发给子类回调函数（子类可以通过设置bHandled为true来截获消息处理）   
-    if (!bHandled && !windowFlag.expired()) {
+    else {
+        //没有注册消息过滤器
         lResult = OnWindowMessage(uMsg, wParam, lParam, bHandled);
     }
     return lResult;
@@ -1197,7 +1358,7 @@ LRESULT WindowBase::OnNativeSizeMsg(WindowSizeType sizeType, const UiSize& newWi
     else if (sizeType == WindowSizeType::kSIZE_MINIMIZED) {
         //最小化
         m_windowSizeState = WindowSizeState::kMinimized;
-        SendWindowEvent(kWindowMaximizedMsg);
+        SendWindowEvent(kWindowMinimizedMsg);
     }
     return lResult;
 }
@@ -1274,11 +1435,43 @@ LRESULT WindowBase::OnNativeKillFocusMsg(INativeWindow* pSetFocusWindow, const N
         pSetFocusWindowBase = dynamic_cast<WindowBase*>(pSetFocusWindow);
     }
     std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
+    //焦点转移给本窗口的"不抢焦点"子窗口（例如自动完成浮层）时，不属于窗口失焦：
+    //此时不广播窗口级的"失去焦点"事件（该事件用于处理多焦点问题），
+    //否则应用层会在此事件中清空控件焦点，导致依赖焦点的浮层被提前关闭
+    bool bSendKillFocusEvent = true;
+    if ((pSetFocusWindowBase != nullptr) && (pSetFocusWindowBase->GetParentWindow() == this) &&
+        (pSetFocusWindowBase->NativeWnd() != nullptr) && pSetFocusWindowBase->NativeWnd()->IsWindowNoActivate()) {
+        bSendKillFocusEvent = false;
+    }
     LRESULT lResult = OnKillFocusMsg(pSetFocusWindowBase, nativeMsg, bHandled);
-    if (!windowFlag.expired()) {
+    if (!windowFlag.expired() && bSendKillFocusEvent) {
         SendWindowEvent(kWindowKillFocusMsg, (WPARAM)pSetFocusWindowBase);
     }
     return lResult;
+}
+
+LRESULT WindowBase::OnNativeActivateMsg(bool bActive, const NativeMsg& /*nativeMsg*/, bool& bHandled)
+{
+    //继续默认处理（保持系统原有的激活行为）
+    bHandled = false;
+    if (IsClosingWnd()) {
+        //窗口销毁过程中，不再更新状态和重绘
+        return 0;
+    }
+    if (m_bWindowActive == bActive) {
+        //状态未变化，避免重复重绘
+        return 0;
+    }
+    m_bWindowActive = bActive;
+
+    std::weak_ptr<WeakFlag> windowFlag = GetWeakFlag();
+    //通知子类（Window中实现整窗重绘）
+    OnWindowActiveChanged(bActive);
+    if (!windowFlag.expired()) {
+        //发送窗口级事件，供应用层处理（例如暂停动画、通知CEF等）
+        SendWindowEvent(bActive ? kWindowActivatedMsg : kWindowDeactivatedMsg);
+    }
+    return 0;
 }
 
 LRESULT WindowBase::OnNativeImeSetContextMsg(const NativeMsg& nativeMsg, bool& bHandled)
@@ -1657,6 +1850,11 @@ void WindowBase::DetachWindowEventCallback(EventType eventType)
 void WindowBase::DetachWindowEventCallbackByID(EventCallbackID callbackID)
 {
     EventUtils::RemoveEventCallbackByID(m_windowEventMap, callbackID);
+}
+
+void WindowBase::AttachWindowOnInitMsg(const EventCallback& callback, EventCallbackID callbackID)
+{
+    m_windowEventMap[kWindowOnInitMsg].AddEventCallback(callback, callbackID);
 }
 
 void WindowBase::AttachWindowCreateMsg(const EventCallback& callback, EventCallbackID callbackID)

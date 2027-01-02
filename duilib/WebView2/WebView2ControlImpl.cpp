@@ -28,10 +28,11 @@ namespace ui {
 
 WebView2Control::Impl::Impl(Control* pControl)
     : m_pControl(pControl)
+    , m_lastError(S_OK)
     , m_bInitializing(false)
     , m_bInitialized(false)
     , m_bNavigating(false)
-    , m_lastError(S_OK)
+    , m_bAlive(std::make_shared<bool>(true))
     , m_bAreDevToolsEnabled(true)
     , m_bAreDevToolsEnabledSet(false)
     , m_bAreDefaultContextMenusEnabled(true)
@@ -40,6 +41,8 @@ WebView2Control::Impl::Impl(Control* pControl)
     , m_bAreDefaultScriptDialogsEnabledSet(false)
     , m_bWebMessageEnabled(true)
     , m_bWebMessageEnabledSet(false)
+    , m_bScriptEnabled(true)
+    , m_bScriptEnabledSet(false)
     , m_bZoomControlEnabled(true)
     , m_bZoomControlEnabledSet(false)
     , m_bEnableF12(true)
@@ -52,6 +55,10 @@ WebView2Control::Impl::Impl(Control* pControl)
 
 WebView2Control::Impl::~Impl()
 {
+    if (m_bAlive != nullptr) {
+        //先标记对象已销毁，防止尚未执行的异步初始化回调访问已释放的内存
+        *m_bAlive = false;
+    }
     Cleanup();
 }
 
@@ -76,6 +83,12 @@ HRESULT WebView2Control::Impl::InitializeAsync(const DString& userDataFolder, In
     if (m_pControl->GetWindow()->NativeWnd()->GetHWND() == nullptr) {
         return E_FAIL;
     }
+
+    //WebView2控件使用原生子窗口显示页面：页面(子窗口)获得键盘焦点后，SDL平台会误认为窗口仍有焦点，
+    //导致点击地址栏等普通控件时，键盘焦点无法从页面切换回该控件(现象是页面与控件双焦点、
+    //地址栏无法输入中文)；开启该开关后，设置普通控件焦点时会把窗口焦点一并设置回来
+    //(设置WebView2控件自身的焦点时，不会与原生子窗口争抢输入焦点)
+    m_pControl->GetWindow()->SetCheckSetWindowFocus(true);
 
     ASSERT(!m_bInitializing);
     if (m_bInitializing) {
@@ -106,7 +119,8 @@ HRESULT WebView2Control::Impl::CallCreateCoreWebView2EnvironmentWithOptions(PCWS
         runPath.NormalizeDirectoryPath();
         runPath += _T("WebView2Loader.dll");
         if (runPath.IsExistsFile()) {
-            m_hWebView2Loader = ::LoadLibrary(runPath.NativePath().c_str());
+            //使用宽字符接口加载DLL，避免路径中包含非Ansi字符时加载失败
+            m_hWebView2Loader = ::LoadLibraryW(runPath.ToStringW().c_str());
         }        
     }
     ASSERT(m_hWebView2Loader != nullptr);
@@ -162,13 +176,19 @@ HRESULT WebView2Control::Impl::CreateEnvironmentAsync()
     // 创建WebView2环境
     std::wstring browserExecutableFolderW = StringConvert::TToWString(browserExecutableFolder);
     std::wstring userDataFolderW = StringConvert::TToWString(userDataFolder);
+    //捕获存活标志，防止控件提前析构后回调访问已释放的this
+    std::shared_ptr<bool> bAlive = m_bAlive;
     return CallCreateCoreWebView2EnvironmentWithOptions(
         !browserExecutableFolderW.empty() ? browserExecutableFolderW.c_str() : nullptr,
         !userDataFolderW.empty() ? userDataFolderW.c_str() : nullptr,
         spEnvironmentOptions.Get(),
         ui::ComCallback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler,
                         IID_ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(
-            [this](HRESULT result, ICoreWebView2Environment* env) -> HRESULT {
+            [this, bAlive](HRESULT result, ICoreWebView2Environment* env) -> HRESULT {
+                if ((bAlive == nullptr) || !(*bAlive)) {
+                    //控件已销毁，忽略该回调
+                    return S_OK;
+                }
                 ASSERT(m_spWebView2Environment == nullptr);
                 if (SUCCEEDED(result) && (env != nullptr)) {
                     m_spWebView2Environment = env;
@@ -213,11 +233,17 @@ HRESULT WebView2Control::Impl::CreateControllerAsync()
     }
 
     // 创建WebView2控制器
+    //捕获存活标志，防止控件提前析构后回调访问已释放的this
+    std::shared_ptr<bool> bAlive = m_bAlive;
     return m_spWebView2Environment->CreateCoreWebView2Controller(
         hWnd,
         ui::ComCallback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler,
                         IID_ICoreWebView2CreateCoreWebView2ControllerCompletedHandler>(
-            [this](HRESULT result, ICoreWebView2Controller* controller) -> HRESULT {
+            [this, bAlive](HRESULT result, ICoreWebView2Controller* controller) -> HRESULT {
+                if ((bAlive == nullptr) || !(*bAlive)) {
+                    //控件已销毁，忽略该回调
+                    return S_OK;
+                }
                 ASSERT(m_spWebView2Controller == nullptr);
                 ASSERT(m_spWebView2 == nullptr);
                 bool bInitWebView = false;
@@ -454,6 +480,7 @@ void WebView2Control::Impl::InitializeAcceleratorKeyPressed()
                 UINT32 virtualKey = 0;
                 args->get_VirtualKey(&virtualKey);
 
+                bool bHandled = false;
                 if (keyKind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN && virtualKey == VK_ESCAPE) {
                     //ESC键：退出全屏                    
                     if (pWindow->IsWindowFullscreen()) {
@@ -465,12 +492,14 @@ void WebView2Control::Impl::InitializeAcceleratorKeyPressed()
                         }
                         // 阻止WebView2将事件传递给网页，避免网页自己处理
                         args->put_Handled(TRUE);
+                        bHandled = true;
                     }
                 }
                 else if (keyKind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN && virtualKey == VK_F11) {
                     if (IsEnableF11()) {
                         // 阻止WebView2将事件传递给网页，避免网页自己处理
                         args->put_Handled(TRUE);
+                        bHandled = true;
 
                         // 执行全屏切换逻辑
                         if (pWindow->IsWindowFullscreen() && (pWindow->GetFullscreenControl() == m_pControl)) {
@@ -486,6 +515,16 @@ void WebView2Control::Impl::InitializeAcceleratorKeyPressed()
                 else if (keyKind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN && virtualKey == VK_F12) {
                     if (!IsEnableF12()) {
                         //设置不支持F12，拦截F12快捷键
+                        args->put_Handled(TRUE);
+                        bHandled = true;
+                    }
+                }
+
+                // 转发给宿主注册的快捷键回调（网页有焦点时，宿主窗口收不到按键消息）
+                if ((keyKind == COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN) && !bHandled &&
+                    (m_acceleratorKeyPressedCallback != nullptr)) {
+                    if (m_acceleratorKeyPressedCallback(virtualKey)) {
+                        // 阻止WebView2将事件传递给网页，避免网页自己处理
                         args->put_Handled(TRUE);
                     }
                 }
@@ -613,7 +652,8 @@ HRESULT WebView2Control::Impl::SetUserAgent(const DString& userAgent)
 DString WebView2Control::Impl::GetUserAgent() const
 {
     DString userAgent = m_userAgent;
-    if ((m_spWebView2 != nullptr) && !userAgent.empty()) {
+    //注意：即使本地未设置UserAgent，也需要读取运行时的实际值（WebView2有默认的UserAgent）
+    if (m_spWebView2 != nullptr) {
         ui::ComPtr<ICoreWebView2Settings> settings;
         HRESULT hr = m_spWebView2->get_Settings(&settings);
         if (FAILED(hr) || (settings == nullptr)) {
@@ -1018,19 +1058,21 @@ void WebView2Control::Impl::AddNewWindowRequestedCallback()
                     args->QueryInterface(IID_ICoreWebView2NewWindowRequestedEventArgs2, (void**)&args2);
                     args->QueryInterface(IID_ICoreWebView2NewWindowRequestedEventArgs3, (void**)&args3);
 
-                    DString sourceFrameName;
+                    //注意：ICoreWebView2NewWindowRequestedEventArgs2::get_Name返回的是"新窗口的名字"，
+                    //而ICoreWebView2FrameInfo::get_Name返回的是"发起弹窗的框架名字"，两者的含义不能互换
+                    DString targetFrameName;
                     if (args2 != nullptr) {                        
                         LPWSTR name = nullptr;
                         args2->get_Name(&name);
                         if (name != nullptr) {
-                            sourceFrameName = StringConvert::WStringToT(std::wstring(name));
+                            targetFrameName = StringConvert::WStringToT(std::wstring(name));
                             ::CoTaskMemFree(name);
                             name = nullptr;
                         }
                     }
 
                     DString sourceUrl;
-                    DString targetFrameName;
+                    DString sourceFrameName;
                     if (args3 != nullptr) {
                         ui::ComPtr<ICoreWebView2FrameInfo> frameInfo;
                         args3->get_OriginalSourceFrameInfo(&frameInfo);
@@ -1038,7 +1080,7 @@ void WebView2Control::Impl::AddNewWindowRequestedCallback()
                             LPWSTR name = nullptr;
                             frameInfo->get_Name(&name);
                             if (name != nullptr) {
-                                targetFrameName = StringConvert::WStringToT(std::wstring(name));
+                                sourceFrameName = StringConvert::WStringToT(std::wstring(name));
                                 ::CoTaskMemFree(name);
                                 name = nullptr;
                             }
@@ -1121,8 +1163,9 @@ HRESULT WebView2Control::Impl::SetHistoryChangedCallback(HistoryChangedCallback 
 
 HRESULT WebView2Control::Impl::SetZoomFactorChangedCallback(ZoomFactorChangedCallback callback)
 {
-    if ((m_zoomFactorChangedToken.value != 0) && (m_spWebView2 != nullptr)) {
-        m_spWebView2->remove_HistoryChanged(m_zoomFactorChangedToken);
+    if ((m_zoomFactorChangedToken.value != 0) && (m_spWebView2Controller != nullptr)) {
+        //缩放比变化事件注册在Controller上，原来误用WebView2的remove_HistoryChanged，导致旧回调无法注销
+        m_spWebView2Controller->remove_ZoomFactorChanged(m_zoomFactorChangedToken);
         m_zoomFactorChangedToken.value = 0;
     }
     m_zoomFactorChangedCallback = callback;
@@ -1158,11 +1201,9 @@ HRESULT WebView2Control::Impl::CapturePreview(const DString& filePath,
     if (filePath.empty()) {
         return E_FAIL;
     }
-#ifdef DUILIB_UNICODE
-    DString filePathW = filePath;
-#else
-    DStringW filePathW = StringConvert::MBCSToUnicode(filePath);
-#endif
+    //filePath是DString，非Unicode编译时为UTF-8编码，Unicode编译时为UTF16编码，
+    //需按内部字符串编码转换为UTF16，不能用MBCSToUnicode（它按本地Ansi编码解释输入）
+    DStringW filePathW = StringConvert::TToWString(filePath);
     // 创建文件流
     ui::ComPtr<IStream> stream;
     HRESULT hr = ::SHCreateStreamOnFileEx(filePathW.c_str(),
@@ -1405,17 +1446,17 @@ void WebView2Control::Impl::SetAreDevToolsEnabled(bool bAreDevToolsEnabled)
 
 bool WebView2Control::Impl::AreDevToolsEnabled() const
 {
-    bool bDevToolsEnabled = false;
     if (m_spWebView2 != nullptr) {
         ui::ComPtr<ICoreWebView2Settings> settings;
         if (SUCCEEDED(m_spWebView2->get_Settings(&settings)) && (settings != nullptr)) {
             BOOL areDevToolsEnabled = FALSE;
-            if (SUCCEEDED(settings->get_AreDevToolsEnabled(&areDevToolsEnabled)) && areDevToolsEnabled) {
-                bDevToolsEnabled = true;
+            if (SUCCEEDED(settings->get_AreDevToolsEnabled(&areDevToolsEnabled))) {
+                return areDevToolsEnabled ? true : false;
             }
         }
     }
-    return bDevToolsEnabled;
+    //未初始化（或读取失败）时，返回本地设置的值，与SetAreDevToolsEnabled的语义保持一致
+    return m_bAreDevToolsEnabled;
 }
 
 bool WebView2Control::Impl::OpenDevToolsWindow()
@@ -1428,6 +1469,11 @@ bool WebView2Control::Impl::OpenDevToolsWindow()
         hr = m_spWebView2->OpenDevToolsWindow();
     }
     return SUCCEEDED(hr);
+}
+
+void WebView2Control::Impl::SetAcceleratorKeyPressedCallback(AcceleratorKeyPressedCallback callback)
+{
+    m_acceleratorKeyPressedCallback = callback;
 }
 
 void WebView2Control::Impl::SetFavIconChangedCallback(FavIconChangedCallback callback)
@@ -1491,6 +1537,7 @@ static bool ConvertFavIconImageData(std::vector<uint8_t>& imageFileData, uint32_
     decodeParam.m_fImageSizeScale = fImageSizeScale;
     decodeParam.m_pFileData = std::make_shared<std::vector<uint8_t>>();
     decodeParam.m_pFileData->swap(imageFileData);
+    decodeParam.m_loadLimits = GlobalManager::Instance().GetImageLoadLimits(); //图片加载限制（防止图片解压炸弹）
     std::shared_ptr<IBitmap> pBitmap = imageDecoders.DecodeImageData(decodeParam);
     if (pBitmap == nullptr) {
         return false;
@@ -1500,15 +1547,14 @@ static bool ConvertFavIconImageData(std::vector<uint8_t>& imageFileData, uint32_
     if ((nWidth < 1) || (nHeight < 1)) {
         return false;
     }
-    void* pBits = pBitmap->LockPixelBits();
+    const void* pBits = pBitmap->GetPixelBits();
     if (pBits == nullptr) {
         return false;
     }
-    size_t nDataSize = nHeight * nWidth * 4;
+    //先转换为size_t，避免两个int相乘时溢出
+    size_t nDataSize = (size_t)nWidth * nHeight * 4;
     imageData.resize(nDataSize);
     memcpy(imageData.data(), pBits, nDataSize);
-    pBitmap->UnLockPixelBits();
-    pBits = 0;
     return true;
 }
 

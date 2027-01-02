@@ -5,6 +5,8 @@
 #include "duilib/Core/Window.h"
 #include "duilib/Core/Control.h"
 #include "duilib/Core/GlobalManager.h"
+#include "duilib/Core/MessageLoop_SDL.h"
+#include "duilib/Utils/SystemNotification.h"
 #include "duilib/Utils/StringConvert.h"
 #include "duilib/Utils/FileUtil.h"
 
@@ -37,6 +39,10 @@ public:
     virtual bool Hide() override;
     virtual bool Show() override;
     virtual bool IsTrayVisible() const override;
+
+    /** 获取托盘图标在屏幕上的矩形
+    */
+    virtual bool GetTrayRect(UiRect& rect) const override;
     virtual bool Remove() override;
     virtual void* GetTrayHandle() const override;
 
@@ -76,16 +82,18 @@ private:
     TraySurfaceData LoadSDLSurfaceFromFileData(const std::vector<uint8_t>& fileData, const DString& iconFilePath);
 
     /** 鼠标点击回调事件(左键，右键，中键点击)
+    * @param [in] position 鼠标点击位置（屏幕坐标），可能为nullptr
     */
-    static bool SDLCALL OnSDLTrayLeftClickCallback(void* userdata, SDL_Tray* tray);
-    static bool SDLCALL OnSDLTrayRightClickCallback(void* userdata, SDL_Tray* tray);
-    static bool SDLCALL OnSDLTrayMiddleClickCallback(void* userdata, SDL_Tray* tray);
+    static void SDLCALL OnSDLTrayLeftClickCallback(void* userdata, SDL_Tray* tray, const SDL_FPoint* position);
+    static void SDLCALL OnSDLTrayRightClickCallback(void* userdata, SDL_Tray* tray, const SDL_FPoint* position);
+    static void SDLCALL OnSDLTrayMiddleClickCallback(void* userdata, SDL_Tray* tray, const SDL_FPoint* position);
 
     /** 鼠标点击回调事件(左键，右键，中键点击)
+    * @param [in] position 鼠标点击位置（屏幕坐标），可能为nullptr
     */
-    bool OnTrayLeftClickCallback(SDL_Tray* tray);
-    bool OnTrayRightClickCallback(SDL_Tray* tray);
-    bool OnTrayMiddleClickCallback(SDL_Tray* tray);
+    void OnTrayLeftClickCallback(SDL_Tray* tray, const SDL_FPoint* position);
+    void OnTrayRightClickCallback(SDL_Tray* tray, const SDL_FPoint* position);
+    void OnTrayMiddleClickCallback(SDL_Tray* tray, const SDL_FPoint* position);
 
     /** 获取当前鼠标位置(屏幕坐标)
     */
@@ -104,19 +112,24 @@ private:
     */
     DString m_tooltip;
 
+    /** 当前托盘气泡对应的系统通知ID（0表示没有气泡通知）
+    */
+    uint32_t m_balloonNotificationId;
+
     /** 是否隐藏
     */
     bool m_bHidden;
 
-    /** 关联的窗口指针
+    /** 是否已移除（Remove后对象不可再使用）
     */
-    const Window* m_pWindow;
+    bool m_bRemoved;
 };
 
 TrayIconImpl::TrayIconImpl() :
     m_sdlTray(nullptr),
+    m_balloonNotificationId(0),
     m_bHidden(false),
-    m_pWindow(nullptr)
+    m_bRemoved(false)
 {
 }
 
@@ -127,9 +140,9 @@ TrayIconImpl::~TrayIconImpl()
 
 bool TrayIconImpl::Initialize(const Window* pWindow, const DString& iconFilePath, const DString& tooltip)
 {
-    m_pWindow = pWindow;
     m_tooltip = tooltip;
     m_bHidden = false;
+    m_bRemoved = false;
 
     // 加载图标
     m_iconSurface = LoadSDLSurfaceFromFile(pWindow, iconFilePath);
@@ -185,6 +198,7 @@ TrayIconImpl::TraySurfaceData TrayIconImpl::LoadSDLSurfaceFromFileData(const std
     decodeParam.m_imageFilePath = iconFilePath;
     decodeParam.m_fImageSizeScale = fImageSizeScale;
     decodeParam.m_pFileData = std::make_shared<std::vector<uint8_t>>(fileData);
+    decodeParam.m_loadLimits = GlobalManager::Instance().GetImageLoadLimits(); //图片加载限制（防止图片解压炸弹）
     decodeParam.m_rcMaxDestRectSize.cx = (int32_t)std::round(32 * fImageSizeScale);
     decodeParam.m_rcMaxDestRectSize.cy = decodeParam.m_rcMaxDestRectSize.cx;
     std::shared_ptr<IBitmap> pBitmap = imageDecoders.DecodeImageData(decodeParam);
@@ -197,7 +211,7 @@ TrayIconImpl::TraySurfaceData TrayIconImpl::LoadSDLSurfaceFromFileData(const std
         return TraySurfaceData();
     }
 
-    void* pPixelBits = pBitmap->LockPixelBits();
+    const void* pPixelBits = pBitmap->GetPixelBits();
     ASSERT(pPixelBits != nullptr);
     if (pPixelBits == nullptr) {
         return TraySurfaceData();
@@ -208,7 +222,7 @@ TrayIconImpl::TraySurfaceData TrayIconImpl::LoadSDLSurfaceFromFileData(const std
 #else
     SDL_PixelFormat format = SDL_PIXELFORMAT_RGBA32;
 #endif
-    SDL_Surface* iconSurface = SDL_CreateSurfaceFrom(pBitmap->GetWidth(), pBitmap->GetHeight(), format, pPixelBits, pBitmap->GetWidth() * sizeof(uint32_t));
+    SDL_Surface* iconSurface = SDL_CreateSurfaceFrom(pBitmap->GetWidth(), pBitmap->GetHeight(), format, (void*)pPixelBits, pBitmap->GetWidth() * sizeof(uint32_t));
     ASSERT(iconSurface != nullptr);
     TraySurfaceData surfaceData;
     surfaceData.m_pIconSurface = iconSurface;
@@ -218,7 +232,7 @@ TrayIconImpl::TraySurfaceData TrayIconImpl::LoadSDLSurfaceFromFileData(const std
 
 bool TrayIconImpl::SetIcon(const Window* pWindow, const DString& iconFilePath)
 {
-    if (m_sdlTray == nullptr) {
+    if (m_bRemoved || (m_sdlTray == nullptr)) {
         return false;
     }
 
@@ -235,7 +249,7 @@ bool TrayIconImpl::SetIcon(const Window* pWindow, const DString& iconFilePath)
 
 bool TrayIconImpl::SetTooltip(const DString& tooltip)
 {
-    if (m_sdlTray == nullptr) {
+    if (m_bRemoved || (m_sdlTray == nullptr)) {
         return false;
     }
 
@@ -247,21 +261,43 @@ bool TrayIconImpl::SetTooltip(const DString& tooltip)
 
 bool TrayIconImpl::ShowBalloon(const DString& title, const DString& content, uint32_t timeoutMs)
 {
-    // SDL3的托盘API目前不直接支持气泡提示
-    // 可以考虑使用SDL_ShowSimpleMessageBox或其他方式实现
-    UNUSED_VARIABLE(title);
-    UNUSED_VARIABLE(content);
-    UNUSED_VARIABLE(timeoutMs);
-    return false;
+    if (m_bRemoved) {
+        return false;
+    }
+    //先移除上一个尚未消失的气泡通知，避免通知堆积
+    if (m_balloonNotificationId != 0) {
+        SystemNotification::Remove(m_balloonNotificationId);
+        m_balloonNotificationId = 0;
+    }
+
+    //通过系统通知实现气泡提示（由 SystemNotification 统一记录通知ID，进程退出时可自动移除）：
+    //1. Windows 10+：系统Toast通知；
+    //2. macOS 10.14+：UNUserNotificationCenter，要求程序运行在*.app包内，否则SDK返回失败；
+    //3. Linux/FreeBSD：org.freedesktop.Notifications（D-Bus），需要系统有通知守护进程。
+    //注意：通知的显示时长由系统策略决定，SDL未提供超时参数，timeoutMs 对SDL实现不生效。
+    m_balloonNotificationId = SystemNotification::Show(title, content,
+                                                       SystemNotificationPriority::kNormal, timeoutMs);
+    return m_balloonNotificationId != 0;
 }
 
 bool TrayIconImpl::Hide()
 {
-    // SDL的托盘API没有隐藏功能，只能销毁后重建
-    // 注意：销毁托盘会同时销毁菜单和菜单项
-    if (m_sdlTray != nullptr) {
-        SDL_DestroyTray(m_sdlTray);
-        m_sdlTray = nullptr;
+    if (m_bRemoved) {
+        return false;
+    }
+    //隐藏托盘时同时移除尚未消失的气泡通知
+    if (m_balloonNotificationId != 0) {
+        SystemNotification::Remove(m_balloonNotificationId);
+        m_balloonNotificationId = 0;
+    }
+    if (m_sdlTray == nullptr) {
+        //托盘未创建：没有可隐藏的对象
+        m_bHidden = true;
+        return true;
+    }
+    //使用SDL的可见性接口隐藏托盘，避免销毁托盘导致SDL的"销毁最后一个托盘"逻辑触发退出消息
+    if (!SDL_SetTrayVisible(m_sdlTray, false)) {
+        return false;
     }
     m_bHidden = true;
     return true;
@@ -269,42 +305,85 @@ bool TrayIconImpl::Hide()
 
 bool TrayIconImpl::Show()
 {
-    // 重建托盘图标
-    if (m_sdlTray == nullptr) {
+    if (m_bRemoved) {
+        return false;
+    }
+    if (m_sdlTray != nullptr) {
+        //托盘已创建：直接设置为可见状态
+        if (!SDL_SetTrayVisible(m_sdlTray, true)) {
+            return false;
+        }
+    }
+    else {
+        //创建托盘图标
         std::string tooltipUTF8 = StringConvert::TToUTF8(m_tooltip);
 
         SDL_PropertiesID props = SDL_CreateProperties();
         SDL_SetPointerProperty(props, SDL_PROP_TRAY_CREATE_ICON_POINTER, m_iconSurface.m_pIconSurface);
         SDL_SetStringProperty(props, SDL_PROP_TRAY_CREATE_TOOLTIP_STRING, tooltipUTF8.c_str());
         SDL_SetPointerProperty(props, SDL_PROP_TRAY_CREATE_USERDATA_POINTER, this);
-        SDL_SetPointerProperty(props, SDL_PROP_TRAY_CREATE_LEFTCLICK_CALLBACK_POINTER, (void*)&TrayIconImpl::OnSDLTrayLeftClickCallback);
-        SDL_SetPointerProperty(props, SDL_PROP_TRAY_CREATE_RIGHTCLICK_CALLBACK_POINTER, (void*)&TrayIconImpl::OnSDLTrayRightClickCallback);
-        SDL_SetPointerProperty(props, SDL_PROP_TRAY_CREATE_MIDDLECLICK_CALLBACK_POINTER, (void*)&TrayIconImpl::OnSDLTrayMiddleClickCallback);
+        SDL_SetPointerProperty(props, SDL_PROP_TRAY_CREATE_ACTIVATE_CALLBACK_POINTER, (void*)&TrayIconImpl::OnSDLTrayLeftClickCallback);
+        SDL_SetPointerProperty(props, SDL_PROP_TRAY_CREATE_CONTEXT_MENU_CALLBACK_POINTER, (void*)&TrayIconImpl::OnSDLTrayRightClickCallback);
+        SDL_SetPointerProperty(props, SDL_PROP_TRAY_CREATE_SECONDARY_ACTIVATE_CALLBACK_POINTER, (void*)&TrayIconImpl::OnSDLTrayMiddleClickCallback);
         m_sdlTray = SDL_CreateTrayWithProperties(props);
         SDL_DestroyProperties(props);
+        if (m_sdlTray == nullptr) {
+            return false;
+        }
+        //记录已创建过托盘图标：Linux/FreeBSD 退出时需要据此规避 SDL 的 D-Bus 清理崩溃
+        MessageLoop_SDL::SetTrayIconCreated();
     }
     m_bHidden = false;
-    return m_sdlTray != nullptr;
+    return true;
 }
 
 bool TrayIconImpl::IsTrayVisible() const
 {
-    return (m_sdlTray != nullptr) && !m_bHidden;
+    return !m_bRemoved && (m_sdlTray != nullptr) && SDL_GetTrayVisible(m_sdlTray);
+}
+
+bool TrayIconImpl::GetTrayRect(UiRect& rect) const
+{
+    rect.Clear();
+    if (m_bRemoved || (m_sdlTray == nullptr)) {
+        return false;
+    }
+    SDL_Rect rc = { 0, 0, 0, 0 };
+    if (!SDL_GetTrayIconRect(m_sdlTray, &rc)) {
+        return false;
+    }
+    rect.left = rc.x;
+    rect.top = rc.y;
+    rect.right = rc.x + rc.w;
+    rect.bottom = rc.y + rc.h;
+    return true;
 }
 
 bool TrayIconImpl::Remove()
 {
+    if (m_bRemoved) {
+        return true;
+    }
+    //先移除托盘气泡对应的系统通知，避免托盘销毁后通知残留
+    if (m_balloonNotificationId != 0) {
+        SystemNotification::Remove(m_balloonNotificationId);
+        m_balloonNotificationId = 0;
+    }
     if (m_sdlTray != nullptr) {
         SDL_DestroyTray(m_sdlTray);
         m_sdlTray = nullptr;
     }
     m_iconSurface.Clear();
     m_bHidden = true;
+    m_bRemoved = true;
     return true;
 }
 
 void* TrayIconImpl::GetTrayHandle() const
 {
+    if (m_bRemoved) {
+        return nullptr;
+    }
     return (void*)m_sdlTray;
 }
 
@@ -317,72 +396,85 @@ void TrayIconImpl::GetMousePosition(int32_t& x, int32_t& y)
     y = static_cast<int32_t>(fy);
 }
 
-bool SDLCALL TrayIconImpl::OnSDLTrayLeftClickCallback(void* userdata, SDL_Tray* tray)
+void SDLCALL TrayIconImpl::OnSDLTrayLeftClickCallback(void* userdata, SDL_Tray* tray, const SDL_FPoint* position)
 {
     TrayIconImpl* pThis = (TrayIconImpl*)userdata;
     if (pThis != nullptr) {
-        return pThis->OnTrayLeftClickCallback(tray);
+        pThis->OnTrayLeftClickCallback(tray, position);
     }
-    return false;
 }
 
-bool SDLCALL TrayIconImpl::OnSDLTrayRightClickCallback(void* userdata, SDL_Tray* tray)
+void SDLCALL TrayIconImpl::OnSDLTrayRightClickCallback(void* userdata, SDL_Tray* tray, const SDL_FPoint* position)
 {
     TrayIconImpl* pThis = (TrayIconImpl*)userdata;
     if (pThis != nullptr) {
-        return pThis->OnTrayRightClickCallback(tray);
+        pThis->OnTrayRightClickCallback(tray, position);
     }
-    return false;
 }
 
-bool SDLCALL TrayIconImpl::OnSDLTrayMiddleClickCallback(void* userdata, SDL_Tray* tray)
+void SDLCALL TrayIconImpl::OnSDLTrayMiddleClickCallback(void* userdata, SDL_Tray* tray, const SDL_FPoint* position)
 {
     TrayIconImpl* pThis = (TrayIconImpl*)userdata;
     if (pThis != nullptr) {
-        return pThis->OnTrayMiddleClickCallback(tray);
+        pThis->OnTrayMiddleClickCallback(tray, position);
     }
-    return false;
 }
 
-bool TrayIconImpl::OnTrayLeftClickCallback(SDL_Tray* tray)
+void TrayIconImpl::OnTrayLeftClickCallback(SDL_Tray* tray, const SDL_FPoint* position)
 {
     ASSERT(tray == m_sdlTray);
     if (tray == m_sdlTray) {
         int32_t x = 0;
         int32_t y = 0;
-        GetMousePosition(x, y);
+        if (position != nullptr) {
+            x = static_cast<int32_t>(position->x);
+            y = static_cast<int32_t>(position->y);
+        }
+        else {
+            GetMousePosition(x, y);
+        }
         NotifyMessage(TrayIconMessageType::kLeftClick, x, y);
     }
-    return false;//返回false，不显示SDL内置菜单
 }
 
-bool TrayIconImpl::OnTrayRightClickCallback(SDL_Tray* tray)
+void TrayIconImpl::OnTrayRightClickCallback(SDL_Tray* tray, const SDL_FPoint* position)
 {
     ASSERT(tray == m_sdlTray);
     if (tray == m_sdlTray) {
         int32_t x = 0;
         int32_t y = 0;
-        GetMousePosition(x, y);
+        if (position != nullptr) {
+            x = static_cast<int32_t>(position->x);
+            y = static_cast<int32_t>(position->y);
+        }
+        else {
+            GetMousePosition(x, y);
+        }
         NotifyMessage(TrayIconMessageType::kRightClick, x, y);
     }
-    return false;//返回false，不显示SDL内置菜单
 }
 
-bool TrayIconImpl::OnTrayMiddleClickCallback(SDL_Tray* tray)
+void TrayIconImpl::OnTrayMiddleClickCallback(SDL_Tray* tray, const SDL_FPoint* position)
 {
     ASSERT(tray == m_sdlTray);
     if (tray == m_sdlTray) {
         int32_t x = 0;
         int32_t y = 0;
-        GetMousePosition(x, y);
+        if (position != nullptr) {
+            x = static_cast<int32_t>(position->x);
+            y = static_cast<int32_t>(position->y);
+        }
+        else {
+            GetMousePosition(x, y);
+        }
         NotifyMessage(TrayIconMessageType::kMiddleClick, x, y);
     }
-    return false;//返回false，不显示SDL内置菜单
 }
 
 // TrayIcon 基类的Create函数，SDL平台实现
 std::unique_ptr<TrayIcon> TrayIcon::Create(const Window* pWindow, const DString& iconFilePath, const DString& tooltip)
 {
+    ASSERT(SDL_IsMainThread());
     std::unique_ptr<TrayIconImpl> pTrayIcon = std::make_unique<TrayIconImpl>();
     if (pTrayIcon->Initialize(pWindow, iconFilePath, tooltip)) {
         return pTrayIcon;

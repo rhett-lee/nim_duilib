@@ -86,7 +86,7 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
         spImageData = iterImageData->second.m_pImage.lock();
 #ifdef OUTPUT_IMAGE_LOG
         DString log = _T("Lock ImageData(reuse): ") + imageKey + _T("\n");
-        ::OutputDebugString(log.c_str());
+        ::OutputDebugStringW(StringConvert::TToWString(log).c_str());
 #endif
         if (spImageData != nullptr) {
             if (!ImageUtil::IsSameImageScale(iterImageData->second.m_fImageSizeScale, fImageSizeScale)) {
@@ -170,6 +170,7 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
         decodeParam.m_bAssertEnabled = loadParam.IsAssertEnabled();       //加载图片失败时是否允许断言（一般只影响图片数据错误导致的问题）
         decodeParam.m_svgReplaceColors = loadParam.GetSvgReplaceColors(); //SVG格式的颜色替换参数(支持将颜色A替换为颜色B，从而避免每个颜色主题下，都要单独配置一个svg文件，现在只要一个svg就够了)
         decodeParam.m_svgReplaceColorCallback = svgReplaceColorCallback;  //用于替换SVG格式颜色值参数的回调函数
+        decodeParam.m_loadLimits = GlobalManager::Instance().GetImageLoadLimits(); //图片加载限制（防止图片解压炸弹）
 
         //加载图片     
         std::unique_ptr<IImage> pImageData = ImageDecoders.LoadImageData(decodeParam);
@@ -184,8 +185,8 @@ std::shared_ptr<ImageInfo> ImageManager::GetImage(const ImageLoadParam& loadPara
             }
         }
 #endif
-        if (loadParam.IsAssertEnabled() && bEnableAssert) {
-            ASSERT(pImageData != nullptr); //图片加载失败时，断言
+        if (loadParam.IsAssertEnabled() && bEnableAssert && !decodeParam.m_bLoadLimitExceeded) {
+            ASSERT(pImageData != nullptr); //图片加载失败时，断言（因超过图片加载限制被拒绝时不断言）
         }        
         if (pImageData == nullptr) {
             //加载失败
@@ -253,7 +254,7 @@ void ImageManager::OnImageInfoCreate(std::shared_ptr<ImageInfo>& pImageInfo)
             m_imageInfoMap[loadKey] = pImageInfo;
 #ifdef OUTPUT_IMAGE_LOG
             DString log = _T("Created ImageInfo: ") + loadKey + _T("\n");
-            ::OutputDebugString(log.c_str());
+            ::OutputDebugStringW(StringConvert::TToWString(log).c_str());
 #endif
         }
     }
@@ -275,7 +276,7 @@ void ImageManager::OnImageInfoDestroy(ImageInfo* pImageInfo)
         delete pImageInfo;
 #ifdef OUTPUT_IMAGE_LOG
         DString log = _T("Removed ImageInfo: ") + loadKey + _T("\n");
-        ::OutputDebugString(log.c_str());
+        ::OutputDebugStringW(StringConvert::TToWString(log).c_str());
 #endif
     }
 }
@@ -287,7 +288,7 @@ void ImageManager::OnImageDataCreate(const DString& imageKey, std::shared_ptr<II
         m_imageDataMap[imageKey] = TImageData(pImage, fImageSizeScale);
 #ifdef OUTPUT_IMAGE_LOG
         DString log = _T("Created ImageData: ") + imageKey + _T("\n");
-        ::OutputDebugString(log.c_str());
+        ::OutputDebugStringW(StringConvert::TToWString(log).c_str());
 #endif
     }
 }
@@ -302,7 +303,7 @@ void ImageManager::OnImageDataDestroy(IImage* pImage)
             if (iter->second.m_pImage.expired()) {
 #ifdef OUTPUT_IMAGE_LOG
                 DString log = _T("Removed ImageData: ") + iter->first + _T("\n");
-                ::OutputDebugString(log.c_str());
+                ::OutputDebugStringW(StringConvert::TToWString(log).c_str());
 #endif
                 iter = m_imageDataMap.erase(iter);
             }
@@ -317,13 +318,23 @@ void ImageManager::OnImageDataDestroy(IImage* pImage)
 void ImageManager::RemoveAllImages()
 {
     m_imageDataMap.clear();
-    m_delayReleaseImageList.clear();
+    m_delayReleaseImageMap.clear();
+    m_delayReleaseImageTimeMap.clear();
     m_imageInfoMap.clear();
 }
 
+/** 延迟释放图片的等待时间(秒)：从最后一次释放请求开始计时，到期后才真正释放图片数据
+*   说明：该延迟是业务需要，用于虚表等场景下图片在格子间快速切换时，避免图片资源被反复释放后重新加载
+*/
+constexpr int32_t kImageReleaseDelaySeconds = 30;
+
+/** 投递延迟释放任务时，为定时器精度预留的余量(毫秒)：确保任务执行时数据已经到期
+*/
+constexpr int32_t kImageReleaseTimerMarginMs = 50;
+
 void ImageManager::ReleaseImage(const std::shared_ptr<IImage>& pImageData, const DString& imageFullPath)
 {
-    //先移除队列中的元素，从而确保只有一个元素在队列中
+    //先移除队列中的元素：确保同一张图片在队列中只有一条数据，并刷新其释放时间(重新开始计时)
     CancelReleaseImage(pImageData);
 
     //通过回调函数，可以避免放入延迟释放队列
@@ -338,43 +349,88 @@ void ImageManager::ReleaseImage(const std::shared_ptr<IImage>& pImageData, const
         TReleaseImageData imageData;
         imageData.m_pImage = pImageData;
         imageData.m_releaseTime = std::chrono::steady_clock::now();
-        m_delayReleaseImageList.push_back(imageData);
+        const std::chrono::steady_clock::time_point expireTime =
+            imageData.m_releaseTime + std::chrono::seconds(kImageReleaseDelaySeconds);
+        m_delayReleaseImageMap.emplace(pImageData.get(), std::move(imageData));
+        m_delayReleaseImageTimeMap.emplace(expireTime, pImageData.get());
     }
 
-    const int32_t nDelaySeconds = 35;
-    auto delayReleaseImage = [nDelaySeconds]() {
-        ImageManager& imageManager = GlobalManager::Instance().Image();
-        auto nowTime = std::chrono::steady_clock::now();
-        auto iter = imageManager.m_delayReleaseImageList.begin();
-        while (iter != imageManager.m_delayReleaseImageList.end()) {
-            const TReleaseImageData& imageData = *iter;
-            //检查并释放图片资源(间隔：30秒，释放原图，以避免影响图片共享)
-            auto seconds = std::chrono::duration_cast<std::chrono::seconds>(nowTime - imageData.m_releaseTime);
-            if (seconds.count() > (nDelaySeconds - 5)) {
-                iter = imageManager.m_delayReleaseImageList.erase(iter);
-            }
-            else {
-                ++iter;
-            }
-        }
-    };
-    GlobalManager::Instance().Thread().PostDelayedTask(ui::kThreadUI, delayReleaseImage, nDelaySeconds * 1000);
+    //只在没有待处理任务时投递一次延迟释放任务：
+    //后续加入的数据的到期时间一定不早于当前已安排的处理时间，因此无需重复投递
+    if (!m_bReleaseImageTaskPosted) {
+        PostDelayReleaseImageTask();
+    }
 }
 
 void ImageManager::CancelReleaseImage(const std::shared_ptr<IImage>& pImageData)
 {
-    if ((pImageData != nullptr) && !m_delayReleaseImageList.empty()) {
-        auto iter = m_delayReleaseImageList.begin();
-        while (iter != m_delayReleaseImageList.end()) {
-            const TReleaseImageData& imageData = *iter;
-            if (imageData.m_pImage == pImageData) {
-                iter = m_delayReleaseImageList.erase(iter);
-                break;
-            }
-            else {
-                ++iter;
-            }
+    if (pImageData == nullptr) {
+        return;
+    }
+    auto iter = m_delayReleaseImageMap.find(pImageData.get());
+    if (iter == m_delayReleaseImageMap.end()) {
+        return;
+    }
+    //从时间索引中移除对应的数据
+    const std::chrono::steady_clock::time_point expireTime =
+        iter->second.m_releaseTime + std::chrono::seconds(kImageReleaseDelaySeconds);
+    auto timeRange = m_delayReleaseImageTimeMap.equal_range(expireTime);
+    for (auto timeIter = timeRange.first; timeIter != timeRange.second; ++timeIter) {
+        if (timeIter->second == pImageData.get()) {
+            m_delayReleaseImageTimeMap.erase(timeIter);
+            break;
         }
+    }
+    m_delayReleaseImageMap.erase(iter);
+}
+
+void ImageManager::ProcessDelayReleaseImage()
+{
+    GlobalManager::Instance().AssertUIThread();
+    m_bReleaseImageTaskPosted = false;
+
+    //按时间顺序释放所有已经超时的图片数据
+    const auto nowTime = std::chrono::steady_clock::now();
+    auto iter = m_delayReleaseImageTimeMap.begin();
+    while ((iter != m_delayReleaseImageTimeMap.end()) && (iter->first <= nowTime)) {
+        IImage* pImageKey = iter->second;
+        iter = m_delayReleaseImageTimeMap.erase(iter);
+        //从主表中移除：最后一个引用释放后，图片数据被真正销毁
+        m_delayReleaseImageMap.erase(pImageKey);
+    }
+
+    //还有待释放的数据时，按最早的超时时间继续安排下一次处理
+    if (!m_delayReleaseImageTimeMap.empty()) {
+        PostDelayReleaseImageTask();
+    }
+}
+
+void ImageManager::PostDelayReleaseImageTask()
+{
+    if (m_bReleaseImageTaskPosted || m_delayReleaseImageTimeMap.empty()) {
+        return;
+    }
+    m_bReleaseImageTaskPosted = true;
+
+    const auto nowTime = std::chrono::steady_clock::now();
+    const std::chrono::steady_clock::time_point expireTime = m_delayReleaseImageTimeMap.begin()->first;
+    int64_t nDelayMs = 0;
+    if (expireTime > nowTime) {
+        nDelayMs = std::chrono::duration_cast<std::chrono::milliseconds>(expireTime - nowTime).count();
+    }
+    nDelayMs += kImageReleaseTimerMarginMs;
+    if (nDelayMs > INT32_MAX) {
+        nDelayMs = INT32_MAX;
+    }
+
+    auto delayReleaseImage = []() {
+        ImageManager& imageManager = GlobalManager::Instance().Image();
+        imageManager.ProcessDelayReleaseImage();
+    };
+    size_t nTaskId = GlobalManager::Instance().Thread().PostDelayedTask(ui::kThreadUI, delayReleaseImage, (int32_t)nDelayMs);
+    if (nTaskId == 0) {
+        //任务投递失败：重置状态，避免后续不再投递延迟释放任务
+        m_bReleaseImageTaskPosted = false;
     }
 }
 
@@ -499,7 +555,7 @@ DString ImageManager::GetDpiScaledPath(uint32_t dpiScale, const DString& imageFu
 {
     DString strPathDir;
     DString strPathFileName;
-    std::list<DString> strPathList = StringUtil::Split(imageFullPath, _T("\\"));
+    std::vector<DString> strPathList = StringUtil::Split(imageFullPath, _T("\\"));
     for (auto it = strPathList.begin(); it != strPathList.end(); ++it) {
         auto itTemp = it;
         if (++itTemp == strPathList.end()) {
@@ -530,18 +586,23 @@ void ImageManager::AddDelayPaintData(Control* pControl, Image* pImage, const DSt
     if ((pControl == nullptr) || (pImage == nullptr) || imageKey.empty()) {
         return;
     }
-    RemoveDelayPaintData(pImage); //一个Image资源，只保留一条记录
+    //一个Image资源，只保留一条记录：通过索引O(1)去重(重复添加时更新数据，并移到队尾保持原有顺序)
+    auto imageIter = m_delayPaintImageMap.find(pImage);
+    if (imageIter != m_delayPaintImageMap.end()) {
+        EraseDelayPaintImage(imageIter->second);
+    }
 
     TImageDelayPaintData delayPaint;
     delayPaint.m_pControl = pControl;
     delayPaint.m_pImage = pImage;
+    delayPaint.m_pImageRaw = pImage;
     delayPaint.m_imageKey = imageKey;
-    m_delayPaintImageList.push_back(delayPaint);
+    m_delayPaintImageList.push_back(std::move(delayPaint));
+    m_delayPaintImageMap.emplace(pImage, std::prev(m_delayPaintImageList.end()));
 }
 
 void ImageManager::RemoveDelayPaintData(Control* pControl)
 {
-    GlobalManager::Instance().AssertUIThread();
     GlobalManager::Instance().AssertUIThread();
     ASSERT(pControl != nullptr);
     if (pControl == nullptr) {
@@ -550,7 +611,9 @@ void ImageManager::RemoveDelayPaintData(Control* pControl)
     auto iter = m_delayPaintImageList.begin();
     while (iter != m_delayPaintImageList.end()) {
         if ((iter->m_pControl == pControl) || (iter->m_pControl == nullptr)) {
-            iter = m_delayPaintImageList.erase(iter);
+            auto eraseIter = iter;
+            ++iter;
+            EraseDelayPaintImage(eraseIter);
         }
         else {
             ++iter;
@@ -561,25 +624,19 @@ void ImageManager::RemoveDelayPaintData(Control* pControl)
 void ImageManager::RemoveDelayPaintData(Image* pImage)
 {
     GlobalManager::Instance().AssertUIThread();
-    GlobalManager::Instance().AssertUIThread();
     ASSERT((pImage != nullptr));
     if (pImage == nullptr) {
         return;
     }
-    auto iter = m_delayPaintImageList.begin();
-    while (iter != m_delayPaintImageList.end()) {
-        if ((iter->m_pImage == pImage) || (iter->m_pImage == nullptr)) {
-            iter = m_delayPaintImageList.erase(iter);
-        }
-        else {
-            ++iter;
-        }
+    //通过索引O(1)移除
+    auto imageIter = m_delayPaintImageMap.find(pImage);
+    if (imageIter != m_delayPaintImageMap.end()) {
+        EraseDelayPaintImage(imageIter->second);
     }
 }
 
 void ImageManager::DelayPaintImage(const DString& imageKey)
 {
-    GlobalManager::Instance().AssertUIThread();
     GlobalManager::Instance().AssertUIThread();
     ASSERT(!imageKey.empty());
     if (imageKey.empty()) {
@@ -589,7 +646,9 @@ void ImageManager::DelayPaintImage(const DString& imageKey)
     while (iter != m_delayPaintImageList.end()) {
         if ((iter->m_pControl == nullptr) || (iter->m_pImage == nullptr) || (iter->m_imageKey == imageKey)) {
             ControlPtrT<Image> pImage = iter->m_pImage;
-            iter = m_delayPaintImageList.erase(iter);
+            auto eraseIter = iter;
+            ++iter;
+            EraseDelayPaintImage(eraseIter);
             if (pImage != nullptr) {
                 pImage->RedrawImage();
             }
@@ -598,6 +657,21 @@ void ImageManager::DelayPaintImage(const DString& imageKey)
             ++iter;
         }
     }
+}
+
+void ImageManager::EraseDelayPaintImage(std::list<TImageDelayPaintData>::iterator iter)
+{
+    ASSERT(iter != m_delayPaintImageList.end());
+    if (iter == m_delayPaintImageList.end()) {
+        return;
+    }
+    const Image* pImageRaw = iter->m_pImageRaw;
+    //先移除索引(此时迭代器仍然有效)，再从列表中移除数据
+    auto imageIter = m_delayPaintImageMap.find(const_cast<Image*>(pImageRaw));
+    if ((imageIter != m_delayPaintImageMap.end()) && (imageIter->second == iter)) {
+        m_delayPaintImageMap.erase(imageIter);
+    }
+    m_delayPaintImageList.erase(iter);
 }
 
 } //namespace ui

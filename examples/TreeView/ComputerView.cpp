@@ -38,20 +38,154 @@ void ComputerView::Initialize()
 
         //挂载列表项鼠标双击事件
         m_pComputerListCtrl->AttachDoubleClick(UiBind(&ComputerView::OnComuterViewDoubleClick, this, std::placeholders::_1));
+
+        //挂载列表项鼠标右键事件（弹出右键菜单）
+        m_pComputerListCtrl->AttachRClick(UiBind(&ComputerView::OnComputerViewRClick, this, std::placeholders::_1));
+
+        //点击表头排序后，同步更新状态栏中的排序信息
+        m_pComputerListCtrl->AttachColumnSorted([this](const ui::EventArgs&) {
+            if (m_pMainForm != nullptr) {
+                m_pMainForm->OnColumnSorted();
+            }
+            return true;
+            });
+
+        //选择项发生变化时，同步更新状态栏中的选中项信息
+        m_pComputerListCtrl->AttachSelChanged([this](const ui::EventArgs&) {
+            if (m_pMainForm != nullptr) {
+                m_pMainForm->OnViewSelectionChanged();
+            }
+            return true;
+            });
+        m_pComputerListCtrl->AttachSelect([this](const ui::EventArgs&) {
+            if (m_pMainForm != nullptr) {
+                m_pMainForm->OnViewSelectionChanged();
+            }
+            return true;
+            });
     }
 }
 
 bool ComputerView::OnComuterViewDoubleClick(const ui::EventArgs& msg)
 {
-    if ((m_pComputerListCtrl != nullptr) && (msg.wParam != 0) && (m_pMainForm != nullptr)) {
+    //Icon/List视图没有表头，视图中的第0项也是有效数据项，不能用wParam != 0过滤，
+    //否则第一项的双击没有响应；表头行由ListCtrl内部过滤，不会派发该事件
+    if ((m_pComputerListCtrl != nullptr) && (msg.pEventData != nullptr) && (m_pMainForm != nullptr)) {
         size_t nItemIndex = msg.lParam;
         size_t nIndex = m_pComputerListCtrl->GetDataItemUserData(nItemIndex);
         if (nIndex < m_diskInfoList.size()) {
             const ui::DirectoryTree::DiskInfo& diskInfo = m_diskInfoList[nIndex];
-            if (!diskInfo.m_filePath.IsEmpty() && diskInfo.m_filePath.IsExistsDirectory()) {
-                //进入所选的目录
-                m_pMainForm->SelectSubPath(diskInfo.m_filePath);
+            if (!diskInfo.m_filePath.IsEmpty()) {
+                //进入所选的磁盘目录
+                m_pMainForm->OpenPath(diskInfo.m_filePath);
             }
+        }
+    }
+    return true;
+}
+
+bool ComputerView::OnComputerViewRClick(const ui::EventArgs& msg)
+{
+    if ((m_pComputerListCtrl == nullptr) || (m_pMainForm == nullptr)) {
+        return true;
+    }
+    ui::FilePath targetPath;
+    ui::ListCtrlItem* pItem = static_cast<ui::ListCtrlItem*>(msg.pEventData);
+    if (pItem != nullptr) {
+        //通过UserData反查磁盘列表的索引（数据项索引与磁盘列表索引不一定相同）
+        size_t nIndex = m_pComputerListCtrl->GetDataItemUserData(pItem->GetDataItemIndex());
+        if (nIndex < m_diskInfoList.size()) {
+            targetPath = m_diskInfoList[nIndex].m_filePath;
+        }
+    }
+    m_pMainForm->ShowViewContextMenu(m_pComputerListCtrl.get(), targetPath);
+    return true;
+}
+
+ui::FilePath ComputerView::GetSelectedPath() const
+{
+    std::vector<ui::FilePath> paths;
+    GetSelectedPaths(paths);
+    if (!paths.empty()) {
+        return paths.front();
+    }
+    return ui::FilePath();
+}
+
+void ComputerView::GetSelectedPaths(std::vector<ui::FilePath>& paths) const
+{
+    paths.clear();
+    if (m_pComputerListCtrl == nullptr) {
+        return;
+    }
+    std::vector<size_t> itemIndexs;
+    m_pComputerListCtrl->GetSelectedDataItems(itemIndexs);
+    for (size_t nItemIndex : itemIndexs) {
+        size_t nIndex = m_pComputerListCtrl->GetDataItemUserData(nItemIndex);
+        if (nIndex < m_diskInfoList.size()) {
+            const ui::DirectoryTree::DiskInfo& diskInfo = m_diskInfoList[nIndex];
+            if (!diskInfo.m_filePath.IsEmpty()) {
+                paths.push_back(diskInfo.m_filePath);
+            }
+        }
+    }
+}
+
+void ComputerView::GetSelectedItemInfo(int32_t& nSelectedCount, uint64_t& nSelectedFileSize) const
+{
+    nSelectedCount = 0;
+    nSelectedFileSize = 0;
+    if (m_pComputerListCtrl == nullptr) {
+        return;
+    }
+    std::vector<size_t> itemIndexs;
+    m_pComputerListCtrl->GetSelectedDataItems(itemIndexs);
+    for (size_t nItemIndex : itemIndexs) {
+        size_t nIndex = m_pComputerListCtrl->GetDataItemUserData(nItemIndex);
+        if (nIndex < m_diskInfoList.size()) {
+            ++nSelectedCount;
+        }
+    }
+}
+
+void ComputerView::SelectAll()
+{
+    if (m_pComputerListCtrl != nullptr) {
+        m_pComputerListCtrl->SetSelectAll();
+    }
+}
+
+bool ComputerView::GetDiskSpaceInfo(uint64_t& nTotalBytes, uint64_t& nFreeBytes) const
+{
+    nTotalBytes = 0;
+    nFreeBytes = 0;
+    for (const auto& diskInfo : m_diskInfoList) {
+        nTotalBytes += diskInfo.m_totalBytes;
+        nFreeBytes += diskInfo.m_freeBytes;
+    }
+    return !m_diskInfoList.empty();
+}
+
+bool ComputerView::IsDiskInfoListEqual(const std::vector<ui::DirectoryTree::DiskInfo>& lhs,
+                                       const std::vector<ui::DirectoryTree::DiskInfo>& rhs) const
+{
+    if (lhs.size() != rhs.size()) {
+        return false;
+    }
+    for (size_t nIndex = 0; nIndex < lhs.size(); ++nIndex) {
+        const ui::DirectoryTree::DiskInfo& a = lhs[nIndex];
+        const ui::DirectoryTree::DiskInfo& b = rhs[nIndex];
+        if ((a.m_filePath != b.m_filePath) ||
+            (a.m_displayName != b.m_displayName) ||
+            (a.m_nIconID != b.m_nIconID) ||
+            (a.m_volumeName != b.m_volumeName) ||
+            (a.m_fileSystem != b.m_fileSystem) ||
+            (a.m_totalBytes != b.m_totalBytes) ||
+            (a.m_freeBytes != b.m_freeBytes) ||
+            (a.m_volumeType != b.m_volumeType) ||
+            (a.m_deviceType != b.m_deviceType) ||
+            (a.m_mountOn != b.m_mountOn)) {
+            return false;
         }
     }
     return true;
@@ -94,6 +228,11 @@ size_t ComputerView::GetColumnId(ComputerViewColumn nOriginIndex) const
     return nColumnIndex;
 }
 
+ui::ListCtrl* ComputerView::GetListCtrl() const
+{
+    return m_pComputerListCtrl.get();
+}
+
 DString ComputerView::FormatDiskSpace(uint64_t nSpace) const
 {
     DString value;
@@ -132,12 +271,39 @@ DString ComputerView::FormatUsedPercent(uint64_t nTotalSpace, uint64_t nFreeSpac
     return value;
 }
 
+int32_t ComputerView::GetImageIdForIcon(ui::ImageListPtr pImageList, uint32_t nIconId, bool bUseSize)
+{
+    if (pImageList == nullptr) {
+        return -1;
+    }
+    //同一个图标ID只加载一次，避免重复加载图片
+    auto iter = m_iconToImageMap.find(nIconId);
+    if (iter != m_iconToImageMap.end()) {
+        return iter->second;
+    }
+    DString iconString = ui::GlobalManager::Instance().Icon().GetIconString(nIconId);
+    if (iconString.empty()) {
+        return -1;
+    }
+    int32_t nImageId = -1;
+    if (bUseSize) {
+        nImageId = pImageList->AddImageStringWithSize(iconString, m_pMainForm->Dpi());
+    }
+    else {
+        nImageId = pImageList->AddImageString(iconString, m_pMainForm->Dpi());
+    }
+    if (nImageId >= 0) {
+        m_iconToImageMap[nIconId] = nImageId;
+    }
+    return nImageId;
+}
+
 void ComputerView::InitComputerViewHeader()
 {
 #if defined (DUILIB_BUILD_FOR_WIN)
     InitComputerViewHeader_Win();
-#elif defined (DUILIB_BUILD_FOR_LINUX)
-    InitComputerViewHeader_Linux();
+#else
+    InitComputerViewHeader_Unix();
 #endif
 }
 
@@ -148,24 +314,56 @@ void ComputerView::ShowMyComputerContents(const std::vector<ui::DirectoryTree::D
         return;
     }
     ui::GlobalManager::Instance().AssertUIThread();
-    ui::DirectoryTree::ClearDiskInfoList(m_diskInfoList);
+
+    //保存旧的磁盘信息列表（用于判断内容是否发生变化），并替换为新的磁盘信息列表
+    std::vector<ui::DirectoryTree::DiskInfo> oldDiskInfoList;
+    oldDiskInfoList.swap(m_diskInfoList);
     m_diskInfoList = diskInfoList;
     if ((m_pComputerListCtrl == nullptr)) {
+        ui::DirectoryTree::ClearDiskInfoList(oldDiskInfoList);
         return;
     }
-    m_pComputerListCtrl->DeleteAllDataItems();
-    ui::ImageListPtr pImageList;
-    if (m_pComputerListCtrl != nullptr) {
-        pImageList = m_pComputerListCtrl->GetImageList(ui::ListCtrlType::Report);
+
+    //磁盘信息没有发生变化时，不重建列表（避免每次刷新"计算机"视图时都删除并重新添加列表项）
+    if (IsDiskInfoListEqual(oldDiskInfoList, m_diskInfoList) &&
+        (m_pComputerListCtrl->GetDataItemCount() == m_diskInfoList.size()) &&
+        !m_diskInfoList.empty()) {
+        ui::DirectoryTree::ClearDiskInfoList(oldDiskInfoList);
+        return;
     }
-    if (pImageList != nullptr) {
-        pImageList->Clear();
-    }
+
+    //复用已有的列表项（按位置就地更新每行的内容），不再删除全部列表项后重新添加；
+    //图片列表在多次刷新之间复用，避免每次刷新都重新解码磁盘图标
+    //更新期间禁止刷新，全部更新完成后再统一刷新
+    const bool bOldEnableRefresh = m_pComputerListCtrl->SetEnableRefresh(false);
+    ui::ImageListPtr pImageList = m_pComputerListCtrl->GetImageList(ui::ListCtrlType::Report);
 #if defined (DUILIB_BUILD_FOR_WIN)
     ShowMyComputerContents_Win(pImageList, diskInfoList);
-#elif defined (DUILIB_BUILD_FOR_LINUX)
-    ShowMyComputerContents_Linux(pImageList, diskInfoList);
+#else
+    ShowMyComputerContents_Unix(pImageList, diskInfoList);
 #endif
+
+    //磁盘数量减少时，删除末尾多余的列表项
+    const size_t nItemCount = m_pComputerListCtrl->GetDataItemCount();
+    if (nItemCount > diskInfoList.size()) {
+        std::vector<size_t> surplusItems;
+        surplusItems.reserve(nItemCount - diskInfoList.size());
+        for (size_t nItemIndex = diskInfoList.size(); nItemIndex < nItemCount; ++nItemIndex) {
+            surplusItems.push_back(nItemIndex);
+        }
+        m_pComputerListCtrl->DeleteDataItems(surplusItems);
+    }
+
+    //保持用户选择的排序方式（列表处于排序状态时，各列的排序键变化后需要重新排序）
+    size_t nSortColumnId = ui::Box::InvalidIndex;
+    bool bSortUp = false;
+    if (m_pComputerListCtrl->GetSortColumn(nSortColumnId, bSortUp)) {
+        const uint8_t nSortFlag = m_pComputerListCtrl->GetColumnSortFlagById(nSortColumnId);
+        m_pComputerListCtrl->SortDataItemsById(nSortColumnId, bSortUp, nSortFlag);
+    }
+    m_pComputerListCtrl->SetEnableRefresh(bOldEnableRefresh);
+    m_pComputerListCtrl->Refresh(true);
+    ui::DirectoryTree::ClearDiskInfoList(oldDiskInfoList);
 }
 
 #if defined (DUILIB_BUILD_FOR_WIN)
@@ -218,20 +416,25 @@ void ComputerView::ShowMyComputerContents_Win(ui::ImageListPtr pImageList, const
     ui::ListCtrlSubItemData itemData;
     size_t nItemIndex = 0;
     size_t nColumnId = 0;
+    //已有的列表项按位置复用，只在不足时添加新的列表项
+    const size_t nExistingCount = m_pComputerListCtrl->GetDataItemCount();
     for (size_t nIndex = 0; nIndex < diskInfoList.size(); ++nIndex) {
         const ui::DirectoryTree::DiskInfo& diskInfo = diskInfoList[nIndex];
-        nItemIndex = m_pComputerListCtrl->AddDataItem(itemData);
-        if (!ui::Box::IsValidItemIndex(nItemIndex)) {
-            continue;
+        if (nIndex < nExistingCount) {
+            nItemIndex = nIndex;
+        }
+        else {
+            nItemIndex = m_pComputerListCtrl->AddDataItem(itemData);
+            if (!ui::Box::IsValidItemIndex(nItemIndex)) {
+                continue;
+            }
         }
         //记录关联关系
         m_pComputerListCtrl->SetDataItemUserData(nItemIndex, nIndex);
         //设置图标
         if (pImageList != nullptr) {
-            DString iconString = ui::GlobalManager::Instance().Icon().GetIconString(diskInfo.m_nIconID);
-            if (!iconString.empty()) {
-                int32_t nImageId = pImageList->AddImageString(iconString, m_pMainForm->Dpi());
-                m_iconToImageMap[diskInfo.m_nIconID] = nImageId;
+            int32_t nImageId = GetImageIdForIcon(pImageList, diskInfo.m_nIconID, true);
+            if (nImageId >= 0) {
                 m_pComputerListCtrl->SetDataItemImageId(nItemIndex, nImageId);
             }
         }
@@ -242,10 +445,9 @@ void ComputerView::ShowMyComputerContents_Win(ui::ImageListPtr pImageList, const
         subItemData.text = diskInfo.m_displayName;
         nColumnId = GetColumnId(ComputerViewColumn::kName);
         m_pComputerListCtrl->SetSubItemDataById(nItemIndex, nColumnId, subItemData); //名称
-        //设置"名称"列的排序方式
-        m_pComputerListCtrl->SetSubItemUserDataNById(nItemIndex, nColumnId, nIndex);
+        //设置"名称"列的排序方式：按盘符（挂载点）文本排序，避免使用过滤后的列表下标作为排序键
         m_pComputerListCtrl->SetSubItemUserDataSById(nItemIndex, nColumnId, diskInfo.m_filePath.ToString());
-        m_pComputerListCtrl->SetColumnSortFlagById(nColumnId, ui::ListCtrlSubItemSortFlag::kSortByUserDataN);
+        m_pComputerListCtrl->SetColumnSortFlagById(nColumnId, ui::ListCtrlSubItemSortFlag::kSortByUserDataS);
 
         subItemData.nTextFormat = ui::DrawStringFormat::TEXT_HCENTER | ui::DrawStringFormat::TEXT_VCENTER;
 
@@ -289,8 +491,8 @@ void ComputerView::ShowMyComputerContents_Win(ui::ImageListPtr pImageList, const
 
 #endif //DUILIB_BUILD_FOR_WIN
 
-#if defined (DUILIB_BUILD_FOR_LINUX)
-void ComputerView::InitComputerViewHeader_Linux()
+#if !defined (DUILIB_BUILD_FOR_WIN)
+void ComputerView::InitComputerViewHeader_Unix()
 {
     if (m_pComputerListCtrl == nullptr) {
         return;
@@ -340,26 +542,31 @@ void ComputerView::InitComputerViewHeader_Linux()
     m_columnIdMap[ComputerViewColumn::kMountOn] = pHeaderItem->GetColumnId();
 }
 
-void ComputerView::ShowMyComputerContents_Linux(ui::ImageListPtr pImageList, const std::vector<ui::DirectoryTree::DiskInfo>& diskInfoList)
+void ComputerView::ShowMyComputerContents_Unix(ui::ImageListPtr pImageList, const std::vector<ui::DirectoryTree::DiskInfo>& diskInfoList)
 {
     ui::ListCtrlSubItemData itemData;
     size_t nItemIndex = 0;
     size_t nColumnId = 0;
+    //已有的列表项按位置复用，只在不足时添加新的列表项
+    const size_t nExistingCount = m_pComputerListCtrl->GetDataItemCount();
     for (size_t nIndex = 0; nIndex < diskInfoList.size(); ++nIndex) {
         const ui::DirectoryTree::DiskInfo& diskInfo = diskInfoList[nIndex];
-        nItemIndex = m_pComputerListCtrl->AddDataItem(itemData);
-        if (!ui::Box::IsValidItemIndex(nItemIndex)) {
-            continue;
+        if (nIndex < nExistingCount) {
+            nItemIndex = nIndex;
+        }
+        else {
+            nItemIndex = m_pComputerListCtrl->AddDataItem(itemData);
+            if (!ui::Box::IsValidItemIndex(nItemIndex)) {
+                continue;
+            }
         }
         //记录关联关系
         m_pComputerListCtrl->SetDataItemUserData(nItemIndex, nIndex);
 
         //设置图标
         if (pImageList != nullptr) {
-            DString iconString = ui::GlobalManager::Instance().Icon().GetIconString(diskInfo.m_nIconID);
-            if (!iconString.empty()) {
-                int32_t nImageId = pImageList->AddImageString(iconString, m_pMainForm->Dpi());
-                m_iconToImageMap[diskInfo.m_nIconID] = nImageId;
+            int32_t nImageId = GetImageIdForIcon(pImageList, diskInfo.m_nIconID, false);
+            if (nImageId >= 0) {
                 m_pComputerListCtrl->SetDataItemImageId(nItemIndex, nImageId);
             }
         }
@@ -369,6 +576,9 @@ void ComputerView::ShowMyComputerContents_Linux(ui::ImageListPtr pImageList, con
         subItemData.text = diskInfo.m_displayName;
         nColumnId = GetColumnId(ComputerViewColumn::kName);
         m_pComputerListCtrl->SetSubItemDataById(nItemIndex, nColumnId, subItemData); //文件系统
+        //设置"名称"列的排序方式：按挂载点文本排序
+        m_pComputerListCtrl->SetSubItemUserDataSById(nItemIndex, nColumnId, diskInfo.m_filePath.ToString());
+        m_pComputerListCtrl->SetColumnSortFlagById(nColumnId, ui::ListCtrlSubItemSortFlag::kSortByUserDataS);
 
         subItemData.nTextFormat = ui::DrawStringFormat::TEXT_HCENTER | ui::DrawStringFormat::TEXT_VCENTER;
 
@@ -458,4 +668,4 @@ DString ComputerView::GetDeviceTypeStringId(ui::DirectoryTree::DeviceType device
     return deviceTypeString;
 }
 
-#endif //DUILIB_BUILD_FOR_LINUX
+#endif //DUILIB_BUILD_FOR_WIN
